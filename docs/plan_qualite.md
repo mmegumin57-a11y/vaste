@@ -7,7 +7,7 @@ Commencé le 27/12/2026 par Livio (avec Claude). Ce fichier sert à reprendre le
 | Étape | Sujet | Branche | État |
 | --- | --- | --- | --- |
 | 0 | État des lieux | `qualite-0-etat-des-lieux` | fait |
-| 1 | Bugs | `qualite-1-bugs` | à faire |
+| 1 | Bugs | `qualite-1-bugs` | fait |
 | 2 | Optimisation | `qualite-2-fluidite` | à faire |
 | 3 | Conduite (Livio la teste ensuite) | `qualite-3-conduite` | à faire |
 | 4 | Interface et mini-carte | `qualite-4-interface` | à faire |
@@ -42,15 +42,15 @@ Gravité : 3 = gêne le jeu, 2 = se voit tout de suite, 1 = détail.
 
 | N° | Lieu | Défaut | Rendu | Gravité | Étape | État |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Académie des Étoiles, haut de la rampe (-2676, 103, -252) | la place de pierre flotte jusqu'à 0,9 m au-dessus de la route | les deux | 3 | 1 | à faire |
-| 2 | Citadelle, carrefour (758, 464, -1703) | un lampadaire planté sur la chaussée ; raccord en dents de scie | les deux | 3 | 1 | à faire |
-| 3 | Canyon (2460, 118, 38) | marche de 0,8 m entre deux routes, languette de sable au milieu | les deux | 3 | 1 | à faire |
-| 4 | Observatoire (-1001, 637, -2034) | raccord en dents de scie, marche de 0,4 m | les deux | 2 | 1 | à faire |
-| 5 | Toutes les pentes raides (neige surtout, visible à neige1) | environ 8 500 rochers posés à plat : ils flottent du côté de la pente | les deux | 2 | 1 | à faire |
-| 6 | Jungle (jungle1) | le bas des parois rocheuses est découpé en dents de scie | les deux | 2 | 1 | à faire |
+| 1 | Académie des Étoiles, haut de la rampe (-2676, 103, -252) | la place de pierre flotte jusqu'à 0,9 m au-dessus de la route | les deux | 3 | 1 | corrigé |
+| 2 | Citadelle, carrefour (758, 464, -1703) | un lampadaire planté sur la chaussée ; raccord en dents de scie | les deux | 3 | 1 | lampadaire corrigé ; raccord restant (détail) |
+| 3 | Canyon (2460, 118, 38) | marche de 0,8 m entre deux routes, languette de sable au milieu | les deux | 3 | 1 | fausse alerte : les deux routes sont raccordées en dévers |
+| 4 | Observatoire (-1001, 637, -2034) | raccord en dents de scie, marche de 0,4 m | les deux | 2 | 1 | reste : détail, à reprendre si le monde est régénéré |
+| 5 | Toutes les pentes raides (neige surtout, visible à neige1) | environ 8 500 rochers posés à plat : ils flottent du côté de la pente | les deux | 2 | 1 | corrigé |
+| 6 | Jungle (jungle1) | le bas des parois rocheuses est découpé en dents de scie | les deux | 2 | 1 | corrigé |
 | 7 | Pentes (jungle1) | une voiture arrêtée recule toute seule à 4 ou 5 km/h | les deux | 2 | 3 | à faire |
-| 8 | Partout, la nuit | phares PC : tache courte et basse, le reste de la route est noir | PC | 2 | 1 | à faire |
-| 9 | Après un déplacement rapide (jungle2, desert1) | une voiture de la circulation apparaît collée à celle du joueur | les deux | 2 | 1 | à faire |
+| 8 | Partout, la nuit | phares PC : tache courte et basse, le reste de la route est noir | PC | 2 | 1 | corrigé |
+| 9 | Après un déplacement rapide (jungle2, desert1) | une voiture de la circulation apparaît collée à celle du joueur | les deux | 2 | 1 | corrigé : rien n’apparaît à moins de 60 m |
 | 10 | Départ d'une course | saccades : 1 % des images à plus de 34 ms sur PC | les deux | 2 | 2 | à faire |
 | 11 | Hautes-Dorées, jungle, plaines boisées | lieux les plus lourds : 10 à 12 ms de carte graphique, 9 à 11 M de triangles | PC | 2 | 2 | à faire |
 | 12 | Partout | le compteur de vitesse recouvre la voiture | téléphone | 2 | 4 | à faire |
@@ -134,3 +134,9 @@ Un vrai iPhone est bien plus lent : ces chiffres servent à comparer, pas à pr�
 | course | 145 | 12.2 | 2.4 | 545 | 2.3 |
 
 moyenne : 211 images/s
+
+## À savoir pour la suite
+
+- **Ne pas régénérer les routes sur un autre PC** : avec Node 26, `roads.mjs` donne d'autres tracés que ceux du dépôt (la route du col passe de 2 949 à 2 587 points). Les courses et les monuments ne tomberaient plus au bon endroit. Le relief seul est presque identique.
+- Pour corriger un endroit sans tout refaire : `tools/world/retouches.py`. Il relève une route avec son sol et ses plantes, ou déplace un petit objet. Les retouches faites sont notées dans `game/assets/world/retouches.json`.
+- Dans Godot, `spot_angle_attenuation` plus grand donne un bord de phare plus doux.

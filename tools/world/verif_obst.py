@@ -35,4 +35,4 @@ for r in R:
     G = {}
     for i in no: G.setdefault(int(i // len(L)) // 8, []).append(i)
     vide += [(r['id'], round(float(S[v[0] // len(L)])), len(v)) for v in G.values()]
-print('OBSTACLES', len(res)); [print('  %-14s s=%-6d %3d points  h %.2f  écart %+.1f  %-9s %s' % q) for q in res[:int(os.environ.get('N', 60))]]; print('TROUS', len(vide), vide[:20])
+print('OBSTACLES', len(res)); [print('  %-14s s=%-6d %3d points  h %.2f  écart %+.1f  %-9s %s' % q) for q in res[:int(os.environ.get('N', 60))]]; T_ = {r['id']: r['t'] for r in R}; vide = [v for v in vide if T_[v[0]] != 'dirt']; print('TROUS hors pistes de terre', len(vide), vide[:20])

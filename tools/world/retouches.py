@@ -23,7 +23,7 @@ def proj(rid, x, z): # distance au tracé, écart signé, abscisse, hauteur
 def absc(rid): P = np.array([p[:3] for p in IX[rid]['p']], float); return np.r_[0, np.cumsum(np.hypot(np.diff(P[:, 0]), np.diff(P[:, 2])))], P
 def residu(rid, p, n): # un morceau de chaussée suit sa route : ses sommets vont par deux au même écart
     _, lat, _, _ = proj(rid, p[:, 0], p[:, 2]); q = np.sort(lat.reshape(-1, n), 1); return np.abs(q[:, 1] - q[:, 0]) + np.abs(q[:, n - 1] - q[:, n - 2])
-def relever(rid, S, DY, voisine=None, r0=5., r1=22.):
+def relever(rid, S, DY, voisine=None, r0=5., r1=22., borne=None):
     """Ajoute une hauteur DY(S) le long d'une route : chaussée, glissières, collisions, sol, plantes, tracé. voisine : route voisine à ne pas déplacer."""
     f = lambda s: np.interp(s, S, DY); sc, P = absc(rid); m = (sc >= S[0] - 5) & (sc <= S[-1] + 5); x0, z0 = P[m][:, [0, 2]].min(0) - 40; x1, z1 = P[m][:, [0, 2]].max(0) + 40; hw = IX[rid]['w'] / 2; tot = 0
     for k, i, cx, cz, sz, nv, ni, off in morceaux('infra'):
@@ -37,6 +37,7 @@ def relever(rid, S, DY, voisine=None, r0=5., r1=22.):
         d, _, s, y = proj(rid, x, z); t = np.clip((d - r0) / (r1 - r0), 0, 1); return f(s) * (1 - t * t * (3 - 2 * t)) * (np.abs(h - y) < 9)
     for n, N in (('height_hi.bin', 4096), ('height_lo.bin', 2048)):
         c = 8192 / N; H = np.frombuffer(buf(n), np.uint16).reshape(N, N).copy(); i0, i1 = int((x0 + 4096) / c), int((x1 + 4096) / c) + 1; j0, j1 = int((z0 + 4096) / c), int((z1 + 4096) / c) + 1; X, Z = np.meshgrid(np.arange(i0, i1) * c - 4096, np.arange(j0, j1) * c - 4096); h = H[j0:j1, i0:i1] / 65535 * 1400 - 110; dy = champ(X.ravel(), Z.ravel(), h.ravel()).reshape(h.shape)
+        if borne: d = proj(rid, X.ravel(), Z.ravel())[0].reshape(h.shape); dy = borne(X, Z, h + dy, d) - h
         H[j0:j1, i0:i1] = np.where(np.abs(dy) > .01, np.round((h + dy + 110) / 1400 * 65535), H[j0:j1, i0:i1]).astype(np.uint16); buf(n)[:] = H.tobytes()
     T = buf('trees.bin'); A = np.frombuffer(T, np.uint8, len(T) - 4097 * 4, 4097 * 4).reshape(-1, 12).copy(); U = A.copy().view(np.uint16); x, y, z = U[:, 0] / 8 - 4096, U[:, 1] / 65535 * 1400 - 110, U[:, 2] / 8 - 4096; g = np.nonzero((x > x0) & (x < x1) & (z > z0) & (z < z1))[0]
     if len(g): dy = champ(x[g], z[g], y[g]); U[g, 1] = np.round((y[g] + dy + 110) / 1400 * 65535).astype(np.uint16); T[4097 * 4:] = U.tobytes()
@@ -51,7 +52,9 @@ def deplacer(paquet, c, r, v, h=9.): # déplace un petit objet (lampadaire) et s
     L = np.frombuffer(buf('lamps.bin'), np.float32).reshape(-1, 4).copy(); m = (np.hypot(L[:, 0] - c[0], L[:, 2] - c[2]) < r) & (abs(L[:, 1] - c[1]) < h); L[m, :3] += np.array(v, np.float32); buf('lamps.bin')[:] = L.tobytes(); print('  objet déplacé', n, 'sommets,', int(m.sum()), 'lumière')
 def lisse(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def academie(): # la chaussée arrive au niveau de la place (104,06) avant d'y entrer
-    sc, P = absc('academie'); S = np.arange(790., 966., 2.); y = np.interp(S, sc, P[:, 1]); but = np.interp(S, [790, 919, 966], [0, 1, 1]); fin = 104.03 - y; DY = np.where(S >= 919, fin, np.interp(919, S, fin) * lisse(790, 919, S)); relever('academie', S, np.maximum(DY, 0))
+    sc, P = absc('academie'); S = np.arange(790., 966., 2.); y = np.interp(S, sc, P[:, 1]); but = np.interp(S, [790, 919, 966], [0, 1, 1]); fin = 104.03 - y; DY = np.where(S >= 919, fin, np.interp(919, S, fin) * lisse(790, 919, S)); 
+    def borne(x, z, h, d): r = np.hypot(x + 2760, z + 260); h = np.where(r < 89, np.minimum(h, 103.72), h); return np.where((r >= 89) & (r < 95) & (d > 5) & (d < 26), np.maximum(h, 103.98 - (r - 89) * .14), h) # sous le dallage, et bord comblé
+    relever('academie', S, np.maximum(DY, 0), borne=borne)
 def lampe(): deplacer('monuments', (751.4, 464.4, -1698), .6, (0, .05, -9)); deplacer('monuments', (768.6, 464.1, -1698), .6, (0, .9, -7)) # carrefour de la citadelle : hors de la chaussée
 for nom, f in (('academie', academie), ('lampe-citadelle', lampe)):
     if nom in fait: print(nom, ': déjà fait'); continue
