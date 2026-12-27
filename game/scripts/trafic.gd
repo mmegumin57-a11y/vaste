@@ -98,8 +98,8 @@ func ajouter(n: int, l: Array, q: Vector3, id := "") -> Auto:
 	a.i = b; a.v = a.v0 * 0.8; _place(a); autos.append(a); return a
 func _naitre(loin: bool) -> void:
 	var p: Vector3 = jeu.pos(); var an := rng.randf() * TAU; var v: Vector3 = jeu.veh.linear_velocity if jeu.veh else Vector3.ZERO; if v.length() > 12.0 and rng.randf() < 0.7: an = atan2(v.z, v.x) + rng.randfn() * 0.5
-	var r := rng.randf_range(170.0 if loin else 40.0, 400.0); var q := p + Vector3(cos(an), 0, sin(an)) * r; var C: Array = ech.get(Vector2i(floori(q.x / 128.0), floori(q.z / 128.0)), []); if C.is_empty(): return
-	var e: Array = C[rng.randi() % C.size()]; q = e[2]; var d := q.distance_to(p); if d > 460.0 or d < (150.0 if loin else 26.0) or (loin and d < 260.0 and jeu.cam.is_position_in_frustum(q)): return
+	var r := rng.randf_range(170.0 if loin else 64.0, 400.0); var q := p + Vector3(cos(an), 0, sin(an)) * r; var C: Array = ech.get(Vector2i(floori(q.x / 128.0), floori(q.z / 128.0)), []); if C.is_empty(): return
+	var e: Array = C[rng.randi() % C.size()]; q = e[2]; var d := q.distance_to(p); if d > 460.0 or d < (150.0 if loin else 60.0) or (loin and d < 260.0 and jeu.cam.is_position_in_frustum(q)): return
 	for a in autos: if a.pos.distance_squared_to(q) < 260.0: return
 	ajouter(e[0], e[1], q)
 
@@ -118,12 +118,14 @@ func prendre(v: Vehicule) -> void: ## le joueur monte dans une voiture de la rue
 func suspendre(o: bool) -> void: ## routes fermées pendant une course
 	actif = not o; visible = not o; jeu.foule.ferme = o
 	if o: for a: Auto in pres_.duplicate(): _rendre(a)
+const HEURES := [0.45, 0.36, 0.36, 0.40, 0.45, 0.60, 0.85, 1.05, 1.12, 1.0, 0.95, 0.95, 1.0, 0.98, 0.95, 0.95, 1.0, 1.12, 1.12, 1.0, 0.85, 0.75, 0.65, 0.55, 0.45] # circulation selon l'heure : pointes du matin et du soir, nuit calme
+func _dense() -> int: var h: float = fposmod(jeu.main.atmos.tod, 24.0); return roundi(cible_n * lerpf(HEURES[int(h)], HEURES[int(h) + 1], fmod(h, 1.0)))
 func maj(dt: float) -> void:
 	if not actif: return
-	img += 1; var p: Vector3 = jeu.pos(); if der == Vector3.INF or der.distance_to(p) > 160.0: _vider(p); for i in 420: if autos.size() < cible_n: _naitre(false)
+	img += 1; var p: Vector3 = jeu.pos(); if der == Vector3.INF or der.distance_to(p) > 160.0: _vider(p); for i in 420: if autos.size() < _dense(): _naitre(false)
 	der = p; var vp: Vector3 = jeu.veh.linear_velocity if jeu.veh else Vector3.ZERO; tn -= dt
 	if tn < 0.0:
-		tn = 0.12; if autos.size() < cible_n: _naitre(true)
+		tn = 0.12; if autos.size() < _dense(): _naitre(true)
 		for i in range(autos.size() - 1, -1, -1): var a := autos[i]; if a.pos.distance_to(p) > 520.0 and not a.phys: _rendre(a); autos.remove_at(i)
 		for i in range(dehors.size() - 1, -1, -1):
 			var o: Variant = dehors[i]
@@ -131,7 +133,9 @@ func maj(dt: float) -> void:
 			elif o != jeu.veh and o.global_position.distance_to(p) > 260.0: jeu.retirer(o); dehors.remove_at(i)
 	tg -= dt; if tg < 0.0: tg = 0.1; _grille(p, vp)
 	for a in autos:
-		if not a.phys: _conduit(a, dt)
+		if a.phys: continue
+		if World.hq or a.pos.distance_squared_to(p) < 14400.0: _conduit(a, dt)
+		elif (img + a.k) % 3 == 0: _conduit(a, dt * 3.0) # téléphone : au loin, une image sur trois suffit
 	tp -= dt; if tp < 0.0: tp = 0.1; _proches(p)
 	for a: Auto in pres_: _pres(a, dt, p, vp)
 	_dessine(p, dt)
@@ -245,7 +249,7 @@ func _dessine(p: Vector3, dt: float) -> void:
 	var n := {}; var nf := 0; var cp: Vector3 = jeu.cam.global_position
 	for a in autos:
 		if nf < 90 and a.pos.y > -100.0 and not a.phys: flq.set_instance_transform(nf, Transform3D(a.X.basis, a.pos + a.dir * (a.L * 0.5 + 8.6) + Vector3.UP * 0.05)); nf += 1
-		if a.veh or a.pos.y < -100.0: continue
+		if a.veh or a.pos.y < -100.0 or (not World.hq and not Vue.voit(a.pos, 7.0)): continue
 		var pr := a.pos.distance_squared_to(cp) < 3000.0; var cl := a.id + ("*" if pr else ""); var k: int = n.get(cl, 0); if k >= (30 if pr else 44): continue
 		var m: MultiMesh = mm[a.id][0 if pr else 1]; m.set_instance_transform(k, a.X); m.set_instance_custom_data(k, Color(a.c.srgb_to_linear(), float(1 if a.fr else 0) + a.cl)); n[cl] = k + 1
 	for id: String in mm: _nb(mm[id][0], n.get(id + "*", 0)); _nb(mm[id][1], n.get(id, 0))

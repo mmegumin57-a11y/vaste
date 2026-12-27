@@ -3,6 +3,7 @@
 import sys, os, gzip, hashlib, json, shutil
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
+from fuites_web import corrige
 src, dst = sys.argv[1:3]; pc = sys.argv[3] if len(sys.argv) > 3 else None; N = 24 << 20
 os.makedirs(dst + '/d', exist_ok=True); garde = set()
 def bloc(b):
@@ -16,7 +17,8 @@ M = {'wasm': liste('index.wasm'), 'pck': liste('index.pck')}
 if pc: M['pc'] = liste('index.pck', pc)
 h = open(f'{src}/index.html', encoding='utf8').read(); assert '/*M*/null/*M*/' in h; h = h.replace('/*M*/null/*M*/', json.dumps(M, separators=(',', ':')))
 open(f'{dst}/index.html', 'w', encoding='utf8', newline='\n').write(h)
-for f in ('index.js', 'index.audio.worklet.js', 'index.audio.position.worklet.js'): shutil.copy(f'{src}/{f}', f'{dst}/{f}')
+for f in ('index.audio.worklet.js', 'index.audio.position.worklet.js'): shutil.copy(f'{src}/{f}', f'{dst}/{f}')
+open(f'{dst}/index.js', 'w', encoding='utf8', newline='\n').write(corrige(open(f'{src}/index.js', encoding='utf8').read())) # sans cette correction, Safari finit par recharger la page
 I = Image.open('game/assets/icons/app.png').convert('RGB')
 for t in (180, 192, 512): I.resize((t, t), Image.LANCZOS).save(f'{dst}/icone{t}.png', optimize=True)
 json.dump({'name': 'Vaste', 'short_name': 'Vaste', 'start_url': 'index.html', 'display': 'fullscreen', 'orientation': 'landscape', 'background_color': '#05070c', 'theme_color': '#05070c', 'icons': [{'src': f'icone{t}.png', 'sizes': f'{t}x{t}', 'type': 'image/png'} for t in (192, 512)]}, open(dst + '/manifest.json', 'w'), indent=1)

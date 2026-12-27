@@ -13,17 +13,17 @@ var rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; if not World.hq: N = 420; M = 700
 	mm = _mm(N, "res://shaders/bouffee.gdshader", QuadMesh.new(), 1 << 5); var p := PlaneMesh.new(); p.size = Vector2.ONE; mt = _mm(M, "res://shaders/trace.gdshader", p, 1)
-	ph = SpotLight3D.new(); ph.spot_range = 95.0; ph.spot_angle = 33.0; ph.spot_angle_attenuation = 0.9; ph.spot_attenuation = 0.42; ph.light_energy = 0.0; ph.light_color = Color(1.0, 0.95, 0.86); ph.shadow_enabled = World.hq; ph.shadow_bias = 0.06; ph.light_specular = 0.6; ph.visible = false; add_child(ph); if World.hq: ph.light_projector = _faisceau()
-	if not World.hq: ph.spot_angle = 34.0; ph.spot_angle_attenuation = 2.2; ph.spot_attenuation = 0.30 # pas de projecteur sur téléphone : cône plus étroit, incliné vers la route
+	ph = SpotLight3D.new(); ph.spot_range = 130.0; ph.spot_angle = 36.0; ph.spot_angle_attenuation = 0.9; ph.spot_attenuation = 0.42; ph.light_energy = 0.0; ph.light_color = Color(1.0, 0.95, 0.86); ph.shadow_enabled = World.hq; ph.shadow_bias = 0.06; ph.light_specular = 0.6; ph.visible = false; add_child(ph); if World.hq: ph.light_projector = _faisceau()
+	if not World.hq: ph.spot_angle = 46.0; ph.spot_angle_attenuation = 5.0; ph.spot_attenuation = 0.30 # pas de projecteur sur téléphone : cône au bord fondu, incliné vers la route
 func _mm(n: int, sh: String, me: Mesh, ly: int) -> MultiMesh:
 	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = me; m.instance_count = n; m.custom_aabb = AABB(Vector3(-4500, -300, -4500), Vector3(9000, 3500, 9000)); for i in n: m.set_instance_custom_data(i, Color(-999, 1, 0, 0))
-	var i := MultiMeshInstance3D.new(); i.multimesh = m; var s := ShaderMaterial.new(); s.shader = load(sh); i.material_override = s; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.layers = ly; add_child(i); return m
-static func _faisceau() -> Texture2D: # deux faisceaux de croisement, coupure nette en haut
+	var i := MultiMeshInstance3D.new(); i.multimesh = m; var s := ShaderMaterial.new(); s.shader = load(sh); s.render_priority = 0 if ly == 1 else 1; i.material_override = s; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.layers = ly; add_child(i); return m
+static func _faisceau() -> Texture2D: # deux faisceaux : longue portée au centre, nappe large devant la voiture, léger halo au-dessus de la coupure
 	var n := 256; var im := Image.create_empty(n, n, true, Image.FORMAT_RGB8)
 	for j in n: for i in n:
-		var x := (i - 127.5) / 128.0; var y := (j - 127.5) / 128.0; var v := 0.0
-		for s: float in [-0.16, 0.16]: var d := Vector2((x - s) / 0.62, (y - 0.16) / 0.40); v += exp(-d.length_squared() * 2.6) * 0.75; d = Vector2((x - s * 0.7) / 0.26, (y - 0.05) / 0.13); v += exp(-d.length_squared() * 2.2) * 0.8
-		v *= smoothstep(-0.12 + 0.10 * clampf(-x * 2.0, 0.0, 1.0), 0.03, y); v = clampf(v, 0.0, 1.0) * smoothstep(1.0, 0.8, Vector2(x, y).length()); im.set_pixel(i, j, Color(v, v, v))
+		var x := (i - 127.5) / 128.0; var y := (j - 127.5) / 128.0; var th := 0.078 + y * 0.727 # angle sous l'horizon : plus la route est loin, plus il faut de lumière
+		var v := pow(0.036 / maxf(th, 0.036), 0.62) * lerpf(0.05, 1.0, smoothstep(-0.035, 0.036, th - 0.012 * clampf(-x * 2.0, 0.0, 1.0))); var l := 0.30 + 0.55 * clampf(th * 2.2, 0.0, 1.0); v *= 0.5 * exp(-pow((x - 0.08) / l, 2.0)) + 0.5 * exp(-pow((x + 0.08) / l, 2.0))
+		v = clampf(v, 0.0, 1.0) * smoothstep(1.0, 0.7, Vector2(x, y).length()); im.set_pixel(i, j, Color(v, v, v))
 	im.generate_mipmaps(); return ImageTexture.create_from_image(im)
 func emettre(t: int, p: Vector3, v: Vector3, s0: float, s1: float, vie: float, c: Color, dv := 0.0, frein := 1.6) -> void: ## s0/s1 : taille au début et à la fin, dv : montée (ou gravité)
 	mm.set_instance_transform(ip, Transform3D(Basis(v, Vector3(s0, s1, dv), Vector3(t, rng.randf(), frein)), p)); mm.set_instance_color(ip, c); mm.set_instance_custom_data(ip, Color(jeu.main.atmos.time, vie, 0, 0)); ip = (ip + 1) % N
@@ -71,7 +71,7 @@ func _vehicule(suivi: Array, dt: float) -> void:
 			if not tic: continue
 			var r := i >= v.wp.size() / 2.0
 			if meuble and rng.randf() < clampf(s * 0.022, 0.0, 0.8) * (1.0 + gl): var c: Color = TON[v.surface if v.surface != 1 else 1]; emettre(2 if v.surface == 3 else 1, pt + _a(0.08), vel * 0.35 + _a(0.7) + Vector3.UP * 0.8, 0.18, rng.randf_range(0.8, 1.9), rng.randf_range(0.8, 1.7), Color(c, c.a * clampf(s * 0.05, 0.3, 1.0)), 0.25)
-			elif not meuble and gl > 0.35 and rng.randf() < gl * 0.75: emettre(0, pt + _a(0.08) + Vector3.UP * 0.1, vel * 0.22 + _a(0.5), 0.22, rng.randf_range(1.2, 2.6), rng.randf_range(0.9, 1.9), Color(0.86, 0.87, 0.90, 0.30 * gl * (1.0 - v.mouille * 0.7)), 0.45)
+			elif not meuble and gl > 0.35 and rng.randf() < gl * 0.75: emettre(0, pt + _a(0.08) + Vector3.UP * 0.1, vel * 0.22 + _a(0.6), 0.35, rng.randf_range(1.6, 3.4), rng.randf_range(1.0, 2.3), Color(0.86, 0.87, 0.90, 0.40 * gl * (1.0 - v.mouille * 0.7)), 0.45)
 			if v.mouille > 0.25 and s > 9.0 and rng.randf() < clampf(s * 0.018, 0.0, 0.85) * (1.0 if r else 0.4) and not meuble: emettre(3, pt + B.z * 0.25 + _a(0.08) + Vector3.UP * 0.12, vel * 0.55 + Vector3.UP * rng.randf_range(0.6, 1.8 + s * 0.02) + _a(0.4), 0.16, rng.randf_range(0.7, 1.5) * clampf(s / 30.0, 0.6, 1.4), rng.randf_range(0.5, 1.0), Color(0.80, 0.86, 0.94, 0.30 * v.mouille), -0.8, 1.9)
 		if tic and v.immerge > 0.05 and v.immerge < 0.95 and s > 1.0: emettre(4, Vector3(v.global_position.x, World.vague(v.global_position.x, v.global_position.z) + 0.05, v.global_position.z), Vector3.ZERO, 0.8, 3.0, 2.0, Color(1, 1, 1, 0.7), 0.0, 0.0)
 	elif v.genre in ["bateau", "aeroglisseur"] or (v.genre == "avion" and not v.flott.is_empty()):
@@ -92,5 +92,5 @@ func _vehicule(suivi: Array, dt: float) -> void:
 		for a: Array in T: emettre(6, v.global_transform * Vector3(a[0], a[1], a[2]), vel + B.z * 7.0 + _a(0.25), 0.13, 0.30, 0.10, Color(0.35, 0.55, 1.0, 0.9), 0.0, 1.0)
 	if tic and v.degats > 0.55 and v.moteur_on and rng.randf() < v.degats * 0.35: emettre(0, v.global_transform * Vector3(0, v.d.h * 0.7, -v.d.l * 0.36), vel * 0.7 + Vector3.UP * 1.2 + _a(0.3), 0.25, 1.9, 1.6, Color(0.20, 0.20, 0.21, 0.45 * v.degats), 0.9)
 func phares(v: Vehicule, nuit: float, dt: float) -> void: ## éclaire devant le véhicule du joueur
-	var on: bool = is_instance_valid(v) and v.moteur_on and v.m.feu > 0.1; ph.light_energy = lerpf(ph.light_energy, (3.0 + 11.0 * nuit) * (1.0 if World.hq else 0.55) if on else 0.0, 1.0 - exp(-dt * 10.0)); ph.visible = ph.light_energy > 0.05 and is_instance_valid(v); if not ph.visible: return
-	var X := v.get_global_transform_interpolated(); ph.global_transform = Transform3D(X.basis.orthonormalized() * Basis(Vector3.RIGHT, -0.075 if World.hq else -0.300), X * Vector3(0, maxf(v.d.h * 0.55, 0.62) + 0.55, -v.d.l * 0.5 - 0.15 if v.genre != "avion" else -v.d.l * 0.45))
+	var on: bool = is_instance_valid(v) and v.moteur_on and v.m.feu > 0.1; ph.light_energy = lerpf(ph.light_energy, (14.0 + 96.0 * nuit) * (1.0 if World.hq else 0.14) if on else 0.0, 1.0 - exp(-dt * 10.0)); ph.visible = ph.light_energy > 0.05 and is_instance_valid(v); if not ph.visible: jeu.main.meteo.phare(Vector3.ZERO, Vector3.FORWARD, 0.0); return
+	var X := v.get_global_transform_interpolated(); ph.global_transform = Transform3D(X.basis.orthonormalized() * Basis(Vector3.RIGHT, -0.078 if World.hq else -0.200), X * Vector3(0, maxf(v.d.h * 0.55, 0.62) + (1.25 if World.hq else 0.75), -v.d.l * 0.5 - 0.15 if v.genre != "avion" else -v.d.l * 0.45)); jeu.main.meteo.phare(ph.global_position, -X.basis.z.normalized(), 6.0 * ph.light_energy / (110.0 if World.hq else 15.4))

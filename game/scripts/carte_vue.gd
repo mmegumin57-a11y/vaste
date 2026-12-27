@@ -31,13 +31,20 @@ func _dessine() -> void:
 			elif L.size() > 1: _fil(L)
 			else: L.clear()
 		if L.size() > 1: _fil(L)
-	var t := 26.0 if ronde else 34.0
-	for r: Dictionary in jeu.reperes: _pion(r.i, r.p, r.c, t, r.get("bord", false))
-	if jeu.but != Vector3.INF: _pion("epingle", Vector2(jeu.but.x, jeu.but.z), UI.VIOLET, t * 1.1)
+	var t := clampf(size.y * 0.115, 20.0, 26.0) if ronde else 34.0; var vers: bool = jeu.but != Vector3.INF
+	for r: Dictionary in jeu.reperes: _pion(r.i, r.p, r.c, t, r.get("bord", false) and not vers and not (ronde and jeu.occupe)) # avec un objectif ou en course, plus rien d'autre au bord
+	if ronde: _nord()
 	if is_instance_valid(jeu.mien) and jeu.mien != jeu.veh: _pion("voiture", Vector2(jeu.mien.global_position.x, jeu.mien.global_position.z), UI.BLEU, t)
-	for o: Node3D in jeu.rivaux: if is_instance_valid(o): dessus.draw_circle(ecran(Vector2(o.global_position.x, o.global_position.z)), t * 0.24, UI.ROUGE, true, -1.0, true)
-	var p: Vector3 = jeu.pos(); var e := ecran(Vector2(p.x, p.z)); var a: float = jeu.cap() + angle; var F := func(q: Vector2, k: float) -> Vector2: return e + (q * k).rotated(-a)
+	if vers: _pion("epingle", Vector2(jeu.but.x, jeu.but.z), UI.VIOLET, t * 1.35)
+	for o: Node3D in jeu.rivaux: if is_instance_valid(o): _rival(ecran(Vector2(o.global_position.x, o.global_position.z)), t)
+	var p: Vector3 = jeu.pos(); var e := ecran(Vector2(p.x, p.z)); if ronde: t *= 1.15
+	var a: float = jeu.cap() + angle; var F := func(q: Vector2, k: float) -> Vector2: return e + (q * k).rotated(-a)
 	for z: Array in [[1.35, Color(0, 0, 0, 0.35)], [1.18, Color.WHITE], [0.86, UI.BLEU]]: var k: float = t * 0.42 * z[0]; dessus.draw_colored_polygon(PackedVector2Array([F.call(Vector2(0, -1.15), k), F.call(Vector2(0.80, 0.85), k), F.call(Vector2(0, 0.45), k), F.call(Vector2(-0.80, 0.85), k)]), z[1])
+func _rival(e: Vector2, t: float) -> void:
+	if ronde and e.distance_to(size * 0.5) > size.y * 0.5 - 6.0: return
+	dessus.draw_circle(e, t * 0.30, Color(1, 1, 1, 0.9), true, -1.0, true); dessus.draw_circle(e, t * 0.22, UI.ROUGE, true, -1.0, true)
+func _nord() -> void: ## petit N sur le bord
+	var d := Vector2(0, -1).rotated(-angle); var e := size * 0.5 + d * (size.y * 0.5 - 11.0); var f := UI.police(700); dessus.draw_circle(e, 9.5, Color(0.04, 0.05, 0.07, 0.85), true, -1.0, true); dessus.draw_string(f, e + Vector2(-9.5, 4.6), "N", HORIZONTAL_ALIGNMENT_CENTER, 19, 13, Color(1, 1, 1, 0.92))
 func _rues() -> void: # rues de Port-Solane
 	if Reseau.V.is_empty() or ech > 6000.0: return
 	var k := size.y / ech; var R := size.y * 0.5 - 4.0; var O := size * 0.5; var S: Array = []; var rv := ech * (0.55 if ronde else 0.95)
@@ -51,4 +58,4 @@ func _rues() -> void: # rues de Port-Solane
 		S.append([p, q, maxf(float(e[2]) * k * 0.8, 1.6)])
 	for s: Array in S: dessus.draw_line(s[0], s[1], Color(0.09, 0.10, 0.12, 0.9), s[2] + 2.0, true)
 	for s: Array in S: dessus.draw_line(s[0], s[1], Color(0.80, 0.82, 0.86), s[2], true)
-func _fil(L: PackedVector2Array) -> void: dessus.draw_polyline(L, Color(0.02, 0.10, 0.28, 0.8), 9.0 if ronde else 8.0, true); dessus.draw_polyline(L, Color(0.25, 0.66, 1.0), 5.5 if ronde else 5.0, true); L.clear()
+func _fil(L: PackedVector2Array) -> void: dessus.draw_polyline(L, Color(0.02, 0.10, 0.28, 0.8), 9.5 if ronde else 8.0, true); dessus.draw_polyline(L, Color(0.25, 0.66, 1.0), 6.0 if ronde else 5.0, true); L.clear()

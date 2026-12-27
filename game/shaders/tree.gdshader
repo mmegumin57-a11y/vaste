@@ -32,10 +32,23 @@ void vertex() {
 	if (abs(fade) >= 0.999) VERTEX = vec3(0.0, -9000.0, 0.0);
 	else {
 		vec2 w = wind.xy * wind.z; float ph = dot(o.xz, vec2(0.071, 0.053)), gust = 0.45 + 1.1 * textureLod(w_noise, o.xz / 310.0 - wind.xy * wtime * 0.018, 0.0).r; float bend = COLOR.b * sway * gust; float s = sin(wtime * 1.25 + ph) * 0.35 + 0.65;
-		VERTEX.xz += w * bend * s * 0.55; float fl = COLOR.g * gust * wind.z * smoothstep(140.0, 40.0, d); VERTEX += (vec3(sin(wtime * 5.1 + COLOR.a * 17.0 + VERTEX.x * 1.3), sin(wtime * 6.3 + COLOR.a * 29.0 + VERTEX.z * 1.7) * 0.7, cos(wtime * 4.7 + COLOR.a * 23.0 + VERTEX.y)) * 0.065) * fl;
+		VERTEX.xz += w * bend * s * 0.55;
+#ifndef OMBRE
+		float fl = COLOR.g * gust * wind.z * smoothstep(140.0, 40.0, d); VERTEX += (vec3(sin(wtime * 5.1 + COLOR.a * 17.0 + VERTEX.x * 1.3), sin(wtime * 6.3 + COLOR.a * 29.0 + VERTEX.z * 1.7) * 0.7, cos(wtime * 4.7 + COLOR.a * 23.0 + VERTEX.y)) * 0.065) * fl;
+#endif
 	}
-	float r = fract(sin(dot(floor(o.xz), vec2(12.9898, 78.233))) * 43758.5453); tint = mix(tint_a, tint_b, r) * (0.86 + 0.28 * fract(r * 57.0)); csh = cloud_shadow(o); snw = snowy * smoothstep(250.0, 390.0, o.y); if (bake > 0.0) { tint = vec3(1.0); snw = 0.0; }
+#ifndef OMBRE
+	float r = fract(sin(dot(floor(o.xz), vec2(12.9898, 78.233))) * 43758.5453); tint = mix(tint_a, tint_b, r) * (0.86 + 0.28 * fract(r * 57.0)) * mix(vec3(1.0), reg_sol(o.xz).rgb, 0.7); csh = cloud_shadow(o); snw = snowy * smoothstep(250.0, 390.0, o.y); if (bake > 0.0) { tint = vec3(1.0); snw = 0.0; }
+#endif
 }
+#ifdef OMBRE
+void fragment() { // passe d'ombre : la découpe seule
+#ifdef HQ
+	if (abs(fade) > 0.001) { float q = ign(FRAGCOORD.xy); if (fade > 0.0 ? q < fade : 1.0 - q < -fade) discard; }
+#endif
+	if (UV.y < 50.0 && texture(leaf_a, UV).a < 0.42) discard;
+}
+#else
 void fragment() {
 	if (bake <= 0.0 && PROJECTION_MATRIX[3][3] < 0.5) { float pc = smoothstep(1.2, 4.2, -VERTEX.z); if (pc < 0.999 && ign(FRAGCOORD.xy + jit + 7.3) >= pc) discard; } // feuillage collé à la caméra : s’efface
 #ifdef HQ
@@ -60,3 +73,4 @@ void fragment() {
 	if (bake > 0.0) { ALBEDO = cecr(vec3(0.0)); EMISSION = cecr(bake > 1.5 ? (mat3(INV_VIEW_MATRIX) * n) * 0.5 + 0.5 : al * mix(0.60, 1.0, ao)); }
 }
 #include "res://shaders/foliage_light.gdshaderinc"
+#endif

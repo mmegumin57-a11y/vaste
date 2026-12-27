@@ -6,12 +6,15 @@ var auto := true
 var ech := 0.62 # résolution interne (téléphone)
 var ao: CompositorEffect # occlusion.gd, chargé seulement sur PC : ses classes n'existent pas dans un navigateur
 var comp: Compositor
+var travail := 0.0; var calme := 0.0; var monte_t := -999.0; var attente_h := 60.0 # PC : temps de calcul par image (ms), durée avec de la marge, dernière montée, attente avant de remonter
 var dern := 0; var som := 0.0; var nb := 0; var patience := 6.0; var essai := -1.0; var depuis := 0.0
 var lab: Label; var couche: CanvasLayer; var ips := false; var li := 0.0; var ln := 0
+const NIV_AUTO := 1 # l'automatique remonte jusqu'à Équilibre ; mettre 2 pour aller jusqu'à Beauté
 const LIGNES := [Vector3(380, 480, 600), Vector3(460, 600, 780), Vector3(620, 780, 1080)] # téléphone : hauteur de l'image 3D en lignes (au plus bas, au départ, au mieux)
 func bornes() -> Vector3: var h := maxf(float(get_window().size.y), 1.0); var l: Vector3 = LIGNES[niv]; return Vector3(minf(l.x / h, 0.9), minf(l.y / h, 1.0), minf(l.z / h, 1.0))
 func _ready() -> void:
 	process_priority = -50; process_mode = Node.PROCESS_MODE_ALWAYS
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), World.hq)
 	if World.hq: ao = load("res://scripts/occlusion.gd").new(); comp = Compositor.new(); comp.compositor_effects = [ao]; main.cam.compositor = comp
 	couche = CanvasLayer.new(); couche.layer = 30; add_child(couche); lab = UI.ombre(UI.texte("", 17, 600), 0.6, 6); couche.add_child(lab); UI.ancre(lab, Control.PRESET_TOP_RIGHT, -30, 78); lab.visible = false; get_window().size_changed.connect(func() -> void: appliquer(niv if not auto else -1, false)); appliquer(-1)
 func trafic() -> int: return ([40, 52, 60] if World.hq else [8, 12, 14])[niv]
@@ -29,14 +32,18 @@ func _process(_dt: float) -> void:
 	if li > 0.5:
 		if ips: lab.text = "%d images/s" % roundi(ln / li); lab.reset_size()
 		li = 0.0; ln = 0
-	lab.visible = ips; if d > 0.25 or get_tree().paused or not get_window().has_focus(): som = 0.0; nb = 0; return
+	lab.visible = ips; if d > 0.25 or get_tree().paused or not get_window().has_focus(): som = 0.0; nb = 0; travail = 0.0; return
 	som += d; nb += 1; patience -= d; depuis += d
+	if World.hq: var r := get_viewport().get_viewport_rid(); travail += maxf(RenderingServer.viewport_get_measured_render_time_gpu(r), RenderingServer.viewport_get_measured_render_time_cpu(r) + RenderingServer.get_frame_setup_time_cpu() + Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
 	if World.hq:
 		if auto and som > 5.0:
-			var m := som / nb; som = 0.0; nb = 0
+			var m := som / nb; var tr := travail / nb; travail = 0.0; som = 0.0; nb = 0; calme = calme + 5.0 if tr < 9.0 and m < 1.0 / 57.0 else 0.0
 			if patience < 0.0 and m > 1.0 / 56.0: # sous 56 images par seconde : on allège d'un cran
+				if depuis - monte_t < 30.0: attente_h = minf(attente_h * 4.0, 1800.0) # la montée était de trop : on attend bien plus longtemps
+				calme = 0.0
 				if niv > 0: niv -= 1; appliquer(-1, false)
 				else: get_viewport().scaling_3d_scale = maxf(get_viewport().scaling_3d_scale - 0.06, 0.40)
+			elif niv < NIV_AUTO and calme >= attente_h: niv += 1; calme = 0.0; monte_t = depuis; appliquer(-1, false) # moins de 9 ms de calcul depuis un bon moment : on remonte d'un cran
 	elif som > 0.8:
 		var m := som / nb; som = 0.0; nb = 0; var b := bornes(); var a := ech
 		if m > 0.0185: ech = maxf(ech - (0.10 if m > 0.024 else 0.05), b.x); patience = 45.0 if essai >= 0.0 and depuis - essai < 3.0 else 8.0; essai = -1.0

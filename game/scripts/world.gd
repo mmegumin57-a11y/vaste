@@ -28,6 +28,8 @@ func _enter_tree() -> void:
 	for k: String in ["normal", "soil", "road", "noise", "splat0", "splat1", "macro", "lampmap"]: tex[k] = Donnees.tex("res://assets/world/%s.png" % k)
 	for k: String in ["height", "normal", "soil", "road", "noise"]: RenderingServer.global_shader_parameter_set("w_" + k, tex[k])
 	RenderingServer.global_shader_parameter_set("w_lamp", tex.lampmap); tex.bio = ImageTexture.create_from_image(Image.create_from_data(512, 512, false, Image.FORMAT_RGBA8, Donnees.lire("res://assets/world/bio.bin"))); RenderingServer.global_shader_parameter_set("w_bio", tex.bio)
+	var rg := Donnees.lire("res://assets/world/regions.bin") # couleurs du sol et de la roche de chaque région (tools/world/regions.py)
+	for i in 2: var k: String = ["sol", "roc"][i]; tex[k] = ImageTexture.create_from_image(Image.create_from_data(512, 512, false, Image.FORMAT_RGBA8, rg.slice(i * 1048576, (i + 1) * 1048576))); RenderingServer.global_shader_parameter_set("w_" + k, tex[k])
 
 func height(x: float, z: float) -> float:
 	var fx := clampf((x + HALF) / cell, 0.0, hn - 1.001); var fz := clampf((z + HALF) / cell, 0.0, hn - 1.001)

@@ -31,7 +31,7 @@ func _run() -> void:
 				await get_tree().physics_frame; v.dir = sin(i * 0.004) * 0.5; vmax = maxf(vmax, v.vit); amax = maxf(amax, v.air); if v.global_basis.y.y < 0.3: ret += 1
 				if v.global_position.y < World.height(v.global_position.x, v.global_position.z) - 1.5: print("  SOUS LE SOL ", e[0], " ", v.global_position); break
 			print("%-9s relief : vmax %d km/h, saut %.1f s, retourné %.1f s, trajet %d m, dégâts %.2f, droit %.2f" % [e[0], vmax * 3.6, amax, ret / 120.0, p.distance_to(v.global_position), v.degats, v.global_basis.y.y]); _fin(v)
-	if "air" in quoi:
+	if "air" in quoi and not "carac" in quoi:
 		for id: String in ["alize", "martinet", "foudre", "cormoran"]:
 			var p := a + dv * 40.0 + Vector3(0, 1.2, 0); var v := _v(id, p, yaw); if id == "cormoran": v.poser(Vector3(1500, 2.0, 3700), PI)
 			await _att(1.0); v.gaz = 1.0; var t := 0.0; var y0 := v.global_position.y; var dec := 0.0
@@ -49,4 +49,21 @@ func _run() -> void:
 			var v := _v(id, Vector3(1500, 0.6, 3750), PI); await _att(3.0); var y0 := v.global_position.y; var up0 := v.global_basis.y.y; v.gaz = 1.0; await _att(12.0); var v1 := v.vit * 3.6; var pi := rad_to_deg(asin(-v.global_basis.z.y)); v.dir = 1.0; await _att(2.5); var ro := rad_to_deg(asin(v.global_basis.x.y)); var gy := v.angular_velocity.y; v.dir = 0.0; v.gaz = 0.0; await _att(4.0); var s := ""
 			if id == "nautile": v.monte = -1.0; await _att(3.0); s = "plongée à %.1f m (fond %.1f)" % [v.global_position.y, World.height(v.global_position.x, v.global_position.z)]; v.monte = 1.0; await _att(6.0); s += ", surface %.1f" % v.global_position.y
 			print("%-9s flotte à %.2f m, droit %.2f ; %d km/h, cabré %.0f° ; virage roulis %.0f° %.2f rad/s ; arrêt %d km/h, droit %.2f %s" % [id, y0, up0, v1, pi, ro, gy, v.vit * 3.6, v.global_basis.y.y, s]); _fin(v)
+	if "carac" in quoi: # caractère de chaque véhicule : carac:mistral,brutus
+		var J1 := Vector3(-2246.6, 119.9, 2121.6); for id: String in quoi.get_slice(":", 1).split(","):
+			var p0 := a + dv * 60.0 + Vector3(0, 0.55, 0); var v := _v(id, p0, yaw); var bas := v.wp.size(); var osc := 0.0; var cale := 0.0
+			for i in 240: await get_tree().physics_frame; if i > 30 and absf(v.linear_velocity.y) > 0.05: cale = i / 120.0
+			v.gaz = 1.0; var t := 0.0; var cab := 0.0
+			while v.vit < 27.78 and t < 16.0: await get_tree().physics_frame; t += 1.0 / 120.0; cab = maxf(cab, rad_to_deg(asin(clampf(-v.global_basis.z.y, -1.0, 1.0))))
+			v.poser(p0 + dv * 40.0, yaw); v.linear_velocity = dv * 27.78; v.gaz = 0.3; await _att(0.7); v.gaz = 0.0; v.frein = 1.0; var d0 := v.global_position; var plo := 0.0; var tf := 0.0
+			while v.vit > 0.6 and tf < 9.0: await get_tree().physics_frame; tf += 1.0 / 120.0; plo = minf(plo, rad_to_deg(asin(clampf(-v.global_basis.z.y, -1.0, 1.0))))
+			var df := v.global_position.distance_to(d0); v.frein = 0.0; v.poser(p0 + dv * 40.0, yaw); v.linear_velocity = dv * 27.78; v.gaz = 0.35; await _att(0.7); v.dir = 1.0; var Y: Array[float] = []; var rou := 0.0; var gm := 0.0
+			for i in 168: await get_tree().physics_frame; Y.append(absf(v.angular_velocity.y)); rou = maxf(rou, absf(rad_to_deg(asin(clampf(v.global_basis.x.y, -1.0, 1.0))))); if i > 60: gm = maxf(gm, Y[-1] * v.linear_velocity.length() / 9.81)
+			var rep := 0; while rep < 167 and Y[rep] < Y[167] * 0.63: rep += 1
+			var dv1 := absf(rad_to_deg(v.derive)); v.dir = 0.0; v.poser(p0 + dv * 40.0, yaw); v.linear_velocity = dv * 22.0; v.gaz = 0.5; await _att(0.7); v.dir = 1.0; v.main = 1.0; await _att(0.75); var e1 := absf(rad_to_deg(v.derive)); v.main = 0.0; v.gaz = 1.0; v.dir = 0.35; await _att(0.8); var e2 := absf(rad_to_deg(v.derive)); await _att(0.8); var e3 := absf(rad_to_deg(v.derive)); var vs := v.vit * 3.6
+			v.dir = 0.0; v.poser(p0 + dv * 40.0, yaw); v.linear_velocity = dv * 13.0; v.gaz = 0.3; await _att(0.6); v.gaz = 1.0; v.dir = 0.75; await _att(1.6); var pu := absf(rad_to_deg(v.derive))
+			v.dir = 0.0; v.gaz = 0.4; v.poser(p0 + dv * 40.0, yaw); var mur := StaticBody3D.new(); var cs := CollisionShape3D.new(); var bo := BoxShape3D.new(); bo.size = Vector3(1.0, 6.0, 60.0); cs.shape = bo; mur.add_child(cs); main.add_child(mur); var cote := dv.cross(Vector3.UP); mur.global_transform = Transform3D(Basis(Vector3.UP, yaw + 0.42), p0 + dv * 90.0 + cote * 3.0); v.linear_velocity = dv * 25.0; var hm := 0.0; var pen := 0.0; v.set_meta("cmax", 0.0)
+			for i in 330: await get_tree().physics_frame; hm = maxf(hm, v.global_position.y - p0.y + 0.5); pen = maxf(pen, rad_to_deg(acos(clampf(v.global_basis.y.y, -1.0, 1.0))))
+			var vm := v.linear_velocity.length() * 3.6; var cap := rad_to_deg(wrapf(v.global_rotation.y - yaw, -PI, PI)); mur.queue_free(); v.gaz = 0.0; main.sol.force(J1); v.poser(J1, 1.898); await _att(1.5); var g0 := v.global_position; await _att(3.0); var rec := v.global_position.distance_to(g0)
+			print("%-10s 0-100 %.1f cabre %.1f | frein %.0f m plonge %.1f | volant %.2f s virage %.2f g roulis %.1f dérive %.0f | main %.0f° %.0f° %.0f° à %.0f km/h, gaz %.0f° | mur %.0f km/h cap %.0f° haut %.1f penche %.0f° choc %.0f | cale %.2f s | côte %.2f m" % [id, t, cab, df, plo, rep / 120.0, gm, rou, dv1, e1, e2, e3, vs, pu, vm, cap, hm, pen, v.get_meta("cmax", 0.0), cale, rec]); _fin(v)
 	print("durée %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0)); get_tree().quit()

@@ -2,7 +2,7 @@ class_name Foule extends Node3D
 ## Passants : marchent sur les trottoirs, traversent aux feux, discutent en groupe, s'écartent devant les voitures (jamais touchés).
 const MOD := ["homme", "femme", "homme2", "femme2", "homme3"]
 const AN := {"marche": [24, 1.0], "course": [20, 1.0], "attente": [40, 2.0], "parle": [40, 2.0], "telephone": [40, 2.0], "acclame": [24, 1.0], "applaudit": [16, 1.0], "banc": [8, 1.0], "saut": [4, 1.0]}
-const ZONES := [[100, 112.05, 436, 24, 16], [2590, 7.2, 2192, 22, 14], [812, 38.05, 1268, 26, 8], [955, 5.2, 3540, 12, 5], [2262, 98.5, 1206, 26, 9], [-2703, 104, -236, 16, 8], [760, 486, -2012, 22, 14], [2800, 677.4, -2822, 16, 6], [2450, 6.2, 2578, 9, 8], [2460, 7.0, 2320, 16, 9]]
+static var ZONES: Array = [[100, 112.05, 436, 24, 16], [2590, 7.2, 2192, 22, 14], [812, 38.05, 1268, 26, 8], [955, 5.2, 3540, 12, 5], [2262, 98.5, 1206, 26, 9], [-2703, 104, -236, 16, 8], [760, 486, -2012, 22, 14], [2800, 677.4, -2822, 16, 6], [2450, 6.2, 2578, 9, 8], [2460, 7.0, 2320, 16, 9]]
 enum { MARCHE, ATTEND, SAUTE, COURT, TRAVERSE, FLANE, STATIQUE }
 class Gens:
 	var m := 0; var s := 0.0; var p := Vector3.ZERO; var cap := 0.0; var v := 1.35; var ph := 0.0; var et := 0; var a := -1; var b := -1; var o := Vector3.ZERO; var t := 0.0; var an := "marche"; var f := Vector3.ZERO; var h := 0.0; var cle := Vector2i.MAX; var z := -1; var lien: Array = []; var vis := 0.0
@@ -18,6 +18,7 @@ var der := Vector3.INF; var tn := 0.0; var Y := 6.28; var alarme := Vector3.INF;
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; rng.seed = 11; Y = Reseau.V.y + 0.16
 	if not World.hq: n_max = 26; rayon = 70.0
+	if ZONES.size() < 11: ZONES.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/gens.json"))) # décors de campagne (tools/world/poser_decors.py)
 	var k := 0; for a: String in AN: rg[a] = [k, AN[a][0]]; k += AN[a][0]
 	for i in MOD.size():
 		var tx := _cuire(MOD[i], k); var M: Array = []
@@ -82,6 +83,7 @@ func _naitre(p: Vector3, partout: bool) -> void:
 	var an := rng.randf() * TAU; var r := rng.randf_range(6.0 if partout else 60.0, rayon); var g := Vector2i(floori((p.x + cos(an) * r) / 64.0), floori((p.z + sin(an) * r) / 64.0)); var K: Array = cel.get(g, []); if K.is_empty(): return
 	var l: Array = K[rng.randi() % K.size()]; var q := C[l[0]].lerp(C[l[1]], rng.randf()); var d := q.distance_to(p); if d > rayon or (not partout and (d < 40.0 or (d < 90.0 and jeu.cam.is_position_in_frustum(q)))): return
 	var h := _neuf(q); var s := rng.randi() % 2; h.a = l[s]; h.b = l[1 - s]; var w := C[h.b] - q; h.p += Vector3(h.o.x, 0, h.o.z); h.cap = atan2(-w.x, -w.z)
+func _taux() -> float: var a: Atmos = jeu.main.atmos; return lerpf(1.0, 0.32, a.nightf) * (1.0 - 0.55 * clampf(a.rain * 1.5, 0.0, 1.0)) ## moins de monde dehors la nuit et sous la pluie
 func _figurants(p: Vector3) -> void: ## groupes immobiles, toujours aux mêmes endroits
 	var R := ceili(rayon / 64.0); var g0 := Vector2i(floori(p.x / 64.0), floori(p.z / 64.0)); var vu := {}
 	for j in range(-R, R + 1):
@@ -98,7 +100,7 @@ func _figurants(p: Vector3) -> void: ## groupes immobiles, toujours aux mêmes e
 		var z: Array = ZONES[i]; var c := Vector3(z[0], z[1], z[2]); var k := Vector2i(100000 + i, 0); var d := c.distance_to(p)
 		if d > rayon + 20.0: pose_vue.erase(k); continue
 		if pose_vue.has(k) or not _pret(c): continue
-		pose_vue[k] = true; var rd := RandomNumberGenerator.new(); rd.seed = i + 5; var n := int(z[4] * (2.4 if World.hq else 0.9))
+		pose_vue[k] = true; var rd := RandomNumberGenerator.new(); rd.seed = i + 5; var n := roundi(z[4] * (2.4 if World.hq else 0.9) * _taux()) if z.size() < 6 else roundi(z[4] * (1.0 if World.hq else 0.6) * lerpf(1.0, z[5], jeu.main.atmos.nightf) * (1.0 - 0.7 * jeu.main.atmos.rain))
 		while n > 0:
 			var an := rd.randf() * TAU; var r: float = sqrt(rd.randf()) * z[3] * 1.25; var q := _sol(c + Vector3(cos(an) * r, 0, sin(an) * r)); n -= 1; if q == Vector3.INF: continue
 			if rd.randf() < 0.45: var h := _neuf(q); h.et = FLANE; h.z = i; h.cle = k; h.f = q; h.t = 0.0
@@ -120,14 +122,14 @@ func _coin_proche(p: Vector3) -> int:
 	return b
 func maj(dt: float) -> void:
 	var p: Vector3 = jeu.pos(); dt = minf(dt, 0.1); var tp := der == Vector3.INF or der.distance_to(p) > 150.0; der = p; tn -= dt; var i := 0; var nm := 0
-	if tp: gens.clear(); pose_vue.clear(); for k in 260: _naitre(p, true); if gens.size() >= n_max: break
+	if tp: gens.clear(); pose_vue.clear(); for k in 260: _naitre(p, true); if gens.size() >= n_max * _taux(): break
 	if tn < 0.0 or tp:
 		tn = 0.25; i = gens.size() - 1
 		while i >= 0:
 			var g := gens[i]; if g.p.distance_to(p) > rayon + 25.0 or (g.cle != Vector2i.MAX and g.et >= FLANE and not pose_vue.has(g.cle)): gens.remove_at(i)
 			elif g.cle == Vector2i.MAX: nm += 1
 			i -= 1
-		if nm < n_max: for k in 6: _naitre(p, false)
+		if nm < n_max * _taux(): for k in 6: _naitre(p, false)
 		_figurants(p)
 	var D: Array = []; if jeu.veh: var v: Vehicule = jeu.veh; D.append([v.global_position, v.linear_velocity, v.global_basis, v.d.l * 0.5, v.d.la * 0.5])
 	if jeu.trafic: for a: Trafic.Auto in jeu.trafic.pres_: if a.veh and (a.phys or a.v > 3.0): D.append([a.pos, a.veh.linear_velocity if a.phys else a.dir * a.v, a.X.basis, a.L * 0.5, a.veh.d.la * 0.5])

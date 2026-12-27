@@ -79,3 +79,5 @@ w_road={"type": "sampler2D", "value": ""}
 w_noise={"type": "sampler2D", "value": ""}
 w_lamp={"type": "sampler2D", "value": ""}
 w_bio={"type": "sampler2D", "value": ""}
+w_sol={"type": "sampler2D", "value": ""}
+w_roc={"type": "sampler2D", "value": ""}

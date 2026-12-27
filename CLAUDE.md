@@ -45,7 +45,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Sujet | Scripts |
 | --- | --- |
 | Point d'entrée, chef d'orchestre | `main.gd`, `jeu.gd`, `world.gd` (altitude, routes, constantes) |
-| Paysage | `terrain.gd`, `water.gd`, `veg.gd`, `bati.gd` (routes, ville, monuments), `fond.gd` (sous la mer), `vivant.gd` (tout ce qui bouge), `lampes.gd` |
+| Paysage | `terrain.gd`, `water.gd`, `veg.gd`, `bati.gd` (routes, ville, monuments), `fond.gd` (sous la mer), `vivant.gd` (tout ce qui bouge), `faune.gd` (animaux), `evenements.gd` (dauphins, feu d'artifice), `lampes.gd` |
 | Ciel, temps, image | `atmos.gd`, `voute.gd`, `meteo.gd`, `cinema.gd`, `occlusion.gd`, `qualite.gd` |
 | Véhicules | `vehicule.gd` (physique), `modele.gd` (apparence), `habitacle.gd` (vue conducteur), `effets.gd`, `catalogue.gd` (fiches) |
 | Circulation, piétons, public | `trafic.gd`, `foule.gd`, `public.gd`, `pilote.gd` |

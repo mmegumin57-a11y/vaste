@@ -1,5 +1,5 @@
 class_name Bati extends Node3D
-## Charge et affiche les paquets .vpak (routes, ouvrages, ville, monuments) par cellules, et fournit leurs collisions.
+## Charge et affiche les paquets .vpak (routes, ouvrages, ville, monuments, décors) par cellules, et fournit leurs collisions.
 const VIEW := [40000.0, 950.0, 400.0, 0.0]
 var E := [] # [couche, x, z, taille, nv, ni, position, bas, haut, fichier]
 var raw: Array[PackedByteArray] = []
@@ -18,7 +18,7 @@ func _ready() -> void:
 	mat = ShaderMaterial.new(); mat.shader = load("res://shaders/bati.gdshader"); mat.set_shader_parameter("g_alb", Donnees.tex("res://assets/textures/ground_albedo.png")); mat.set_shader_parameter("g_nrm", Donnees.tex("res://assets/textures/ground_normal.png")); mat.set_shader_parameter("signs", Donnees.tex("res://assets/textures/signs.png")); mat.set_shader_parameter("r_alb", Donnees.tex("res://assets/textures/route_a.png")); mat.set_shader_parameter("r_nrm", Donnees.tex("res://assets/textures/route_n.png")); scale_view = 1.0 if World.hq else 0.42
 	var ft := "res://assets/m/tel.vpz"
 	if not World.hq and FileAccess.file_exists(ft): open(FileAccess.get_file_as_bytes(ft), true); _secteurs(); return
-	for f: String in ["infra", "ville", "monuments"]: var q := Donnees.paquet(f); if FileAccess.file_exists(q): open(FileAccess.get_file_as_bytes(q), q.ends_with(".vpz"))
+	for f: String in ["infra", "ville", "monuments", "decors"]: var q := Donnees.paquet(f); if FileAccess.file_exists(q): open(FileAccess.get_file_as_bytes(q), q.ends_with(".vpz"))
 # --- téléphone : secteurs de 1024 m, en version simplifiée au loin et détaillée (cellules de 512 m) de près ---
 var sect := {} # secteur → [indice lointain, indices proches, proche demandé, proche affiché]
 var grille := {} # case de 256 m → indices des couches fines

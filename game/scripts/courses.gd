@@ -49,8 +49,8 @@ static func trace(i: String) -> Dictionary: ## points, couloir, repères, prêts
 	var n: int = d.p.size() / 3; var P := PackedVector3Array(); P.resize(n); var W := PackedFloat32Array(); W.resize(n); var E := PackedFloat32Array(); E.resize(n)
 	for k in n: P[k] = Vector3(d.p[k * 3], d.p[k * 3 + 1], d.p[k * 3 + 2]) * 0.01; W[k] = float(d.w[k]) * 0.1; E[k] = float(d.e[k]) * 0.1
 	d.por = (d.por as Array).map(func(x: float) -> int: return int(x)); d.P = P; d.W = W; d.E = E; d.b = int(d.b) == 1; d.n = n; return d
-static func indice(v: String) -> float: ## indice de performance 0 à 100
-	var c := Catalogue.fiche(v); return clampf(float(c.vmax) / 420.0, 0.0, 1.2) * 42.0 + clampf(float(c.kw) / float(c.kg) / 0.95, 0.0, 1.05) * 33.0 + clampf(float(c.grip) / 2.45, 0.0, 1.0) * 25.0
+static func indice(v: String, p := {}) -> float: ## indice de performance 0 à 100. p : améliorations du joueur, pour l'affichage ; sans p, l'indice d'origine, qui sert à choisir les adversaires
+	var q := Vehicule.valeurs(v, p); return minf(clampf(float(q.vmax) / 420.0, 0.0, 1.2) * 42.0 + clampf(float(q.kw) / float(Catalogue.fiche(v).kg) / 0.95, 0.0, 1.05) * 33.0 + clampf(float(q.grip) / 2.45, 0.0, 1.0) * 25.0, 100.0)
 static func depart(i: String) -> Transform3D: ## ligne de départ
 	var d := trace(i); var a: Vector3 = d.P[0 if d.b else int(d.d)]; var b: Vector3 = d.P[2 if d.b else int(d.d) + 2]; var q := b - a; return Transform3D(Basis(Vector3.UP, atan2(-q.x, -q.z)), a)
 static func eligibles(i: String) -> Array: ## véhicules possédés utilisables
@@ -91,7 +91,7 @@ func _grille() -> void:
 		if P.joueur: P.v = jeu.mettre_au_volant(vid, p, y); P.nom = "Rato"; moi = P
 		else:
 			P.v = jeu.creer(vid, p, y); P.nom = noms.pop_at(rng.randi() % noms.size()); P.c = _couleur(r); P.v.m.teinte(P.c, Color(String(P.v.c.c2)), 0.45); P.v.facteur = NIV[niv][2]; P.v.aide = 1.0; P.v.m.alleger(); jeu.asseoir_pilote(P.v, r); r += 1
-			P.p = Pilote.course(P.v, T, NIV[niv][1] * rng.randf_range(0.965, 1.02)); P.p.sol = jeu.main.sol; var el: float = T.E[posmod(k, int(T.n))]; P.p.ecart = clampf(lat * 0.35, -1.2, 1.2) if id != "duel" else lat; P.p.ecart_c = lat - el; P.p.i = posmod(k, int(T.n)) if T.b else k; P.p.tour = -1 if T.b else 0; P.p.actif = false
+			P.p = Pilote.course(P.v, T, NIV[niv][1] * rng.randf_range(0.965, 1.02)); P.p.sol = jeu.main.sol; var el: float = T.E[posmod(k, int(T.n))]; P.p.ecart = clampf(lat * 0.35, -1.2, 1.2) if id != "duel" else lat; P.p.couloir = lat if id == "duel" else 0.0; P.p.ecart_c = lat - el; P.p.i = posmod(k, int(T.n)) if T.b else k; P.p.tour = -1 if T.b else 0; P.p.actif = false
 			if g == "mer": P.p.niveau = 0.42; P.p._profil()
 			if g == "air": P.p.toujours_rail = true; P.p.niveau = 1.9; P.p._profil()
 		P.k = posmod(k, int(T.n)) if T.b else k; P.tour = -1 if T.b else 0; P.s = P.tour * int(T.n) + P.k; P.v.figer = g == "air"; P.v.freeze = g == "air"; P.v.main = 1.0; P.v.moteur_on = true; if g == "air" and P.v.c.vol and P.v.genre != "motovolante": P.v.voler(true)

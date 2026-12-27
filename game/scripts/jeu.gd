@@ -1,6 +1,7 @@
 class_name Jeu extends Node
 ## Chef d'orchestre : Rato à pied ou au volant, véhicules sortis, GPS, commandes, aides à l'écran.
 var main: Node3D
+var essai := Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("--jeu=") or a.begins_with("--course=")) # partie rejouée par un outil d'essai
 var cam: CamJeu
 var joueur: Joueur
 var veh: Vehicule
@@ -20,11 +21,14 @@ var t_msg := 0.0
 var mode_pied := 0
 var trafic: Trafic
 var foule: Foule
+var faune: Faune
+var evenements: Evenements
 var courses: Courses
 var occupe := false # une activité (course, garage) a la main
 var menu: Menu
 var garage: Garage
 var tactile: Tactile
+var t_sauve := 0.0 # secondes depuis la dernière sauvegarde automatique
 var porte_ok := true # la porte du garage n'aspire qu'après s'en être éloigné
 func hall() -> Garage: ## construit au premier passage
 	if garage == null: garage = Garage.new(); garage.jeu = self; main.add_child(garage)
@@ -39,23 +43,22 @@ func _ready() -> void:
 	for r: Array in [["garage", J.garage.door, UI.BLEU, true], ["etoile", J.soleil, UI.OR, false], ["etoile", J.astro, UI.VIOLET, false], ["etoile", J.fort, UI.ROUGE, false], ["avion", J.piste.a, Color(0.35, 0.40, 0.48), false], ["drapeau", [2450, 7, 2105], Color(0.12, 0.13, 0.16), false]]: reperes.append({"i": r[0], "p": Vector2(r[1][0], r[1][2]), "c": r[2], "bord": r[3]})
 	var g: Array = J.garage.spawn; main.sol.force(Vector3(g[0], g[1], g[2])); joueur.placer(Vector3(g[0] + 3.2, g[1] + 0.2, g[2] + 2.0), PI); livrer(Sauve.d.actif, Vector3(g[0], g[1] + 0.5, g[2]), PI); cam.suivre(joueur); souris(true)
 	Mes.etape("jeu : véhicule")
-	trafic = Trafic.new(); trafic.jeu = self; main.add_child(trafic); foule = Foule.new(); foule.jeu = self; main.add_child(foule); courses = Courses.new(); courses.jeu = self; main.add_child(courses); autres = [trafic, foule, courses]; menu = Menu.new(); menu.jeu = self; add_child(menu); var so := Sons.new(); so.jeu = self; add_child(so); appliquer_reglages(); var ba := Balises.new(); ba.jeu = self; main.add_child(ba)
+	trafic = Trafic.new(); trafic.jeu = self; main.add_child(trafic); foule = Foule.new(); foule.jeu = self; main.add_child(foule); courses = Courses.new(); courses.jeu = self; main.add_child(courses); faune = Faune.new(); faune.jeu = self; main.add_child(faune); evenements = Evenements.new(); evenements.jeu = self; main.add_child(evenements); autres = [trafic, foule, faune, evenements, courses]; menu = Menu.new(); menu.jeu = self; add_child(menu); var so := Sons.new(); so.jeu = self; add_child(so); appliquer_reglages(); var ba := Balises.new(); ba.jeu = self; main.add_child(ba)
 	Mes.etape("jeu : trafic, menu, sons")
 	if Cmd.tactile: tactile = Tactile.new(); tactile.jeu = self; add_child(tactile)
-	var test := false
-	for a in OS.get_cmdline_user_args(): if a.begins_with("--jeu=") or a.begins_with("--course="): test = true
-	if not test or "--titre" in OS.get_cmdline_user_args(): menu.titre()
+	if not essai or "--titre" in OS.get_cmdline_user_args(): menu.titre()
 func appliquer_reglages() -> void: ## réglages choisis par le joueur
 	var r: Dictionary = Sauve.d.reglages; Cmd.inverse = r.inverse; var q: Qualite = main.qualite
 	if int(r.qualite) != (q.niv if not q.auto else -1): q.appliquer(int(r.qualite))
 	q.ips = bool(r.get("ips", false)); cam.k_sec = float(r.secousses); trafic.cible_n = int(q.trafic() * float(r.trafic)); if veh: veh.aide = float(r.aide)
+	Conduite.actives = bool(r.get("vibrations", true))
 	AudioServer.set_bus_volume_linear(0, maxf(float(r.volume), 0.0001)); var mu := AudioServer.get_bus_index("Musique"); if mu > 0: AudioServer.set_bus_volume_linear(mu, maxf(float(r.musique) * 1.1, 0.0001))
 func pos() -> Vector3: return veh.global_position if is_instance_valid(veh) else joueur.global_position
 static func cap_de(v: Node3D) -> float: var f := -v.global_basis.z; return atan2(-f.x, -f.z)
 func cap() -> float: return cap_de(veh) if is_instance_valid(veh) else joueur.cap
 func cap_cam() -> float: return cap_de(cam)
 func souterrain(p: Vector3) -> bool: var r := Reseau.pres(p); return r.has("id") and r.id != "" and r.d < 24.0 and Reseau.R[r.id].o[r.i] == 1
-func souris(o: bool) -> void: if not Cmd.tactile and DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if o else Input.MOUSE_MODE_VISIBLE
+func souris(o: bool) -> void: if not Cmd.tactile and not essai and DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if o else Input.MOUSE_MODE_VISIBLE
 func main_au_joueur(o: bool) -> void: libre = o; joueur.libre = o; souris(o)
 func habiller_rato(p: Perso) -> void:
 	var r: Dictionary = Sauve.d.rato; var c := {}; var rc: Dictionary = r.get("c", {})
@@ -106,12 +109,16 @@ func livrer(id: String, p := Vector3.INF, yaw := 0.0) -> Vehicule: ## fait venir
 const ICO := {"moto": "moto", "motovolante": "moto", "quad": "moto", "bateau": "bateau", "sousmarin": "ancre", "aeroglisseur": "bateau", "avion": "avion", "helico": "helico"}
 func monter(v: Vehicule) -> void:
 	if is_instance_valid(veh): veh.joueur = false
+	if not v.has_meta("senti"): v.set_meta("senti", true); v.choc.connect(_senti.bind(v)); v.atterri.connect(func(q: float) -> void: _choc_ressenti(v, q * 0.8))
 	if joueur.visible: mode_pied = cam.mode
 	if v.has_meta("auto"): trafic.prendre(v)
 	veh = v; v.joueur = true; v.figer = false; v.freeze = false; v.moteur_on = true; joueur.visible = false; joueur.process_mode = Node.PROCESS_MODE_DISABLED; joueur.collision_layer = 0; main.sol.foyers.erase(joueur)
 	if not v in main.sol.foyers: main.sol.foyers.append(v)
 	effets.suivre(v); _asseoir(v); cam.suivre(v); v.aide = Sauve.d.reglages.aide; var f := v.c; hud.annonce(f.nom, f.marque, ICO.get(v.genre, "voiture"), UI.RARE[int(f.etoiles)] if f.etoiles > 3 else Color(0.30, 0.34, 0.40), 2.2)
 	if Sons.I: Sons.I.jouer("porte")
+func _senti(q: float, _p: Vector3, v: Vehicule) -> void: _choc_ressenti(v, q * Conduite.CAM_CHOC)
+func _choc_ressenti(v: Vehicule, q: float) -> void: ## un choc ou un atterrissage secoue la caméra et fait vibrer, seulement pour le véhicule conduit
+	if v == veh: cam.secouer(clampf(q, 0.0, 0.75)); Conduite.choc(clampf(q * 1.4, 0.0, 1.0))
 func mettre_au_volant(id: String, p: Vector3, yaw: float) -> Vehicule: ## remplace le véhicule du joueur (course, essai) sans changer le véhicule favori
 	if is_instance_valid(veh): var a := veh; veh = null; if a != mien and a.has_meta("auto"): a.joueur = false; if cond.get_parent(): cond.get_parent().remove_child(cond)
 	if is_instance_valid(mien): retirer(mien)
@@ -191,7 +198,7 @@ func _physics_process(_dt: float) -> void:
 func _process(dt: float) -> void:
 	if veh and not is_instance_valid(veh): veh = null
 	if veh:
-		_mains(veh); cond.maj(dt); cond.visible = cam.mode != 2; var nu: bool = main.atmos.nightf > 0.25 or main.atmos.rain > 0.45; var on := nu if phares_m < 0 else phares_m == 1; veh.m.feu = move_toward(veh.m.feu, 1.0 if on else 0.0, dt * 5.0); effets.phares(veh, main.atmos.nightf, dt); Sauve.d.stats.km += veh.linear_velocity.length() * dt * 0.001; Sauve.d.stats.vmax = maxf(Sauve.d.stats.vmax, absf(veh.vit) * 3.6)
+		Conduite.vibrer(veh, dt); _mains(veh); cond.maj(dt); cond.visible = cam.mode != 2; var nu: bool = main.atmos.nightf > 0.25 or main.atmos.rain > 0.45; var on := nu if phares_m < 0 else phares_m == 1; veh.m.feu = move_toward(veh.m.feu, 1.0 if on else 0.0, dt * 5.0); effets.phares(veh, main.atmos.nightf, dt); Sauve.d.stats.km += veh.linear_velocity.length() * dt * 0.001; Sauve.d.stats.vmax = maxf(Sauve.d.stats.vmax, absf(veh.vit) * 3.6); Sauve.note()
 		if veh.immerge > 2.6 and veh.genre in ["voiture", "quad", "moto"]: veh.immerge = 0.0; hud.annonce("Véhicule repêché", "", "ancre", UI.BLEU); replacer()
 	if libre: _touches()
 	else: cam.arriere = false
@@ -207,7 +214,10 @@ func _process(dt: float) -> void:
 			elif i > 0: gps = gps.slice(i)
 	t_msg -= dt
 	if t_msg < 0.0 and hud.sous.text != "": hud.sous.text = ""
-	Mes.deb(); hud.maj(dt); Mes.fin("hud"); Sauve.d.heure = main.atmos.tod
+	Mes.deb(); hud.maj(dt); Mes.fin("hud")
+	if not occupe: Sauve.d.heure = main.atmos.tod; Sauve.note() # l'écran titre et les courses imposent leur propre heure
+	t_sauve += dt
+	if t_sauve > 60.0: t_sauve = 0.0; Sauve.ecrire()
 	if tactile: tactile.maj()
 func _touches() -> void:
 	cam.arriere = Input.is_action_pressed("arriere"); var c: Vehicule = null; var peut_voler: bool = veh != null and veh.c.vol and veh.genre != "motovolante"
