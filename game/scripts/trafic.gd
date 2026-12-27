@@ -98,8 +98,8 @@ func ajouter(n: int, l: Array, q: Vector3, id := "") -> Auto:
 	a.i = b; a.v = a.v0 * 0.8; _place(a); autos.append(a); return a
 func _naitre(loin: bool) -> void:
 	var p: Vector3 = jeu.pos(); var an := rng.randf() * TAU; var v: Vector3 = jeu.veh.linear_velocity if jeu.veh else Vector3.ZERO; if v.length() > 12.0 and rng.randf() < 0.7: an = atan2(v.z, v.x) + rng.randfn() * 0.5
-	var r := rng.randf_range(170.0 if loin else 40.0, 400.0); var q := p + Vector3(cos(an), 0, sin(an)) * r; var C: Array = ech.get(Vector2i(floori(q.x / 128.0), floori(q.z / 128.0)), []); if C.is_empty(): return
-	var e: Array = C[rng.randi() % C.size()]; q = e[2]; var d := q.distance_to(p); if d > 460.0 or d < (150.0 if loin else 26.0) or (loin and d < 260.0 and jeu.cam.is_position_in_frustum(q)): return
+	var r := rng.randf_range(170.0 if loin else 64.0, 400.0); var q := p + Vector3(cos(an), 0, sin(an)) * r; var C: Array = ech.get(Vector2i(floori(q.x / 128.0), floori(q.z / 128.0)), []); if C.is_empty(): return
+	var e: Array = C[rng.randi() % C.size()]; q = e[2]; var d := q.distance_to(p); if d > 460.0 or d < (150.0 if loin else 60.0) or (loin and d < 260.0 and jeu.cam.is_position_in_frustum(q)): return
 	for a in autos: if a.pos.distance_squared_to(q) < 260.0: return
 	ajouter(e[0], e[1], q)
 

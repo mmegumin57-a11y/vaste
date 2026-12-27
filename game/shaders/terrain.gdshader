@@ -26,8 +26,10 @@ void vertex() {
 #endif
 }
 #ifdef HQ
+const float PAS = 0.9;
 const float SEUIL = 0.04; // poids sous lequel une couche de sol est ignorée
 #else
+const float PAS = 1.8;
 const float SEUIL = 0.10;
 #endif
 
@@ -66,7 +68,7 @@ void fragment() {
 	vec2 uv = w_uv(p, 2048.0); vec2 nt = texture(w_normal, w_uv(p, 4096.0)).rg * 2.0 - 1.0; vec3 N = vec3(nt.x, sqrt(max(0.004, 1.0 - dot(nt, nt))), nt.y);
 	vec4 ax = texture(w_soil, uv), rd = texture(w_road, uv), s0 = texture(splat0, uv), s1 = texture(splat1, uv); vec3 mc = texture(macro, uv).rgb;
 	vec2 nz = texture(w_noise, p / 41.0).rg - 0.5; float n3 = texture(w_noise, p / 9.0).g - 0.5, n4 = texture(w_noise, p / 270.0).r - 0.5; vec3 dxw = dFdx(wp), dyw = dFdy(wp); vec2 dx = dxw.xz, dy = dyw.xz;
-	vec3 gn = normalize(cross(dyw, dxw)); float slg = 1.0 - abs(gn.y); if (slg > 0.45 && slg > 1.0 - N.y + 0.12) N = normalize(mix(N, gn * sign(gn.y + 0.0001), 0.8));
+	vec3 gn = normalize(cross(dyw, dxw)); float slg = 1.0 - abs(gn.y); if (slg > 0.30 && slg > 1.0 - N.y + 0.05) { const float e = PAS; vec3 g2 = normalize(vec3(wh(p - vec2(e, 0.0)) - wh(p + vec2(e, 0.0)), 2.0 * e, wh(p - vec2(0.0, e)) - wh(p + vec2(0.0, e)))); N = normalize(mix(N, g2, 0.85 * smoothstep(0.03, 0.16, N.y - g2.y))); } // pied des parois : pente prise au plus près, sans suivre le bord des triangles
 	float sand = s1.r + s0.a, snow = s1.g, sl = 1.0 - N.y + (nz.x * 0.5 + n3 * 0.35) * 0.14 + (0.5 - ax.g) * 0.10, th = mix(0.29, 0.20, clamp(sand, 0.0, 1.0)); th = mix(th, 0.33, snow); th = mix(th, 0.24, s1.a);
 	float rk = smoothstep(th - 0.035, th + 0.06, sl), far = smoothstep(18.0, 85.0, dist) * 0.55 + smoothstep(120.0, 420.0, dist) * 0.45;
 #ifndef HQ
