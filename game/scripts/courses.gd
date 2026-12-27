@@ -49,8 +49,8 @@ static func trace(i: String) -> Dictionary: ## points, couloir, repères, prêts
 	var n: int = d.p.size() / 3; var P := PackedVector3Array(); P.resize(n); var W := PackedFloat32Array(); W.resize(n); var E := PackedFloat32Array(); E.resize(n)
 	for k in n: P[k] = Vector3(d.p[k * 3], d.p[k * 3 + 1], d.p[k * 3 + 2]) * 0.01; W[k] = float(d.w[k]) * 0.1; E[k] = float(d.e[k]) * 0.1
 	d.por = (d.por as Array).map(func(x: float) -> int: return int(x)); d.P = P; d.W = W; d.E = E; d.b = int(d.b) == 1; d.n = n; return d
-static func indice(v: String) -> float: ## indice de performance 0 à 100
-	var c := Catalogue.fiche(v); return clampf(float(c.vmax) / 420.0, 0.0, 1.2) * 42.0 + clampf(float(c.kw) / float(c.kg) / 0.95, 0.0, 1.05) * 33.0 + clampf(float(c.grip) / 2.45, 0.0, 1.0) * 25.0
+static func indice(v: String, p := {}) -> float: ## indice de performance 0 à 100. p : améliorations du joueur, pour l'affichage ; sans p, l'indice d'origine, qui sert à choisir les adversaires
+	var q := Vehicule.valeurs(v, p); return minf(clampf(float(q.vmax) / 420.0, 0.0, 1.2) * 42.0 + clampf(float(q.kw) / float(Catalogue.fiche(v).kg) / 0.95, 0.0, 1.05) * 33.0 + clampf(float(q.grip) / 2.45, 0.0, 1.0) * 25.0, 100.0)
 static func depart(i: String) -> Transform3D: ## ligne de départ
 	var d := trace(i); var a: Vector3 = d.P[0 if d.b else int(d.d)]; var b: Vector3 = d.P[2 if d.b else int(d.d) + 2]; var q := b - a; return Transform3D(Basis(Vector3.UP, atan2(-q.x, -q.z)), a)
 static func eligibles(i: String) -> Array: ## véhicules possédés utilisables

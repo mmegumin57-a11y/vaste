@@ -136,10 +136,12 @@ func _zone() -> Control: ## surface qui fait tourner le plateau
 		elif e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT: G.tourner(e.relative)
 		elif e is InputEventMagnifyGesture: G.zoom = clampf(G.zoom / e.factor, 0.62, 1.25)); return z
 func _identite(id: String, y: float) -> void: ## nom, marque, étoiles, indice
-	var f := Catalogue.fiche(id); var p := Sauve.perso(id); var ip := UI.verre(12, 11, 3, Color(1, 1, 1, 0.14)); ip.add_child(UI.texte("Indice %d" % roundi(Courses.indice(id)), 18, 700)); var l := UI.ligne(10, [UI.etoiles(f.etoiles, 24), UI.vide(2), ip]); if int(p.get("rang", 0)) > 0: var r := UI.verre(12, 11, 3, Color(UI.OR, 0.30)); r.add_child(UI.texte("Rang %d" % int(p.rang), 18, 700)); l.add_child(r)
+	var f := Catalogue.fiche(id); var p := Sauve.perso(id); var ip := UI.verre(12, 11, 3, Color(1, 1, 1, 0.14)); ip.add_child(UI.texte("Indice %d" % roundi(Courses.indice(id, p)), 18, 700)); var l := UI.ligne(10, [UI.etoiles(f.etoiles, 24), UI.vide(2), ip]); if int(p.get("rang", 0)) > 0: var r := UI.verre(12, 11, 3, Color(UI.OR, 0.30)); r.add_child(UI.texte("Rang %d" % int(p.rang), 18, 700)); l.add_child(r)
 	var c := UI.colonne(1, [l, UI.ombre(UI.texte(f.nom, 52 if not bas() else 42, 800), 0.6, 12), UI.ombre(UI.texte("%s · %s" % [f.marque, Catalogue.type(id)], 21, 500, Color(1, 1, 1, 0.80)))]); R.add_child(c); UI.ancre(c, Control.PRESET_BOTTOM_LEFT, 36, y); UI.apparait(c, 14.0)
-func _mesures(id: String) -> Control: ## barres de performances
-	var f := Catalogue.fiche(id); var a: float = float(f.kw) / float(f.kg); var L := UI.colonne(9 if not bas() else 5); for q: Array in [["Vitesse", "%d km/h" % int(f.vmax), float(f.vmax) / 430.0], ["Accélération", "%d ch" % int(float(f.kw) * 1.36), sqrt(minf(a / 1.0, 1.0))], ["Adhérence", "%.2f g" % float(f.grip), float(f.grip) / 2.5], ["Tout-terrain", "", maxf(float(f.off), 0.04)]]:
+func _mesures(id: String, tout := false) -> Control: ## barres de performances réelles, améliorations et rang compris ; tout : avec les freins et la nitro
+	var f := Catalogue.fiche(id); var v := Vehicule.valeurs(id, Sauve.perso(id)); var L := UI.colonne(9 if not bas() else 5); var M: Array = [["Vitesse", "%d km/h" % roundi(v.vmax), float(v.vmax) / 430.0], ["Accélération", "%d ch" % int(float(v.kw) * 1.36), sqrt(minf(float(v.kw) / float(f.kg), 1.0))], ["Adhérence", "%.2f g" % float(v.grip), float(v.grip) / 2.5], ["Tout-terrain", "", maxf(float(f.off), 0.04)]]
+	if tout: M.append_array([["Freinage", "+%d %%" % roundi((v.frein - 1.0) * 100.0), (v.frein - 1.0) / 0.21], ["Recharge de la nitro", "+%d %%" % roundi((v.turbo - 1.0) * 100.0), (v.turbo - 1.0) / 0.66]])
+	for q: Array in M:
 		var t := UI.ligne(8, [UI.texte(q[0], 17, 600), UI.pousse(), UI.texte(q[1], 17, 500, UI.GRIS)]); L.add_child(UI.colonne(5, [t, UI.jauge(q[2], UI.BLANC, 268, 6)]))
 	return L
 
@@ -214,7 +216,7 @@ func _p_atelier() -> void:
 			var n := int(p.get(q[0], 0)); var prix := int(roundf(float({3: 4000, 4: 9000, 5: 18000}[f.etoiles]) * [1.0, 2.2, 4.0, 0.0][n] / 100.0) * 100.0); var pts := UI.ligne(5); for i in 3: var d := Panel.new(); d.custom_minimum_size = Vector2(26, 7); d.size_flags_vertical = Control.SIZE_SHRINK_CENTER; d.add_theme_stylebox_override("panel", UI.boite(UI.VERT if i < n else Color(1, 1, 1, 0.18), 3.5)); pts.add_child(d)
 			var b := UI.bouton("Max" if n >= 3 else UI.nombre(prix), "" if n >= 3 else "credit", func() -> void: _ameliorer(q[0], n + 1, prix), "verre" if n >= 3 else "plein", 50); b.disabled = n >= 3
 			c.add_child(UI.ligne(12, [UI.icone(q[2], 32), UI.colonne(4, [UI.texte(q[1], 20, 700), pts]), UI.pousse(), b])); c.add_child(UI.texte(q[3], 16, 500, UI.GRIS))
-		c.add_child(HSeparator.new()); c.add_child(_mesures(sel))
+		c.add_child(HSeparator.new()); c.add_child(_mesures(sel, true))
 
 func _ameliorer(k: String, n: int, prix: int) -> void:
 	if Sauve.payer(prix): _regle(k, n)
@@ -329,7 +331,7 @@ func _p_courses() -> void:
 	var plan := Control.new(); plan.mouse_filter = Control.MOUSE_FILTER_IGNORE; ph.add_child(plan); plan.set_anchors_preset(Control.PRESET_RIGHT_WIDE); plan.offset_left = -270.0 if not bas() else -140.0; plan.offset_top = 14; plan.offset_right = -14; plan.offset_bottom = -14; plan.draw.connect(func() -> void: _trace(plan, T)); if not bas(): f.add_child(UI.long(c.txt, 18, 500, Color(1, 1, 1, 0.82)))
 	f.add_child(UI.segments(Courses.NIV.map(func(q: Array) -> String: return q[0]), c_niv, func(i: int) -> void: c_niv = i; aller("courses", false), 48.0)); var cat: Array = Courses.CAT[c.cat]; var E := Courses.eligibles(c_id); E.sort_custom(func(x: String, y: String) -> bool: return Courses.indice(x) > Courses.indice(y)); if not cat[2] in E: E.append(cat[2])
 	if c_vid == "" or not c_vid in E: c_vid = E[0]
-	var V := UI.ligne(10); for q: String in E: var pret: bool = not Sauve.d.poss.has(q); var b := _fiche(q, true, q == c_vid, func() -> void: c_vid = q; aller("courses", false), "", 190.0 if not bas() else 158.0, bas()); V.add_child(b); var ip := UI.verre(10, 8, 2, Color(0, 0, 0, 0.45)); ip.add_child(UI.texte("Prêté  ·  %d" % roundi(Courses.indice(q)) if pret else "Indice %d" % roundi(Courses.indice(q)), 14, 700)); ip.position = Vector2(10, 9); b.add_child(ip)
+	var V := UI.ligne(10); for q: String in E: var pret: bool = not Sauve.d.poss.has(q); var b := _fiche(q, true, q == c_vid, func() -> void: c_vid = q; aller("courses", false), "", 190.0 if not bas() else 158.0, bas()); V.add_child(b); var ip := UI.verre(10, 8, 2, Color(0, 0, 0, 0.45)); ip.add_child(UI.texte(("Prêté  ·  %d" if pret else "Indice %d") % roundi(Courses.indice(q, Sauve.perso(q))), 14, 700)); ip.position = Vector2(10, 9); b.add_child(ip)
 	var dv := UI.defile(V, true); dv.custom_minimum_size.y = 156 if not bas() else 106; f.add_child(dv); var rec: Variant = Sauve.d.records.get("%s_t" % c_id); var gain := int(roundf(float(c.prix) * float(Courses.NIV[c_niv][3]) * (1.0 if Sauve.d.poss.has(c_vid) else 0.6) / 50.0) * 50.0); var neuf: bool = int(Sauve.d.gagne.get("%s_%d" % [c_id, c_niv], 99)) > 1
 	var pied := UI.ligne(14, [UI.colonne(0, [UI.texte("Victoire", 15, 600, UI.GRIS), UI.ligne(7, [UI.icone("credit", 22), UI.texte(UI.nombre(gain), 22, 700)])])]); if neuf: pied.add_child(UI.colonne(0, [UI.texte("Première fois", 15, 600, UI.GRIS), UI.ligne(7, [UI.icone("eclat", 22, Color(0.6, 0.82, 1.0)), UI.texte("+%d" % int(160 * (1.0 + 0.5 * c_niv)), 22, 700)])]))
 	if rec != null: pied.add_child(UI.colonne(0, [UI.texte("Ton record", 15, 600, UI.GRIS), UI.texte(UI.chrono(float(rec)), 22, 700)]))
