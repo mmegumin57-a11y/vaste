@@ -9,4 +9,9 @@ if not defined G (
 	pause
 	exit /b 1
 )
+if not exist "%~dp0game\.godot\global_script_class_cache.cfg" (
+	echo Premiere ouverture : le jeu se prepare. Compte plusieurs minutes, une seule fois.
+	start "" /wait "%G%" --headless --path "%~dp0game" --import
+	start "" /wait "%G%" --headless --path "%~dp0game" --import
+)
 start "" "%G%" --path "%~dp0game" %*
