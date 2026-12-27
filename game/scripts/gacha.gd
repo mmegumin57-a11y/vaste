@@ -32,6 +32,7 @@ static func tirer(n: int, b: int) -> Array: ## [{id, e, neuf, rang, bonus}]
 	Sauve.note(); Sauve.ecrire(); return r
 static func donner(id: String) -> Dictionary: ## ajoute un véhicule ; en double : rang +1 (5 au maximum), puis crédits
 	var e: int = Catalogue.fiche(id).etoiles; var P: Dictionary = Sauve.d.poss
+	if id in Sauve.d.admin: Sauve.d.admin.erase(id); P[id]["rang"] = 0; Sauve.note(); return {"id": id, "e": e, "neuf": true, "rang": 0, "bonus": ""} # prêté par le mode admin : cette fois il est gagné
 	if not P.has(id): P[id] = {"rang": 0}; Sauve.note(); return {"id": id, "e": e, "neuf": true, "rang": 0, "bonus": ""}
 	var ec: int = {3: 8, 4: 40, 5: 200}[e]; var rg := int(P[id].get("rang", 0))
 	if rg < 5: P[id]["rang"] = rg + 1; Sauve.gagner(0, ec); return {"id": id, "e": e, "neuf": false, "rang": rg + 1, "bonus": "+%d éclats" % ec}

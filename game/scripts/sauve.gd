@@ -5,7 +5,7 @@ static var essai := "--neuf" in OS.get_cmdline_user_args() # les essais automati
 static var d := {}
 static var sale := false
 static func _defaut() -> Dictionary:
-	return {"v": 1, "credits": 30000, "eclats": 1600, "poss": {"mistral": {}}, "actif": "mistral", "rato": {}, "gacha": {"p5": 0, "p4": 0, "sur": false, "n": 0, "histo": []}, "records": {}, "gagne": {}, "vu": {}, "reglages": {"volume": 0.8, "musique": 0.5, "qualite": -1, "sensi": 1.0, "inverse": false, "unite": "km/h", "aide": 1.0, "trafic": 1.0, "secousses": 1.0}, "heure": 10.4, "pos": [], "stats": {"km": 0.0, "vmax": 0.0, "courses": 0, "victoires": 0, "saut": 0.0, "derapage": 0.0}, "cadeau": ""}
+	return {"v": 1, "credits": 30000, "eclats": 1600, "poss": {"mistral": {}}, "actif": "mistral", "rato": {}, "gacha": {"p5": 0, "p4": 0, "sur": false, "n": 0, "histo": []}, "records": {}, "gagne": {}, "vu": {}, "reglages": {"volume": 0.8, "musique": 0.5, "qualite": -1, "sensi": 1.0, "inverse": false, "unite": "km/h", "aide": 1.0, "trafic": 1.0, "secousses": 1.0}, "heure": 10.4, "pos": [], "stats": {"km": 0.0, "vmax": 0.0, "courses": 0, "victoires": 0, "saut": 0.0, "derapage": 0.0}, "cadeau": "", "admin": []}
 static func init() -> void:
 	if not d.is_empty(): return
 	d = _defaut()
@@ -22,6 +22,14 @@ static func ecrire() -> void:
 	if not sale: return
 	sale = false; var f := FileAccess.open(F, FileAccess.WRITE); if f: f.store_string(JSON.stringify(d)); f.close()
 static func remise_a_zero() -> void: d = _defaut(); sale = true; ecrire()
+static func admin(o: bool) -> void: ## mode admin : prête tous les véhicules ; en le coupant, on ne reprend que ceux qui étaient prêtés
+	if o:
+		for v: String in Catalogue.V: if not d.poss.has(v): d.poss[v] = {}; d.admin.append(v)
+	else:
+		for v: String in d.admin: d.poss.erase(v)
+		if d.actif in d.admin: d.actif = "mistral"
+		d.admin = []
+	sale = true; ecrire()
 static func gagner(c: int, e := 0) -> void: d.credits = int(d.credits) + c; d.eclats = int(d.eclats) + e; note()
 static func payer(c: int, e := 0) -> bool:
 	if int(d.credits) < c or int(d.eclats) < e: return false
