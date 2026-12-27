@@ -103,7 +103,7 @@ func _route(dt: float) -> void:
 	var reverse := false; var gz := gaz * facteur; var fr := frein
 	if vit < 1.0 and fr > 0.1 and gz < 0.1: gz = -fr * 0.55; fr = 0.0; reverse = true
 	elif vit < -1.0 and gz > 0.1: fr = 1.0; gz = 0.0
-	var tenu := joueur and absf(gaz) < 0.05 and frein < 0.05 and main < 0.1 and (vit < 0.0 or vit < 1.0) and vit > -Conduite.FREIN_COTE * 3.0
+	var tenu := joueur and absf(gaz) < 0.05 and frein < 0.05 and main < 0.1 and absf(vit) < Conduite.FREIN_COTE
 	if vs < 0.6 and absf(gaz) < 0.05 and frein < 0.05 or tenu: fr = 1.0
 	if not moteur_on: gz = 0.0
 	var av := absf(vit); regime = clampf(av / ratios[rapport - 1], 0.0, 1.05)

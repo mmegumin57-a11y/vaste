@@ -17,7 +17,7 @@ func _ready() -> void:
 	if not World.hq: ph.spot_angle = 46.0; ph.spot_angle_attenuation = 5.0; ph.spot_attenuation = 0.30 # pas de projecteur sur téléphone : cône au bord fondu, incliné vers la route
 func _mm(n: int, sh: String, me: Mesh, ly: int) -> MultiMesh:
 	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = me; m.instance_count = n; m.custom_aabb = AABB(Vector3(-4500, -300, -4500), Vector3(9000, 3500, 9000)); for i in n: m.set_instance_custom_data(i, Color(-999, 1, 0, 0))
-	var i := MultiMeshInstance3D.new(); i.multimesh = m; var s := ShaderMaterial.new(); s.shader = load(sh); i.material_override = s; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.layers = ly; add_child(i); return m
+	var i := MultiMeshInstance3D.new(); i.multimesh = m; var s := ShaderMaterial.new(); s.shader = load(sh); s.render_priority = 0 if ly == 1 else 1; i.material_override = s; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.layers = ly; add_child(i); return m
 static func _faisceau() -> Texture2D: # deux faisceaux : longue portée au centre, nappe large devant la voiture, léger halo au-dessus de la coupure
 	var n := 256; var im := Image.create_empty(n, n, true, Image.FORMAT_RGB8)
 	for j in n: for i in n:
@@ -71,7 +71,7 @@ func _vehicule(suivi: Array, dt: float) -> void:
 			if not tic: continue
 			var r := i >= v.wp.size() / 2.0
 			if meuble and rng.randf() < clampf(s * 0.022, 0.0, 0.8) * (1.0 + gl): var c: Color = TON[v.surface if v.surface != 1 else 1]; emettre(2 if v.surface == 3 else 1, pt + _a(0.08), vel * 0.35 + _a(0.7) + Vector3.UP * 0.8, 0.18, rng.randf_range(0.8, 1.9), rng.randf_range(0.8, 1.7), Color(c, c.a * clampf(s * 0.05, 0.3, 1.0)), 0.25)
-			elif not meuble and gl > 0.35 and rng.randf() < gl * 0.75: emettre(0, pt + _a(0.08) + Vector3.UP * 0.1, vel * 0.22 + _a(0.5), 0.22, rng.randf_range(1.2, 2.6), rng.randf_range(0.9, 1.9), Color(0.86, 0.87, 0.90, 0.30 * gl * (1.0 - v.mouille * 0.7)), 0.45)
+			elif not meuble and gl > 0.35 and rng.randf() < gl * 0.75: emettre(0, pt + _a(0.08) + Vector3.UP * 0.1, vel * 0.22 + _a(0.6), 0.35, rng.randf_range(1.6, 3.4), rng.randf_range(1.0, 2.3), Color(0.86, 0.87, 0.90, 0.40 * gl * (1.0 - v.mouille * 0.7)), 0.45)
 			if v.mouille > 0.25 and s > 9.0 and rng.randf() < clampf(s * 0.018, 0.0, 0.85) * (1.0 if r else 0.4) and not meuble: emettre(3, pt + B.z * 0.25 + _a(0.08) + Vector3.UP * 0.12, vel * 0.55 + Vector3.UP * rng.randf_range(0.6, 1.8 + s * 0.02) + _a(0.4), 0.16, rng.randf_range(0.7, 1.5) * clampf(s / 30.0, 0.6, 1.4), rng.randf_range(0.5, 1.0), Color(0.80, 0.86, 0.94, 0.30 * v.mouille), -0.8, 1.9)
 		if tic and v.immerge > 0.05 and v.immerge < 0.95 and s > 1.0: emettre(4, Vector3(v.global_position.x, World.vague(v.global_position.x, v.global_position.z) + 0.05, v.global_position.z), Vector3.ZERO, 0.8, 3.0, 2.0, Color(1, 1, 1, 0.7), 0.0, 0.0)
 	elif v.genre in ["bateau", "aeroglisseur"] or (v.genre == "avion" and not v.flott.is_empty()):
