@@ -167,7 +167,7 @@ func _vit(a: Bete, dt: float, D: Array) -> void:
 			var r: Vector3 = a.p - o[0]; r.y = 0.0; var v: Vector3 = o[1]; var sp := v.length(); if sp < 3.0 or r.length() > 9.0 + sp * 0.12: continue
 			var u := v / sp; var lat := r - u * r.dot(u); lat.y = 0.0; var x := lat.length(); if x < 2.6 + float(q[9]) * 0.6: a.p += (lat / x if x > 0.05 else u.cross(Vector3.UP)) * minf(dt * 16.0, 2.6 + float(q[9]) * 0.6 - x); if not nage: a.p.y = World.height(a.p.x, a.p.z)
 func _dessine(a: Bete, cp: Vector3, N: Dictionary) -> void:
-	var d := a.p.distance_to(cp); var pt := TAILLE.has(a.e); if d > (95.0 if pt else rayon): return
+	var d := a.p.distance_to(cp); var pt := TAILLE.has(a.e); if d > (95.0 if pt else rayon) or (not World.hq and not Vue.voit(a.p, 3.0)): return
 	if not N.has(a.e): N[a.e] = [0, 0, 0]
 	var n: Array = N[a.e]; var l := 0 if d < (dn * 0.45 if pt else dn) and n[0] < 24 else 1; var M: Array = L[a.e]; if l == 1 and n[1] >= 72: return
 	var x := Basis(Vector3.UP, a.cap); if a.n.y < 0.999: x = Basis(Quaternion(Vector3.UP, a.n)) * x

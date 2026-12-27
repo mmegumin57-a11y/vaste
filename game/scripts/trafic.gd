@@ -133,7 +133,9 @@ func maj(dt: float) -> void:
 			elif o != jeu.veh and o.global_position.distance_to(p) > 260.0: jeu.retirer(o); dehors.remove_at(i)
 	tg -= dt; if tg < 0.0: tg = 0.1; _grille(p, vp)
 	for a in autos:
-		if not a.phys: _conduit(a, dt)
+		if a.phys: continue
+		if World.hq or a.pos.distance_squared_to(p) < 14400.0: _conduit(a, dt)
+		elif (img + a.k) % 3 == 0: _conduit(a, dt * 3.0) # téléphone : au loin, une image sur trois suffit
 	tp -= dt; if tp < 0.0: tp = 0.1; _proches(p)
 	for a: Auto in pres_: _pres(a, dt, p, vp)
 	_dessine(p, dt)
@@ -247,7 +249,7 @@ func _dessine(p: Vector3, dt: float) -> void:
 	var n := {}; var nf := 0; var cp: Vector3 = jeu.cam.global_position
 	for a in autos:
 		if nf < 90 and a.pos.y > -100.0 and not a.phys: flq.set_instance_transform(nf, Transform3D(a.X.basis, a.pos + a.dir * (a.L * 0.5 + 8.6) + Vector3.UP * 0.05)); nf += 1
-		if a.veh or a.pos.y < -100.0: continue
+		if a.veh or a.pos.y < -100.0 or (not World.hq and not Vue.voit(a.pos, 7.0)): continue
 		var pr := a.pos.distance_squared_to(cp) < 3000.0; var cl := a.id + ("*" if pr else ""); var k: int = n.get(cl, 0); if k >= (30 if pr else 44): continue
 		var m: MultiMesh = mm[a.id][0 if pr else 1]; m.set_instance_transform(k, a.X); m.set_instance_custom_data(k, Color(a.c.srgb_to_linear(), float(1 if a.fr else 0) + a.cl)); n[cl] = k + 1
 	for id: String in mm: _nb(mm[id][0], n.get(id + "*", 0)); _nb(mm[id][1], n.get(id, 0))

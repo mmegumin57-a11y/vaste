@@ -11,10 +11,11 @@ static func police(w := 500) -> Font:
 	var f := FontVariation.new(); f.base_font = load("res://assets/fonts/Inter.woff2"); f.variation_opentype = {"wght": w}; f.opentype_features = {"tnum": 1}; pol[w] = f; return f
 static func texte(t: String, s := 22, w := 500, c := BLANC) -> Label:
 	var l := Label.new(); l.text = t; l.add_theme_font_override("font", police(w)); l.add_theme_font_size_override("font_size", s); l.add_theme_color_override("font_color", c); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; return l
-static func ombre(l: Label, a := 0.55, r := 8) -> Label: ## ombre douce : quatre halos superposés
+static func ombre(l: Label, a := 0.55, r := 8) -> Label: ## ombre douce : quatre halos superposés, un seul sur téléphone (chaque halo est un dessin de plus)
 	var s := LabelSettings.new(); s.font = l.get_theme_font("font"); s.font_size = l.get_theme_font_size("font_size"); var c := l.get_theme_color("font_color"); var g := lerpf(0.62, 1.0, c.a); s.font_color = Color(c.r * g, c.g * g, c.b * g); # opaque : l'ombre ne doit pas transparaître
 	var e := minf(float(r), maxf(s.font_size * 0.34, 5.0)); s.stacked_shadow_count = 4
 	for i in 4: s.set_stacked_shadow_offset(i, Vector2(0, 1)); s.set_stacked_shadow_color(i, Color(0, 0, 0, a * 0.24)); s.set_stacked_shadow_outline_size(i, int(e * (i + 1) * 0.55))
+	if not World.hq: s.stacked_shadow_count = 1; s.set_stacked_shadow_color(0, Color(0, 0, 0, a * 0.55)); s.set_stacked_shadow_outline_size(0, int(e * 1.0))
 	l.label_settings = s; return l
 static func couleur(l: Label, c: Color) -> void: ## change la couleur d'un texte, ombré ou non
 	if l.label_settings: l.label_settings.font_color = c
