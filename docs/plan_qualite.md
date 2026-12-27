@@ -9,7 +9,7 @@ Commencé le 27/12/2026 par Livio (avec Claude). Ce fichier sert à reprendre le
 | 0 | État des lieux | `qualite-0-etat-des-lieux` | fait |
 | 1 | Bugs | `qualite-1-bugs` | fait |
 | 2 | Optimisation | `qualite-2-fluidite` | fait |
-| 3 | Conduite (Livio la teste ensuite) | `qualite-3-conduite` | à faire |
+| 3 | Conduite (Livio la teste ensuite) | `qualite-3-conduite` | fait, à tester par Livio |
 | 4 | Interface et mini-carte | `qualite-4-interface` | à faire |
 | 5 | Bâtiments et décors | `qualite-5-batiments` | à faire |
 | 6 | Biomes | `qualite-6-biomes` | à faire |
@@ -48,7 +48,7 @@ Gravité : 3 = gêne le jeu, 2 = se voit tout de suite, 1 = détail.
 | 4 | Observatoire (-1001, 637, -2034) | raccord en dents de scie, marche de 0,4 m | les deux | 2 | 1 | reste : détail, à reprendre si le monde est régénéré |
 | 5 | Toutes les pentes raides (neige surtout, visible à neige1) | environ 8 500 rochers posés à plat : ils flottent du côté de la pente | les deux | 2 | 1 | corrigé |
 | 6 | Jungle (jungle1) | le bas des parois rocheuses est découpé en dents de scie | les deux | 2 | 1 | corrigé |
-| 7 | Pentes (jungle1) | une voiture arrêtée recule toute seule à 4 ou 5 km/h | les deux | 2 | 3 | à faire |
+| 7 | Pentes (jungle1) | une voiture arrêtée recule toute seule à 4 ou 5 km/h | les deux | 2 | 3 | corrigé : la voiture se retient en côte, 0 à 2 cm en 3 s au lieu de 4,50 m |
 | 8 | Partout, la nuit | phares PC : tache courte et basse, le reste de la route est noir | PC | 2 | 1 | corrigé |
 | 9 | Après un déplacement rapide (jungle2, desert1) | une voiture de la circulation apparaît collée à celle du joueur | les deux | 2 | 1 | corrigé : rien n’apparaît à moins de 60 m |
 | 10 | Départ d'une course | saccades : 1 % des images à plus de 34 ms sur PC | les deux | 2 | 2 | corrigé : 12 à 15 ms au pire au lieu de 35 |
@@ -136,6 +136,9 @@ Un vrai iPhone est bien plus lent : ces chiffres servent à comparer, pas à pr�
 moyenne : 211 images/s
 
 ## À savoir pour la suite
+
+- **Régler la conduite : tout est dans `game/scripts/conduite.gd`**, avec une note de 0 à 10 par véhicule (souple, penche, vif, glisse) et les forces générales (caméra, dérapage, vibrations). Ces réglages ne s'appliquent qu'au joueur : les adversaires gardent la conduite neutre. Pour voir l'effet en chiffres : `bash tools/essai.sh carac:mistral,brutus`.
+- **Version d'essai de Livio** : dossier `vaste-essai-etape3`, à côté du projet, sur la branche `qualite-3-conduite`. Ses remarques se corrigent là, puis se reportent sur la branche en cours. Avant une mesure d'images par seconde, vérifier qu'il n'est pas en train de jouer.
 
 - **Un seul `discard` dans un matériau coûte très cher** : Godot recalcule alors toute la matière dans les ombres. `bati.gdshader` n'en a plus, il ne faut pas en remettre. Les arbres proches ont un matériau d'ombre à part (`OMBRE` dans `tree.gdshader`).
 - Ce qui reste le plus lourd sur PC : ombres du soleil (1,2 à 2,8 ms), sol et décor (1,7 à 2,7 ms), herbe (1,5 ms). La finesse des ombres, leur filtre et la brume ne coûtent presque rien.

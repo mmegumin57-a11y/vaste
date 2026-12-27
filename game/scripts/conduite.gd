@@ -31,7 +31,7 @@ const ROUTE := { #      souple penche vif glisse
 	"celeste":   [4.5, 3.5, 5.5, 5.5],
 	"brutus":    [5.5, 5.5, 4.0, 9.5],
 	"kairos":    [4.5, 4.0, 8.0, 7.5],
-	"titan":     [7.5, 6.0, 2.0, 2.0],
+	"titan":     [6.0, 3.5, 2.0, 2.0],
 	"scarabee":  [9.5, 6.5, 6.5, 8.5],
 	"ambre61":   [6.0, 6.0, 5.0, 8.0],
 	"vesta":     [3.0, 3.0, 7.0, 7.0],
@@ -54,7 +54,7 @@ const ROUTE := { #      souple penche vif glisse
 # Bateaux et engins volants : agilité (1 = comme avant), inclinaison en virage, inertie (plus haut = plus lourd à lancer et à arrêter)
 const AUTRES := {
 	"lame": [0.72, 0.6, 1.25], "nautile": [0.9, 1.0, 1.0], "riviera": [0.82, 1.25, 1.2], "aero": [0.9, 1.0, 1.0], "ecume": [1.12, 1.0, 0.9], "raie": [1.25, 1.35, 0.8],
-	"condor": [0.75, 0.85, 1.35], "colibri": [1.25, 1.2, 0.8], "zephyr": [1.12, 1.1, 0.9], "foudre": [1.0, 1.0, 1.0], "martinet": [1.12, 1.0, 1.0], "alize": [0.92, 1.0, 1.0], "cormoran": [0.8, 1.0, 1.0],
+	"condor": [0.75, 0.85, 1.35], "colibri": [1.12, 1.15, 0.85], "zephyr": [1.12, 1.1, 0.9], "foudre": [1.0, 1.0, 1.0], "martinet": [1.12, 1.0, 1.0], "alize": [0.92, 1.0, 1.0], "cormoran": [0.8, 1.0, 1.0],
 }
 
 # ─── 3. Traduction des notes en physique (à ne toucher que si toute une colonne est trop forte ou trop faible) ───

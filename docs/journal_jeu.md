@@ -2,6 +2,13 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 27/12/2026 : étape 3 du plan qualité, conduite (Livio)
+
+- **Pour le joueur** : chaque véhicule a son caractère. Le Brutus part en dérapage et y reste, la Tempest colle à la route, le Nomade penche, le fourgon est lent à tourner. Les chocs secouent l'image et la manette vibre. Une voiture arrêtée ne recule plus en côte.
+- **Fait** : tous les réglages réunis dans `conduite.gd` ; dérapage tenu à l'accélérateur et réglé au volant ; roulis, plongée au freinage et réponse du volant propres à chaque véhicule ; vue plus large avec la vitesse ; réglage « Vibrations » ; le dérapage recharge la nitro, ce qui était prévu mais ne marchait pas ; fumée et poussière réparées sur PC (elles étaient coupées en triangles).
+- **Vérifié** : les 17 courses finissent ; mesures de 30 véhicules avant et après ; accélérations et adhérence maximale presque inchangées. Images par seconde : 114 en moyenne sur PC, contre 113 à l'étape 2. Captures regardées sur PC et en rendu téléphone.
+- **Pas vérifié** : les vibrations avec une vraie manette ou un vrai téléphone. Sur iPhone, Safari ne permet pas de faire vibrer l'appareil. La sensation de conduite reste à juger par Livio.
+
 ## 27/12/2026 : étape 1 du plan qualité, bugs du jeu (Livio)
 
 - **Pour le joueur** : la nuit, les phares éclairent la route plus loin et plus large, avec un bord doux sur téléphone. Les voitures de la rue n'apparaissent plus à moins de 60 m.
