@@ -245,8 +245,11 @@ func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
 	if mx > 0.9 and now - dernier_choc > 0.12:
 		dernier_choc = now; var p := s.transform.affine_inverse() * pt; choc.emit.call_deferred(mx, pt)
 		if mx > 2.2: degats = minf(degats + mx * 0.012, 1.0); m.cabosser(p, (center_of_mass - p).normalized(), minf(mx * 0.022, 0.26)); bosse += 1
-func regler(p: Dictionary) -> void: ## améliorations achetées : moteur, pneus, freins, turbo (0 à 3) et rang de doublons
-	var r := float(p.get("rang", 0)); facteur = 1.0 + 0.05 * float(p.get("moteur", 0)) + 0.02 * r; c = c.duplicate(); var b := Catalogue.fiche(id); c.grip = b.grip * (1.0 + 0.035 * float(p.get("pneus", 0)) + 0.01 * r); vtop = b.vmax / 3.6 * (1.0 + 0.022 * float(p.get("moteur", 0)) + 0.01 * r); kfrein = 1.0 + 0.07 * float(p.get("freins", 0)); kturbo = 1.0 + 0.22 * float(p.get("turbo", 0))
+static func valeurs(vid: String, p: Dictionary) -> Dictionary: ## performances réelles avec les améliorations achetées : moteur, pneus, freins, turbo (0 à 3) et rang de doublons. Sert à la conduite et aux menus
+	var b := Catalogue.fiche(vid); var r := float(p.get("rang", 0)); var f := 1.0 + 0.05 * float(p.get("moteur", 0)) + 0.02 * r
+	return {"facteur": f, "kw": b.kw * f, "vmax": b.vmax * (1.0 + 0.022 * float(p.get("moteur", 0)) + 0.01 * r), "grip": b.grip * (1.0 + 0.035 * float(p.get("pneus", 0)) + 0.01 * r), "frein": 1.0 + 0.07 * float(p.get("freins", 0)), "turbo": 1.0 + 0.22 * float(p.get("turbo", 0))}
+func regler(p: Dictionary) -> void: ## applique les améliorations au véhicule
+	var q := valeurs(id, p); facteur = q.facteur; c = c.duplicate(); c.grip = q.grip; vtop = q.vmax / 3.6; kfrein = q.frein; kturbo = q.turbo
 func reparer() -> void: degats = 0.0; m.neuf_etat()
 
 func _process(dt: float) -> void: Mes.deb(); _m_process(dt); Mes.fin("vehic image")

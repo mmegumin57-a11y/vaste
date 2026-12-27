@@ -1,9 +1,9 @@
 class_name Menu extends CanvasLayer
-## Tous les menus : titre, garage (accueil, véhicules, atelier, Rato, invocation, boutique), courses, carte, réglages, pause.
+## Tous les menus : titre, garage (accueil, véhicules, atelier, Rato, invocation, boutique), courses, carte, statistiques, réglages, pause.
 const COUL := ["b3121a", "d8320c", "e8720c", "f0b010", "f4e04a", "63a50c", "1c7a3c", "0c7a6a", "18a8c0", "1f6fd8", "14306e", "3a2a9a", "7a2ab0", "c8389a", "f08ab0", "6a3a1c", "c8a878", "e8e6de", "f4f4f4", "a8acb2", "5a5e64", "2c3036", "101114", "0a1018"]
 const NEONS := ["ff2a3a", "ff7a18", "ffd23a", "4aff5a", "24f0d0", "2a9aff", "7a4aff", "ff3ac8", "f4f8ff"]
 const FIN := [["Verni", 0.0, 0.0, 0.0], ["Métallisé", 0.65, 0.0, 0.0], ["Nacré", 0.45, 0.0, 1.0], ["Satiné", 0.35, 0.5, 0.0], ["Mat", 0.1, 1.0, 0.0], ["Chrome", 1.0, 0.0, 0.0]]
-const PERF := [["moteur", "Moteur", "vitesse", "Puissance et vitesse de pointe"], ["pneus", "Pneus", "pneu", "Adhérence en virage"], ["freins", "Freins", "frein", "Distance de freinage"], ["turbo", "Nitro", "eclair", "Force du boost"]]
+const PERF := [["moteur", "Moteur", "vitesse", "Puissance et vitesse de pointe"], ["pneus", "Pneus", "pneu", "Adhérence en virage"], ["freins", "Freins", "frein", "Distance de freinage"], ["turbo", "Nitro", "eclair", "Vitesse de recharge"]]
 const LIEUX := [["Garage Hélios", "garage", [100, 402, PI], 0], ["Port-Solane", "boutique", [430, 2560, 0.0], 1], ["Vieux-Port", "ancre", [60, 2700, PI], 1], ["Circuit de la Cala", "drapeau", [2470, 2140, 0.6], 6], ["Lac des Brumes", "brume", [-1500, 90, 1.4], 4], ["Académie des Étoiles", "etoile", [-2500, -420, 1.1], 4], ["Arbre-Soleil", "soleil", [980, -1600, 0.4], 5], ["Col de la Couronne", "neige", [-1024, -1980, 0.0], 3], ["Mer de sable", "pneu", [2740, 1270, 0.8], 2], ["Cratère Ardent", "eclair", [2890, -2560, 0.3], 8], ["Jungle de Sélène", "moto", [-2100, 1500, 0.0], 7], ["Aérodrome", "avion", [800, 1262, -1.22], 0]]
 var jeu: Node
 var G: Garage
@@ -69,6 +69,7 @@ func entrer_garage(p := "accueil") -> void: ## depuis le monde : fondu, monde en
 	var v: Vehicule = jeu.veh if is_instance_valid(jeu.veh) else null; retour_ici = [jeu.pos(), jeu.cap(), v != null]; jeu.hud.visible = false; get_tree().paused = true; jeu.main.monde(false); G = jeu.hall(); G.ouvrir(); dans = true; ouvert = true; pile.clear(); flou.visible = false; aller(p, false)
 	for i in 3: await get_tree().process_frame
 	occupe = false; fondu(0.0, 0.45)
+	if not Sauve.alerte.is_empty(): _bulle(Sauve.alerte[0], Sauve.alerte[1], "info", UI.ORANGE, 7.0); Sauve.alerte = []
 func sortir_garage(ici := false) -> void: ## vers le monde, au volant du véhicule choisi
 	if occupe: return
 	occupe = true; await fondu(1.0, 0.25); _vide(); G.fermer(); jeu.main.monde(true); jeu.joueur.visible = jeu.veh == null; get_tree().paused = false; dans = false; ouvert = false; page = ""; jeu.hud.visible = true; jeu.occupe = false
@@ -136,10 +137,12 @@ func _zone() -> Control: ## surface qui fait tourner le plateau
 		elif e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT: G.tourner(e.relative)
 		elif e is InputEventMagnifyGesture: G.zoom = clampf(G.zoom / e.factor, 0.62, 1.25)); return z
 func _identite(id: String, y: float) -> void: ## nom, marque, étoiles, indice
-	var f := Catalogue.fiche(id); var p := Sauve.perso(id); var ip := UI.verre(12, 11, 3, Color(1, 1, 1, 0.14)); ip.add_child(UI.texte("Indice %d" % roundi(Courses.indice(id)), 18, 700)); var l := UI.ligne(10, [UI.etoiles(f.etoiles, 24), UI.vide(2), ip]); if int(p.get("rang", 0)) > 0: var r := UI.verre(12, 11, 3, Color(UI.OR, 0.30)); r.add_child(UI.texte("Rang %d" % int(p.rang), 18, 700)); l.add_child(r)
+	var f := Catalogue.fiche(id); var p := Sauve.perso(id); var ip := UI.verre(12, 11, 3, Color(1, 1, 1, 0.14)); ip.add_child(UI.texte("Indice %d" % roundi(Courses.indice(id, p)), 18, 700)); var l := UI.ligne(10, [UI.etoiles(f.etoiles, 24), UI.vide(2), ip]); if int(p.get("rang", 0)) > 0: var r := UI.verre(12, 11, 3, Color(UI.OR, 0.30)); r.add_child(UI.texte("Rang %d" % int(p.rang), 18, 700)); l.add_child(r)
 	var c := UI.colonne(1, [l, UI.ombre(UI.texte(f.nom, 52 if not bas() else 42, 800), 0.6, 12), UI.ombre(UI.texte("%s · %s" % [f.marque, Catalogue.type(id)], 21, 500, Color(1, 1, 1, 0.80)))]); R.add_child(c); UI.ancre(c, Control.PRESET_BOTTOM_LEFT, 36, y); UI.apparait(c, 14.0)
-func _mesures(id: String) -> Control: ## barres de performances
-	var f := Catalogue.fiche(id); var a: float = float(f.kw) / float(f.kg); var L := UI.colonne(9 if not bas() else 5); for q: Array in [["Vitesse", "%d km/h" % int(f.vmax), float(f.vmax) / 430.0], ["Accélération", "%d ch" % int(float(f.kw) * 1.36), sqrt(minf(a / 1.0, 1.0))], ["Adhérence", "%.2f g" % float(f.grip), float(f.grip) / 2.5], ["Tout-terrain", "", maxf(float(f.off), 0.04)]]:
+func _mesures(id: String, tout := false) -> Control: ## barres de performances réelles, améliorations et rang compris ; tout : avec les freins et la nitro
+	var f := Catalogue.fiche(id); var v := Vehicule.valeurs(id, Sauve.perso(id)); var L := UI.colonne(9 if not bas() else 5); var M: Array = [["Vitesse", UI.vitesse(v.vmax), float(v.vmax) / 430.0], ["Accélération", "%d ch" % int(float(v.kw) * 1.36), sqrt(minf(float(v.kw) / float(f.kg), 1.0))], ["Adhérence", "%.2f g" % float(v.grip), float(v.grip) / 2.5], ["Tout-terrain", "", maxf(float(f.off), 0.04)]]
+	if tout: M.append_array([["Freinage", "+%d %%" % roundi((v.frein - 1.0) * 100.0), (v.frein - 1.0) / 0.21], ["Recharge de la nitro", "+%d %%" % roundi((v.turbo - 1.0) * 100.0), (v.turbo - 1.0) / 0.66]])
+	for q: Array in M:
 		var t := UI.ligne(8, [UI.texte(q[0], 17, 600), UI.pousse(), UI.texte(q[1], 17, 500, UI.GRIS)]); L.add_child(UI.colonne(5, [t, UI.jauge(q[2], UI.BLANC, 268, 6)]))
 	return L
 
@@ -147,16 +150,16 @@ func _mesures(id: String) -> Control: ## barres de performances
 func _p_accueil() -> void:
 	_zone(); sel = Sauve.d.actif; G.montrer(sel); G.cadrer("accueil"); var h: float = Sauve.d.heure; var t := UI.colonne(-2, [UI.ombre(UI.texte("Garage Hélios", 40, 800)), UI.ombre(UI.texte("%02d:%02d  ·  Port-Solane" % [int(h), int(fmod(h, 1.0) * 60.0)], 19, 500, Color(1, 1, 1, 0.75)))]); R.add_child(t); UI.ancre(t, Control.PRESET_TOP_LEFT, 34, 24); _monnaies(); _identite(sel, -158)
 	var D := UI.verre(34, 14, 12); var L := UI.ligne(0 if bas() else 6); D.add_child(L); var c := 66.0 if bas() else 74.0
-	for a: Array in [["Véhicules", "voiture", "3a9bff", "0a5be0", "vehicules"], ["Atelier", "peinture", "ff8a5a", "e0431a", "atelier"], ["Rato", "chapeau", "ffb65a", "e07a10", "rato"], ["Invoquer", "etoile", "b07aff", "5a28d8", "invoquer"], ["Boutique", "boutique", "4ae07a", "109a44", "boutique"], ["Courses", "drapeau", "ff5a6a", "c8142c", "courses"], ["Carte", "carte", "3ad8d0", "0a8a98", "carte"], ["Réglages", "reglages", "a0a6b0", "5a606c", "reglages"]]: L.add_child(UI.app(a[0], a[1], Color(String(a[2])), Color(String(a[3])), func() -> void: aller(a[4]), c))
+	for a: Array in [["Véhicules", "voiture", "3a9bff", "0a5be0", "vehicules"], ["Atelier", "peinture", "ff8a5a", "e0431a", "atelier"], ["Rato", "chapeau", "ffb65a", "e07a10", "rato"], ["Invoquer", "etoile", "b07aff", "5a28d8", "invoquer"], ["Boutique", "boutique", "4ae07a", "109a44", "boutique"], ["Courses", "drapeau", "ff5a6a", "c8142c", "courses"], ["Carte", "carte", "3ad8d0", "0a8a98", "carte"], ["Stats", "trophee", "ffd24a", "c88a08", "stats"], ["Réglages", "reglages", "a0a6b0", "5a606c", "reglages"]]: L.add_child(UI.app(a[0], a[1], Color(String(a[2])), Color(String(a[3])), func() -> void: aller(a[4]), c))
 	R.add_child(D); UI.ancre(D, Control.PRESET_CENTER_BOTTOM, 0, -20); UI.apparait(D, 30.0)
 	var b := UI.bouton("Conduire", "volant", func() -> void: sortir_garage(), "plein", 72); var B := UI.colonne(10); B.alignment = BoxContainer.ALIGNMENT_END
 	if retour_ici.size() > 0 and (retour_ici[0] as Vector3).distance_to(Vector3(100, 112, 402)) > 60.0: B.add_child(UI.bouton("Revenir où j’étais", "epingle", func() -> void: sortir_garage(true), "nuit", 54))
 	B.add_child(b); R.add_child(B); UI.ancre(B, Control.PRESET_BOTTOM_RIGHT, -34, -158)
 	if String(Sauve.d.cadeau) != Time.get_date_string_from_system(): var k := UI.bouton("Cadeau du jour", "cadeau", _cadeau, "or", 54); R.add_child(k); UI.ancre(k, Control.PRESET_TOP_LEFT if bas() else Control.PRESET_TOP_RIGHT, 34 if bas() else -30, 96 if bas() else 92)
 func _cadeau() -> void: Sauve.d.cadeau = Time.get_date_string_from_system(); Sauve.gagner(3000, 160); Sons.son("credit", 0.8); Sauve.ecrire(); _bulle("Cadeau du jour", "+3 000 crédits · +160 éclats", "cadeau"); aller(page, false)
-func _bulle(t: String, d: String, i: String, c := UI.BLEU) -> void: ## annonce par-dessus les menus
+func _bulle(t: String, d: String, i: String, c := UI.BLEU, duree := 2.6) -> void: ## annonce par-dessus les menus
 	var p := UI.verre(26, 18, 12); var r := PanelContainer.new(); r.add_theme_stylebox_override("panel", UI.marges(UI.boite(c, 12), 8, 8)); r.add_child(UI.icone(i, 26)); var k := UI.colonne(0, [UI.texte(t, 21, 700)]); if d != "": k.add_child(UI.texte(d, 17, 500, UI.GRIS))
-	p.add_child(UI.ligne(14, [r, k, UI.vide(6)])); add_child(p); UI.ancre(p, Control.PRESET_CENTER_TOP, 0, 26); UI.apparait(p, -20.0); var w := p.create_tween(); w.tween_interval(2.6); w.tween_property(p, "modulate:a", 0.0, 0.3); w.tween_callback(p.queue_free)
+	p.add_child(UI.ligne(14, [r, k, UI.vide(6)])); add_child(p); UI.ancre(p, Control.PRESET_CENTER_TOP, 0, 26); UI.apparait(p, -20.0); var w := p.create_tween(); w.tween_interval(duree); w.tween_property(p, "modulate:a", 0.0, 0.3); w.tween_callback(p.queue_free)
 
 # --- véhicules ---
 const GENRES := [["Tous", []], ["Autos", ["voiture"]], ["Motos", ["moto", "quad", "motovolante"]], ["Eau", ["bateau", "sousmarin", "aeroglisseur"]], ["Air", ["avion", "helico", "motovolante"]]]
@@ -214,7 +217,7 @@ func _p_atelier() -> void:
 			var n := int(p.get(q[0], 0)); var prix := int(roundf(float({3: 4000, 4: 9000, 5: 18000}[f.etoiles]) * [1.0, 2.2, 4.0, 0.0][n] / 100.0) * 100.0); var pts := UI.ligne(5); for i in 3: var d := Panel.new(); d.custom_minimum_size = Vector2(26, 7); d.size_flags_vertical = Control.SIZE_SHRINK_CENTER; d.add_theme_stylebox_override("panel", UI.boite(UI.VERT if i < n else Color(1, 1, 1, 0.18), 3.5)); pts.add_child(d)
 			var b := UI.bouton("Max" if n >= 3 else UI.nombre(prix), "" if n >= 3 else "credit", func() -> void: _ameliorer(q[0], n + 1, prix), "verre" if n >= 3 else "plein", 50); b.disabled = n >= 3
 			c.add_child(UI.ligne(12, [UI.icone(q[2], 32), UI.colonne(4, [UI.texte(q[1], 20, 700), pts]), UI.pousse(), b])); c.add_child(UI.texte(q[3], 16, 500, UI.GRIS))
-		c.add_child(HSeparator.new()); c.add_child(_mesures(sel))
+		c.add_child(HSeparator.new()); c.add_child(_mesures(sel, true))
 
 func _ameliorer(k: String, n: int, prix: int) -> void:
 	if Sauve.payer(prix): _regle(k, n)
@@ -273,13 +276,21 @@ func _resultat(q: Dictionary, i: int, n: int) -> void: ## nom et étoiles qui cl
 	if n > 1:
 		var k := UI.ombre(UI.texte("%d / %d" % [i + 1, n], 20, 600, Color(1, 1, 1, 0.8))); R.add_child(k); UI.ancre(k, Control.PRESET_TOP_LEFT, 40, 34); var b := UI.bouton("Passer", "suivant", func() -> void: saute = true; touche.emit(), "verre", 54); R.add_child(b); b_passer = b; UI.ancre(b, Control.PRESET_TOP_RIGHT, -34, 28)
 	var h := UI.ombre(UI.texte("Touche l’écran pour continuer", 18, 500, Color(1, 1, 1, 0.65))); R.add_child(h); UI.ancre(h, Control.PRESET_BOTTOM_RIGHT, -44, -40)
-func _bilan(r: Array) -> void: ## les dix résultats
+func _bilan(r: Array) -> void: ## les dix résultats et ce que rendent les doublons
+	var cr := 0; var ec := 0; for q: Dictionary in r: cr += int(q.cr); ec += int(q.ec)
+	var la := minf(208.0, (R.size.x - 84.0) / 5.0); var pt := la < 200.0; var tt := 12 if pt else 14 # petit téléphone : cartes plus étroites, pour que les cinq tiennent
 	_vide(); G.cadrer("liste"); page = "invoquer"; R.add_child(_fond()); var g := GridContainer.new(); g.columns = 5; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 12); var k := 0; r.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.e > b.e)
 	for q: Dictionary in r:
-		var b := _fiche(q.id, true, q.e == 5, func() -> void: sel = q.id; aller("vehicules"), "", 208.0)
+		var b := _fiche(q.id, true, q.e == 5, func() -> void: sel = q.id; aller("vehicules"), "", la)
 		if q.neuf: var t := UI.verre(10, 9, 2, Color(UI.VERT, 0.85)); t.add_child(UI.texte("Nouveau", 14, 700)); t.position = Vector2(10, 9); b.add_child(t)
+		else:
+			var l := UI.ligne(3 if pt else 5, [UI.texte("Rang %d" % q.rang, tt, 700)]); var t := UI.verre(10, 7 if pt else 9, 2, Color(0.05, 0.06, 0.08, 0.72)); t.add_child(l); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.position = Vector2(6 if pt else 10, 9); b.add_child(t)
+			if int(q.cr) > 0: l.add_child(UI.icone("credit", tt)); l.add_child(UI.texte(UI.nombre(q.cr), tt, 700))
+			l.add_child(UI.icone("eclat", tt, Color(0.60, 0.82, 1.0))); l.add_child(UI.texte(UI.nombre(q.ec), tt, 700))
 		g.add_child(b); b.modulate.a = 0.0; var w := b.create_tween(); w.tween_interval(0.05 * k); w.tween_property(b, "modulate:a", 1.0, 0.22); k += 1
-	var c := UI.colonne(26, [UI.ombre(UI.texte("Tes invocations", 38, 800)), g]); (c.get_child(0) as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; R.add_child(c); UI.ancre(c, Control.PRESET_CENTER, 0, -30); var B := UI.ligne(14, [UI.bouton("Terminer", "coche", func() -> void: aller("invoquer", false), "verre", 62), UI.bouton("Encore ×10   ·   1 600", "eclat", func() -> void: _invoquer(10), "or", 62)]); R.add_child(B); UI.ancre(B, Control.PRESET_CENTER_BOTTOM, 0, -26)
+	var ti := UI.colonne(0, [UI.ombre(UI.texte("Tes invocations", 38, 800))]); if ec > 0: ti.add_child(UI.ombre(UI.texte("Doublons : %s+%s éclats" % ["+%s crédits · " % UI.nombre(cr) if cr > 0 else "", UI.nombre(ec)], 18, 600, Color(1, 1, 1, 0.85))))
+	for l: Label in ti.get_children(): l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var c := UI.colonne(26 if not bas() else 16, [ti, g]); R.add_child(c); UI.ancre(c, Control.PRESET_CENTER, 0, -30); var B := UI.ligne(14, [UI.bouton("Terminer", "coche", func() -> void: aller("invoquer", false), "verre", 62), UI.bouton("Encore ×10   ·   1 600", "eclat", func() -> void: _invoquer(10), "or", 62)]); R.add_child(B); UI.ancre(B, Control.PRESET_CENTER_BOTTOM, 0, -26)
 func _fond() -> ColorRect: var f := ColorRect.new(); f.material = UI.flou(); f.color = Color(0.04, 0.05, 0.07, 0.5); UI.plein(f); f.mouse_filter = Control.MOUSE_FILTER_IGNORE; return f
 
 # --- boutique ---
@@ -319,7 +330,7 @@ func _ligne_course(i: String) -> Button:
 	L.add_theme_constant_override("separation", 13 if not bas() else 8); L.add_child(UI.vide(8 if not bas() else 2)); UI.plein(L); b.add_child(L); b.pressed.connect(func() -> void: Sons.clic(); c_id = i; c_vid = ""; aller("courses", false)); return b
 func _p_courses() -> void:
 	if dans: _zone(); G.cadrer("liste"); R.add_child(_fond())
-	_haut("Courses", "%d podiums" % Sauve.d.gagne.size()); var c: Dictionary = Courses.C[c_id]; var T := Courses.trace(c_id); var gp := UI.verre(28, 12, 12); R.add_child(gp); gp.anchor_bottom = 1.0; gp.offset_left = 30; gp.offset_right = 30 + (430 if not bas() else 384); gp.offset_top = 100; gp.offset_bottom = -26; var L := UI.colonne(2); var act: Button = null
+	var np := Sauve.podiums(); _haut("Courses", "%d podium%s" % [np, "s" if np > 1 else ""]); var c: Dictionary = Courses.C[c_id]; var T := Courses.trace(c_id); var gp := UI.verre(28, 12, 12); R.add_child(gp); gp.anchor_bottom = 1.0; gp.offset_left = 30; gp.offset_right = 30 + (430 if not bas() else 384); gp.offset_top = 100; gp.offset_bottom = -26; var L := UI.colonne(2); var act: Button = null
 	for i: String in Courses.C: var b := _ligne_course(i); L.add_child(b); if i == c_id: act = b
 	var sc := UI.defile(L); gp.add_child(sc); (func() -> void: if is_instance_valid(sc) and act: sc.ensure_control_visible(act)).call_deferred()
 	var p := UI.verre(28, 26, 22); R.add_child(p); p.anchor_right = 1.0; p.anchor_bottom = 1.0; p.offset_left = gp.offset_right + 14; p.offset_right = -30; p.offset_top = 100; p.offset_bottom = -26; var tout := UI.colonne(14); p.add_child(tout); var f := UI.colonne(12 if not bas() else 8); var ds := UI.defile(f); ds.size_flags_vertical = Control.SIZE_EXPAND_FILL; tout.add_child(ds)
@@ -329,7 +340,7 @@ func _p_courses() -> void:
 	var plan := Control.new(); plan.mouse_filter = Control.MOUSE_FILTER_IGNORE; ph.add_child(plan); plan.set_anchors_preset(Control.PRESET_RIGHT_WIDE); plan.offset_left = -270.0 if not bas() else -140.0; plan.offset_top = 14; plan.offset_right = -14; plan.offset_bottom = -14; plan.draw.connect(func() -> void: _trace(plan, T)); if not bas(): f.add_child(UI.long(c.txt, 18, 500, Color(1, 1, 1, 0.82)))
 	f.add_child(UI.segments(Courses.NIV.map(func(q: Array) -> String: return q[0]), c_niv, func(i: int) -> void: c_niv = i; aller("courses", false), 48.0)); var cat: Array = Courses.CAT[c.cat]; var E := Courses.eligibles(c_id); E.sort_custom(func(x: String, y: String) -> bool: return Courses.indice(x) > Courses.indice(y)); if not cat[2] in E: E.append(cat[2])
 	if c_vid == "" or not c_vid in E: c_vid = E[0]
-	var V := UI.ligne(10); for q: String in E: var pret: bool = not Sauve.d.poss.has(q); var b := _fiche(q, true, q == c_vid, func() -> void: c_vid = q; aller("courses", false), "", 190.0 if not bas() else 158.0, bas()); V.add_child(b); var ip := UI.verre(10, 8, 2, Color(0, 0, 0, 0.45)); ip.add_child(UI.texte("Prêté  ·  %d" % roundi(Courses.indice(q)) if pret else "Indice %d" % roundi(Courses.indice(q)), 14, 700)); ip.position = Vector2(10, 9); b.add_child(ip)
+	var V := UI.ligne(10); for q: String in E: var pret: bool = not Sauve.d.poss.has(q); var b := _fiche(q, true, q == c_vid, func() -> void: c_vid = q; aller("courses", false), "", 190.0 if not bas() else 158.0, bas()); V.add_child(b); var ip := UI.verre(10, 8, 2, Color(0, 0, 0, 0.45)); ip.add_child(UI.texte(("Prêté  ·  %d" if pret else "Indice %d") % roundi(Courses.indice(q, Sauve.perso(q))), 14, 700)); ip.position = Vector2(10, 9); b.add_child(ip)
 	var dv := UI.defile(V, true); dv.custom_minimum_size.y = 156 if not bas() else 106; f.add_child(dv); var rec: Variant = Sauve.d.records.get("%s_t" % c_id); var gain := int(roundf(float(c.prix) * float(Courses.NIV[c_niv][3]) * (1.0 if Sauve.d.poss.has(c_vid) else 0.6) / 50.0) * 50.0); var neuf: bool = int(Sauve.d.gagne.get("%s_%d" % [c_id, c_niv], 99)) > 1
 	var pied := UI.ligne(14, [UI.colonne(0, [UI.texte("Victoire", 15, 600, UI.GRIS), UI.ligne(7, [UI.icone("credit", 22), UI.texte(UI.nombre(gain), 22, 700)])])]); if neuf: pied.add_child(UI.colonne(0, [UI.texte("Première fois", 15, 600, UI.GRIS), UI.ligne(7, [UI.icone("eclat", 22, Color(0.6, 0.82, 1.0)), UI.texte("+%d" % int(160 * (1.0 + 0.5 * c_niv)), 22, 700)])]))
 	if rec != null: pied.add_child(UI.colonne(0, [UI.texte("Ton record", 15, 600, UI.GRIS), UI.texte(UI.chrono(float(rec)), 22, 700)]))
@@ -385,6 +396,17 @@ func voyager(q: Array) -> void: ## déplacement rapide
 	jeu.cam.coupe = true; for i in 12: await get_tree().process_frame
 	fondu(0.0, 0.45)
 
+# --- statistiques ---
+func _p_stats() -> void:
+	if dans: _zone(); R.add_child(_fond())
+	_haut("Statistiques"); var p := UI.verre(28, 28, 12); R.add_child(p); p.custom_minimum_size.x = 800; UI.ancre(p, Control.PRESET_CENTER_TOP, 0, 100); var c := UI.colonne(0); p.add_child(c); var s: Dictionary = Sauve.d.stats; var km := float(s.km)
+	var L: Array = [["gps", "Distance parcourue", "", "%.1f km" % km if km < 100.0 else "%s km" % UI.nombre(int(km))], ["vitesse", "Vitesse maximale", "", UI.vitesse(float(s.vmax))], ["drapeau", "Courses terminées", "", UI.nombre(int(s.courses))], ["trophee", "Victoires", "Chaque première place compte", UI.nombre(int(s.victoires))], ["etoile", "Podiums", "Un seul par course et par niveau", "%d sur %d" % [Sauve.podiums(), Courses.C.size() * Courses.NIV.size()]], ["voiture", "Véhicules possédés", "", "%d sur %d" % [(Sauve.d.poss.size() - Sauve.d.admin.size()), Catalogue.V.size()]]]
+	for i in L.size():
+		if i > 0: var h := ColorRect.new(); h.color = Color(1, 1, 1, 0.08); h.custom_minimum_size.y = 1; c.add_child(h)
+		var q: Array = L[i]; var t := UI.colonne(-1, [UI.texte(q[1], 20, 600)]); t.alignment = BoxContainer.ALIGNMENT_CENTER; if q[2] != "": t.add_child(UI.texte(q[2], 15, 500, UI.GRIS))
+		var l := UI.ligne(16, [UI.icone(q[0], 28), t, UI.pousse(), UI.texte(q[3], 26, 700)]); l.custom_minimum_size.y = 84 if not bas() else 62; c.add_child(l)
+	UI.apparait(p, 0.0)
+
 # --- réglages ---
 func _p_reglages() -> void:
 	if dans: _zone(); R.add_child(_fond())
@@ -413,7 +435,7 @@ func _p_pause() -> void:
 	var c := UI.colonne(12); c.custom_minimum_size.x = 340; var course: bool = jeu.courses.etat != ""; c.add_child(UI.ombre(UI.texte("Pause", 52, 800))); c.add_child(UI.ombre(UI.texte(Courses.C[jeu.courses.id].nom if course else " · ".join(Lieux.ou(jeu.pos()).filter(func(q: String) -> bool: return q != "")), 20, 500, Color(1, 1, 1, 0.75)))); c.add_child(UI.vide(0, 10)); var L: Array = [["Reprendre", "lecture", fermer, "plein"]]
 	if course: L.append_array([["Recommencer", "reset", func() -> void: fermer(); jeu.courses.recommencer(), "verre"], ["Abandonner", "sortir", func() -> void: fermer(); jeu.courses.quitter(), "verre"]])
 	else: L.append_array([["Garage", "garage", func() -> void: _vers_garage(), "verre"], ["Courses", "drapeau", func() -> void: aller("courses"), "verre"], ["Carte", "carte", func() -> void: aller("carte"), "verre"]])
-	L.append(["Réglages", "reglages", func() -> void: aller("reglages"), "verre"]); if not Cmd.tactile: L.append(["Quitter le jeu", "fermer", func() -> void: Sauve.ecrire(); get_tree().quit(), "verre"])
+	L.append(["Statistiques", "trophee", func() -> void: aller("stats"), "verre"]); L.append(["Réglages", "reglages", func() -> void: aller("reglages"), "verre"]); if not Cmd.tactile: L.append(["Quitter le jeu", "fermer", func() -> void: Sauve.ecrire(); get_tree().quit(), "verre"])
 	for q: Array in L: var b := UI.bouton(q[0], q[1], q[2], q[3], 58 if not bas() else 50); c.add_child(b)
 	R.add_child(c); UI.ancre(c, Control.PRESET_CENTER_LEFT, 70, 0); UI.apparait(c, 0.0); _monnaies()
 func _vers_garage() -> void: fermer(); entrer_garage()
