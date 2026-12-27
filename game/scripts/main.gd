@@ -61,7 +61,7 @@ func _ready() -> void:
 		elif a.begins_with("--course="): var q := a.substr(9).split(","); _banc(q)
 		elif a.begins_with("--jeu="): var s := Scenario.new(); s.file = a.substr(6); s.main = self; s.jeu = jeu; add_child(s)
 		elif a.begins_with("--essai="): var s := Essai.new(); s.quoi = a.substr(8); s.main = self; add_child(s)
-	if web: set_process(true); await _chauffe(); get_tree().paused = false; JavaScriptBridge.eval("window.vasteFini&&vasteFini()")
+	if web: set_process(true); await _chauffe(); await _chauffe_garage(); get_tree().paused = false; JavaScriptBridge.eval("window.vasteFini&&vasteFini()")
 
 # --- version web : démarrage par étapes ---
 var web := OS.has_feature("web")
@@ -103,6 +103,11 @@ func _eclaire(m: Material) -> bool: ## matière sensible aux lumières ?
 	if m is ShaderMaterial: return not "unshaded" in (m as ShaderMaterial).shader.code.get_slice("\n", 1)
 	return (m as BaseMaterial3D).shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED if m is BaseMaterial3D else false
 
+func _chauffe_garage() -> void: ## le garage s'ouvre juste après l'écran-titre : ses effets se préparent derrière l'écran de chargement, sinon le premier passage fige l'image plusieurs secondes
+	if jeu == null: return
+	var c := get_viewport().get_camera_3d(); monde(false); var g: Garage = jeu.hall(); g.ouvrir()
+	for k in 4: await _souffle("garage %d" % k, 0.985)
+	g.fermer(); monde(true); if c: c.make_current()
 func monde(o: bool) -> void: ## affiche ou masque le monde (garage)
 	for n: Node3D in [terrain, water, veg, bati, lampes, vivant, meteo, atmos, fond]: n.visible = o
 	if water.vp and not o: water.vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
