@@ -14,7 +14,7 @@ Commencé le 27/12/2026 par Livio (avec Claude). Ce fichier sert à reprendre le
 | 5a | Bâtiments de Port-Solane | `qualite-5-batiments` | fait |
 | 5b | Décors de la campagne et des endroits vides | `qualite-5b-decors` | fait |
 | 6 | Biomes | `qualite-6-biomes` | fait |
-| 7 | Vie | `qualite-7-vie` | à faire |
+| 7 | Vie | `qualite-7-vie` | fait |
 | 8 | Contrôle final | `qualite-8-controle` | à faire |
 
 ## Consignes de Livio à garder
@@ -60,7 +60,7 @@ Gravité : 3 = gêne le jeu, 2 = se voit tout de suite, 1 = détail.
 | 15 | Vieux-Port, quartier d'affaires | longues façades répétées, toutes à la même hauteur | les deux | 1 | 5 | corrigé, étape 5a |
 | 16 | Côte Céladon (plage1, plage2) | ressemble aux plaines : ni sable ni mer depuis la route | les deux | 2 | 6 | corrigé, étape 6 : sable et oyats ; la mer reste cachée depuis certaines routes |
 | 17 | Désert et lac sous la pluie | les montagnes lointaines deviennent une forme plate d'une seule couleur | les deux | 1 | 6 | corrigé, étape 6 : le relief reste lisible, sauf tout au fond du lac |
-| 18 | Hors de la ville | aucun passant ni animal visible depuis la route sur les 18 points | les deux | 2 | 7 | à faire |
+| 18 | Hors de la ville | aucun passant ni animal visible depuis la route sur les 18 points | les deux | 2 | 7 | corrigé : animaux dans chaque région, passants près de 261 décors |
 
 Contrôlé et normal : les faisceaux rouges à l'horizon (départs de course), le muret des stands du circuit, la rampe de l'Arbre-Soleil.
 

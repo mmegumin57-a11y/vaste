@@ -2,6 +2,13 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 27/12/2026 : étape 7 du plan qualité, la vie (Livio)
+
+- **Pour le joueur** : des animaux dans chaque région (moutons, chevaux, cerfs, dromadaires, bouquetins, tapirs, cygnes, oiseaux). Ils broutent, marchent et s'enfuient devant les véhicules, sans jamais être touchés. Des dauphins sautent au large le jour. Feu d'artifice près de la grande roue et de Port-Solane vers 22 h.
+- **Fait** : `tools/blender/faune.py` (formes), `faune.gd`, `faune.gdshader`, `evenements.gd`, `feu.gdshader`. Sons de la nature par `tools/son/nature.py` : cris, cigales, grenouilles, chouette, cloches de Val-Clair, de Haut-Blé, de l'Académie et de la citadelle.
+- **Vérifié** : captures de jour sur les deux rendus, de nuit et sous la pluie sur PC ; fuite des moutons et envol des goélands devant une voiture. Trois passages alternés avec l'étape 6 : PC 98 et 98 images par seconde, rendu téléphone 196 puis 190.
+- **À savoir** : personne n'a encore écouté les nouveaux sons. Feu d'artifice plus pâle sur téléphone. Pas essayé sur un vrai iPhone.
+
 ## 27/12/2026 : étape 6 du plan qualité, les régions (Livio)
 
 - **Pour le joueur** : chaque région a sa couleur de sol, de roche, de feuillage et d'air. La Côte Céladon a du sable et des oyats au lieu d'une prairie, le lac a des roseaux et des parois moussues, la falaise des Hautes-Dorées est couleur miel, la jungle est plus verte. Les passages sont fondus sur une centaine de mètres. Sous la pluie, les montagnes gardent leur relief.

@@ -2,6 +2,12 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 27/12/2026 : étape 7 du plan qualité, passants et circulation (Livio)
+
+- **Pour le joueur** : des gens près des fermes, haltes, kiosques et villas. Moins de monde dehors la nuit et sous la pluie. Circulation plus dense le matin et le soir, calme la nuit.
+- **Fait** : lieux des passants dans `game/assets/world/gens.json`, écrit par `tools/world/poser_decors.py` ; horaires dans `trafic.gd` (`HEURES`).
+- **Vérifié** : passants vus sur quatre lieux (ferme, halte, kiosque, temple). Les 17 courses finissent, essais de physique presque identiques à l'étape 3. La circulation selon l'heure n'a pas été comparée image par image.
+
 ## 27/12/2026 : étape 4 du plan qualité, interface (Livio)
 
 - **Pour le joueur** : la mini-carte se lit d'un coup d'œil, et un petit panneau annonce le prochain virage et la distance restante.
