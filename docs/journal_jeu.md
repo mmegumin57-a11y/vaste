@@ -6,7 +6,12 @@ Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour 
 
 - **Pour le joueur** : page Statistiques (garage et pause), copie de secours de la partie, performances des fiches avec les améliorations, bilan des dix invocations avec les doublons, km/h ou mph dans les fiches. Les adversaires choisissent un couloir pour doubler. À pied, un saut demandé un peu trop tôt ou trop tard compte. La caméra ignore les poteaux qui passent vite. La pluie prend la lumière des phares et des lampadaires la nuit.
 - **Fait** : `livio-stats-sauvegarde`, les étapes de qualité 0 à 8 et `main` réunis ; les véhicules prêtés par le mode admin ne comptent pas comme possédés. Huit des douze correctifs de `vaste-correctifs.patch` ajoutés ; le n° 10 y était déjà ; les n° 3 et 4 (conduite) attendent l'essai de l'étape 3, le n° 8 (contrôle automatique sur GitHub) attend l'accord de l'équipe.
-- **Vérifié, sans carte graphique** : `verif.sh`, contrôles de sauvegarde, conduite identique avec et sans améliorations, choix des adversaires inchangé, les 17 courses finissent. Images par seconde, pluie de nuit sur PC et iPhone : pas vérifiés.
+- **Vérifié, sans carte graphique** : `verif.sh`, contrôles de sauvegarde, conduite identique avec et sans améliorations, choix des adversaires inchangé, les 17 courses finissent. Images par seconde et pluie de nuit : voir plus bas.
+- **Ajouté sur le PC de Livio** : à grande vitesse sous la pluie, les gouttes proches de la caméra s'effacent ; elles barraient l'écran (`precip.gdshader`).
+- **Vérifié sur le PC de Livio, avec carte graphique** : captures sur PC et en rendu téléphone des statistiques (garage et pause), du bilan des dix invocations, des fiches en mph, de la pluie de nuit et d'un dépassement. Partie d'une ancienne version relue en entier ; partie abîmée récupérée depuis la copie de secours, fichier abîmé gardé à côté. Physique identique à l'étape 8. Bancs du saut et de la caméra bons.
+- **Courses**, trois passages des 17 avant et après : 51 arrivées sur 51 dans les deux cas, remises en piste de 41 à 15. Le choix et les réglages des adversaires n'ont pas changé, mais ils se gênent moins : leur temps médian à Sélène passe de 146 à 130 s, au Cratère de 205 à 197 s. Ailleurs, écart faible.
+- **Images par seconde**, passages alternés avec l'étape 8 : écart médian de +1,5 % sur PC et +5 % en rendu téléphone ; course seule, -2,6 % sur PC et 0 % en rendu téléphone. Rien de visible au-delà du bruit de mesure (environ 10 %).
+- **Pas vérifié** : vrai iPhone, correction de mémoire de la version web (`fuites_web.py`, demande les modèles d'export de Godot), remontée automatique de la qualité sur PC (elle demande la fenêtre au premier plan).
 
 ## 27/12/2026 : étape 8 du plan qualité, contrôle final (Livio)
 
