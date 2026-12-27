@@ -40,7 +40,8 @@ func _vehicule(dt: float, r: Vector2, v: Vehicule) -> void:
 	elif pl < part: part = lerpf(part, pl, 1.0 - exp(-dt * 25.0)) if gene > 0.07 else part
 	else: part = lerpf(part, pl, 1.0 - exp(-dt * 3.5)) # l'obstacle passé, la caméra recule en douceur
 	c = piv + o * part
-	c.y = maxf(c.y, World.height(c.x, c.z) + 0.35); var we := World.water_y(c.x, c.z); if v.genre != "sousmarin" and World.height(c.x, c.z) < we: c.y = maxf(c.y, World.vague(c.x, c.z) + 0.45)
+	if not World.en_tunnel(c): c.y = maxf(c.y, World.height(c.x, c.z) + 0.35)
+	var we := World.water_y(c.x, c.z); if v.genre != "sousmarin" and World.height(c.x, c.z) < we: c.y = maxf(c.y, World.vague(c.x, c.z) + 0.45)
 	var av := piv + f * (2.0 + s * 0.05) * (0.0 if absf(yaw) > 0.3 or arriere else 1.0); global_position = c; var ro := clampf(X.basis.x.y * (0.30 if fl else 0.10), -0.3, 0.3); look_at(av if absf((av - c).normalized().y) < 0.98 else piv, Vector3.UP); global_basis = global_basis * Basis(Vector3.BACK, ro) * Basis.from_euler(_bruit(8.0) * sh); global_position += _bruit(7.0) * sh * 0.5
 	fovc = lerpf(fovc, Conduite.CAM_CHAMP + Conduite.CAM_VITESSE * pow(minf(k, 1.1), 0.8) + (Conduite.CAM_TURBO if v.pousse else 0.0), 1.0 if coupe else 1.0 - exp(-dt * 3.5)); fov = fovc
 func _corps(o: bool) -> void: ## Rato disparaît quand la caméra est collée à lui (dos au mur) ou en vue subjective
@@ -50,4 +51,5 @@ func _pied(dt: float, r: Vector2) -> void:
 	var X := cible.get_global_transform_interpolated(); var B := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pit); var t := X.origin + Vector3.UP * 1.62
 	if mode == 2: _corps(false); global_transform = Transform3D(B, t + Basis(Vector3.UP, yaw) * Vector3(0, 0.02, -0.12)); fov = 74.0; near = 0.05; return
 	near = 0.1; var o := B * Vector3(0.42, 0.08, 3.1 if mode == 0 else 4.6); var c := t + o; var q := PhysicsRayQueryParameters3D.create(t, c + o.normalized() * 0.3, 1); var h := cible.get_world_3d().direct_space_state.intersect_ray(q); if not h.is_empty(): c = h.position - o.normalized() * 0.3
-	c.y = maxf(c.y, World.height(c.x, c.z) + 0.25); pos = c if coupe else pos.lerp(c, 1.0 - exp(-dt * 22.0)); _corps(pos.distance_to(t) > 1.05); global_transform = Transform3D(B, pos); fovc = lerpf(fovc, 60.0, 1.0 - exp(-dt * 5.0)); fov = fovc; global_basis = global_basis * Basis.from_euler(_bruit(8.0) * trauma * trauma * 0.2)
+	if not World.en_tunnel(c): c.y = maxf(c.y, World.height(c.x, c.z) + 0.25)
+	pos = c if coupe else pos.lerp(c, 1.0 - exp(-dt * 22.0)); _corps(pos.distance_to(t) > 1.05); global_transform = Transform3D(B, pos); fovc = lerpf(fovc, 60.0, 1.0 - exp(-dt * 5.0)); fov = fovc; global_basis = global_basis * Basis.from_euler(_bruit(8.0) * trauma * trauma * 0.2)

@@ -86,7 +86,7 @@ func maj(dt: float, env: Environment) -> void:
 	for q: ShaderMaterial in [mat, ecr]: q.set_shader_parameter("cadran", Vector4(chif, ca.y, ca.z, ca.w)); q.set_shader_parameter("bord", Vector4(0.72, 0.42, 0.0, heure))
 	if vol == null: v.m.mat.set_shader_parameter("bord", Vector4(0.72, 0.42, 0.0, heure))
 	ecr.set_shader_parameter("phares", v.m.mat.get_shader_parameter("phares"))
-	vi.set_shader_parameter("vit", absf(v.vit)); var inv := global_transform.affine_inverse(); var j := 0
+	vi.set_shader_parameter("vit", absf(v.vit)); vi.set_shader_parameter("sous", World.sous); var inv := global_transform.affine_inverse(); var j := 0
 	for i in 2:
 		var n := mains[i]; if n == null: continue
 		var s := 1.0 if i == 0 else -1.0; var H := inv * n.global_transform; var w := H * W; var S := oeil + Vector3(s * 0.185, -0.25, 0.14 if vol else 0.20); var L1 := 0.30; var L2 := 0.285; var e := S - w; var l := e.length(); if l > L1 + L2 - 0.012: S = w + e / l * (L1 + L2 - 0.012); e = S - w; l = e.length()

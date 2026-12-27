@@ -2,6 +2,16 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : contrôle complet de la carte (Jules)
+
+- **Pour le joueur** : la Route des Brumes n'est plus sous le lac. L'Avenue du Soleil rejoint la place de l'arbre sans marche. En montagne, les routes sont posées sur le sol : une centaine de faux petits ponts et leurs parapets ont disparu, les bords dans le vide ont un remblai ou un mur de pierre. Les fourches n'ont plus deux routes dessinées l'une sur l'autre. Statues, conteneurs, grues, manège et poteaux qui flottaient sont reposés. Le sol touche le bord des dalles et le pied des bâtiments. Dans le tunnel, les trois vues marchent, sans reflet de ciel ni pluie.
+- **Cause principale** : dans les pentes, `infra.mjs` prenait l'altitude la plus basse alentour au lieu du point de route le plus proche. Le sol était creusé de plus d'un mètre.
+- **Vérifié** : `verif_carte.py` (0 m de route sous l'eau, avant 122 m), `verif_obst.py` (aucun trou), 146 photos le long de toutes les routes, 17 courses terminées, physique, rendu PC et téléphone. PC : 143 à 175 images par seconde.
+- **Deuxième passage, le même jour** : le viaduc de l'observatoire avait des lames de rocher de 50 m et une colonne de pierre au milieu de la route du col, remplacées par un vrai pont. Falaises entre les lacets adoucies, murs de soutènement en pente qui ne laissent plus passer la terre. Un panneau planté sur la voie devant le garage, un panneau et un lampadaire sur la piste des plaines sont remis au bord. La route de l'académie s'écarte de la tour qui bouchait une voie. Plus de plaques noires au début des pistes (masque du sol). Un pont porte la piste de la jungle au-dessus de la route. Clôture en bois retirée de la Route des Brumes, crâne du squelette écarté de la chaussée.
+- **Contrôle en une commande** : `bash tools/tout_verifier.sh` (environ deux minutes). Il fait aussi rouler une voiture sur toutes les routes et pistes, dans les deux sens (148 km, 0 défaut). `tools/tour_routes.sh` lance seulement cette partie.
+- **Outils** : `refaire_routes.sh` refait les routes et le relief à partir de la version `v2` ; `verif_carte.py`, `verif_pose.py`, `verif_surface.py`, `verif_terre.py`, `verif_trous.py`, `verif_marches.py`, `verif_gabarit.py` (objets sur une route), `verif_lames.py` et `verif_dents.py` (rochers) cherchent les défauts ; `tools/vues.py` photographie des endroits.
+- **À savoir** : `refaire_routes.sh` repart des fichiers de `v2`. Si quelqu'un change ensuite les monuments ou le relief livré, donner la nouvelle base : `BASE=<commit> bash tools/world/refaire_routes.sh`, après avoir vérifié que ses routes ne sont pas déjà les nouvelles. Après la fusion, refaire les données du téléphone avec `python tools/alleger.py`. La version iPhone en ligne n'a pas changé.
+
 ## 27/12/2026 : étape 8 du plan qualité, contrôle final (Livio)
 
 - **Pour le joueur** : les toits de neige ont du relief, des coulées et quelques bardeaux à nu.

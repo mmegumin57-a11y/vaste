@@ -166,7 +166,7 @@ func _derape(dt: float, up: Vector3, kt: float, vs: float) -> void: ## dérapage
 	if derape > 0.0 and main < 0.1:
 		var but := sens * R.angle * clampf(0.62 + 0.38 * vers, 0.0, 1.0) * lerpf(0.45, 1.0, gaz) * R.tenue; _couple(up, (tourne + (but - derive) * Conduite.DERAPE_TENUE - angular_velocity.dot(up)) * 10.0 * derape * kt); glisse = maxf(glisse, derape * smoothstep(0.10, 0.35, ad) * 0.85)
 func redresser() -> void:
-	retourne = 0.0; var f := -global_basis.z; f.y = 0.0; f = f.normalized() if f.length() > 0.1 else Vector3.FORWARD; var p := global_position; p.y = maxf(p.y, World.height(p.x, p.z)) + 1.0; linear_velocity *= 0.2; angular_velocity = Vector3.ZERO; global_transform = Transform3D(Basis.looking_at(f), p); reset_physics_interpolation()
+	retourne = 0.0; var f := -global_basis.z; f.y = 0.0; f = f.normalized() if f.length() > 0.1 else Vector3.FORWARD; var p := global_position; p.y = (p.y if World.en_tunnel(p) else maxf(p.y, World.height(p.x, p.z))) + 1.0; linear_velocity *= 0.2; angular_velocity = Vector3.ZERO; global_transform = Transform3D(Basis.looking_at(f), p); reset_physics_interpolation()
 
 # --- eau ---
 func _flotte(k_amort: float, prof: float) -> float:

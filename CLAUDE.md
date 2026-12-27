@@ -63,6 +63,9 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | --- | --- |
 | Monde : `r` routes, `v` ville, `m` monuments, `e` export, `c` courses | `bash tools/build_world.sh rvmec` (la première fois : `cd tools/world && node terrain.mjs && node roads.mjs`, puis tout) |
 | Contrôler que rien ne dépasse sur les routes | `python tools/world/verif_obst.py` |
+| Contrôler toute la carte (eau, vide, routes superposées, objets qui flottent) | `python tools/world/verif_carte.py`, `verif_pose.py`, `verif_surface.py`, `verif_terre.py` (dans `tools/world`) |
+| Refaire seulement les routes (`infra.mjs`) dans la carte livrée | `bash tools/world/refaire_routes.sh`, `python tools/world/courses.py`, puis `python tools/alleger.py`. Sur le PC de Jules seulement (il faut son `build/world`) |
+| Photographier des endroits de la carte | `python tools/vues.py nom x,y,z,distance` (`GL=1` : rendu du téléphone) |
 | Véhicules | `cd tools/vehicles && python garage_cars.py && python cockpit.py` |
 | Voitures de circulation | `tools/vehicles/peaux.py`, puis `lointain.py` |
 | Personnages | `tools/persos/perso.py` |
@@ -74,6 +77,7 @@ Repère du monde : x vers l'est, z vers le sud, de −4096 à 4096. Mer à y = 0
 ## Tester avant de proposer un changement
 
 - `bash tools/verif.sh` après chaque modification de script. Il ne voit pas les erreurs de shader : cherche `SHADER ERROR` dans la sortie de `jeu.sh`.
+- `bash tools/tout_verifier.sh` après chaque changement du monde ou des routes : eau, trous, marches, objets sur la chaussée, et une voiture qui parcourt toutes les routes dans les deux sens.
 - `bash tools/jeu.sh tools/jeux/s1.json` rejoue une partie écrite étape par étape et range les captures dans `build/jeu/`. `GL=1 PLUS=--tel` la rejoue avec le rendu du téléphone. Les étapes possibles sont décrites en tête de `scenario.gd`. **Regarde toujours les images produites.**
 - `bash tools/essai.sh route route2 route3 air eau bosse` contrôle la physique, sans affichage.
 - `bash tools/courses_essai.sh cala nuit` fait courir des pilotes automatiques. Une course modifiée doit se terminer.

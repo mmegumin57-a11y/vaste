@@ -21,6 +21,7 @@ func _run() -> void:
 			while v.vit > 0.6 and tf < 12.0: await get_tree().physics_frame; tf += 1.0 / 120.0
 			var df := v.global_position.distance_to(d0); v.frein = 0.0; v.poser(a + dv * 200.0 + Vector3(0, 0.6, 0), yaw); v.linear_velocity = dv * 28.0; v.gaz = 0.35; await _att(0.4); v.dir = 1.0; await _att(1.6); var gl := absf(v.angular_velocity.y) * v.linear_velocity.length() / 9.81; var de := rad_to_deg(v.derive); var ro := rad_to_deg(asin(v.global_basis.x.y)); v.main = 1.0; await _att(0.8); var d2 := rad_to_deg(v.derive); v.main = 0.0; v.gaz = 1.0; v.dir = 0.3; await _att(1.2)
 			print("%-10s surf %d 0-100 %s 0-200 %s 0-300 %s  fin %d km/h  frein %d m  écart %.1f  virage %.2f g glisse %.0f° roulis %.0f°  frein à main %.0f° puis %.0f°  haut %.2f chocs %d droit %.2f" % [id, v.surface, r.get(100, "-"), r.get(200, "-"), r.get(300, "-"), vm, df, ecart, gl, de, ro, d2, rad_to_deg(v.derive), y0 - a.y, v.get_meta("chocs", 0), v.global_basis.y.y]); _fin(v)
+	if quoi.begins_with("tour:"): await _tour(int(quoi.get_slice(":", 1).get_slice("/", 0)), int(quoi.get_slice("/", 1)), quoi.get_slice(":", 2)) # tour:2/8 ou tour:0/1:lac
 	if "trace" in quoi:
 		var v := _v(quoi.get_slice(":", 1), a + dv * 60.0 + Vector3(0, 1.0, 0), yaw); await _att(1.0); v.gaz = 1.0
 		for i in 26: await _att(0.25); print("%.2f s  v %.0f km/h  haut %.2f  roulis %.0f° tangage %.0f° lacet %.2f  comp %s sol %d  N %.2f rapport %d braq %.2f dérive %.2f choc %s" % [i * 0.25, v.vit * 3.6, v.global_position.y - a.y, rad_to_deg(asin(v.global_basis.x.y)), rad_to_deg(asin(-v.global_basis.z.y)), v.angular_velocity.y, str(v.comp.map(func(x: float) -> float: return snappedf(x, 0.01))), v.au_sol, v.regime, v.rapport, v.braq, v.derive, v.get_meta("cmax", 0.0)])
@@ -67,3 +68,37 @@ func _run() -> void:
 			var vm := v.linear_velocity.length() * 3.6; var cap := rad_to_deg(wrapf(v.global_rotation.y - yaw, -PI, PI)); mur.queue_free(); v.gaz = 0.0; main.sol.force(J1); v.poser(J1, 1.898); await _att(1.5); var g0 := v.global_position; await _att(3.0); var rec := v.global_position.distance_to(g0)
 			print("%-10s 0-100 %.1f cabre %.1f | frein %.0f m plonge %.1f | volant %.2f s virage %.2f g roulis %.1f dérive %.0f | main %.0f° %.0f° %.0f° à %.0f km/h, gaz %.0f° | mur %.0f km/h cap %.0f° haut %.1f penche %.0f° choc %.0f | cale %.2f s | côte %.2f m" % [id, t, cab, df, plo, rep / 120.0, gm, rou, dv1, e1, e2, e3, vs, pu, vm, cap, hm, pen, v.get_meta("cmax", 0.0), cale, rec]); _fin(v)
 	print("durée %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0)); get_tree().quit()
+func _tour(moi: int, nb: int, seule: String) -> void: ## une voiture parcourt chaque route dans les deux sens, sur sa voie ; signale chocs, secousses, chutes et blocages
+	var L: Array = []; var R: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/roads.json"))
+	for r: Dictionary in R:
+		if seule != "" and r.id != seule: continue
+		for sens in 2:
+			var B := PackedVector3Array(); for q: Array in r.p: B.append(Vector3(q[0], q[1], q[2]))
+			if sens: B.reverse()
+			for bout in 2: # départ et arrivée à 5 m du bout
+				var d0 := B[1] - B[0]; if d0.length() > 6.0: B[0] += d0.normalized() * 5.0
+				B.reverse()
+			var V := PackedVector3Array(); var s := 0.0; var piste: bool = r.t == "dirt"; var e: float = float(r.w) * (0.12 if piste else 0.25)
+			for i in B.size():
+				var d := B[mini(i + 1, B.size() - 1)] - B[maxi(i - 1, 0)]; d.y = 0.0; V.append(B[i] + d.normalized().cross(Vector3.UP) * e); if i: s += B[i].distance_to(B[i - 1])
+				if s > 1100.0 or (i == B.size() - 1 and V.size() > 3): L.append([r.id + ("<" if sens else ">"), V, piste, s]); V = PackedVector3Array([V[V.size() - 1]]); s = 0.0
+	var file: Array = []; for i in L.size(): if i % nb == moi: file.append(L[i])
+	var act: Array = []; var vu := {}; var km := 0.0; var tt := 0
+	while not file.is_empty() or not act.is_empty():
+		while act.size() < 6 and not file.is_empty():
+			var j: Array = file.pop_front(); var W: PackedVector3Array = j[1]; var d := W[1] - W[0]; var v := _v("nomade" if j[2] else "mistral", W[0] + Vector3(0, 0.7, 0), atan2(-d.x, -d.z)); v.joueur = false; v.collision_layer = 0; v.collision_mask = 1 | 4
+			var p := Pilote.neuf(v, W, false, 0.7); p.vmax = 16.0 if j[2] else 25.0; var o := {v = v, p = p, n = j[0], t = 0.0, y = 0.0, c = 0.0, r = 0, lim = 30.0 + j[3] / 5.0}; v.choc.connect(func(f: float, _q: Vector3) -> void: o.c = maxf(o.c, f)); act.append(o); km += j[3] / 1000.0
+		await get_tree().physics_frame; tt += 1
+		for o: Dictionary in act.duplicate():
+			var v: Vehicule = o.v; var p: Pilote = o.p; o.t += 1.0 / 120.0; var g := v.global_position; var q := p.pt(p.i); var f := ""
+			if tt % 4 == 0: var vy := v.linear_velocity.y; if o.t > 1.5 and absf(vy - o.y) > 2.2: f = "secousse %.1f" % absf(vy - o.y)
+			if tt % 4 == 0: o.y = v.linear_velocity.y
+			if o.t > 1.5 and o.c > 2.5: f = "choc %.1f" % o.c
+			o.c = 0.0
+			if g.y < q.y - 2.5: f = "chute %.1f m" % (q.y - g.y)
+			if v.global_basis.y.y < 0.4: f = "retournée"
+			if p.rattrapages > o.r: o.r = p.rattrapages; f = "bloquée ou sortie"
+			if o.t > o.lim: f = "TROP LONG"
+			if f != "": var k := "%s %s %d %d" % [o.n, f.get_slice(" ", 0), g.x / 25.0, g.z / 25.0]; if not vu.has(k): vu[k] = 1; print("DEFAUT %-14s %-20s %s à %d km/h, %.1f m de sa voie" % [o.n, f, g.round(), v.vit * 3.6, Vector2(g.x - q.x, g.z - q.z).length()])
+			if p.fini or o.t > o.lim: act.erase(o); _fin(v)
+	print("TOUR %d/%d : %.1f km parcourus, %d défauts" % [moi, nb, km, vu.size()])
