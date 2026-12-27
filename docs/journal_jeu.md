@@ -2,6 +2,12 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 27/12/2026 : réunion des branches de Livio
+
+- **Pour le joueur** : page Statistiques (garage et pause), copie de secours de la partie, performances des fiches avec les améliorations, bilan des dix invocations avec les doublons, km/h ou mph dans les fiches. Les adversaires choisissent un couloir pour doubler. À pied, un saut demandé un peu trop tôt ou trop tard compte. La caméra ignore les poteaux qui passent vite. La pluie prend la lumière des phares et des lampadaires la nuit.
+- **Fait** : `livio-stats-sauvegarde`, les étapes de qualité 0 à 8 et `main` réunis ; les véhicules prêtés par le mode admin ne comptent pas comme possédés. Huit des douze correctifs de `vaste-correctifs.patch` ajoutés ; le n° 10 y était déjà ; les n° 3 et 4 (conduite) attendent l'essai de l'étape 3, le n° 8 (contrôle automatique sur GitHub) attend l'accord de l'équipe.
+- **Vérifié, sans carte graphique** : `verif.sh`, contrôles de sauvegarde, conduite identique avec et sans améliorations, choix des adversaires inchangé, les 17 courses finissent. Images par seconde, pluie de nuit sur PC et iPhone : pas vérifiés.
+
 ## 27/12/2026 : étape 8 du plan qualité, contrôle final (Livio)
 
 - **Pour le joueur** : sur téléphone, le jeu est aussi fluide qu'au départ malgré les ajouts.
