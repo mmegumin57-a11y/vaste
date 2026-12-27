@@ -10,6 +10,7 @@ func _hab(o: bool) -> void:
 	if not o: hab = null
 	elif not is_instance_valid(hab) and cible is Vehicule: hab = Habitacle.neuf(cible); (cible as Vehicule).m.corps.add_child(hab)
 var k_sec := 1.0 # réglage « tremblements »
+var part := 1.0; var gene := 0.0 # part de la distance voulue laissée par les obstacles, durée de la gêne
 func secouer(f: float) -> void: trauma = minf(trauma + f, 1.0)
 func _process(dt: float) -> void:
 	if fixe or not is_instance_valid(cible): return
@@ -33,7 +34,12 @@ func _vehicule(dt: float, r: Vector2, v: Vehicule) -> void:
 	var g := clampf(-acc.dot(f) * 0.012, -0.22, 0.34); var dd := (L * 1.05 + 2.1) * (1.0 if mode == 0 else 1.5) * (1.0 + k * 0.10) - g * 1.2; if v.genre == "avion": dd = L * 1.35 + 3.0
 	elif v.genre == "helico": dd = L * 1.15 + 3.0
 	dist = lerpf(dist, dd, 1.0 if coupe else 1.0 - exp(-dt * 5.0)); var by := Basis(Vector3.UP, lac + yaw + (PI if arriere else 0.0)); var bp := Basis(Vector3.RIGHT, tan_ + pit - (0.17 if mode == 0 else 0.22)); var piv := X.origin + Vector3.UP * (H * 0.62 + 0.42 + L * 0.03); var o := by * bp * Vector3(0, 0, dist); var c := piv + o
-	var q := PhysicsRayQueryParameters3D.create(piv, c + o.normalized() * 0.35, 1); var h := v.get_world_3d().direct_space_state.intersect_ray(q) if not Engine.is_in_physics_frame() or true else {}; if not h.is_empty(): c = h.position - o.normalized() * 0.35
+	var q := PhysicsRayQueryParameters3D.create(piv, c + o.normalized() * 0.35, 1); var h := v.get_world_3d().direct_space_state.intersect_ray(q) if not Engine.is_in_physics_frame() or true else {}
+	var pl := 1.0 if h.is_empty() else clampf((h.position.distance_to(piv) - 0.35) / maxf(dist, 0.1), 0.1, 1.0); gene = gene + dt if pl < 1.0 else 0.0 # un poteau ou une branche qui passe à toute vitesse ne compte pas
+	if coupe or pl < part and s < 8.0: part = pl
+	elif pl < part: part = lerpf(part, pl, 1.0 - exp(-dt * 25.0)) if gene > 0.07 else part
+	else: part = lerpf(part, pl, 1.0 - exp(-dt * 3.5)) # l'obstacle passé, la caméra recule en douceur
+	c = piv + o * part
 	c.y = maxf(c.y, World.height(c.x, c.z) + 0.35); var we := World.water_y(c.x, c.z); if v.genre != "sousmarin" and World.height(c.x, c.z) < we: c.y = maxf(c.y, World.vague(c.x, c.z) + 0.45)
 	var av := piv + f * (2.0 + s * 0.05) * (0.0 if absf(yaw) > 0.3 or arriere else 1.0); global_position = c; var ro := clampf(X.basis.x.y * (0.30 if fl else 0.10), -0.3, 0.3); look_at(av if absf((av - c).normalized().y) < 0.98 else piv, Vector3.UP); global_basis = global_basis * Basis(Vector3.BACK, ro) * Basis.from_euler(_bruit(8.0) * sh); global_position += _bruit(7.0) * sh * 0.5
 	fovc = lerpf(fovc, Conduite.CAM_CHAMP + Conduite.CAM_VITESSE * pow(minf(k, 1.1), 0.8) + (Conduite.CAM_TURBO if v.pousse else 0.0), 1.0 if coupe else 1.0 - exp(-dt * 3.5)); fov = fovc
