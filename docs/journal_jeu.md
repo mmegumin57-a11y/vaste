@@ -2,6 +2,17 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : véhicules V3, groupe 1 (Sélène, Vulcan, Kryos, Céleste)
+
+- **Pour le joueur** : quatre voitures refaites, chacune avec sa silhouette, ses phares et ses jantes. Sélène GTX : longue queue tombante, aile haute sur deux cols de cygne, phares et feux en croissant. Vulcan SV : coin à facettes, passages de roues à pans coupés, feux en Y, capot moteur à écailles. Kryos E : un seul arc du nez à la poupe, nez fermé, trait de lumière devant et anneau derrière. Céleste GT : long capot, cabine reculée, calandre à lames verticales, doubles phares ronds.
+- **Finitions** : vrais joints creusés, vitrage d'un seul tenant avec joints réguliers, pneus à flanc bombé, jantes creusées avec disque et étrier visibles, bords arrondis, essuie-glaces posés sur la vitre. L'Aurion V12 reçoit les mêmes : jantes mieux finies, joints creusés, dérives de diffuseur logées dans leur creux, montant de pare-brise propre.
+- **Inchangé** : empattement, roues, collisions, caractéristiques et habitacle. Dans `vehicules.json`, seuls les noms des jantes changent. À l'œil, la longueur bouge de 4 cm au plus, l'aile de la Sélène monte 10 cm plus haut, et le point le plus bas de la carrosserie remonte de 11 à 19 cm selon la voiture (cela ne change pas la conduite, qui n'utilise que la fiche). Aucun fichier de modèle hors de ces cinq voitures n'a changé.
+- **Vérifié sur PC et en rendu téléphone** : jour, nuit, blanc, bleu, voiture abîmée, vue conducteur, gros plans. `verif.sh` bon, courses `cala` et `nuit` finies avec la Vulcan. Pas essayé sur un vrai iPhone, et la version web n'a pas été refaite.
+- **Images par seconde**, anciens et nouveaux modèles alternés, cinq voitures à l'écran : 7,4 ms par image contre 7,5 sur PC, 3,1 contre 3,1 en rendu téléphone (sur ce PC). Pas de perte mesurable.
+- **Poids** : 50 900 à 59 400 triangles de près (57 300 à 61 500 avant), 14 500 à 17 100 pour le modèle léger (20 700 à 21 700 avant). Les jantes ont maintenant une version légère.
+- **À savoir** : `forge.py` est l'atelier commun, `voitures3.py` décrit chaque voiture. Refaire une voiture : `blender -b --python tools/vehicles/voitures3.py -- selene`, puis `lointain.py` et `peaux.py` si elle roule dans la circulation, et `vignettes.sh selene`.
+- **Encore imparfait** : de légères stries dans les reflets de l'aile arrière de la Kryos et de la Sélène, vues de très près ; en rendu téléphone, de fines bandes d'ombre sur les carrosseries claires en lumière rasante.
+
 ## 27/12/2026 : nouvelle Aurion V12
 
 - **Pour le joueur** : l'Aurion V12 a une nouvelle carrosserie et ses propres jantes. Flancs creusés avec une arête, vraies prises d'air, phares en fente, capot moteur à lames entre deux arcs-boutants, feux dans un bandeau sombre, bas de l'arrière en carbone. C'est l'essai de style : aucune autre voiture ne change.
