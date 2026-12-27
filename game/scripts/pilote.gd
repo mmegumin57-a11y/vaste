@@ -63,9 +63,7 @@ func _physics_process(dt: float) -> void:
 	var smax := minf(0.62, atan(v.emp * v.c.grip * 10.8 / maxf(v.vit * v.vit, 1.0)) + 0.125); v.dir = clampf(an * 1.9 / smax, -1.0, 1.0)
 	if mo and v.vit > 3.0: _moto()
 	var vt := minf(prof[_k(i + 1 + int(v.vit * 0.02))] * mult, vmax); var f := 0.0
-	for o: Vehicule in autres: # évite les voitures devant
-		if o == v or not is_instance_valid(o): continue
-		var q := v.global_transform.affine_inverse() * o.global_position; if q.z < 0.0 and q.z > -6.0 - v.vit * 0.55 and absf(q.x) < 2.3 and o.vit < v.vit + 1.0: ecart = clampf(ecart_c - signf(q.x + 0.01) * 2.6, -3.4, 3.4); if q.z > -7.0 and absf(q.x) < 1.6: vt = minf(vt, maxf(o.vit - 1.0, 3.0))
+	vt = minf(vt, _voie(dt, i + t0))
 	if fini: v.gaz = 0.0; v.frein = 1.0 if v.vit > 0.5 else 0.0; v.main = 0.0; return
 	if recule > 0.0: recule -= dt; v.gaz = 0.0; v.frein = 1.0; v.dir = -v.dir; v.main = 0.0; return
 	f = vt - v.vit; v.gaz = clampf(f * 0.5, 0.0, 1.0) * (1.0 if not mo else 1.0 - 0.7 * pow(minf(v.vit / vir[_k(i + 1)], 1.0), 4.0)); v.frein = clampf(-f * 0.22 - 0.05, 0.0, 1.0); v.main = 0.0
@@ -73,6 +71,36 @@ func _physics_process(dt: float) -> void:
 	else: bloque = maxf(bloque - dt * 2.0, 0.0)
 	if bloque > 1.8: recule = 1.3; bloque = -1.0; set_meta("rec", get_meta("rec", 0) + 1); if get_meta("rec") > 2: set_meta("rec", 0); remettre("bloqué")
 	if p.distance_to(P[_k(i)]) > 40.0: remettre()
+# --- choix du couloir ---
+const COULOIRS := [0.0, -1.3, 1.3, -2.6, 2.6, -3.9, 3.9] # décalages essayés, en mètres
+var couloir := 0.0 # couloir préféré quand la route est libre (duel : chacun le sien)
+var t_voie := randf() * 0.12
+var v_voie := 999.0
+func _voie(dt: float, ici: float) -> float: ## huit fois par seconde : prend le couloir le moins gêné et renvoie la vitesse à ne pas dépasser derrière quelqu'un
+	t_voie -= dt; if t_voie > 0.0: return v_voie
+	t_voie = 0.12; v_voie = 999.0; var V: Array[Vector3] = [] # voisins : avance le long du tracé (m), écart latéral (m), vitesse (m/s)
+	for o: Vehicule in autres:
+		if o == v or not is_instance_valid(o) or o.global_position.distance_squared_to(v.global_position) > 6400.0: continue
+		var q := o.global_position; var b := i; var bd := 1e9
+		for z in range(-4, 21):
+			var e := P[_k(i + z)].distance_squared_to(q)
+			if e < bd: bd = e; b = i + z
+		var t := P[_k(b + 1)] - P[_k(b - 1)]; t.y = 0.0; t = t.normalized(); var r := q - P[_k(b)]; V.append(Vector3((b - ici) * 4.0 + r.dot(t), r.dot(t.cross(Vector3.UP)), o.vit))
+	if V.is_empty(): ecart = couloir; return v_voie
+	var L: float = v.d.l; var large: float = float(v.d.la) * 0.5 + 1.25; var k := _k(i + 2); var g := -4.0; var dr := 4.0; var mieux := couloir; var cm := 1e9
+	if not W.is_empty(): g = -W[k] - E[k]; dr = W[k] - E[k]
+	for c: float in COULOIRS + [ecart_c, couloir]:
+		if c < g or c > dr: continue
+		var cout := 0.55 * absf(c - couloir) + 0.75 * absf(c - ecart_c)
+		for n in V:
+			var lat := absf(c - n.y); var dv := maxf(v.vit - n.z, 0.0)
+			if lat < large and absf(n.x) < L + 0.8: cout += 40.0 * (1.0 - lat / large) + 8.0 # côte à côte : ne pas se rabattre
+			elif lat < large and n.x > 0.0 and n.x < L + dv * 2.6 + 9.0: cout += 26.0 * (1.0 - lat / (large + 0.6)) / clampf((n.x - L) / maxf(dv, 1.0), 0.35, 3.0) # plus lent devant
+		if cout < cm: cm = cout; mieux = c
+	ecart = mieux
+	for n in V: # pas la place de doubler : rester derrière sans toucher
+		if n.x > L * 0.7 and n.x < 34.0 and absf(ecart_c - n.y) < large - 0.35: v_voie = minf(v_voie, maxf(n.z + (n.x - L - 1.2 - v.vit * 0.05) * 1.6, 3.0))
+	return v_voie
 var ie := 0.0 # correction intégrale de l'écart latéral (moto)
 func ptm(k: int) -> Vector3: return pt(k, ecart_c - (E[_k(k)] * rentre if not E.is_empty() else 0.0)) # la moto penchée et les véhicules larges gardent de la marge à la corde
 var rentre := 0.05

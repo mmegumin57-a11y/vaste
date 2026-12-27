@@ -91,7 +91,7 @@ func _grille() -> void:
 		if P.joueur: P.v = jeu.mettre_au_volant(vid, p, y); P.nom = "Rato"; moi = P
 		else:
 			P.v = jeu.creer(vid, p, y); P.nom = noms.pop_at(rng.randi() % noms.size()); P.c = _couleur(r); P.v.m.teinte(P.c, Color(String(P.v.c.c2)), 0.45); P.v.facteur = NIV[niv][2]; P.v.aide = 1.0; P.v.m.alleger(); jeu.asseoir_pilote(P.v, r); r += 1
-			P.p = Pilote.course(P.v, T, NIV[niv][1] * rng.randf_range(0.965, 1.02)); P.p.sol = jeu.main.sol; var el: float = T.E[posmod(k, int(T.n))]; P.p.ecart = clampf(lat * 0.35, -1.2, 1.2) if id != "duel" else lat; P.p.ecart_c = lat - el; P.p.i = posmod(k, int(T.n)) if T.b else k; P.p.tour = -1 if T.b else 0; P.p.actif = false
+			P.p = Pilote.course(P.v, T, NIV[niv][1] * rng.randf_range(0.965, 1.02)); P.p.sol = jeu.main.sol; var el: float = T.E[posmod(k, int(T.n))]; P.p.ecart = clampf(lat * 0.35, -1.2, 1.2) if id != "duel" else lat; P.p.couloir = lat if id == "duel" else 0.0; P.p.ecart_c = lat - el; P.p.i = posmod(k, int(T.n)) if T.b else k; P.p.tour = -1 if T.b else 0; P.p.actif = false
 			if g == "mer": P.p.niveau = 0.42; P.p._profil()
 			if g == "air": P.p.toujours_rail = true; P.p.niveau = 1.9; P.p._profil()
 		P.k = posmod(k, int(T.n)) if T.b else k; P.tour = -1 if T.b else 0; P.s = P.tour * int(T.n) + P.k; P.v.figer = g == "air"; P.v.freeze = g == "air"; P.v.main = 1.0; P.v.moteur_on = true; if g == "air" and P.v.c.vol and P.v.genre != "motovolante": P.v.voler(true)
