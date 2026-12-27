@@ -98,8 +98,11 @@ func _tester(b: Bande) -> void: ## une fois les murs chargés : aucun animal dan
 		i -= 1
 
 # --- vie ---
+var img := 0; var cumul := 0.0; var agite := false
 func maj(dt: float) -> void:
-	dt = minf(dt, 0.1); var p: Vector3 = jeu.pos(); var cp: Vector3 = jeu.cam.global_position; tn -= dt; var n0: float = jeu.main.atmos.nightf; var nu := n0 > (0.35 if nuit else 0.65)
+	if not env.is_empty(): _vols(minf(dt, 0.1))
+	img += 1; cumul += dt; if not agite and img % (2 if World.hq else 3) != 0: return # troupeaux calmes : pas besoin de chaque image
+	dt = minf(cumul, 0.1); cumul = 0.0; agite = false; var p: Vector3 = jeu.pos(); var cp: Vector3 = jeu.cam.global_position; tn -= dt; var n0: float = jeu.main.atmos.nightf; var nu := n0 > (0.35 if nuit else 0.65)
 	if nu != nuit: nuit = nu; for k: Vector2i in C.keys(): if (Vector2(k) * CASE + Vector2(96, 96)).distance_to(Vector2(p.x, p.z)) > 210.0: C.erase(k)
 	if tn < 0.0 or der.distance_to(cp) > 120.0: tn = 0.4; der = cp; _cases(cp)
 	var D: Array = []; if jeu.veh: var v: Vehicule = jeu.veh; D.append([v.global_position, v.linear_velocity])
@@ -118,11 +121,10 @@ func maj(dt: float) -> void:
 			b.cri -= dt
 			if b.cri < 0.0:
 				b.cri = randf_range(9.0, 26.0); var s: String = E[b.e][8]; if s != "" and d < 170.0 and not b.B.is_empty() and Sons.I and (not nuit or s == "cerf"): Sons.I.jouer(s, 0.8, b.B[randi() % b.B.size()].p + Vector3.UP, randf_range(0.88, 1.12))
-			for a in b.B: _vit(a, dt, D); _dessine(a, cp, N)
+			for a in b.B: _vit(a, dt, D); _dessine(a, cp, N); if a.v > 2.0: agite = true
 	for e: String in L:
 		var n: Array = N.get(e, [0, 0, 0])
 		for i: int in L[e].size(): var m: MultiMesh = L[e][i]; m.visible_instance_count = n[i]; (m.get_meta("n") as Node3D).visible = n[i] > 0
-	_vols(dt)
 func _cases(p: Vector3) -> void:
 	var R := ceili(rayon / CASE); var c := Vector2i(floori(p.x / CASE), floori(p.z / CASE)); var n := 0
 	for k: Vector2i in C.keys(): if maxi(absi(k.x - c.x), absi(k.y - c.y)) > R: C.erase(k)
