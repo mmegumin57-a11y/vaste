@@ -33,7 +33,7 @@ func _rayons() -> void: ## faisceaux tombant de l'Arbre-Soleil
 	ray = ShaderMaterial.new(); ray.shader = load("res://shaders/rayon.gdshader"); ray.render_priority = 92; var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = ray; mi.extra_cull_margin = 200.0; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.layers = 1 << 5; add_child(mi)
 func imposer(e: String, dur := 1e9) -> void: etat = e; fixe = dur > 1e8; reste = dur; cible = E[e]
 func brusque() -> void: ## applique tout de suite (captures, début de course)
-	at.cover = cible.x; at.rain = cible.y; at.storm = cible.z; at.haze = cible.w
+	at.cover = cible.x; at.rain = cible.y; at.storm = cible.z; at.haze = cible.w; _pl = cible.y # sans _pl, l'ancienne pluie revenait à l'image suivante
 func update(c: Vector3, dt: float, coupe := false) -> void:
 	var jump := coupe or c.distance_to(lastc) > 60.0; vc = Vector3.ZERO if jump else vc.lerp((c - lastc) / maxf(dt, 0.001), 1.0 - exp(-dt * 8.0)); lastc = c; var b := World.biome(c.x, c.z); var k := 1.0 if jump else 1.0 - exp(-dt * 0.55)
 	for i in 9: W[i] = lerpf(W[i], 1.0 if i == b else 0.0, k)
