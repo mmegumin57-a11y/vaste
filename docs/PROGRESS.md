@@ -1,6 +1,6 @@
 # Journal de bord
 
-Historique du développement, du plus ancien au plus récent. Le guide à jour est [CLAUDE.md](../CLAUDE.md) : en cas de contradiction, c'est lui qui a raison. Les listes « à faire » et les règles des anciennes entrées sont dépassées.
+Historique de la première version, du plus ancien au plus récent. Depuis le 27/12/2026, la suite s'écrit dans [journal_monde.md](journal_monde.md) et [journal_jeu.md](journal_jeu.md). Le guide à jour est [CLAUDE.md](../CLAUDE.md) : en cas de contradiction, c'est lui qui a raison. Les listes « à faire » et les règles des anciennes entrées sont dépassées.
 
 ## Chaîne de génération du monde (`tools/world`, sorties dans `build/world`)
 1. `node terrain.mjs` (8 s) : relief 2048², 9 biomes, érosion

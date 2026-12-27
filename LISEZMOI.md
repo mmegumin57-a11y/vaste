@@ -48,13 +48,17 @@ La même page s’ouvre aussi dans un navigateur d’ordinateur, avec ses propre
 
 Réglages, Image, permet d’afficher le compteur d’images par seconde et de choisir la qualité. En « Auto », le jeu baisse la finesse de l’image dès qu’il ralentit.
 
+## Travailler à plusieurs
+
+`docs/EQUIPE.md` explique comment améliorer le jeu à deux en même temps, chacun avec son Claude : qui touche à quoi, les tâches prêtes à prendre et les phrases à copier.
+
 ## Ce qui est dans les dossiers
 
 - `Vaste - PC` : le jeu prêt à jouer sur PC.
 - `Vaste - iPhone` : le jeu prêt à héberger pour iPhone.
 - `game` : le projet Godot 4.8.
 - `tools` : les scripts qui fabriquent le monde, les véhicules, les sons, et ceux qui testent.
-- `docs` : la conception (`DESIGN.md`) et le journal de fabrication (`PROGRESS.md`).
+- `docs` : la conception (`DESIGN.md`), le guide d’équipe (`EQUIPE.md`) et les journaux.
 - `build` : fichiers intermédiaires, inutiles pour jouer.
 
 Tout est fabriqué par le code : terrain, ville, véhicules, personnages, textures, sons, musiques. Rien n’a été téléchargé. Les marques et les modèles de véhicules sont inventés.

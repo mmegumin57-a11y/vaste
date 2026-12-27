@@ -4,6 +4,12 @@ Jeu de conduite en monde ouvert (8 km × 8 km, 9 régions, 43 véhicules, 17 cou
 
 Réponds en français, avec des mots simples : la plupart des personnes de l'équipe ne sont pas développeuses.
 
+## Où on en est (27/12/2026)
+
+- **Version PC** : complète et jouable. Les 17 courses se terminent et la physique est contrôlée.
+- **Version iPhone** : page web complète, jouée au doigt dans un navigateur réglé comme un iPhone. **Jamais essayée sur un vrai iPhone** : c'est la première chose à faire.
+- **La suite** : les tâches prêtes, partagées en deux zones, sont dans `docs/EQUIPE.md`. Si la personne ne sait pas par quoi commencer, propose-lui la première tâche libre de sa zone.
+
 ## Direction du jeu, à respecter
 
 - **Rendu réaliste et propre, jamais cartoon.** La beauté de la carte passe avant tout le reste : grandeur, lumière basse, brume, un repère colossal à chaque horizon. Détails dans `docs/DESIGN.md`.
@@ -23,6 +29,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 
 ## Travailler à plusieurs
 
+- Deux zones, Monde et Jeu, pour avancer en même temps sans toucher aux mêmes fichiers : `docs/EQUIPE.md`. Reste dans la zone de la personne. Si une tâche déborde sur l'autre zone, dis-le avant de commencer. Note le travail fini dans `docs/journal_monde.md` ou `docs/journal_jeu.md`, jamais dans le journal de l'autre.
 - Une branche par sujet (`git switch -c brume-foret`), des commits courts en français, puis une pull request. Jamais de travail direct sur `main`.
 - Avant de commencer : `git pull`, puis regarder les pull requests ouvertes pour ne pas refaire ou écraser le travail d'un autre.
 - Les gros fichiers de `game/assets` ne se fusionnent pas. Une seule personne à la fois régénère le monde, un véhicule ou les sons. Dis-le dans la pull request.
@@ -92,11 +99,4 @@ Repère du monde : x vers l'est, z vers le sud, de −4096 à 4096. Mer à y = 0
 - Un `MultiMesh` avec données personnalisées mais sans couleurs perd les couleurs de sommets sur téléphone.
 - Un fichier Godot commençant par `res://` ne s'écrit pas dans un jeu exporté : utiliser `user://`.
 
-## Pistes d'amélioration
-
-- Pluie peu visible la nuit ; feuillages un peu pointillés sur téléphone.
-- Fort Cendre paraît petit vu de loin ; miroirs de la centrale solaire trop gris.
-- Les adversaires se touchent parfois dans les virages très serrés.
-- Aucun mode en ligne.
-
-L'historique détaillé du développement est dans `docs/PROGRESS.md`.
+L'historique détaillé de la première version est dans `docs/PROGRESS.md`. La suite s'écrit dans les deux journaux de zone.
