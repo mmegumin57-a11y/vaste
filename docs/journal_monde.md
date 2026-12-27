@@ -2,6 +2,13 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 27/12/2026 : étape 6 du plan qualité, les régions (Livio)
+
+- **Pour le joueur** : chaque région a sa couleur de sol, de roche, de feuillage et d'air. La Côte Céladon a du sable et des oyats au lieu d'une prairie, le lac a des roseaux et des parois moussues, la falaise des Hautes-Dorées est couleur miel, la jungle est plus verte. Les passages sont fondus sur une centaine de mètres. Sous la pluie, les montagnes gardent leur relief.
+- **Vérifié** : passages alternés avec l'étape 5. PC : 101 et 100 images par seconde. Rendu téléphone : 202 et 189 à la première série, 185 et 188 à la seconde, avec le même temps de carte graphique. Les 17 courses finissent. Captures regardées de jour sur les deux rendus, sous la pluie et de nuit sur PC. Pas essayé sur un vrai iPhone.
+- **Données** : nouveau `regions.bin` (2 Mo), et deux bits ajoutés dans `cover.bin` pour les oyats et les roseaux.
+- **Reste** : la route du lac et celle du volcan sont très sombres la nuit.
+
 ## 27/12/2026 : étape 5b du plan qualité, décors de la campagne (Livio)
 
 - **Pour le joueur** : 310 petits décors le long des routes qui étaient vides. Plaines : fermes, vergers, champs, pâturages, haltes. Désert : ruines, colonnes, bivouacs, maisons de terre. Côte : villas, cabanes de pêcheur. Plateau doré : kiosques, potagers. Jungle : huttes, stèles, campements. Neige : refuges.

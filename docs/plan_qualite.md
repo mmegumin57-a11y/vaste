@@ -13,7 +13,7 @@ Commencé le 27/12/2026 par Livio (avec Claude). Ce fichier sert à reprendre le
 | 4 | Interface et mini-carte | `qualite-4-interface` | fait |
 | 5a | Bâtiments de Port-Solane | `qualite-5-batiments` | fait |
 | 5b | Décors de la campagne et des endroits vides | `qualite-5b-decors` | fait |
-| 6 | Biomes | `qualite-6-biomes` | à faire |
+| 6 | Biomes | `qualite-6-biomes` | fait |
 | 7 | Vie | `qualite-7-vie` | à faire |
 | 8 | Contrôle final | `qualite-8-controle` | à faire |
 
@@ -56,10 +56,10 @@ Gravité : 3 = gêne le jeu, 2 = se voit tout de suite, 1 = détail.
 | 11 | Hautes-Dorées, jungle, plaines boisées | lieux les plus lourds : 10 à 12 ms de carte graphique, 9 à 11 M de triangles | PC | 2 | 2 | amélioré : 9 à 10 ms, 86 à 94 images/s |
 | 12 | Partout | le compteur de vitesse recouvre la voiture | téléphone | 2 | 4 | à faire |
 | 13 | Partout | mini-carte très sombre hors de la ville, sans zoom, objectif peu visible | les deux | 2 | 4 | à faire |
-| 14 | Neige (neige1) | toits blancs et lisses, sans matière | les deux | 1 | 5 | à faire |
+| 14 | Neige (neige1) | toits blancs et lisses, sans matière | les deux | 1 | 5 | en partie : étape 5a en ville, toits de neige non repris |
 | 15 | Vieux-Port, quartier d'affaires | longues façades répétées, toutes à la même hauteur | les deux | 1 | 5 | corrigé, étape 5a |
-| 16 | Côte Céladon (plage1, plage2) | ressemble aux plaines : ni sable ni mer depuis la route | les deux | 2 | 6 | à faire |
-| 17 | Désert et lac sous la pluie | les montagnes lointaines deviennent une forme plate d'une seule couleur | les deux | 1 | 6 | à faire |
+| 16 | Côte Céladon (plage1, plage2) | ressemble aux plaines : ni sable ni mer depuis la route | les deux | 2 | 6 | corrigé, étape 6 : sable et oyats ; la mer reste cachée depuis certaines routes |
+| 17 | Désert et lac sous la pluie | les montagnes lointaines deviennent une forme plate d'une seule couleur | les deux | 1 | 6 | corrigé, étape 6 : le relief reste lisible, sauf tout au fond du lac |
 | 18 | Hors de la ville | aucun passant ni animal visible depuis la route sur les 18 points | les deux | 2 | 7 | à faire |
 
 Contrôlé et normal : les faisceaux rouges à l'horizon (départs de course), le muret des stands du circuit, la rampe de l'Arbre-Soleil.
@@ -146,6 +146,8 @@ moyenne : 211 images/s
 
 - **Ne pas régénérer les routes sur un autre PC** : avec Node 26, `roads.mjs` donne d'autres tracés que ceux du dépôt (la route du col passe de 2 949 à 2 587 points). Les courses et les monuments ne tomberaient plus au bon endroit. Le relief seul est presque identique.
 - **Refaire la ville sans toucher aux routes** : `python tools/world/poser_ville.py`. Il régénère les immeubles et remet leurs arbres, leurs lampes et leur lumière. Les styles d'immeubles sont dans `tools/world/batir.mjs`. Chaque îlot a sa graine : en changer un ne change pas les autres.
+- **Couleurs des régions** : la table en haut de `tools/world/regions.py` (sol et plantes, roche, sable, mousse), puis `python tools/world/regions.py` (une seconde). Ces couleurs se lisent dans `vertex()` seulement : un téléphone accepte 16 textures par pixel, et le terrain en utilise déjà beaucoup. La couleur de l'air est dans `AIR`, dans `meteo.gd`.
+- **Mesure du téléphone** : le PC ralentit en chauffant. Si un écart surprend, refaire la série et comparer le temps de carte graphique.
 - **Refaire les décors de campagne** : `python tools/world/poser_decors.py`. Les scènes (ferme, verger, ruine, bivouac…) sont dans `tools/world/decors.mjs`, chacune avec sa place, sa pente et ses régions. Relancer la commande retire l'ancienne pose avant de faire la nouvelle. Le volcan n'a aucun décor : pas de terrain assez plat près de la route.
 - Pour corriger un endroit sans tout refaire : `tools/world/retouches.py`. Il relève une route avec son sol et ses plantes, ou déplace un petit objet. Les retouches faites sont notées dans `game/assets/world/retouches.json`.
 - Dans Godot, `spot_angle_attenuation` plus grand donne un bord de phare plus doux.
