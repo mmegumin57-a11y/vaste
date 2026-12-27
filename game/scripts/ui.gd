@@ -63,6 +63,8 @@ static func jauge(v: float, c := BLANC, l := 150.0, h := 7.0) -> Control: ## bar
 static func nombre(n: int) -> String: # 12 345
 	var s := str(absi(n)); var r := ""; while s.length() > 3: r = " " + s.right(3) + r; s = s.left(-3)
 	return ("-" if n < 0 else "") + s + r
+static func vitesse(kmh: float) -> String: ## vitesse dans l'unité choisie aux réglages
+	var mph: bool = Sauve.d.reglages.unite == "mph"; return "%s %s" % [nombre(roundi(kmh * (0.621371 if mph else 1.0))), "mph" if mph else "km/h"]
 static func chrono(t: float) -> String: return "%d:%05.2f" % [int(t) / 60, fmod(t, 60.0)]
 static func apparait(c: Control, dy := 18.0, r := 0.0) -> void: ## entrée douce
 	c.modulate.a = 0.0; var t := c.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT); t.tween_property(c, "modulate:a", 1.0, 0.28).set_delay(r); if dy != 0.0 and not c.get_parent() is Container: var y := c.position.y; c.position.y = y + dy; t.tween_property(c, "position:y", y, 0.34).set_delay(r)
