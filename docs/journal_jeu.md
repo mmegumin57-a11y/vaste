@@ -2,6 +2,11 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 27/12/2026 : étape 1 du plan qualité, bugs du jeu (Livio)
+
+- **Pour le joueur** : la nuit, les phares éclairent la route plus loin et plus large, avec un bord doux sur téléphone. Les voitures de la rue n'apparaissent plus à moins de 60 m.
+- **Vérifié** : cinq lieux de nuit sur PC et en rendu téléphone, 17 courses finies, essais de physique sans changement notable. PC : 105 images par seconde en moyenne (100 avant, écart dans la marge d'erreur).
+
 ## 27/12/2026 : état des lieux avant le plan qualité (Livio)
 
 - **Pour le joueur** : rien ne change.
