@@ -8,7 +8,7 @@ Commencé le 27/12/2026 par Livio (avec Claude). Ce fichier sert à reprendre le
 | --- | --- | --- | --- |
 | 0 | État des lieux | `qualite-0-etat-des-lieux` | fait |
 | 1 | Bugs | `qualite-1-bugs` | fait |
-| 2 | Optimisation | `qualite-2-fluidite` | à faire |
+| 2 | Optimisation | `qualite-2-fluidite` | fait |
 | 3 | Conduite (Livio la teste ensuite) | `qualite-3-conduite` | à faire |
 | 4 | Interface et mini-carte | `qualite-4-interface` | à faire |
 | 5 | Bâtiments et décors | `qualite-5-batiments` | à faire |
@@ -34,7 +34,7 @@ Commencé le 27/12/2026 par Livio (avec Claude). Ce fichier sert à reprendre le
 - Captures : `WIN=1600x900 COLS=3 T=200 bash tools/jeu.sh tools/jeux/visite_{jour,nuit,pluie}.json` ; téléphone : ajouter `GL=1 PLUS=--tel WIN=1280x591`.
 - Mesures, **sans rien d'autre qui tourne** : `WIN=1920x1080 T=200 N=80 bash tools/jeu.sh tools/jeux/visite_perf.json > build/apres.txt`, puis `python tools/visite_bilan.py pc build/apres.txt` (ou `tel`).
 - Avant et après sur une image : `python tools/visite_bilan.py --image avant.png apres.png sortie.jpg`.
-- **Marge d'erreur** : sans rien changer, deux passages diffèrent d'environ ±10 % en images par seconde. Comparer la médiane de plusieurs passages, et regarder surtout le temps de carte graphique, les dessins et les triangles.
+- **Marge d'erreur** : sans rien changer, deux passages diffèrent d'environ ±10 % en images par seconde. Pour savoir si un changement coûte quelque chose, alterner trois fois l'ancienne et la nouvelle version avec `tools/jeux/visite_court.json` : la différence se lit alors à 1 % près. Sinon, comparer la médiane de plusieurs passages et regarder surtout le temps de carte graphique, les dessins et les triangles.
 
 ## Défauts relevés le 27/12/2026
 
@@ -51,8 +51,8 @@ Gravité : 3 = gêne le jeu, 2 = se voit tout de suite, 1 = détail.
 | 7 | Pentes (jungle1) | une voiture arrêtée recule toute seule à 4 ou 5 km/h | les deux | 2 | 3 | à faire |
 | 8 | Partout, la nuit | phares PC : tache courte et basse, le reste de la route est noir | PC | 2 | 1 | corrigé |
 | 9 | Après un déplacement rapide (jungle2, desert1) | une voiture de la circulation apparaît collée à celle du joueur | les deux | 2 | 1 | corrigé : rien n’apparaît à moins de 60 m |
-| 10 | Départ d'une course | saccades : 1 % des images à plus de 34 ms sur PC | les deux | 2 | 2 | à faire |
-| 11 | Hautes-Dorées, jungle, plaines boisées | lieux les plus lourds : 10 à 12 ms de carte graphique, 9 à 11 M de triangles | PC | 2 | 2 | à faire |
+| 10 | Départ d'une course | saccades : 1 % des images à plus de 34 ms sur PC | les deux | 2 | 2 | corrigé : 12 à 15 ms au pire au lieu de 35 |
+| 11 | Hautes-Dorées, jungle, plaines boisées | lieux les plus lourds : 10 à 12 ms de carte graphique, 9 à 11 M de triangles | PC | 2 | 2 | amélioré : 9 à 10 ms, 86 à 94 images/s |
 | 12 | Partout | le compteur de vitesse recouvre la voiture | téléphone | 2 | 4 | à faire |
 | 13 | Partout | mini-carte très sombre hors de la ville, sans zoom, objectif peu visible | les deux | 2 | 4 | à faire |
 | 14 | Neige (neige1) | toits blancs et lisses, sans matière | les deux | 1 | 5 | à faire |
@@ -136,6 +136,9 @@ Un vrai iPhone est bien plus lent : ces chiffres servent à comparer, pas à pr�
 moyenne : 211 images/s
 
 ## À savoir pour la suite
+
+- **Un seul `discard` dans un matériau coûte très cher** : Godot recalcule alors toute la matière dans les ombres. `bati.gdshader` n'en a plus, il ne faut pas en remettre. Les arbres proches ont un matériau d'ombre à part (`OMBRE` dans `tree.gdshader`).
+- Ce qui reste le plus lourd sur PC : ombres du soleil (1,2 à 2,8 ms), sol et décor (1,7 à 2,7 ms), herbe (1,5 ms). La finesse des ombres, leur filtre et la brume ne coûtent presque rien.
 
 - **Ne pas régénérer les routes sur un autre PC** : avec Node 26, `roads.mjs` donne d'autres tracés que ceux du dépôt (la route du col passe de 2 949 à 2 587 points). Les courses et les monuments ne tomberaient plus au bon endroit. Le relief seul est presque identique.
 - Pour corriger un endroit sans tout refaire : `tools/world/retouches.py`. Il relève une route avec son sol et ses plantes, ou déplace un petit objet. Les retouches faites sont notées dans `game/assets/world/retouches.json`.
