@@ -2,6 +2,12 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 27/12/2026 : étape 5a du plan qualité, bâtiments de Port-Solane (Livio)
+
+- **Pour le joueur** : les rues ne sont plus de longs murs identiques. Enduits de couleur, volets, balcons, rez-de-chaussée habités, hauteurs et toits variés, tours rondes ou à toit en pente, hôtels en gradins, maisons avec haie, piscine ou clôture, hangars à toit en dents de scie. Les barres de néon vides sont devenues de vraies enseignes.
+- **Vérifié** : trois passages alternés avec l'étape 4, PC 100 → 101 images par seconde, rendu téléphone 195 → 194. Les 17 courses finissent. Captures de jour sur PC et de nuit en rendu téléphone. Pas essayé sur un vrai iPhone.
+- **Données refaites** : `ville.vpak` (46 → 74 Mo, environ 10 Mo une fois compressé par git), `ville.json`, `lamps.bin`, `lampmap.png`, `trees.bin`, `veg_far.bin`, `canopee.bin`, avec `python tools/world/poser_ville.py`. Les rues, les routes et le relief ne changent pas.
+
 ## 27/12/2026 : étape 2 du plan qualité, fluidité (Livio)
 
 - **Pour le joueur** : le jeu est plus fluide sur PC, surtout en ville et en course, sans changement visible de l'image.
