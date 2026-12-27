@@ -38,6 +38,8 @@ Réglages, Image : « Automatique » choisit la qualité pour rester fluide. « 
 
 ## iPhone
 
+Pour jouer, sans compte : https://mmegumin57-a11y.github.io/vaste-iphone/
+
 La version iPhone est un jeu web qui s’ouvre dans Safari, téléphone à l’horizontale. Le premier lancement télécharge 136 Mo, de préférence en Wi-Fi. Les suivants repartent de la copie gardée par le téléphone.
 
 La même page s’ouvre aussi dans un navigateur d’ordinateur, avec ses propres données. Sous Windows, la préparation peut durer dix minutes : mieux vaut lancer `Vaste.exe`.
