@@ -1,0 +1,5 @@
+[{"tod":11},{"meteo":"clair"},
+{"code":"jeu.main.cam.fixe = true\njeu.hud.visible = false\njeu.joueur.visible = false\njeu.set_meta('v', func(p: Vector3, t: Vector3) -> void: jeu.main.sol.force(p); jeu.main.bati.update(p, true); jeu.main.veg.update(p, true); jeu.main.cam.global_position = p; jeu.main.cam.look_at(t); jeu.main.cam.fov = 72.0)"},
+{"code":"jeu.get_meta('v').call(Vector3(3002, -3.6, 3052), Vector3(3012, -5.0, 3020))"},{"w":1.5},{"shot":"cite"},
+{"code":"jeu.get_meta('v').call(Vector3(2874, -5.6, 3246), Vector3(2874, -7.4, 3228))"},{"w":1.5},{"shot":"corail"},
+{"code":"var b: Node3D = jeu.main.fond.betes[1]\nvar p: Vector3 = b.global_position\njeu.get_meta('v').call(p + Vector3(8, -2.0, 14), p + Vector3(0, 0.5, 0))"},{"w":0.8},{"shot":"raies"},{"w":1.6},{"shot":"raies2"}]

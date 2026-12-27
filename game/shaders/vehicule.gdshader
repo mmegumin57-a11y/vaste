@@ -1,0 +1,97 @@
+shader_type spatial;
+render_mode cull_back, diffuse_burley;
+#include "res://shaders/world.gdshaderinc"
+// Matériau unique de tous les véhicules. COLOR : r occlusion, a matière (0 à 25). UV en mètres.
+uniform vec3 peinture : source_color = vec3(0.45, 0.03, 0.04);
+uniform vec3 peinture2 : source_color = vec3(0.02, 0.02, 0.025);
+uniform vec3 cuir : source_color = vec3(0.045, 0.042, 0.04);
+uniform vec3 accent : source_color = vec3(0.35, 0.05, 0.04);
+uniform vec3 jante : source_color = vec3(0.62, 0.63, 0.65);
+uniform vec3 neon : source_color = vec3(0.85, 0.93, 1.0);
+uniform float metal = 0.6; // 0 laque, 1 métallisé
+uniform float mat_ = 0.0; // peinture mate
+uniform float nacre = 0.0; // reflet changeant
+uniform float sale = 0.0;
+uniform float phares = 0.0;
+uniform float feux = 0.0;
+uniform float frein = 0.0;
+uniform vec2 cligno = vec2(0.0);
+uniform float chaud = 0.0; // réacteur, échappement
+uniform float usure = 0.0;
+uniform float gyro = 0.0; // gyrophares
+uniform vec4 bord = vec4(0.7, 0.4, 0.0, 0.0); // carburant, température, clignotants, heure
+uniform vec3 gant : source_color = vec3(0.30, 0.165, 0.085);
+uniform vec3 manche : source_color = vec3(0.22, 0.25, 0.29);
+global uniform vec4 sky_h;
+global uniform vec4 sky_z;
+uniform float fp = 0.0; // vue conducteur : masque la planche simple
+uniform vec4 cab = vec4(9.0, 0.6, -9.0, 0.0); // volume de la cabine : la caisse y est ouverte en vue conducteur
+uniform vec3 ciel : source_color = vec3(0.36, 0.35, 0.33);
+uniform float dedans = 0.0; // habitacle détaillé
+uniform sampler2D car_ : filter_linear_mipmap, repeat_disable;
+uniform sampler2D retro : filter_linear, repeat_disable;
+uniform sampler2D plaques : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform int plaque = 3; // numéro de plaque, 0 à 15
+uniform float retro_on = 0.0;
+uniform vec4 cadran = vec4(0.0); // vitesse km/h, régime 0..1, rapport, éclat
+uniform vec4 bosses[6]; // position locale + rayon
+uniform vec4 creux[6]; // direction + force
+varying vec3 lp; varying vec3 ln; varying float dm; varying vec3 wp;
+float h31(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+vec3 h33(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+#include "res://shaders/cadran.gdshaderinc"
+void vertex() {
+	lp = VERTEX; ln = NORMAL; dm = 0.0;
+	for (int i = 0; i < 6; i++) if (creux[i].w > 0.0) { vec3 d = VERTEX - bosses[i].xyz; float r = bosses[i].w, k = max(0.0, 1.0 - dot(d, d) / (r * r)); if (k > 0.0) { float n = 0.55 + 0.9 * h31(floor(VERTEX * 9.0)); k *= k; VERTEX += creux[i].xyz * creux[i].w * k * n; NORMAL = normalize(NORMAL + (h33(floor(VERTEX * 14.0)) - 0.5) * k * min(creux[i].w * 6.0, 1.4)); dm = max(dm, k * min(creux[i].w * 5.0, 1.0)); } }
+	if (fp > 0.5 && COLOR.b > 0.5) VERTEX = vec3(0.0, 0.2, 0.0);
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	int m = int(floor(COLOR.a * 255.0 / 8.0 + 0.01)); float ao = COLOR.r; if (fp > 0.5 && (m <= 2 || m == 20 || m == 24 || m == 16 || (m == 6 && cab.w > 50.0)) && lp.y < cab.w && lp.y > 0.25 && abs(lp.x) < cab.y && lp.z < cab.z && lp.z > cab.x + 0.25 * (lp.x / cab.y) * (lp.x / cab.y)) discard; vec3 n = NORMAL, V = VIEW; float nv = clamp(dot(n, V), 0.0, 1.0), px = length(fwidth(lp)); vec3 al = vec3(0.5), em = vec3(0.0); float ro = 0.5, me = 0.0, sp = 0.5, cc = 0.0, cr = 0.03, dirt = 1.0;
+	float n1 = texture(w_noise, lp.xz * 0.9 + lp.y * 0.61).r, n2 = texture(w_noise, vec2(lp.z + lp.x * 0.7, lp.y) * 2.3).g; float on = max(phares, 0.0);
+	if (m == 0 || m == 1 || m == 23) { // clin(peinture) métallisée vernie
+		vec3 p = m == 0 ? clin(peinture) : (m == 1 ? clin(peinture2) : vec3(0.80)); float fl = 1.0 - pow(1.0 - nv, 2.0) * 0.45; al = mix(p, mix(p, vec3(p.b, p.r, p.g) * 0.8 + p * 0.4, 0.75), nacre * pow(1.0 - nv, 1.4)) * mix(1.0, fl, metal);
+		float k = metal * (1.0 - smoothstep(0.00012, 0.0005, px)); if (k > 0.01) { vec3 f = h33(floor(lp * 1900.0)) - 0.5; n = normalize(n + f * 0.14 * k); al *= 1.0 + (h31(floor(lp * 1900.0)) - 0.5) * 0.30 * k; }
+		me = metal * 0.62; ro = mix(0.42, 0.34, metal) + mat_ * 0.18; sp = 0.5; cc = 1.0 - mat_ * 0.92; cr = 0.018 + usure * 0.12;
+		float g = max(dm, usure * 0.7) * smoothstep(0.42, 0.62, n1 * 0.6 + n2 * 0.5 + dm * 0.18); if (g > 0.0) { al = mix(al, vec3(0.30, 0.29, 0.28), g * 0.85); me = mix(me, 0.7, g); ro = mix(ro, 0.55, g); cc *= 1.0 - g; }
+	} else if (m == 2) { al = vec3(0.010, 0.010, 0.012); ro = 0.10; sp = 0.55; cc = 0.6; }
+	else if (m == 3) { al = vec3(0.018) * (0.8 + 0.4 * n2); ro = 0.82; sp = 0.35; }
+	else if (m == 4) { al = clin(jante); me = 1.0; ro = 0.10; }
+	else if (m == 5) { al = clin(jante) * 0.72 * (0.86 + 0.22 * n2); me = 0.92; ro = 0.30; }
+	else if (m == 6) { al = vec3(0.012, 0.015, 0.017); ro = 0.03; sp = 0.72; cc = 0.5; }
+	else if (m == 7) { // optique avant : lentilles et réflecteurs sous une glace
+		float w = max(COLOR.g, 0.02), L = w * 1.22, s0 = UV.x / L, c0 = fract(s0) - 0.5; vec2 q = vec2(c0 * L, (UV.y - 0.5) * w) / (0.5 * w); float r = length(q), lens = 1.0 - smoothstep(0.58, 0.63, r), ring = smoothstep(0.60, 0.64, r) * (1.0 - smoothstep(0.76, 0.82, r)); vec3 T = normalize(dFdx(VERTEX) * dFdy(UV.x) * -1.0 + dFdy(VERTEX) * dFdx(UV.x) + 1e-6);
+		float rib = sin(UV.x * 520.0) * (1.0 - smoothstep(0.001, 0.004, px)); al = mix(vec3(0.045, 0.047, 0.052), vec3(0.55, 0.57, 0.60), ring); al = mix(al, vec3(0.10, 0.115, 0.13), lens); me = mix(0.75, 0.95, ring) * (1.0 - lens); ro = mix(0.24, 0.05, lens); n = normalize(n + T * (rib * 0.16 * (1.0 - lens) * (1.0 - ring)) + (h33(vec3(floor(q * 3.0), 2.0)) - 0.5) * 0.10 * (1.0 - lens) + vec3(q * vec2(0.55, -0.55) * lens, 0.0)); cc = 1.0; cr = 0.01; dirt = 0.4;
+		em = vec3(1.0, 0.97, 0.92) * on * (0.55 + 14.0 * lens * (1.0 - 0.6 * r) + 1.4 * ring) + vec3(0.9, 0.95, 1.0) * 0.55 * smoothstep(0.93, 0.965, abs(UV.y * 2.0 - 1.0)); }
+	else if (m == 8) { vec3 f = h33(floor(lp * 70.0)) - 0.5; n = normalize(n + f * 0.25); al = vec3(0.26, 0.006, 0.008); ro = 0.10; cc = 1.0; cr = 0.01; dirt = 0.4; float b = fract(lp.x * 26.0); em = vec3(1.0, 0.030, 0.022) * (0.10 + max(feux, on * 0.85) * 1.5 + frein * 7.0) * (0.55 + 0.6 * smoothstep(0.1, 0.4, b) * smoothstep(0.95, 0.65, b)); }
+	else if (m == 9) { al = vec3(0.42, 0.13, 0.01); ro = 0.12; cc = 1.0; dirt = 0.4; }
+	else if (m == 10 || m == 11 || m == 18) { al = m == 11 ? clin(accent) : (m == 10 ? clin(cuir) : (dedans > 0.5 ? clin(ciel) : clin(cuir) * 1.7)); vec3 f = vec3(texture(w_noise, UV * 6.0).rg - 0.5, 0.0) + vec3(texture(w_noise, UV * 47.0).rg - 0.5, 0.0) * 1.3; al *= 0.80 + 0.45 * texture(w_noise, UV * 31.0).b; n = normalize(n + f * 0.25); ro = m == 18 ? 0.92 : 0.52; sp = 0.4; dirt = 0.0; }
+	else if (m == 12) { float r = UV.y; al = vec3(0.27, 0.265, 0.26) * (0.86 + 0.2 * sin(r * 1900.0) * (1.0 - smoothstep(0.0008, 0.003, px))); me = 0.95; ro = 0.30; al = mix(al, vec3(0.05), step(0.82, texture(w_noise, UV * 9.0).g) * 0.5); }
+	else if (m == 13) { al = clin(accent); ro = 0.35; cc = 0.7; }
+	else if (m == 14) { float r = UV.y; al = vec3(0.013) * (0.85 + 0.35 * n2); ro = 0.86; sp = 0.22; float z = abs(lp.x); float side = smoothstep(0.55, 0.8, abs(ln.x)); float a = atan(lp.y, lp.z); if (side < 0.5) { float gr = max(smoothstep(0.045, 0.02, abs(fract(z * 22.0) - 0.5) * 0.5), smoothstep(0.44, 0.48, abs(fract(a * 14.0 + z * 6.0) - 0.5)) * 0.7); al *= 1.0 - gr * 0.75 * (1.0 - smoothstep(0.003, 0.012, px)); } al = mix(al, vec3(0.12, 0.10, 0.08), sale * 0.5); dirt = 0.6; }
+	else if (m == 15) { vec2 q = clamp(UV, vec2(0.004), vec2(0.996)); float k = float(plaque); q = COLOR.g > 0.5 ? (q + vec2(mod(k, 8.0), floor(k / 8.0))) * vec2(0.125, 0.1875) + vec2(0.0, 0.5) : (q + vec2(mod(k, 4.0), floor(k / 4.0))) * vec2(0.25, 0.125); al = clin4(texture(plaques, q)).rgb * 0.82; ro = 0.40; em = al * (0.04 + 0.30 * max(feux, on * 0.5)) * mix(0.25, 1.0, night); }
+	else if (m == 16) { vec2 q = abs(ln.z) > 0.45 ? lp.xy : lp.zy; q *= 46.0; q.x += step(1.0, mod(q.y, 2.0)) * 0.5; vec2 f = abs(fract(q) - 0.5); float h = smoothstep(0.30, 0.42, max(f.x, f.y)); h = mix(h, 0.45, smoothstep(0.004, 0.018, px)); al = mix(vec3(0.0015), vec3(0.030, 0.030, 0.033), h); ro = mix(0.95, 0.32, h); sp = mix(0.05, 0.5, h); }
+	else if (m == 17) { float g = texture(w_noise, vec2(lp.x * 5.0 + texture(w_noise, lp.zx * 0.4).r * 1.6, lp.z * 0.35)).g; al = mix(vec3(0.16, 0.062, 0.022), vec3(0.36, 0.17, 0.07), g) * (1.0 - 0.75 * smoothstep(0.46, 0.49, abs(fract(lp.x * 11.0) - 0.5))); ro = 0.34; cc = 0.9; cr = 0.06; }
+	else if (m == 19) { al = vec3(0.6); em = clin(neon) * (1.5 + on * 1.4) * (gyro > 0.0 ? 3.5 * step(0.5, fract(wtime * 2.3 + (lp.x > 0.0 ? 0.5 : 0.0))) * step(0.4, fract(wtime * 11.0)) + 0.1 : 1.0); dirt = 0.2; }
+	else if (m == 20) { vec2 q = (abs(ln.y) > 0.6 ? lp.xz : (abs(ln.x) > 0.6 ? lp.zy : lp.xy)) * 90.0; float c = mod(floor(q.x) + floor(q.y), 2.0); vec2 f = fract(q) - 0.5; float w = 1.0 - smoothstep(0.002, 0.008, px); al = vec3(0.020, 0.021, 0.023) * (1.0 + (c - 0.5) * 0.9 * w); n = normalize(n + (c > 0.5 ? vec3(f.x, 0.0, 0.0) : vec3(0.0, f.y, 0.0)) * 0.35 * w); ro = 0.36; cc = 1.0; cr = 0.03; }
+	else if (m == 21) { al = vec3(0.16, 0.13, 0.12) * (0.7 + 0.6 * n2); me = 0.85; ro = 0.45; em = vec3(1.0, 0.22, 0.03) * chaud * chaud * 2.2; }
+	else if (m == 22) { al = vec3(0.03); ro = 0.9; em = mix(vec3(0.02, 0.05, 0.10), vec3(0.55, 0.75, 1.0), clamp(chaud, 0.0, 1.0)) * chaud * 9.0; }
+	else if (m == 24) { al = vec3(0.022, 0.022, 0.024); { vec2 g = abs(ln.y) > 0.6 ? lp.xz : (abs(ln.x) > 0.6 ? lp.zy : lp.xy); n = normalize(n + vec3(texture(w_noise, g * 39.0).rg - 0.5, 0.0) * 0.30 * (1.0 - smoothstep(0.0008, 0.003, px))); } ro = 0.58; sp = 0.45; }
+	else if (m == 26) { al = vec3(0.004); ro = 0.16; sp = 0.35; cc = 0.35; dirt = 0.0; em = cadr(UV, max(COLOR.g * 4.0, 0.2), MODEL_MATRIX[3].xz, normalize(-MODEL_MATRIX[2].xz + 1e-5)) * mix(0.50, 0.13, night) * (1.0 + 0.9 * smoothstep(0.1, 0.5, sun_dir.y) * (1.0 - night)) * (UV.x > 3.9 && UV.x < 9.1 ? mix(2.6, 1.0, night) : 1.0); }
+	else if (m == 27) { float s = fract(UV.y / 0.0056); if (UV.y > 0.0 && UV.x <= 1.001 && s < 0.22 && dedans > 0.5 && COLOR.b < 0.1 && COLOR.r > 0.999) discard; al = mix(clin(accent), vec3(0.55, 0.50, 0.42), 0.35) * 1.15; ro = 0.62; n = normalize(n + vec3((UV.x - 0.5) * 0.9, 0.0, 0.0)); dirt = 0.0; }
+	else if (m == 28) { al = vec3(0.0); ro = 0.04; sp = 0.4; dirt = 0.0; vec3 rf = reflect(-V, n), wr = (INV_VIEW_MATRIX * vec4(rf, 0.0)).xyz; vec3 ar = normalize((MODEL_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz), dr = normalize((MODEL_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xyz); { float ra = dot(wr, ar), rb = wr.y; wr += ar * (ra * -0.13 - rb * 0.49) + vec3(0.0, ra * 0.49 - rb * 0.13, 0.0); float rl = dot(wr, dr); wr += dr * ((rl - sign(lp.x) * 0.40) * 2.4 - rl) + vec3(0.0, wr.y * 1.2, 0.0); } // glace bombée, réglée vers l'arrière
+		vec3 ci = mix(sky_h.rgb, sky_z.rgb, pow(max(wr.y, 0.0), 0.5));
+		if (wr.y < 0.0) { // rétroviseur simple : la route qui s'éloigne
+			float q = 1.1 / max(-wr.y, 0.012), gx = dot(wr, dr) * q + 1.7, gz = dot(wr, ar) * q; vec3 rc = mix(sky_h.rgb * 0.27, sky_h.rgb * vec3(0.27, 0.30, 0.18), smoothstep(4.6, 5.0, abs(gx)));
+			rc = mix(rc, sky_h.rgb * 0.8, clamp(step(abs(gx), 0.08) * step(0.6, fract((dot(cam_pos, ar) + gz) / 9.0)) + step(abs(abs(gx) - 4.3), 0.07), 0.0, 1.0) * exp(-q * 0.03)); ci = mix(rc, sky_h.rgb, 1.0 - exp(-q * 0.008)); } em = mix(ci, texture(retro, UV).rgb, retro_on) * 0.86; }
+	else if (m == 29) { float f = texture(w_noise, UV * 23.0).r, f2 = texture(w_noise, UV * 3.1).g; al = vec3(0.020, 0.020, 0.022) * (0.55 + 0.9 * f) * (0.8 + 0.4 * f2) + vec3(0.030) * pow(1.0 - nv, 2.5); ro = 0.97; sp = 0.12; dirt = 0.0; n = normalize(n + vec3(texture(w_noise, UV * 61.0).rg - 0.5, 0.0) * 0.35); }
+	else if (m == 30) { float g = texture(w_noise, UV * 55.0).r, g2 = texture(w_noise, UV * 14.0).g, g3 = texture(w_noise, UV * 4.5).r; al = clin(gant) * (0.62 + 0.45 * g2 + 0.35 * g3) * mix(0.80, 1.08, smoothstep(0.35, 0.6, g)); n = normalize(n + vec3(texture(w_noise, UV * 55.0).rg - 0.5, 0.0) * 0.55 + vec3(texture(w_noise, UV * 11.0).rg - 0.5, 0.0) * 0.45); ro = 0.50 + 0.16 * g; sp = 0.42; dirt = 0.0; }
+	else if (m == 31) { float t = texture(w_noise, UV * 90.0).r, f = texture(w_noise, UV * 9.0).g; vec2 w = fract(UV * 520.0) - 0.5; al = mix(clin(manche), vec3(0.020, 0.021, 0.023), step(0.5, COLOR.g)) * (0.75 + 0.35 * t + 0.2 * f); n = normalize(n + vec3(texture(w_noise, UV * 7.0).rg - 0.5, 0.0) * 0.4 + vec3(w.x, w.y, 0.0) * 0.18 * (1.0 - smoothstep(0.0005, 0.0015, px))); ro = mix(0.66, 0.95, step(0.5, COLOR.g)); sp = 0.3; dirt = 0.0; }
+	else if (m == 25) { al = vec3(0.75, 0.78, 0.8); ro = 0.05; cc = 1.0; }
+	if (dedans > 0.5) { float hq_ = smoothstep(0.25, 1.05, lp.y); ao *= mix(0.22, 0.80, hq_ * clamp(ln.y * 0.5 + 0.62, 0.0, 1.0)); float pf = m == 18 ? 1.0 : 0.0; em += al * (1.0 - me * 0.6) * (mix(sky_amb.rgb, vec3(dot(sky_amb.rgb, vec3(0.33))) * vec3(1.06, 1.0, 0.92), 0.75 * pf) * (0.16 + 0.55 * pf * clamp(0.62 - 0.38 * ln.z - 0.15 * ln.y, 0.12, 1.0)) + vec3(0.016, 0.019, 0.026)) * mix(0.55, 1.0, hq_); } // lumière diffuse qui remplit l'habitacle à contre-jour
+	if (cligno.x + cligno.y > 0.0 && m == 9) em += vec3(1.0, 0.36, 0.02) * (lp.x < 0.0 ? cligno.x : cligno.y) * 8.0;
+	float ds = dirt * sale; if (ds > 0.0) { float low = smoothstep(0.95, 0.15, lp.y) * 0.75 + 0.18, k = clamp(ds * low * (0.5 + 1.2 * n1) * (0.6 + 0.8 * n2), 0.0, 0.92); al = mix(al, vec3(0.17, 0.135, 0.10), k); ro = mix(ro, 0.9, k); cc *= 1.0 - k; me *= 1.0 - k; }
+	if (wet > 0.02 && m != 10 && m != 11 && m < 26 && dedans < 0.5) { vec3 wn_ = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); vec2 q = abs(wn_.y) > 0.55 ? lp.xz : vec2(lp.z + lp.x, lp.y * 0.55 + (wn_.y < 0.5 ? wtime * 0.05 : 0.0)); vec2 g = q * 62.0, id = floor(g); vec3 r = h33(vec3(id, 7.0)); vec2 d = fract(g) - 0.5 - (r.xy - 0.5) * 0.6; float R = 0.10 + 0.26 * r.z, b = smoothstep(R, R * 0.5, length(d)) * step(0.35, r.z) * wet * (1.0 - smoothstep(0.004, 0.02, px)); n = normalize(n + (VIEW_MATRIX * vec4(normalize(vec3(d.x, 0.25, d.y)), 0.0)).xyz * b * 0.9); ro = mix(ro, 0.06, max(b, wet * 0.35)); cc = max(cc, wet * 0.8); al *= 1.0 - 0.18 * wet * (1.0 - cc * 0.5); }
+	vec3 wn2 = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz); em += al * (1.0 - me * 0.6) * lamp_light(wp, wn2.y) * ao;
+	ALBEDO = cecr(al); ROUGHNESS = max(ro, 0.05); METALLIC = me; SPECULAR = sp; NORMAL = n; AO = ao; AO_LIGHT_AFFECT = 0.25; CLEARCOAT = cc; CLEARCOAT_ROUGHNESS = max(cr, 0.045); EMISSION = cecr(em);
+}

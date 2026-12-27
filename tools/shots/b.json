@@ -1,0 +1,8 @@
+[{"n":"dore_fsr","p":[640,3,-1500],"t":[900,12,-1900],"tod":16.8,"aa":"fsr1.0","wait":40},
+ {"n":"jungle_fsr","p":[-2050,2.5,1950],"t":[-2250,8,1700],"tod":10.0,"wait":40},
+ {"n":"plaine_fsr","p":[260,2.2,620],"t":[-60,12,-200],"tod":9.0,"wait":40},
+ {"n":"survol_fsr","p":[300,330,1300],"t":[-200,60,-900],"tod":8.5,"wait":40},
+ {"n":"plaine_msaa","p":[260,2.2,620],"t":[-60,12,-200],"tod":9.0,"aa":"msaa"},
+ {"n":"plaine_nue","p":[260,2.2,620],"t":[-60,12,-200],"tod":9.0,"aa":"non","off":["veg"]},
+ {"n":"sans_ombre","p":[260,2.2,620],"t":[-60,12,-200],"tod":9.0,"off":["shadow"]},
+ {"n":"sans_effets","p":[260,2.2,620],"t":[-60,12,-200],"tod":9.0,"off":["ssao_enabled","ssil_enabled","volumetric_fog_enabled","glow_enabled"]}]

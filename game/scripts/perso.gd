@@ -1,0 +1,67 @@
+class_name Perso extends Node3D
+## Personnage animé (Rato, passager) : maillage à squelette, poses mélangées, couleurs.
+static var cache := {}
+var sk: Skeleton3D
+var J: PackedVector3Array
+var par: PackedInt32Array
+var mat: ShaderMaterial
+var poils: Array[MeshInstance3D] = []
+var parts: Array[MeshInstance3D] = []
+var anim := "attente"
+var ph := 0.0
+var vit := 0.0 # vitesse au sol, m/s
+var R: Array[Quaternion] = []
+var T := Vector3.ZERO
+var cibles := {} # mainG, mainD, piedG, piedD : positions dans le repère du personnage
+var regard := 0.0
+var nom := ""
+var tt := 0.0
+static func lire(n: String) -> Dictionary: ## {J, par, surf:[{nom, V, N, C, B, W, F}]}
+	if cache.has(n): return cache[n]
+	var b := Donnees.lire("res://assets/models/p_%s.vprs" % n); var nj := b.decode_u32(4); var o := 8; var d := {"J": PackedVector3Array(), "par": PackedInt32Array(), "surf": []}
+	for i in nj: d.par.append(b.decode_s32(o)); d.J.append(Vector3(b.decode_float(o + 4), b.decode_float(o + 8), b.decode_float(o + 12))); o += 16
+	var ns := b.decode_u32(o); o += 4
+	for s in ns:
+		var q := {"nom": b.slice(o, o + 32).get_string_from_ascii()}; var nv := b.decode_u32(o + 32); var ni := b.decode_u32(o + 36); o += 40; q.V = b.slice(o, o + nv * 12); o += nv * 12; q.N = b.slice(o, o + nv * 12); o += nv * 12; q.C = b.slice(o, o + nv * 4); o += nv * 4; q.B = b.slice(o, o + nv * 4); o += nv * 4; q.W = b.slice(o, o + nv * 4); o += nv * 4; q.F = b.slice(o, o + ni * 4); o += ni * 4; q.nv = nv; d.surf.append(q)
+	cache[n] = d; return d
+static func maille(q: Dictionary, peau: bool) -> ArrayMesh: ## peau : os du moteur ; sinon os dans CUSTOM0/1 pour la foule
+	var a := []; a.resize(Mesh.ARRAY_MAX); var nv: int = q.nv; a[Mesh.ARRAY_VERTEX] = q.V.to_vector3_array(); var N: PackedVector3Array = q.N.to_vector3_array(); a[Mesh.ARRAY_NORMAL] = N; a[Mesh.ARRAY_INDEX] = q.F.to_int32_array(); a[Mesh.ARRAY_CUSTOM2] = q.C; var fl := (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)
+	if peau:
+		var B := PackedInt32Array(); B.resize(nv * 4); var W := PackedFloat32Array(); W.resize(nv * 4); var qb: PackedByteArray = q.B; var qw: PackedByteArray = q.W; for i in nv * 4: B[i] = qb[i]; W[i] = qw[i] / 255.0
+		var ln := PackedByteArray(); ln.resize(nv * 4); for i in nv: var n := N[i]; var k := i * 4; ln[k] = int(n.x * 127.0 + 127.5); ln[k + 1] = int(n.y * 127.0 + 127.5); ln[k + 2] = int(n.z * 127.0 + 127.5)
+		a[Mesh.ARRAY_BONES] = B; a[Mesh.ARRAY_WEIGHTS] = W; a[Mesh.ARRAY_CUSTOM1] = ln; a[Mesh.ARRAY_CUSTOM3] = q.V.to_float32_array(); fl |= (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) | (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT)
+	else: a[Mesh.ARRAY_CUSTOM0] = q.B; a[Mesh.ARRAY_CUSTOM1] = q.W; fl |= (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, fl); return m
+static func neuf(n: String, lod := 0, couches := 0) -> Perso:
+	var p := Perso.new(); p.nom = n; var f := n + ("_%d" % lod if lod > 0 else ""); var d := lire(f); p.J = d.J; p.par = d.par; p.sk = Skeleton3D.new(); p.add_child(p.sk)
+	for i in p.J.size(): p.sk.add_bone("o%d" % i); if p.par[i] >= 0: p.sk.set_bone_parent(i, p.par[i])
+	for i in p.J.size(): var r := Transform3D(Basis.IDENTITY, p.J[i] - (p.J[p.par[i]] if p.par[i] >= 0 else Vector3.ZERO)); p.sk.set_bone_rest(i, r); p.sk.set_bone_pose_position(i, r.origin)
+	p.mat = ShaderMaterial.new(); p.mat.shader = load("res://shaders/perso.gdshader"); var rat := 1.0 if n == "rato" else 0.0; p.mat.set_shader_parameter("rat", rat); var te := p.J[4] + (Vector3(0, 0.080, 0) if rat > 0.5 else Vector3(0, 0.098, -0.004)); p.mat.set_shader_parameter("tete", te); p.mat.set_shader_parameter("ech", 1.16 if rat > 0.5 else 1.0); var skin := p.sk.create_skin_from_rest_transforms()
+	for q: Dictionary in d.surf:
+		var ck: String = f + "/" + q.nom + "/m"; if not cache.has(ck): cache[ck] = maille(q, true)
+		var mi := MeshInstance3D.new(); mi.mesh = cache[ck]; mi.material_override = p.mat; p.sk.add_child(mi); mi.skin = skin; mi.skeleton = NodePath(".."); mi.layers = 1 | (1 << 9); mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.custom_aabb = AABB(Vector3(-1.2, -0.6, -1.4), Vector3(2.4, 2.8, 2.8)); p.parts.append(mi)
+		if q.nom == "poil": for c in couches: var m2 := ShaderMaterial.new(); m2.shader = load("res://shaders/poil.gdshader"); m2.set_shader_parameter("couche", (c + 1.0) / couches); m2.set_shader_parameter("tete", te); m2.set_shader_parameter("rat", 1.0); m2.set_shader_parameter("ech", 1.16); var mp := MeshInstance3D.new(); mp.mesh = cache[ck]; mp.material_override = m2; p.sk.add_child(mp); mp.skin = skin; mp.skeleton = NodePath(".."); mp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mp.custom_aabb = mi.custom_aabb; mp.layers = mi.layers; p.poils.append(mp)
+	p.couleurs({}); p.R.resize(p.J.size()); p.R.fill(Quaternion.IDENTITY); return p
+const BASE := {0: Color(0.50, 0.33, 0.25), 1: Color(0.040, 0.052, 0.066), 2: Color(0.055, 0.075, 0.12), 3: Color(0.55, 0.55, 0.56), 4: Color(0.6, 0.6, 0.6), 5: Color(0.05, 0.03, 0.02), 6: Color(0.055, 0.026, 0.010), 7: Color(0.155, 0.125, 0.105), 8: Color(0.52, 0.27, 0.25), 9: Color(0.7, 0.7, 0.7), 10: Color(0.018, 0.019, 0.021), 11: Color(0.7, 0.6, 0.4), 12: Color(0.4, 0.4, 0.4), 13: Color(0.03, 0.03, 0.032), 14: Color(0.02, 0.02, 0.02), 15: Color(0.62, 0.62, 0.62)}
+var col := {}
+func couleurs(c: Dictionary) -> void: ## {matière: Color}
+	col = BASE.duplicate(); col.merge(c, true); var v := PackedVector3Array(); for i in 16: var q: Color = col[i]; v.append(Vector3(q.r, q.g, q.b))
+	mat.set_shader_parameter("teintes", v); for m in poils: (m.material_override as ShaderMaterial).set_shader_parameter("teintes", v)
+func maj(dt: float) -> void: ## une image d'animation
+	tt += dt; var pas := 1.45 if anim == "marche" else (2.7 if anim == "course" else 0.0)
+	if pas > 0.0: ph += dt * vit / pas * TAU
+	else: ph += dt * ({"attente": 1.5, "nage": 4.0}.get(anim, 1.6) as float)
+	var P := Pose.calc(J, anim, ph, {"t": sin(tt * 2.0)}); var Q: Array[Quaternion] = P[0]; var t: Vector3 = P[1]; var w := 1.0 - exp(-dt * 12.0) if dt < 0.5 else 1.0
+	if J.size() > 17: # queue : ondule et traîne
+		var dr := 0.5 if anim in ["volant", "assis", "moto"] else 0.0; for i in 6: Q[17 + i] = Quaternion.from_euler(Vector3((0.10 * sin(tt * 1.7 - i * 0.7) - 0.06 * minf(vit, 7.0) * (0.5 if i < 2 else -0.08)) * (1.0 - dr) + (dr * 1.1 if i == 0 else 0.0), 0.16 * sin(tt * 1.3 - i * 0.8) + 0.10 * sin(ph - i * 0.6) * minf(vit * 0.3, 1.0), 0.0))
+	if regard != 0.0: Q[3] = Quaternion(Vector3.UP, regard * 0.4) * Q[3]; Q[4] = Quaternion(Vector3.UP, regard * 0.6) * Q[4]
+	for k: String in cibles: var o: int = {"mainG": 5, "mainD": 8, "piedG": 11, "piedD": 14}[k]; var gauche := k.ends_with("G"); Pose.ik(J, par, Q, t, o, cibles[k], Vector3(-0.55 if gauche else 0.55, -0.8, 0.25) if o < 11 else Vector3(-0.12 if gauche else 0.12, 0.6, -1.0), null)
+	for i in J.size(): R[i] = R[i].slerp(Q[i], w); sk.set_bone_pose_rotation(i, R[i])
+	T = T.lerp(t, w); sk.set_bone_pose_position(0, J[0] + T)
+var accs := {}
+func accessoire(k: String, n: String) -> void: ## k : tete, yeux ; n : nom ou ""
+	if accs.has(k): accs[k].queue_free(); parts.erase(accs[k]); accs.erase(k)
+	if n == "": return
+	var ck := "acc/" + n; if not cache.has(ck): cache[ck] = maille(lire("acc_" + n).surf[0], true)
+	var mi := MeshInstance3D.new(); mi.mesh = cache[ck]; mi.material_override = mat; sk.add_child(mi); mi.skin = parts[0].skin; mi.skeleton = NodePath(".."); mi.layers = 1 | (1 << 9); mi.custom_aabb = parts[0].custom_aabb; accs[k] = mi; parts.append(mi)
+func couches_visibles(v: bool) -> void: for m in poils: m.visible = v

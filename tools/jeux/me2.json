@@ -1,0 +1,8 @@
+[{"tod":11},{"meteo":"clair"},
+{"code":"jeu.main.cam.fixe = true\njeu.hud.visible = false\njeu.joueur.visible = false\njeu.set_meta('v', func(p: Vector3, t: Vector3) -> void: jeu.main.sol.force(p); jeu.main.bati.update(p, true); jeu.main.veg.update(p, true); jeu.main.cam.global_position = p; jeu.main.cam.look_at(t); jeu.main.cam.fov = 72.0)"},
+{"code":"jeu.get_meta('v').call(Vector3(2700, -5.0, 3110), Vector3(2700, -6.0, 3080))"},{"w":1.5},{"shot":"coque"},
+{"code":"jeu.get_meta('v').call(Vector3(2664, -3.6, 3084), Vector3(2690, -3.0, 3074))"},{"w":1.5},{"shot":"cassure"},
+{"code":"jeu.get_meta('v').call(Vector3(2690, -4.4, 3040), Vector3(2668, -3.5, 3046))"},{"w":1.5},{"shot":"poupe"},
+{"code":"jeu.get_meta('v').call(Vector3(2640, 13.0, 3125), Vector3(2690, -3.0, 3070))"},{"w":1.5},{"shot":"dessus"},{"perf":2,"n":"dessus"},
+{"code":"jeu.get_meta('v').call(Vector3(2952, -3.0, 2990), Vector3(3000, -5.0, 3020))"},{"w":1.5},{"shot":"cite2"},
+{"code":"jeu.get_meta('v').call(Vector3(3032, -4.2, 2996), Vector3(3006, -5.0, 3022))"},{"w":1.5},{"shot":"cite3"},{"perf":2,"n":"cite"}]

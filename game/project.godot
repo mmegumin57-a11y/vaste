@@ -1,0 +1,77 @@
+config_version=5
+
+[application]
+config/name="Vaste"
+config/description="Monde ouvert : conduire, voler, naviguer, explorer."
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+boot_splash/bg_color=Color(0.02, 0.025, 0.035, 1)
+boot_splash/show_image=false
+config/icon="res://assets/icons/app.png"
+
+[autoload]
+World="*res://scripts/world.gd"
+
+[display]
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/size/mode=2
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+window/vsync/vsync_mode=2
+
+[gui]
+theme/default_font_multichannel_signed_distance_field=false
+
+[input_devices]
+pointing/emulate_touch_from_mouse=false
+pointing/emulate_mouse_from_touch=true
+
+[physics]
+3d/physics_engine="Jolt Physics"
+common/physics_ticks_per_second=120
+common/physics_ticks_per_second.web=60
+common/max_physics_steps_per_frame=6
+common/physics_interpolation=true
+3d/default_gravity=9.81
+
+[rendering]
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="gl_compatibility"
+renderer/rendering_method.web="gl_compatibility"
+driver/depth_prepass/enable.web=false
+textures/vram_compression/import_s3tc_bptc=true
+textures/vram_compression/import_etc2_astc=true
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/size.web=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality.web=1
+lights_and_shadows/positional_shadow/atlas_size=4096
+textures/default_filters/anisotropic_filtering_level=4
+anti_aliasing/quality/msaa_3d=0
+environment/ssao/quality=2
+limits/global_shader_variables/buffer_size=4096
+
+[shader_globals]
+cam_pos={"type": "vec3", "value": Vector3(0, 0, 0)}
+sun_dir={"type": "vec3", "value": Vector3(0.4, 0.8, 0.3)}
+sun_col={"type": "vec3", "value": Vector3(1, 1, 1)}
+sky_amb={"type": "vec3", "value": Vector3(0.3, 0.4, 0.5)}
+wtime={"type": "float", "value": 0.0}
+wind={"type": "vec4", "value": Vector4(1, 0, 0.5, 0)}
+jit={"type": "float", "value": 0.0}
+wet={"type": "float", "value": 0.0}
+night={"type": "float", "value": 0.0}
+cloud={"type": "vec4", "value": Vector4(0, 0, 0.4, 0.6)}
+refl_y={"type": "float", "value": 0.0}
+swell={"type": "float", "value": 1.0}
+sky_h={"type": "vec4", "value": Vector4(0.5, 0.6, 0.7, 0)}
+sky_z={"type": "vec4", "value": Vector4(0.15, 0.25, 0.5, 0)}
+w_height={"type": "sampler2D", "value": ""}
+w_normal={"type": "sampler2D", "value": ""}
+w_soil={"type": "sampler2D", "value": ""}
+w_road={"type": "sampler2D", "value": ""}
+w_noise={"type": "sampler2D", "value": ""}
+w_lamp={"type": "sampler2D", "value": ""}
+w_bio={"type": "sampler2D", "value": ""}

@@ -1,0 +1,77 @@
+class_name Sol extends Node3D
+## Collisions du monde, créées seulement autour des véhicules actifs : relief (tuiles de 128 m), constructions (blocs de 32 m), troncs et rochers.
+const T := 128.0
+var bati: Bati
+var veg: Veg
+var foyers: Array[Node3D] = []
+var tuiles := {} # Vector2i → StaticBody3D
+var blocs: Array = [] # file d'attente [clé, forme, corps]
+var trous: Array
+var t := 0.0
+var cyl := {}
+
+func setup(b: Bati, v: Veg) -> void:
+	bati = b; veg = v; trous = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/holes.json"))
+func pret(p: Vector3) -> bool: ## la tuile sous ce point est-elle complète ?
+	var k := Vector2i(floori((p.x + 4096.0) / T), floori((p.z + 4096.0) / T))
+	if not tuiles.has(k): return false
+	for b: Array in blocs: if b[0] == k: return false
+	return true
+func force(p: Vector3) -> void: ## charge tout de suite autour d'un point (téléportation)
+	_charge(p, 1); while not blocs.is_empty(): _bloc()
+func _charge(p: Vector3, r: int) -> void:
+	var c := Vector2i(floori((p.x + 4096.0) / T), floori((p.z + 4096.0) / T))
+	for j in range(-r, r + 1): for i in range(-r, r + 1): var k := c + Vector2i(i, j); if not tuiles.has(k) and k.x >= 0 and k.y >= 0 and k.x < 64 and k.y < 64: _tuile(k)
+func _physics_process(dt: float) -> void: Mes.deb(); _m_physics_process(dt); Mes.fin("sol")
+func _m_physics_process(dt: float) -> void:
+	t -= dt; if not blocs.is_empty(): _bloc()
+	if t > 0.0: return
+	t = 0.12; var garde := {}
+	for f in foyers:
+		if not is_instance_valid(f): continue
+		var p := f.global_position; var v := Vector3.ZERO; if f is RigidBody3D: v = f.linear_velocity
+		for q: Vector3 in [p, p + v * 0.9, p + v * 1.8]:
+			var fx := (q.x + 4096.0) / T; var fz := (q.z + 4096.0) / T
+			for o: Vector2 in [Vector2(0, 0), Vector2(0.4, 0.4), Vector2(-0.4, 0.4), Vector2(0.4, -0.4), Vector2(-0.4, -0.4)]:
+				var k := Vector2i(floori(fx + o.x), floori(fz + o.y)); garde[k] = true
+				if not tuiles.has(k) and k.x >= 0 and k.y >= 0 and k.x < 64 and k.y < 64: _tuile(k)
+	for k: Vector2i in tuiles.keys():
+		if garde.has(k): continue
+		var loin := true
+		for f in foyers: if is_instance_valid(f) and Vector2(f.global_position.x - (k.x + 0.5) * T + 4096.0, f.global_position.z - (k.y + 0.5) * T + 4096.0).length() < 230.0: loin = false
+		if loin: tuiles[k].queue_free(); tuiles.erase(k); blocs = blocs.filter(func(b: Array) -> bool: return b[0] != k)
+func _tuile(k: Vector2i) -> void:
+	var b := StaticBody3D.new(); b.collision_layer = 1; b.collision_mask = 0; b.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var x0 := k.x * T - 4096.0; var z0 := k.y * T - 4096.0
+	var n := int(T / World.cell); var h := PackedFloat32Array(); h.resize((n + 1) * (n + 1)); var o := 0
+	for j in n + 1:
+		var jj := mini(k.y * n + j, World.hn - 1) * World.hn
+		for i in n + 1: h[o] = World.hd.decode_u16((jj + mini(k.x * n + i, World.hn - 1)) * 2) * (1400.0 / 65535.0) - 110.0; o += 1
+	for q: Array in trous: # bouches de tunnel
+		if absf(q[0] - x0 - 64.0) > 150.0 or absf(q[1] - z0 - 64.0) > 150.0: continue
+		var a := Vector2(q[2], q[3]); o = 0
+		for j in n + 1: for i in n + 1:
+			var e := Vector2(x0 + i * World.cell - q[0], z0 + j * World.cell - q[1]); var al := e.dot(a); if al > -3.0 and al < 72.0 and absf(e.dot(Vector2(-a.y, a.x))) < 6.6 and h[o] > q[4] + q[5] * al - 0.4 and h[o] < q[4] + q[5] * al + 8.0: h[o] = NAN
+			o += 1
+	var s := HeightMapShape3D.new(); s.map_width = n + 1; s.map_depth = n + 1; s.map_data = h; var c := CollisionShape3D.new(); c.shape = s; c.scale = Vector3(World.cell, 1, World.cell); c.position = Vector3(64, 0, 64); b.add_child(c)
+	b.position = Vector3(x0, 0, z0); _arbres(k, b); add_child(b); tuiles[k] = b
+	var F := bati.faces(k); if F.is_empty(): return
+	var by := {}
+	for i in range(0, F.size(), 3):
+		var m := (F[i] + F[i + 1] + F[i + 2]) / 3.0; var g := Vector2i(int((m.x - x0) / 32.0), int((m.z - z0) / 32.0))
+		if not by.has(g): by[g] = PackedVector3Array()
+		by[g].append_array([F[i] - b.position, F[i + 1] - b.position, F[i + 2] - b.position])
+	var d := StaticBody3D.new(); d.collision_layer = 1 | 16; d.collision_mask = 0; d.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; b.add_child(d)
+	for g: Vector2i in by: blocs.append([k, by[g], d])
+func _bloc() -> void:
+	var t0 := Time.get_ticks_usec()
+	while not blocs.is_empty() and Time.get_ticks_usec() - t0 < 1200:
+		var q: Array = blocs.pop_front(); if not is_instance_valid(q[2]): continue
+		var s := ConcavePolygonShape3D.new(); s.backface_collision = true; s.set_faces(q[1]); var c := CollisionShape3D.new(); c.shape = s; q[2].add_child(c)
+func _arbres(k: Vector2i, b: StaticBody3D) -> void:
+	var i0 := veg.off[veg._key(k.x, k.y)]; var i1 := veg.off[veg._key(k.x, k.y) + 1]; var r := veg.rec
+	for i in range(i0, i1):
+		var q := i * 12; var sp := int(r[q + 6]); var s := r[q + 7] / 50.0; if sp >= 19: continue
+		var p := Vector3(r.decode_u16(q) / 8.0 - 4096.0, r.decode_u16(q + 2) / 65535.0 * 1400.0 - 110.0, r.decode_u16(q + 4) / 8.0 - 4096.0) - b.position; var ray := 0.28 * s; if sp == 5: ray = 0.95 * s
+		elif sp >= 16: ray = 0.9 * s
+		ray = snappedf(clampf(ray, 0.1, 2.4), 0.1); if not cyl.has(ray): var n := CylinderShape3D.new(); n.radius = ray; n.height = 5.0 if sp < 16 else ray * 1.6; cyl[ray] = n
+		var c := CollisionShape3D.new(); c.shape = cyl[ray]; c.position = p + Vector3(0, 2.0 if sp < 16 else ray * 0.3, 0); b.add_child(c)

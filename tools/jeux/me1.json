@@ -1,0 +1,1 @@
+[{"w": 2.5}, {"code": "for i in ['mistral', 'aurion', 'lumen', 'monoplace']: Sauve.ajouter(i) if Sauve.has_method('ajouter') else null"}, {"shot": "accueil"}, {"clic": "V\u00e9hicules"}, {"w": 1.5}, {"shot": "veh"}]

@@ -1,0 +1,1 @@
+[{"attends":"window.vastePret","max":70},{"js":"return [cv=document.getElementById('canvas'),0].length+' '+[cv.width,cv.height,cv.style.width,cv.style.height,Math.round(performance.memory.usedJSHeapSize/1e6)+' Mo js'].join(' ')"},{"w":3},{"shot":"depart"},{"fps":3,"n":"depart"},{"w":1},{"shot":"suite"}]

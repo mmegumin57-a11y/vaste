@@ -1,0 +1,1 @@
+[{"tod": 13}, {"meteo": "clair"}, {"code": "jeu.hud.visible = false\njeu.mettre_au_volant('aurion', Vector3(680,7.2,2342), 1.57)\njeu.cam.mode = 2\njeu.cam.coupe = true"}, {"w": 2.5}, {"shot": "gps"}]

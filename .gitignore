@@ -1,0 +1,21 @@
+# Fabriqué automatiquement par Godot
+game/.godot/
+# Données légères des versions exportées : refaites par « python tools/alleger.py » (fait tout seul par tools/exporter.sh)
+game/assets/**/*.z
+game/assets/**/*.vpz
+game/assets/m/
+# Essais, versions exportées, programmes téléchargés
+build/
+outils/
+Vaste - PC/
+Vaste - iPhone/
+# Propre à chaque ordinateur
+tools/local.sh
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+__pycache__/
+*.pyc
+*.tmp
+Thumbs.db
+desktop.ini
+.DS_Store

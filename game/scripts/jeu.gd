@@ -1,0 +1,244 @@
+class_name Jeu extends Node
+## Chef d'orchestre : Rato à pied ou au volant, véhicules sortis, GPS, commandes, aides à l'écran.
+var main: Node3D
+var cam: CamJeu
+var joueur: Joueur
+var veh: Vehicule
+var mien: Vehicule
+var cond: Perso
+var effets: Effets
+var hud: Hud
+var gps := PackedVector3Array()
+var but := Vector3.INF
+var reperes: Array[Dictionary] = []
+var rivaux: Array = []
+var libre := true
+var phares_m := -1 # -1 automatique, 0 éteint, 1 allumé
+var gt := 0.0
+var autres: Array = [] # modules : trafic, foule, courses... (maj(dt), vehicules())
+var t_msg := 0.0
+var mode_pied := 0
+var trafic: Trafic
+var foule: Foule
+var courses: Courses
+var occupe := false # une activité (course, garage) a la main
+var menu: Menu
+var garage: Garage
+var tactile: Tactile
+var porte_ok := true # la porte du garage n'aspire qu'après s'en être éloigné
+func hall() -> Garage: ## construit au premier passage
+	if garage == null: garage = Garage.new(); garage.jeu = self; main.add_child(garage)
+	return garage
+var traversent: Array = [] # piétons sur la chaussée : [position, vitesse]
+func _ready() -> void:
+	Cmd.init(); Reseau.init(); Sauve.init(); cam = main.cam; cam.fixe = false; Cmd.tactile = "--tel" in OS.get_cmdline_user_args() or DisplayServer.is_touchscreen_available() and (OS.has_feature("web") or OS.has_feature("mobile")); if Cmd.tactile: get_window().content_scale_size = Vector2i(960, 540)
+	Cmd.inverse = Sauve.d.reglages.inverse; main.atmos.tod = Sauve.d.heure; main.meteo.fixe = false
+	Mes.etape("jeu : début")
+	effets = Effets.new(); effets.jeu = self; main.add_child(effets); joueur = Joueur.new(); joueur.jeu = self; main.add_child(joueur); main.sol.foyers.append(joueur); habiller_rato(joueur.p); hud = Hud.new(); hud.jeu = self; add_child(hud); var J := Lieux.mon()
+	Mes.etape("jeu : effets, joueur, hud")
+	for r: Array in [["garage", J.garage.door, UI.BLEU, true], ["etoile", J.soleil, UI.OR, false], ["etoile", J.astro, UI.VIOLET, false], ["etoile", J.fort, UI.ROUGE, false], ["avion", J.piste.a, Color(0.35, 0.40, 0.48), false], ["drapeau", [2450, 7, 2105], Color(0.12, 0.13, 0.16), false]]: reperes.append({"i": r[0], "p": Vector2(r[1][0], r[1][2]), "c": r[2], "bord": r[3]})
+	var g: Array = J.garage.spawn; main.sol.force(Vector3(g[0], g[1], g[2])); joueur.placer(Vector3(g[0] + 3.2, g[1] + 0.2, g[2] + 2.0), PI); livrer(Sauve.d.actif, Vector3(g[0], g[1] + 0.5, g[2]), PI); cam.suivre(joueur); souris(true)
+	Mes.etape("jeu : véhicule")
+	trafic = Trafic.new(); trafic.jeu = self; main.add_child(trafic); foule = Foule.new(); foule.jeu = self; main.add_child(foule); courses = Courses.new(); courses.jeu = self; main.add_child(courses); autres = [trafic, foule, courses]; menu = Menu.new(); menu.jeu = self; add_child(menu); var so := Sons.new(); so.jeu = self; add_child(so); appliquer_reglages(); var ba := Balises.new(); ba.jeu = self; main.add_child(ba)
+	Mes.etape("jeu : trafic, menu, sons")
+	if Cmd.tactile: tactile = Tactile.new(); tactile.jeu = self; add_child(tactile)
+	var test := false
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--jeu=") or a.begins_with("--course="): test = true
+	if not test or "--titre" in OS.get_cmdline_user_args(): menu.titre()
+func appliquer_reglages() -> void: ## réglages choisis par le joueur
+	var r: Dictionary = Sauve.d.reglages; Cmd.inverse = r.inverse; var q: Qualite = main.qualite
+	if int(r.qualite) != (q.niv if not q.auto else -1): q.appliquer(int(r.qualite))
+	q.ips = bool(r.get("ips", false)); cam.k_sec = float(r.secousses); trafic.cible_n = int(q.trafic() * float(r.trafic)); if veh: veh.aide = float(r.aide)
+	AudioServer.set_bus_volume_linear(0, maxf(float(r.volume), 0.0001)); var mu := AudioServer.get_bus_index("Musique"); if mu > 0: AudioServer.set_bus_volume_linear(mu, maxf(float(r.musique) * 1.1, 0.0001))
+func pos() -> Vector3: return veh.global_position if is_instance_valid(veh) else joueur.global_position
+static func cap_de(v: Node3D) -> float: var f := -v.global_basis.z; return atan2(-f.x, -f.z)
+func cap() -> float: return cap_de(veh) if is_instance_valid(veh) else joueur.cap
+func cap_cam() -> float: return cap_de(cam)
+func souterrain(p: Vector3) -> bool: var r := Reseau.pres(p); return r.has("id") and r.id != "" and r.d < 24.0 and Reseau.R[r.id].o[r.i] == 1
+func souris(o: bool) -> void: if not Cmd.tactile and DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if o else Input.MOUSE_MODE_VISIBLE
+func main_au_joueur(o: bool) -> void: libre = o; joueur.libre = o; souris(o)
+func habiller_rato(p: Perso) -> void:
+	var r: Dictionary = Sauve.d.rato; var c := {}; var rc: Dictionary = r.get("c", {})
+	for k: String in rc: c[int(k)] = Color(String(rc[k]))
+	p.couleurs(c); p.accessoire("tete", r.get("tete", "")); p.accessoire("yeux", r.get("yeux", ""))
+
+# --- véhicules ---
+static func v3(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
+func creer(id: String, p: Vector3, yaw: float) -> Vehicule: var v := Vehicule.neuf(id); main.add_child(v); main.sol.foyers.append(v); main.sol.force(p); v.poser(p, yaw); effets.suivre(v); return v
+func retirer(v: Vehicule) -> void:
+	if not is_instance_valid(v): return
+	if cond and cond.get_parent() == v.m.corps: v.m.corps.remove_child(cond)
+	main.sol.foyers.erase(v); v.queue_free()
+func eau_proche(p: Vector3, prof := 1.6) -> Vector3: # cherche un point d'eau assez profond en spirale
+	for r in range(4, 900, 7):
+		for a in 24:
+			var q := p + Vector3(cos(a * 0.2618), 0, sin(a * 0.2618)) * r; var w := World.water_y(q.x, q.z)
+			if World.height(q.x, q.z) < w - prof: return Vector3(q.x, w + 0.4, q.z)
+	return Vector3.INF
+func endroit(id: String, p: Vector3, yaw: float) -> Array: ## emplacement possible pour ce véhicule, le plus près de p : [position, cap, en vol]
+	var g: String = Catalogue.fiche(id).genre; var sol := World.height(p.x, p.z); var eau := World.water_y(p.x, p.z); main.sol.force(p)
+	if g in ["bateau", "sousmarin"]:
+		if eau > sol + 1.4: return [Vector3(p.x, eau + 0.4, p.z), yaw, false]
+		var e := eau_proche(p); return [e, yaw, false] if e != Vector3.INF else Menu.place(id) + [false]
+	var h := main.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.2, p + Vector3.DOWN * 900.0, 1 | 16)); var y0: float = h.position.y if not h.is_empty() else sol; var noye := y0 < eau - 0.3; var vide := p.y - maxf(y0, eau)
+	if g == "avion": return [p, yaw, true] if vide > 25.0 else Menu.place(id) + [false]
+	if not noye and vide < 2.5: return [Vector3(p.x, y0 + 0.6, p.z), yaw, false]
+	var r := Reseau.pres(p); if r.has("p") and (r.d < 1500.0 or noye): return [r.p + Vector3.UP * 0.7, atan2(-r.dir.x, -r.dir.z), false]
+	return [Vector3(p.x, y0 + 0.7, p.z), yaw, false] if not noye else Menu.place(id) + [false]
+func livrer(id: String, p := Vector3.INF, yaw := 0.0) -> Vehicule: ## fait venir un véhicule possédé
+	var g: String = Catalogue.fiche(id).genre; var q := p; var marin := g in ["bateau", "sousmarin"]; var dedans: bool = veh != null and p == Vector3.INF; var vl := 0.0
+	if q == Vector3.INF:
+		var o := pos(); q = o + Basis(Vector3.UP, cap()) * Vector3(2.6, 0.6, -1.0); yaw = cap()
+		if marin:
+			q = eau_proche(o)
+			if q == Vector3.INF: hud.annonce("Pas d’eau à proximité", "Approche-toi de la mer ou du lac", "ancre", UI.ORANGE); return null
+		elif dedans: var pl := endroit(id, veh.global_position, yaw); q = pl[0]; yaw = pl[1]
+		else:
+			var r := Reseau.pres(o)
+			if r.has("p") and r.d < 70.0: q = r.p + Vector3.UP * 0.7; yaw = atan2(-r.dir.x, -r.dir.z)
+	if dedans:
+		var a := veh; vl = a.linear_velocity.length(); veh = null; retirer(a)
+		if a == mien: mien = null
+	if is_instance_valid(mien): retirer(mien)
+	mien = creer(id, q, yaw); Sauve.habiller(mien, id); Sauve.d.actif = id; Sauve.note()
+	if dedans: monter(mien); mien.linear_velocity = Basis(Vector3.UP, yaw) * Vector3(0, 0, -minf(vl, mien.vtop))
+	return mien
+const ICO := {"moto": "moto", "motovolante": "moto", "quad": "moto", "bateau": "bateau", "sousmarin": "ancre", "aeroglisseur": "bateau", "avion": "avion", "helico": "helico"}
+func monter(v: Vehicule) -> void:
+	if is_instance_valid(veh): veh.joueur = false
+	if joueur.visible: mode_pied = cam.mode
+	if v.has_meta("auto"): trafic.prendre(v)
+	veh = v; v.joueur = true; v.figer = false; v.freeze = false; v.moteur_on = true; joueur.visible = false; joueur.process_mode = Node.PROCESS_MODE_DISABLED; joueur.collision_layer = 0; main.sol.foyers.erase(joueur)
+	if not v in main.sol.foyers: main.sol.foyers.append(v)
+	effets.suivre(v); _asseoir(v); cam.suivre(v); v.aide = Sauve.d.reglages.aide; var f := v.c; hud.annonce(f.nom, f.marque, ICO.get(v.genre, "voiture"), UI.RARE[int(f.etoiles)] if f.etoiles > 3 else Color(0.30, 0.34, 0.40), 2.2)
+	if Sons.I: Sons.I.jouer("porte")
+func mettre_au_volant(id: String, p: Vector3, yaw: float) -> Vehicule: ## remplace le véhicule du joueur (course, essai) sans changer le véhicule favori
+	if is_instance_valid(veh): var a := veh; veh = null; if a != mien and a.has_meta("auto"): a.joueur = false; if cond.get_parent(): cond.get_parent().remove_child(cond)
+	if is_instance_valid(mien): retirer(mien)
+	mien = creer(id, p, yaw); Sauve.habiller(mien, id); joueur.visible = false; monter(mien); return mien
+func asseoir_pilote(v: Vehicule, n: int) -> void: ## pilote adverse
+	var c := Perso.neuf(Foule.MOD[n % 5], 1 if World.hq else 2, 0); var k: Color = COMBI[n % COMBI.size()]; c.couleurs({1: k, 2: k.darkened(0.25)}); _asseoir(v, c); v.set_meta("pilote", c)
+const COMBI := [Color(0.42, 0.03, 0.04), Color(0.03, 0.10, 0.34), Color(0.03, 0.03, 0.035), Color(0.55, 0.55, 0.54), Color(0.50, 0.30, 0.02), Color(0.03, 0.24, 0.16)]
+func _asseoir(v: Vehicule, cond_: Perso = null) -> void:
+	if cond_ == null:
+		if cond == null: cond = Perso.neuf("rato", 1, 0); habiller_rato(cond)
+		cond_ = cond
+	var cond := cond_
+	if cond.get_parent(): cond.get_parent().remove_child(cond)
+	v.m.corps.add_child(cond); var g := v.genre; var mo: bool = g in ["moto", "quad", "motovolante"] or v.c.son == "jetski"; cond.anim = "moto" if mo else "volant"; var s := v3(v.d.siege); cond.scale = Vector3.ONE * (1.0 if mo or g in ["helico", "bateau"] else 0.92); cond.position = s - Vector3(0, cond.J[0].y * cond.scale.y - (0.10 if mo else 0.06), 0); cond.rotation = Vector3.ZERO; cond.vit = 0.0; cond.cibles = {}; _mains(v, cond); cond.maj(9.0)
+func _mains(v: Vehicule, cond_: Perso = null) -> void: ## mains sur le guidon ou le volant, pieds sur les repose-pieds
+	var cond: Perso = cond_ if cond_ else self.cond; var d := v.d; var o := cond.position; var k := cond.scale.x; var guidon: bool = v.genre in ["moto", "quad", "motovolante"]
+	for s: float in [-1.0, 1.0]:
+		var n := "mainD" if s > 0.0 else "mainG"
+		if d.has("volant"): var B := Basis(Vector3.RIGHT, -float(d.volant.t)) * Basis(Vector3.BACK, clampf(-v.braq * 3.2, -1.2, 1.2)); var a := deg_to_rad(d.volant.a); var r: float = d.volant.r; cond.cibles[n] = (v3(d.volant.p) + B * Vector3(s * cos(a) * r, sin(a) * r, 0.03) - o) / k
+		elif d.has("main"):
+			var m := v3(d.main); var q := Vector3((0.0 if guidon else o.x) + s * m.x, m.y + 0.03, m.z + 0.03)
+			if d.has("pivot"): var pv := v3(d.pivot); q = pv + Basis(Vector3(0, 0.92, 0.40).normalized(), -v.braq * 1.1) * (q - pv)
+			cond.cibles[n] = (q - o) / k
+		if d.has("pied"): var p := v3(d.pied); cond.cibles["piedD" if s > 0.0 else "piedG"] = (Vector3((0.0 if guidon else o.x) + s * p.x, p.y + 0.07, p.z) - o) / k
+func descendre() -> void:
+	var v := veh
+	if v == null: return
+	if v.linear_velocity.length() > 7.0: _message("Ralentis pour descendre"); return
+	var gp := v.global_position
+	if (v.genre in ["avion", "helico"] or v.en_vol) and gp.y - maxf(World.height(gp.x, gp.z), World.water_y(gp.x, gp.z)) > 4.5 and v.au_sol == 0: _message("Pose-toi pour descendre"); return
+	veh = null; v.joueur = false; v.gaz = 0.0; v.frein = 0.0; v.dir = 0.0; v.main = 1.0; v.monte = 0.0; v.tang = 0.0
+	if cond.get_parent(): cond.get_parent().remove_child(cond)
+	var w: float = v.d.la * 0.5 + 0.55; var s := v3(v.d.siege); var es := v.get_world_3d().direct_space_state; var q := v.global_transform * Vector3(-w, 0.3, s.z)
+	for x: float in [-w, w]:
+		var r := PhysicsRayQueryParameters3D.create(v.global_transform * Vector3(0, 1.1, s.z), v.global_transform * Vector3(x * 1.25, 1.1, s.z), 1)
+		if es.intersect_ray(r).is_empty(): q = v.global_transform * Vector3(x, 0.3, s.z); break
+	if not souterrain(q): q.y = maxf(q.y, World.height(q.x, q.z) + 0.05)
+	joueur.visible = true; joueur.process_mode = Node.PROCESS_MODE_INHERIT; joueur.collision_layer = 4; main.sol.foyers.append(joueur); joueur.placer(q, cap_de(v)); cam.mode = mode_pied; cam.suivre(joueur); effets.phares(null, 0.0, 1.0)
+	if Sons.I: Sons.I.jouer("porte")
+func replacer() -> void: ## remet sur la route la plus proche
+	if courses.etat == "course": courses.replacer(); return
+	if courses.etat != "": return
+	var p := pos(); var yaw := cap(); await hud.fondu(1.0, 0.15)
+	if veh and veh.genre in ["bateau", "sousmarin"]:
+		var e := eau_proche(p)
+		if e != Vector3.INF: p = e
+	else:
+		var r := Reseau.pres(p)
+		if r.has("p"): var d: Vector3 = r.dir; d = d if d.dot(Basis(Vector3.UP, yaw) * Vector3.FORWARD) >= 0.0 else -d; p = r.p + Vector3.UP * 0.7; yaw = atan2(-d.x, -d.z)
+	main.sol.force(p)
+	if veh: veh.poser(p, yaw); veh.immerge = 0.0
+	else: joueur.placer(p, yaw)
+	cam.coupe = true; await get_tree().create_timer(0.1).timeout; hud.fondu(0.0, 0.25)
+func ejecter(p: Vector3, _d: Vector3) -> void: foule.ajouter(p, pos() + Vector3(0.1, 0, 0.1)) ## le conducteur s'en va
+func _message(s: String) -> void: hud.sous.text = s; t_msg = 2.2
+func itineraire(p: Vector3) -> void: but = p; gps = Reseau.chemin(pos(), p) if p != Vector3.INF else PackedVector3Array(); gt = 0.0
+func temps_icone() -> String:
+	var a: Atmos = main.atmos; var p := pos()
+	if a.rain > 0.25: return "neige" if World.biome(p.x, p.z) == 3 else ("orage" if a.storm > 0.6 else "pluie")
+	if a.cover > 0.68: return "nuage"
+	return "lune" if a.tod < 6.2 or a.tod > 20.2 else "soleil"
+func proche() -> Vehicule: ## véhicule à portée de Rato
+	var b: Vehicule = null; var d := 1.9; var L: Array = [mien]
+	for m: Node in autres: if m.has_method("vehicules"): L.append_array(m.vehicules())
+	for v: Variant in L:
+		if not is_instance_valid(v): continue
+		var q: Vector3 = v.global_transform.affine_inverse() * (joueur.global_position + Vector3.UP * 0.5); var e := Vector3(maxf(absf(q.x) - v.d.la * 0.5, 0.0), maxf(absf(q.y - v.d.h * 0.5) - v.d.h * 0.5, 0.0), maxf(absf(q.z) - v.d.l * 0.5, 0.0)).length()
+		if e < d: d = e; b = v
+	return b
+func _input(e: InputEvent) -> void:
+	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: Cmd.regard += e.relative * 0.0021 * float(Sauve.d.reglages.sensi)
+	elif e is InputEventMouseButton and e.pressed and libre and not Cmd.tactile and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: souris(true)
+func _physics_process(_dt: float) -> void:
+	if not is_instance_valid(veh): return
+	if libre: Cmd.vehicule(veh)
+	veh.mouille = main.atmos.rain
+func _process(dt: float) -> void:
+	if veh and not is_instance_valid(veh): veh = null
+	if veh:
+		_mains(veh); cond.maj(dt); cond.visible = cam.mode != 2; var nu: bool = main.atmos.nightf > 0.25 or main.atmos.rain > 0.45; var on := nu if phares_m < 0 else phares_m == 1; veh.m.feu = move_toward(veh.m.feu, 1.0 if on else 0.0, dt * 5.0); effets.phares(veh, main.atmos.nightf, dt); Sauve.d.stats.km += veh.linear_velocity.length() * dt * 0.001; Sauve.d.stats.vmax = maxf(Sauve.d.stats.vmax, absf(veh.vit) * 3.6)
+		if veh.immerge > 2.6 and veh.genre in ["voiture", "quad", "moto"]: veh.immerge = 0.0; hud.annonce("Véhicule repêché", "", "ancre", UI.BLEU); replacer()
+	if libre: _touches()
+	else: cam.arriere = false
+	Mes.deb()
+	for m: Node in autres: m.maj(dt); Mes.fin(m.get_script().get_global_name())
+	gt += dt
+	if but != Vector3.INF:
+		var p := pos()
+		if Vector2(p.x - but.x, p.z - but.z).length() < 22.0: hud.annonce("Tu es arrivé", "", "epingle", UI.VIOLET); itineraire(Vector3.INF)
+		elif gt > 1.0 and gps.size() > 2:
+			gt = 0.0; var i := Reseau.proche(gps, p)
+			if gps[i].distance_to(p) > 70.0: gps = Reseau.chemin(p, but)
+			elif i > 0: gps = gps.slice(i)
+	t_msg -= dt
+	if t_msg < 0.0 and hud.sous.text != "": hud.sous.text = ""
+	Mes.deb(); hud.maj(dt); Mes.fin("hud"); Sauve.d.heure = main.atmos.tod
+	if tactile: tactile.maj()
+func _touches() -> void:
+	cam.arriere = Input.is_action_pressed("arriere"); var c: Vehicule = null; var peut_voler: bool = veh != null and veh.c.vol and veh.genre != "motovolante"
+	if veh == null: c = proche(); hud.proposer("E", ("Conduire · " + str(c.c.nom)) if c else "")
+	elif peut_voler and veh.linear_velocity.length() < 60.0: hud.proposer("F", "Décoller" if not veh.en_vol else "Rouler")
+	else: hud.proposer("", "")
+	var lieu := _activite(peut_voler)
+	if Engine.get_process_frames() - menu.ferme_f < 3: return # la touche qui vient de fermer un menu ne doit pas en rouvrir un
+	if Input.is_action_just_pressed("garage"): menu.entrer_garage(); return
+	if Input.is_action_just_pressed("carte"): menu.ouvrir("carte"); return
+	if Input.is_action_just_pressed("menu"): menu.ouvrir("pause"); return
+	if Input.is_action_just_pressed("action"):
+		if lieu != "": _entrer(lieu)
+		elif veh: descendre()
+		elif c: monter(c)
+	if Input.is_action_just_pressed("camera"): cam.mode = (cam.mode + 1) % 3; cam.coupe = true
+	if Input.is_action_just_pressed("phares") and veh: phares_m = 0 if veh.m.feu > 0.5 else 1
+	if Input.is_action_just_pressed("reset"): replacer()
+	if Input.is_action_just_pressed("voler") and peut_voler: veh.voler(not veh.en_vol)
+func _activite(peut_voler: bool) -> String: ## départ de course ou porte du garage à portée : renvoie son nom
+	if courses.etat != "" or occupe: return ""
+	var p := pos(); var g: Array = Lieux.mon().garage.door; var d := Vector2(p.x - float(g[0]), p.z - float(g[2])).length(); var lent := veh == null or veh.linear_velocity.length() < 22.0
+	if d > 16.0: porte_ok = true
+	if d < 7.0 and porte_ok and lent and absf(p.y - float(g[1])) < 6.0: porte_ok = false; menu.entrer_garage(); return ""
+	if d < 16.0 and lent and not peut_voler: hud.proposer("E", "Entrer au garage"); return "garage"
+	if not lent: return ""
+	for m: Array in courses.marques:
+		var q: Vector3 = m[1]; if Vector2(p.x - q.x, p.z - q.z).length() < 13.0 and absf(p.y - q.y) < (12.0 if Courses.trace(m[0]).g != "air" else 90.0): hud.proposer("E", Courses.C[m[0]].nom); return m[0]
+	return ""
+func _entrer(l: String) -> void:
+	if l == "garage": menu.entrer_garage(); return
+	menu.c_id = l; menu.c_vid = ""; menu.ouvrir("courses")
+func _notification(q: int) -> void:
+	if q == NOTIFICATION_WM_CLOSE_REQUEST or q == NOTIFICATION_APPLICATION_PAUSED or q == NOTIFICATION_APPLICATION_FOCUS_OUT: Sauve.ecrire()

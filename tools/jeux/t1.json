@@ -1,0 +1,1 @@
+[{"tp": [300, 2100]}, {"w": 0.3}, {"e": "jeu.trafic.banc(60.0)"}, {"w": 0.8}, {"shot": "rue"}, {"p": "jeu.trafic.autos.size()"}, {"p": "jeu.foule.gens.size()"}, {"w": 3.0}, {"shot": "rue2"}, {"tp": [700, 2250]}, {"w": 2.0}, {"shot": "affaires"}, {"tod": 20.6}, {"w": 1.5}, {"shot": "nuit"}]

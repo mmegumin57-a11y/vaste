@@ -1,0 +1,1 @@
+[{"w": 0.3}, {"e": "jeu.courses.set('auto',true)"}, {"e": "jeu.courses.lancer('cala',1,'',false)"}, {"w": 5.5}, {"e": "jeu.cam.set('mode', 2)"}, {"p": "jeu.cam.mode"}, {"w": 3}, {"shot": "a"}, {"w": 4}, {"shot": "b"}, {"w": 4}, {"shot": "c"}, {"w": 5}, {"shot": "d"}, {"perf": 2, "n": "1re personne"}]

@@ -1,0 +1,54 @@
+class_name CarteVue extends Control
+## Carte (petite ronde ou plein écran) : fond dessiné par shader, trajet, repères et véhicules.
+var jeu: Node
+var fond: ColorRect
+var dessus: Control
+var centre := Vector2.ZERO
+var ech := 620.0
+var angle := 0.0
+var ronde := true
+var mat: ShaderMaterial
+func _init() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+func _ready() -> void:
+	mat = ShaderMaterial.new(); mat.shader = load("res://shaders/carte.gdshader"); fond = ColorRect.new(); fond.material = mat; fond.mouse_filter = Control.MOUSE_FILTER_IGNORE; UI.plein(fond); add_child(fond); dessus = Control.new(); dessus.mouse_filter = Control.MOUSE_FILTER_IGNORE; UI.plein(dessus); add_child(dessus); dessus.draw.connect(_dessine); mat.set_shader_parameter("rond", 1.0 if ronde else 0.0)
+func ecran(p: Vector2) -> Vector2: return ((p - centre).rotated(-angle) / ech) * size.y + size * 0.5
+func monde(e: Vector2) -> Vector2: return centre + ((e - size * 0.5) / size.y * ech).rotated(angle)
+func rafraichir() -> void: mat.set_shader_parameter("centre", centre); mat.set_shader_parameter("ech", ech); mat.set_shader_parameter("angle", angle); mat.set_shader_parameter("asp", size.x / maxf(size.y, 1.0)); dessus.queue_redraw()
+func _pion(n: String, p: Vector2, c: Color, t: float, bord := true) -> void:
+	var e := ecran(p); var R := size.y * 0.5 - t * 0.6
+	if ronde: var d := e - size * 0.5; if d.length() > R: if not bord: return
+	if ronde: var d := e - size * 0.5; if d.length() > R: e = size * 0.5 + d.normalized() * R
+	if not ronde and not Rect2(-40, -40, size.x + 80, size.y + 80).has_point(e): return
+	dessus.draw_circle(e, t * 0.62, Color(0, 0, 0, 0.35), true, -1.0, true); dessus.draw_circle(e, t * 0.56, c, true, -1.0, true); dessus.draw_texture_rect(UI.region(n), Rect2(e - Vector2.ONE * t * 0.36, Vector2.ONE * t * 0.72), false)
+func _dessine() -> void:
+	if jeu == null: return
+	_rues(); var G: PackedVector3Array = jeu.gps
+	if G.size() > 1:
+		var L := PackedVector2Array(); var R := size.y * 0.5 - 6.0; 
+		for i in G.size():
+			var e := ecran(Vector2(G[i].x, G[i].z)); var hors := ronde and (e - size * 0.5).length() > R
+			if not hors: L.append(e)
+			elif L.size() > 1: _fil(L)
+			else: L.clear()
+		if L.size() > 1: _fil(L)
+	var t := 26.0 if ronde else 34.0
+	for r: Dictionary in jeu.reperes: _pion(r.i, r.p, r.c, t, r.get("bord", false))
+	if jeu.but != Vector3.INF: _pion("epingle", Vector2(jeu.but.x, jeu.but.z), UI.VIOLET, t * 1.1)
+	if is_instance_valid(jeu.mien) and jeu.mien != jeu.veh: _pion("voiture", Vector2(jeu.mien.global_position.x, jeu.mien.global_position.z), UI.BLEU, t)
+	for o: Node3D in jeu.rivaux: if is_instance_valid(o): dessus.draw_circle(ecran(Vector2(o.global_position.x, o.global_position.z)), t * 0.24, UI.ROUGE, true, -1.0, true)
+	var p: Vector3 = jeu.pos(); var e := ecran(Vector2(p.x, p.z)); var a: float = jeu.cap() + angle; var F := func(q: Vector2, k: float) -> Vector2: return e + (q * k).rotated(-a)
+	for z: Array in [[1.35, Color(0, 0, 0, 0.35)], [1.18, Color.WHITE], [0.86, UI.BLEU]]: var k: float = t * 0.42 * z[0]; dessus.draw_colored_polygon(PackedVector2Array([F.call(Vector2(0, -1.15), k), F.call(Vector2(0.80, 0.85), k), F.call(Vector2(0, 0.45), k), F.call(Vector2(-0.80, 0.85), k)]), z[1])
+func _rues() -> void: # rues de Port-Solane
+	if Reseau.V.is_empty() or ech > 6000.0: return
+	var k := size.y / ech; var R := size.y * 0.5 - 4.0; var O := size * 0.5; var S: Array = []; var rv := ech * (0.55 if ronde else 0.95)
+	for e: Array in Reseau.V.edges:
+		var a := Reseau.N[int(e[0])]; var b := Reseau.N[int(e[1])]; if absf((a.x + b.x) * 0.5 - centre.x) > rv + 90.0 or absf((a.z + b.z) * 0.5 - centre.y) > rv + 90.0: continue
+		var p := ecran(Vector2(a.x, a.z)); var q := ecran(Vector2(b.x, b.z))
+		if ronde: # découpe au cercle
+			var d := q - p; var f := p - O; var A := d.length_squared(); var B := f.dot(d); var C := f.length_squared() - R * R; var D := B * B - A * C; if D <= 0.0 or A < 0.01: continue
+			var s := sqrt(D); var t0 := maxf((-B - s) / A, 0.0); var t1 := minf((-B + s) / A, 1.0); if t0 >= t1: continue
+			q = p + d * t1; p = p + d * t0
+		S.append([p, q, maxf(float(e[2]) * k * 0.8, 1.6)])
+	for s: Array in S: dessus.draw_line(s[0], s[1], Color(0.09, 0.10, 0.12, 0.9), s[2] + 2.0, true)
+	for s: Array in S: dessus.draw_line(s[0], s[1], Color(0.80, 0.82, 0.86), s[2], true)
+func _fil(L: PackedVector2Array) -> void: dessus.draw_polyline(L, Color(0.02, 0.10, 0.28, 0.8), 9.0 if ronde else 8.0, true); dessus.draw_polyline(L, Color(0.25, 0.66, 1.0), 5.5 if ronde else 5.0, true); L.clear()

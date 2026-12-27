@@ -1,0 +1,1 @@
+[{"tod": 10.5}, {"meteo": "clair"}, {"code": "jeu.hud.visible = false"}, {"code": "jeu.mettre_au_volant('faucon', Vector3(2182.67,7.880000000000001,2328.03), -1.6194246265366836)\njeu.cam.mode = 2\njeu.cam.coupe = true"}, {"w": 1.6}, {"shot": "faucon"}]

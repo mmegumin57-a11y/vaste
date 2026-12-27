@@ -1,0 +1,16 @@
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley;
+#include "res://shaders/perso.gdshaderinc"
+#include "res://shaders/foule_teintes.gdshaderinc"
+// Foule : poses précalculées lues dans une texture (3 texels par os). INSTANCE_CUSTOM : rangée de départ, nombre d'images (négatif = animé par l'horloge), phase, graine.
+uniform sampler2D poses : filter_nearest, repeat_disable;
+varying mat3 nm;
+mat4 os(int b, int r) { return transpose(mat4(texelFetch(poses, ivec2(b * 3, r), 0), texelFetch(poses, ivec2(b * 3 + 1, r), 0), texelFetch(poses, ivec2(b * 3 + 2, r), 0), vec4(0.0, 0.0, 0.0, 1.0))); }
+void vertex() {
+	vec4 ic = INSTANCE_CUSTOM; float n = abs(ic.y), ph = fract(ic.z + (ic.y < 0.0 ? wtime / (n * 0.20) : 0.0)) * n; int r0 = int(ic.x + 0.5), f0 = int(floor(ph)), a = r0 + f0, b = r0 + int(mod(float(f0) + 1.0, n)); float t = fract(ph);
+	ivec4 B = ivec4(CUSTOM0 * 255.0 + 0.5); vec4 W = CUSTOM1; W /= W.x + W.y + W.z + W.w; mat4 M = mat4(0.0);
+	for (int i = 0; i < 4; i++) if (W[i] > 0.02) M += (os(B[i], a) * (1.0 - t) + os(B[i], b) * t) * W[i];
+	lp = VERTEX; ln = NORMAL; mt = int(floor(CUSTOM2.a * 255.0 / 8.0 + 0.01)); ao_ = CUSTOM2.r; graine = ic.w; VERTEX = (M * vec4(VERTEX, 1.0)).xyz; mat3 R = mat3(M); NORMAL = normalize(R * NORMAL); nm = mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX) * R;
+	vec3 t0, t1, t2, t3; teintes_gens(ic.w, t0, t1, t2, t3); cTop = t0; cPant = t1; cPeau = t2; cHair = t3;
+}
+void fragment() { vec3 n = NORMAL, al, em; float ro, sp, me, cc; matiere(n, VIEW, nm, al, ro, sp, me, cc, em); NORMAL = n; ALBEDO = cecr(al); ROUGHNESS = ro; SPECULAR = sp; METALLIC = me; CLEARCOAT = cc; CLEARCOAT_ROUGHNESS = 0.03; AO = ao_; EMISSION = cecr(em); }

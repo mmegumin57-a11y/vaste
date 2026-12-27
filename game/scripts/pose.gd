@@ -1,0 +1,56 @@
+class_name Pose
+## Animation procédurale : rotations locales des os (axes du monde en pose de repos). +x : membre pendu vers l'avant, buste vers l'arrière.
+const H := 0; const DOS := 1; const TOR := 2; const COU := 3; const TET := 4; const BG := 5; const AG := 6; const MG := 7; const BD := 8; const AD := 9; const MD := 10; const CG := 11; const TG := 12; const PG := 13; const CD := 14; const TD := 15; const PD := 16
+static func e(x: float, y := 0.0, z := 0.0) -> Quaternion: return Quaternion.from_euler(Vector3(x, y, z))
+## Renvoie [rotations, décalage des hanches]
+static func calc(J: PackedVector3Array, a: String, p: float, k := {}) -> Array:
+	var R: Array[Quaternion] = []; R.resize(J.size()); for i in J.size(): R[i] = Quaternion.IDENTITY
+	var T := Vector3.ZERO; var s := sin(p); var c := cos(p); var fl := true; var at: float = k.get("t", 0.0)
+	match a:
+		"marche", "course":
+			var u := 0.0 if a == "marche" else 1.0; var A := lerpf(0.46, 0.86, u); var K := lerpf(0.95, 1.75, u); var bi := lerpf(0.02, 0.18, u)
+			for g in 2:
+				var q := p + PI * g; var th := bi + A * sin(q) * (1.0 if sin(q) > 0.0 else 0.85); var sw := maxf(0.0, cos(q + lerpf(0.25, 0.45, u))); var kn := -(lerpf(0.10, 0.28, u) + K * pow(sw, 1.4)); var o := 3 * g; R[CG + o] = e(th, 0.0, 0.02 * (1 - 2 * g)); R[TG + o] = e(kn); R[PG + o] = e(clampf(-(th + kn) * 0.75, -0.55, 0.45) - 0.35 * maxf(0.0, -sin(q)) * maxf(0.0, cos(q)))
+				var ar := -sin(q) * lerpf(0.42, 0.85, u); var z := (1 - 2 * g) * lerpf(-0.07, -0.16, u); R[BG + o] = e(ar - 0.05, 0.0, z); R[AG + o] = e(lerpf(0.28, 1.55, u) + maxf(0.0, ar) * 0.45, 0.0, 0.0)
+			R[H] = e(lerpf(-0.02, -0.10, u), s * lerpf(0.07, 0.12, u), c * 0.03); R[DOS] = e(lerpf(-0.03, -0.12, u), -s * lerpf(0.06, 0.10, u)); R[TOR] = e(lerpf(-0.02, -0.06, u), -s * lerpf(0.09, 0.16, u), -c * 0.02); R[COU] = e(lerpf(0.03, 0.12, u), s * 0.04); R[TET] = e(lerpf(0.02, 0.10, u), s * 0.04); T.y = u * 0.05 * absf(c); T.x = -c * 0.012
+		"saut":
+			for g in 2: var o := 3 * g; R[CG + o] = e(0.9 - 1.1 * g + 0.3 * at); R[TG + o] = e(-1.3 + 0.5 * g); R[PG + o] = e(-0.4); R[BG + o] = e(0.5 - 0.9 * g, 0.0, (1 - 2 * g) * -0.75); R[AG + o] = e(0.9)
+			R[DOS] = e(-0.12); R[TET] = e(0.1); fl = false
+		"nage":
+			for g in 2: var q := p * 1.0 + PI * g; var o := 3 * g; R[CG + o] = e(0.15 + 0.30 * sin(q * 2.0)); R[TG + o] = e(-0.35 - 0.25 * sin(q * 2.0 + 1.0)); R[PG + o] = e(-0.9); R[BG + o] = Quaternion(Vector3.RIGHT, 1.55 + q) * e(0, 0, (1 - 2 * g) * -0.25); R[AG + o] = e(0.35 + 0.5 * maxf(0.0, sin(q)))
+			R[H] = e(-1.36, 0.0, s * 0.18); R[COU] = e(0.55); R[TET] = e(0.55); fl = false; T.y = -0.78
+		"assis", "volant", "moto", "banc":
+			var cu: float = {"assis": 1.45, "volant": 1.35, "moto": 1.28, "banc": 1.5}[a]; var kn: float = {"assis": -1.35, "volant": -1.05, "moto": -1.75, "banc": -1.5}[a]; var ou: float = {"assis": 0.08, "volant": 0.10, "moto": 0.26, "banc": 0.10}[a]; var pe: float = {"assis": 0.10, "volant": 0.18, "moto": -0.62, "banc": 0.06}[a]
+			for g in 2: var o := 3 * g; R[CG + o] = e(cu, 0.0, (1 - 2 * g) * -ou); R[TG + o] = e(kn); R[PG + o] = e(0.25); R[BG + o] = e(0.75, 0.0, (1 - 2 * g) * -0.10); R[AG + o] = e(0.75)
+			R[H] = e(pe * 0.6); R[DOS] = e(pe * 0.4 + sin(p) * 0.006); R[COU] = e(-pe * 0.4); R[TET] = e(-pe * 0.55, 0.12 * sin(p * 0.5)); fl = false
+			if a == "banc": R[BG] = e(0.55, 0, -0.08); R[BD] = e(0.55, 0, 0.08); R[AG] = e(0.95); R[AD] = e(0.95)
+		"acclame":
+			var w := absf(s); for g in 2: var o := 3 * g; R[BG + o] = e(2.75 + 0.25 * sin(p * 2.0 + g), 0.0, (1 - 2 * g) * (-0.30 - 0.12 * s)); R[AG + o] = e(0.35 + 0.35 * sin(p * 2.0 + g * 0.8)); R[CG + o] = e(0.10 + 0.22 * (1.0 - w)); R[TG + o] = e(-0.20 - 0.45 * (1.0 - w)); R[PG + o] = e(0.10 + 0.20 * (1.0 - w))
+			R[TET] = e(0.12, 0.2 * sin(p * 0.5)); T.y = 0.07 * w
+		"applaudit":
+			var m := 0.10 * (0.5 + 0.5 * sin(p * 4.0)); for g in 2: var o := 3 * g; R[BG + o] = e(0.75, 0.0, (1 - 2 * g) * (-0.05 - m)); R[AG + o] = Quaternion(Vector3.UP, (2 * g - 1) * (0.95 - m * 5.0)) * e(1.25)
+			R[TET] = e(0.02, 0.15 * sin(p)); R[DOS] = e(-0.03 + 0.01 * s)
+		"telephone": R[BD] = e(0.62, 0.0, 0.06); R[AD] = Quaternion(Vector3.UP, 0.45) * e(1.50); R[COU] = e(-0.16); R[TET] = e(-0.24 + 0.02 * s, 0.06); R[BG] = e(-0.02, 0.0, -0.09); R[AG] = e(0.18); R[H] = e(0.0, 0.0, 0.03 * sin(p * 0.5)); R[CG] = e(0.04, 0, -0.04); R[CD] = e(0.02, 0, 0.05)
+		"parle": R[BD] = e(0.35 + 0.18 * s, 0.0, 0.14 + 0.05 * c); R[AD] = Quaternion(Vector3.UP, 0.2 * c) * e(1.15 + 0.35 * sin(p * 2.0)); R[BG] = e(0.18 - 0.08 * c, 0.0, -0.10); R[AG] = e(0.75 + 0.18 * sin(p * 2.0 + 1.0)); R[TET] = e(0.05 * sin(p * 3.0), 0.16 * s); R[DOS] = e(-0.02, 0.06 * s); R[CG] = e(0.05, 0, -0.06); R[CD] = e(-0.03, 0, 0.06)
+		_: # attente
+			R[BG] = e(-0.03 + 0.015 * s, 0.0, -0.10); R[BD] = e(-0.03 + 0.015 * s, 0.0, 0.10); R[AG] = e(0.22); R[AD] = e(0.24); R[DOS] = e(-0.01 + 0.012 * s); R[TOR] = e(-0.01 + 0.010 * s); R[TET] = e(0.02, 0.18 * sin(p * 0.37)); R[CG] = e(0.03, 0.10, -0.05); R[CD] = e(-0.02, -0.10, 0.05); R[TG] = e(-0.05); R[TD] = e(-0.03); T.x = 0.012 * sin(p * 0.5)
+	if fl: T.y += sol(J, R)
+	return [R, T]
+## Décalage vertical pour que le pied le plus bas touche le sol
+static func sol(J: PackedVector3Array, R: Array[Quaternion]) -> float:
+	var m := 9.0
+	for o in [0, 3]:
+		var q := R[H] * R[CG + o]; var P := J[H] + R[H] * (J[CG + o] - J[H]) + q * (J[TG + o] - J[CG + o]); q = q * R[TG + o]; P += q * (J[PG + o] - J[TG + o]); q = q * R[PG + o]; var b := J[PG + o].y; m = minf(m, minf((P + q * Vector3(0, -b, 0.05)).y, (P + q * Vector3(0, -b, -0.15)).y))
+	return -m
+## Transformations globales (repère du personnage)
+static func globales(J: PackedVector3Array, par: PackedInt32Array, R: Array[Quaternion], T: Vector3) -> Array[Transform3D]:
+	var G: Array[Transform3D] = []; G.resize(J.size())
+	for i in J.size(): var p := par[i]; G[i] = Transform3D(Basis(R[i]), J[i] + T) if p < 0 else G[p] * Transform3D(Basis(R[i]), J[i] - J[p])
+	return G
+## Bras ou jambe à deux os vers une cible (repère du personnage) ; pole : direction du coude
+static func ik(J: PackedVector3Array, par: PackedInt32Array, R: Array[Quaternion], T: Vector3, a: int, cible: Vector3, pole: Vector3, main_: Variant = null) -> void:
+	var G := globales(J, par, R, T); var S := G[a].origin; var l1 := J[a].distance_to(J[a + 1]); var l2 := J[a + 1].distance_to(J[a + 2]); var d := cible - S; var L := clampf(d.length(), 0.08, l1 + l2 - 0.002); d = d.normalized(); var x := (L * L + l1 * l1 - l2 * l2) / (2.0 * L); var h := sqrt(maxf(l1 * l1 - x * x, 0.0)); var n := (pole - d * pole.dot(d)).normalized(); var E := S + d * x + n * h; var W := S + d * L
+	var P := G[par[a]].basis.get_rotation_quaternion(); var u0 := (J[a + 1] - J[a]).normalized(); var v0 := (J[a + 2] - J[a + 1]).normalized(); var q1 := _rot(u0, (E - S).normalized(), P * Vector3.FORWARD, P); R[a] = P.inverse() * q1; var q2 := _rot(v0, (W - E).normalized(), Vector3.ZERO, q1); R[a + 1] = q1.inverse() * q2
+	if main_ is Quaternion: R[a + 2] = q2.inverse() * (main_ as Quaternion)
+static func _rot(u: Vector3, v: Vector3, _r: Vector3, base: Quaternion) -> Quaternion: # rotation la plus courte depuis l'orientation du parent
+	var w := base * u; return (Quaternion(w, v) if w.dot(v) > -0.9999 else Quaternion(Vector3.UP, PI)) * base

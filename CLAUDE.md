@@ -1,0 +1,100 @@
+# Vaste — guide pour Claude
+
+Jeu de conduite en monde ouvert (8 km × 8 km, 9 régions, 43 véhicules, 17 courses), fait avec Godot 4.8 en GDScript. Tout est généré par du code : monde, véhicules, personnages, textures, sons. Il tourne sur PC et dans Safari sur iPhone.
+
+Réponds en français, avec des mots simples : la plupart des personnes de l'équipe ne sont pas développeuses.
+
+## Direction du jeu, à respecter
+
+- **Rendu réaliste et propre, jamais cartoon.** La beauté de la carte passe avant tout le reste : grandeur, lumière basse, brume, un repère colossal à chaque horizon. Détails dans `docs/DESIGN.md`.
+- **Fluide partout** : 60 images par seconde ou plus. Toute nouveauté se mesure avant d'être gardée.
+- **Le monde ne doit jamais paraître vide.** Du mouvement et de la vie dans chaque région.
+- **Interface sobre, façon iOS.** Gros boutons, peu de texte, verre dépoli (`ui.gd`).
+- **Aucune vraie marque.** Noms, logos et formes de véhicules sont inventés.
+- **Aucun argent réel.** Les invocations utilisent seulement la monnaie gagnée en jouant.
+- Rato, le rat qui conduit, est le pilote. Le jeu ne tourne pas autour de lui.
+
+## Démarrer
+
+1. Installer [Godot 4.8](https://godotengine.org) (version standard, sans .NET). Le plus simple est de le mettre dans un dossier `outils/` à la racine. Sinon, écrire son chemin dans `tools/local.sh` : `GODOT="/c/chemin/Godot_v4.8-stable_win64_console.exe"`.
+2. Pour les outils : Python 3.12 avec `numpy` et `pillow`, Node 22 ou plus. Blender 5.x sert seulement à `tools/blender/foliage.py`, `tools/textures/ground.py` et `tools/vehicles/lointain.py`. Les scripts `.sh` se lancent avec Git Bash.
+3. `bash tools/verif.sh` importe le projet (plusieurs minutes la première fois) et contrôle tous les scripts. Il doit répondre `scripts OK`.
+4. `Jouer.bat` lance le jeu.
+
+## Travailler à plusieurs
+
+- Une branche par sujet (`git switch -c brume-foret`), des commits courts en français, puis une pull request. Jamais de travail direct sur `main`.
+- Avant de commencer : `git pull`, puis regarder les pull requests ouvertes pour ne pas refaire ou écraser le travail d'un autre.
+- Les gros fichiers de `game/assets` ne se fusionnent pas. Une seule personne à la fois régénère le monde, un véhicule ou les sons. Dis-le dans la pull request.
+- Ne pas envoyer de données refaites sans changement réel : les paquets du monde pèsent environ 150 Mo, et chaque nouvelle version s'ajoute à l'historique.
+- Données exclues de git, car refaites par une commande : `*.z`, `*.vpz`, `game/assets/m/` (`python tools/alleger.py`), `build/`, `outils/`, les dossiers `Vaste - …`.
+- Toute image, police ou son ajouté doit être libre de droits (CC0, OFL) et sa licence rangée à côté. Demande l'accord de la personne avant de télécharger quoi que ce soit.
+
+## Où se trouve quoi
+
+`game/scripts` (la première ligne `##` de chaque script dit à quoi il sert) :
+
+| Sujet | Scripts |
+| --- | --- |
+| Point d'entrée, chef d'orchestre | `main.gd`, `jeu.gd`, `world.gd` (altitude, routes, constantes) |
+| Paysage | `terrain.gd`, `water.gd`, `veg.gd`, `bati.gd` (routes, ville, monuments), `fond.gd` (sous la mer), `vivant.gd` (tout ce qui bouge), `lampes.gd` |
+| Ciel, temps, image | `atmos.gd`, `voute.gd`, `meteo.gd`, `cinema.gd`, `occlusion.gd`, `qualite.gd` |
+| Véhicules | `vehicule.gd` (physique), `modele.gd` (apparence), `habitacle.gd` (vue conducteur), `effets.gd`, `catalogue.gd` (fiches) |
+| Circulation, piétons, public | `trafic.gd`, `foule.gd`, `public.gd`, `pilote.gd` |
+| Courses | `courses.gd`, `course_hud.gd`, `decor.gd`, `balises.gd` |
+| Menus et progression | `menu.gd`, `garage.gd`, `gacha.gd`, `sauve.gd`, `ui.gd`, `hud.gd`, `carte_vue.gd` |
+| Commandes, caméra, personnage | `cmd.gd`, `tactile.gd`, `camjeu.gd`, `joueur.gd`, `perso.gd`, `pose.gd` |
+| Sons | `sons.gd` |
+| Essais | `scenario.gd`, `essai.gd`, `film.gd`, `shots.gd`, `studio.gd`, `mes.gd` |
+
+`game/shaders` contient les matériaux. Les plus gros : `bati.gdshader` (un numéro de style par matière), `terrain.gdshader`, `water.gdshader`, `vehicule.gdshader`.
+
+## Refaire les données
+
+| Quoi | Commande |
+| --- | --- |
+| Monde : `r` routes, `v` ville, `m` monuments, `e` export, `c` courses | `bash tools/build_world.sh rvmec` (la première fois : `cd tools/world && node terrain.mjs && node roads.mjs`, puis tout) |
+| Contrôler que rien ne dépasse sur les routes | `python tools/world/verif_obst.py` |
+| Véhicules | `cd tools/vehicles && python garage_cars.py && python cockpit.py` |
+| Voitures de circulation | `tools/vehicles/peaux.py`, puis `lointain.py` |
+| Personnages | `tools/persos/perso.py` |
+| Sons | `cd tools/son && python moteurs.py && python effets.py && python musique.py` |
+| Données légères et versions à distribuer | `bash tools/exporter.sh pc` ou `iphone` |
+
+Repère du monde : x vers l'est, z vers le sud, de −4096 à 4096. Mer à y = 0, lac à 26, ville à 6, garage en (100, 112, 380).
+
+## Tester avant de proposer un changement
+
+- `bash tools/verif.sh` après chaque modification de script. Il ne voit pas les erreurs de shader : cherche `SHADER ERROR` dans la sortie de `jeu.sh`.
+- `bash tools/jeu.sh tools/jeux/s1.json` rejoue une partie écrite étape par étape et range les captures dans `build/jeu/`. `GL=1 PLUS=--tel` la rejoue avec le rendu du téléphone. Les étapes possibles sont décrites en tête de `scenario.gd`. **Regarde toujours les images produites.**
+- `bash tools/essai.sh route route2 route3 air eau bosse` contrôle la physique, sans affichage.
+- `bash tools/courses_essai.sh cala nuit` fait courir des pilotes automatiques. Une course modifiée doit se terminer.
+- `bash tools/essai_web.sh tools/jeux/nav_depart.json --tel` joue la version iPhone dans un navigateur sans fenêtre et mesure la fluidité.
+- Les parties d'essai utilisent `--neuf` : elles ne touchent jamais à la vraie sauvegarde. Garde cette option.
+
+## Deux rendus, un seul jeu
+
+`World.hq` vaut vrai sur PC (Forward+) et faux sur téléphone (Compatibility, WebGL 2). Dans les shaders, c'est `#ifdef HQ`. **Tout changement visuel se vérifie sur les deux** : `bash tools/tel_pc.sh scenario.json`.
+
+- Le téléphone n'a ni calcul sur carte graphique, ni TAA, ni FSR, ni brouillard volumétrique, ni reflets d'écran, et 8 lumières au plus par objet. Une classe `RenderingDevice` ou `RD…` citée dans un script empêche tout le jeu web de démarrer.
+- Couleurs du téléphone (`couleur.gdshaderinc`) : `clin()` ou `clin4()` à chaque lecture d'une texture `source_color`, `cecr()` sur chaque `ALBEDO`, `EMISSION` ou couleur de ciel.
+- Sur téléphone, les dessins sont regroupés (`vue.gd`). Ajouter un nœud par objet fait vite chuter la fluidité.
+- Le téléphone lit `assets/m/tel.vpz`. Après un changement du monde : `python tools/alleger.py geo tel`.
+
+## Pièges connus
+
+- GDScript : dans `if a: x; y; z` sur une ligne, tout dépend du `if`. `:=` échoue sur une valeur sans type. Un nouveau `class_name` demande un import (`verif.sh` s'en charge).
+- Shaders Godot : `E`, `PI` et `TAU` existent déjà. Un `//` au milieu d'une ligne coupe la suite. `PROJECTION_MATRIX[3][3] > 0.5` indique la passe d'ombre du soleil.
+- Terrain : `lodk` doit rester au-dessus de 2,83, sinon des fentes apparaissent entre les tuiles.
+- Les modèles regardent vers −Z. Dans `tools/vehicles`, x va vers l'avant, y vers le haut, z vers la droite.
+- Un `MultiMesh` avec données personnalisées mais sans couleurs perd les couleurs de sommets sur téléphone.
+- Un fichier Godot commençant par `res://` ne s'écrit pas dans un jeu exporté : utiliser `user://`.
+
+## Pistes d'amélioration
+
+- Pluie peu visible la nuit ; feuillages un peu pointillés sur téléphone.
+- Fort Cendre paraît petit vu de loin ; miroirs de la centrale solaire trop gris.
+- Les adversaires se touchent parfois dans les virages très serrés.
+- Aucun mode en ligne.
+
+L'historique détaillé du développement est dans `docs/PROGRESS.md`.

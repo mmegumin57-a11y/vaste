@@ -1,0 +1,200 @@
+class_name Foule extends Node3D
+## Passants : marchent sur les trottoirs, traversent aux feux, discutent en groupe, s'écartent devant les voitures (jamais touchés).
+const MOD := ["homme", "femme", "homme2", "femme2", "homme3"]
+const AN := {"marche": [24, 1.0], "course": [20, 1.0], "attente": [40, 2.0], "parle": [40, 2.0], "telephone": [40, 2.0], "acclame": [24, 1.0], "applaudit": [16, 1.0], "banc": [8, 1.0], "saut": [4, 1.0]}
+const ZONES := [[100, 112.05, 436, 24, 16], [2590, 7.2, 2192, 22, 14], [812, 38.05, 1268, 26, 8], [955, 5.2, 3540, 12, 5], [2262, 98.5, 1206, 26, 9], [-2703, 104, -236, 16, 8], [760, 486, -2012, 22, 14], [2800, 677.4, -2822, 16, 6], [2450, 6.2, 2578, 9, 8], [2460, 7.0, 2320, 16, 9]]
+enum { MARCHE, ATTEND, SAUTE, COURT, TRAVERSE, FLANE, STATIQUE }
+class Gens:
+	var m := 0; var s := 0.0; var p := Vector3.ZERO; var cap := 0.0; var v := 1.35; var ph := 0.0; var et := 0; var a := -1; var b := -1; var o := Vector3.ZERO; var t := 0.0; var an := "marche"; var f := Vector3.ZERO; var h := 0.0; var cle := Vector2i.MAX; var z := -1; var lien: Array = []; var vis := 0.0
+var jeu: Node
+var gens: Array[Gens] = []
+var C := PackedVector3Array(); var L: Array = [] # coins de trottoir et liens [coin, passage piéton, direction, largeur, feu]
+var cel := {} # cellule 64 m → [[a, b]]
+var rg := {}
+var mm: Array = [] # [proche, loin] par modèle
+var rng := RandomNumberGenerator.new()
+var n_max := 84; var rayon := 125.0; var pose_vue := {}
+var der := Vector3.INF; var tn := 0.0; var Y := 6.28; var alarme := Vector3.INF; var ta := 0.0
+func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; rng.seed = 11; Y = Reseau.V.y + 0.16
+	if not World.hq: n_max = 26; rayon = 70.0
+	var k := 0; for a: String in AN: rg[a] = [k, AN[a][0]]; k += AN[a][0]
+	for i in MOD.size():
+		var tx := _cuire(MOD[i], k); var M: Array = []
+		for l in (3 if World.hq else 2):
+			var q: Dictionary = Perso.lire("%s_%d" % [MOD[i], (1 if l == 0 and World.hq else 2)]).surf[0]; var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = Perso.maille(q, false); m.instance_count = 60; m.visible_instance_count = 0; m.custom_aabb = AABB(Vector3(-4500, -200, -4500), Vector3(9000, 1500, 9000)); var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.layers = 1 | (1 << 9)
+			var s := ShaderMaterial.new(); s.shader = load("res://shaders/foule.gdshader"); s.set_shader_parameter("poses", tx); s.set_shader_parameter("tete", Perso.lire(MOD[i] + "_2").J[4] + Vector3(0, 0.098, -0.004)); var v := PackedVector3Array(); for c in 16: var x: Color = Perso.BASE[c]; v.append(Vector3(x.r, x.g, x.b))
+			s.set_shader_parameter("teintes", v); mi.material_override = s; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if l == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visible = false; add_child(mi); M.append(m); m.set_meta("n", mi)
+		mm.append(M)
+	_graphe()
+func _cuire(n: String, h: int) -> ImageTexture: ## poses de toutes les animations dans une texture
+	var d := Perso.lire(n + "_2"); var J: PackedVector3Array = d.J; var par: PackedInt32Array = d.par; var nb := J.size(); var D := PackedFloat32Array(); D.resize(nb * 3 * 4 * h); var o := 0
+	for a: String in AN:
+		var N: int = AN[a][0]; var P: float = AN[a][1] * TAU
+		for i in N:
+			var p := P * i / N; var q := Pose.calc(J, a, p); var R: Array[Quaternion] = q[0]; var T: Vector3 = q[1]
+			if AN[a][1] > 1.0: # boucle sans à-coup
+				var w := smoothstep(0.65, 1.0, float(i) / N); if w > 0.0: var q2 := Pose.calc(J, a, p - P); for j in nb: R[j] = R[j].slerp(q2[0][j], w)
+				if w > 0.0: T = T.lerp(Pose.calc(J, a, p - P)[1], w)
+			var G := Pose.globales(J, par, R, T)
+			for j in nb:
+				var X := G[j] * Transform3D(Basis.IDENTITY, -J[j]); var B := X.basis; var O := X.origin
+				D[o] = B.x.x; D[o + 1] = B.y.x; D[o + 2] = B.z.x; D[o + 3] = O.x; D[o + 4] = B.x.y; D[o + 5] = B.y.y; D[o + 6] = B.z.y; D[o + 7] = O.y; D[o + 8] = B.x.z; D[o + 9] = B.y.z; D[o + 10] = B.z.z; D[o + 11] = O.z; o += 12
+	return ImageTexture.create_from_image(Image.create_from_data(nb * 3, h, false, Image.FORMAT_RGBAF, D.to_byte_array()))
+
+# --- trottoirs ---
+func _graphe() -> void:
+	var N := Reseau.N; var nn: int = Reseau.V.nodes.size(); var E: Array = []; for i in nn: E.append([])
+	for e: Array in Reseau.V.edges:
+		var a := int(e[0]); var b := int(e[1]); var d := Vector2(N[b].x - N[a].x, N[b].z - N[a].z).normalized(); E[a].append([d.angle(), b, float(e[2]), d]); E[b].append([(-d).angle(), a, float(e[2]), -d])
+	var base := PackedInt32Array(); base.resize(nn)
+	for i in nn:
+		(E[i] as Array).sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0]); base[i] = C.size(); var k: int = E[i].size()
+		for j in k: C.append(_coin(N[i], E[i][j], E[i][(j + 1) % k], k)); L.append([])
+	for i in nn:
+		var k: int = E[i].size()
+		for j in k:
+			var e: Array = E[i][j]; var m: int = e[1]; var km: int = E[m].size(); var jm := 0; for z in km: if E[m][z][1] == i: jm = z
+			var dirz := 0 if absf(e[3].x) > absf(e[3].y) else 1
+			if i < m: _relie(base[i] + j, base[m] + (jm - 1 + km) % km, false, dirz, e[2], false); _relie(base[i] + (j - 1 + k) % k, base[m] + jm, false, dirz, e[2], false)
+			if k > 2: _relie(base[i] + (j - 1 + k) % k, base[i] + j, true, dirz, e[2], k > 3 and e[2] >= 16.0 and Vector2(N[i].x - 430.0, N[i].z - 2330.0).length() > 60.0)
+func _coin(n: Vector3, u: Array, w: Array, k: int) -> Vector3:
+	var a: Vector2 = u[3]; var b: Vector2 = w[3]; var oa: float = u[2] * 0.5 + 2.3; var ob: float = w[2] * 0.5 + 2.3; n.y = Y
+	if k == 1: return n - Vector3(a.x, 0, a.y) * oa
+	var pa := Vector2(-a.y, a.x) * oa; var pb := Vector2(b.y, -b.x) * ob; var det := a.y * b.x - a.x * b.y; var q := (pa + pb) * 0.5
+	if absf(det) > 0.2: var r := pb - pa; q = a * clampf((b.x * r.y - r.x * b.y) / det, -30.0, 40.0) + pa
+	return n + Vector3(q.x, 0, q.y)
+func _relie(a: int, b: int, passage: bool, dz: int, w: float, feu: bool) -> void:
+	if a == b: return
+	if not passage: # trottoir qui recouvre une autre chaussée : ignoré
+		for i in 5:
+			var q := C[a].lerp(C[b], 0.12 + 0.19 * i)
+			for e: Array in Reseau.V.edges: var P := Reseau.N[int(e[0])]; var Q := Reseau.N[int(e[1])]; var c := Geometry3D.get_closest_point_to_segment(Vector3(q.x, P.y, q.z), P, Q); if Vector2(c.x - q.x, c.z - q.z).length() < float(e[2]) * 0.5 - 0.3: return
+	L[a].append([b, passage, dz, w, feu]); L[b].append([a, passage, dz, w, feu])
+	if passage: return
+	var l := C[a].distance_to(C[b]); var n := maxi(1, int(l / 30.0))
+	for i in n + 1: var q := C[a].lerp(C[b], float(i) / n); var g := Vector2i(floori(q.x / 64.0), floori(q.z / 64.0)); if not cel.has(g): cel[g] = []
+	for i in n + 1: var q := C[a].lerp(C[b], float(i) / n); var g := Vector2i(floori(q.x / 64.0), floori(q.z / 64.0)); if not [a, b] in cel[g]: cel[g].append([a, b])
+
+# --- vie ---
+func _neuf(p: Vector3) -> Gens: var g := Gens.new(); g.m = rng.randi() % MOD.size(); g.s = rng.randf(); g.p = p; g.v = rng.randf_range(1.15, 1.6); g.ph = rng.randf(); g.o = Vector3(rng.randf_range(-1.0, 1.0), 0, rng.randf_range(-1.0, 1.0)); gens.append(g); return g
+func _naitre(p: Vector3, partout: bool) -> void:
+	var an := rng.randf() * TAU; var r := rng.randf_range(6.0 if partout else 60.0, rayon); var g := Vector2i(floori((p.x + cos(an) * r) / 64.0), floori((p.z + sin(an) * r) / 64.0)); var K: Array = cel.get(g, []); if K.is_empty(): return
+	var l: Array = K[rng.randi() % K.size()]; var q := C[l[0]].lerp(C[l[1]], rng.randf()); var d := q.distance_to(p); if d > rayon or (not partout and (d < 40.0 or (d < 90.0 and jeu.cam.is_position_in_frustum(q)))): return
+	var h := _neuf(q); var s := rng.randi() % 2; h.a = l[s]; h.b = l[1 - s]; var w := C[h.b] - q; h.p += Vector3(h.o.x, 0, h.o.z); h.cap = atan2(-w.x, -w.z)
+func _figurants(p: Vector3) -> void: ## groupes immobiles, toujours aux mêmes endroits
+	var R := ceili(rayon / 64.0); var g0 := Vector2i(floori(p.x / 64.0), floori(p.z / 64.0)); var vu := {}
+	for j in range(-R, R + 1):
+		for i in range(-R, R + 1):
+			var g := g0 + Vector2i(i, j); if not cel.has(g): continue
+			vu[g] = true; if pose_vue.has(g): continue
+			pose_vue[g] = true; var rd := RandomNumberGenerator.new(); rd.seed = hash(g)
+			for l: Array in cel[g]:
+				if rd.randf() > (0.62 if World.hq else 0.3): continue
+				var a := C[l[0]]; var b := C[l[1]]; var d := (b - a).normalized(); var q := a.lerp(b, rd.randf_range(0.12, 0.88)); if Vector2i(floori(q.x / 64.0), floori(q.z / 64.0)) != g: continue
+				_groupe(q, d, rd, g, -1)
+	for g: Vector2i in pose_vue.keys(): if g.x < 90000 and not vu.has(g): pose_vue.erase(g) # (les places, au-delà de 90000, sont gérées juste après)
+	for i in ZONES.size():
+		var z: Array = ZONES[i]; var c := Vector3(z[0], z[1], z[2]); var k := Vector2i(100000 + i, 0); var d := c.distance_to(p)
+		if d > rayon + 20.0: pose_vue.erase(k); continue
+		if pose_vue.has(k) or not _pret(c): continue
+		pose_vue[k] = true; var rd := RandomNumberGenerator.new(); rd.seed = i + 5; var n := int(z[4] * (2.4 if World.hq else 0.9))
+		while n > 0:
+			var an := rd.randf() * TAU; var r: float = sqrt(rd.randf()) * z[3] * 1.25; var q := _sol(c + Vector3(cos(an) * r, 0, sin(an) * r)); n -= 1; if q == Vector3.INF: continue
+			if rd.randf() < 0.45: var h := _neuf(q); h.et = FLANE; h.z = i; h.cle = k; h.f = q; h.t = 0.0
+			else: n -= _groupe(q, Vector3(cos(an + 1.0), 0, sin(an + 1.0)), rd, k, i) - 1
+func _pret(c: Vector3) -> bool: return jeu.pos().distance_to(c) < 170.0 and _sol(c) != Vector3.INF
+func _sol(q: Vector3) -> Vector3:
+	var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q + Vector3.UP * 2.6, q + Vector3.DOWN * 5.0, 1)); return r.position if not r.is_empty() and r.normal.y > 0.8 else Vector3.INF
+func _groupe(q: Vector3, d: Vector3, rd: RandomNumberGenerator, cle: Vector2i, z: int) -> int:
+	var x := rd.randf(); var n := 1 if x < 0.34 else (2 if x < 0.78 else 3); var a0 := rd.randf() * TAU; var cote := Vector3(-d.z, 0, d.x) * rd.randf_range(-0.6, 0.9)
+	for i in n:
+		var an := a0 + TAU * i / n; var g := _neuf(q + cote + (Vector3(sin(an), 0, cos(an)) * 0.52 if n > 1 else Vector3.ZERO)); g.et = STATIQUE; g.cle = cle; g.z = z; g.cap = an if n > 1 else rd.randf() * TAU; g.an = ("parle" if rd.randf() < 0.6 else "attente") if n > 1 else ("telephone" if rd.randf() < 0.65 else "attente"); g.s = rd.randf(); g.m = rd.randi() % MOD.size(); g.ph = rd.randf()
+	return n
+func ajouter(p: Vector3, vers: Vector3) -> void: ## conducteur descendu de sa voiture
+	var g := _neuf(p); g.et = COURT; g.t = 1.2; g.f = (p - vers).normalized(); g.f.y = 0.0; g.an = "course"
+func alerte(p: Vector3, t := 3.0) -> void: alarme = p; ta = t
+func _coin_proche(p: Vector3) -> int:
+	var b := -1; var bd := 1e9; var g := Vector2i(floori(p.x / 64.0), floori(p.z / 64.0))
+	for j in 9: for l: Array in cel.get(g + Vector2i(j % 3 - 1, floori(j / 3.0) - 1), []): for i: int in l: var d := C[i].distance_squared_to(p); if d < bd: bd = d; b = i
+	return b
+func maj(dt: float) -> void:
+	var p: Vector3 = jeu.pos(); dt = minf(dt, 0.1); var tp := der == Vector3.INF or der.distance_to(p) > 150.0; der = p; tn -= dt; var i := 0; var nm := 0
+	if tp: gens.clear(); pose_vue.clear(); for k in 260: _naitre(p, true); if gens.size() >= n_max: break
+	if tn < 0.0 or tp:
+		tn = 0.25; i = gens.size() - 1
+		while i >= 0:
+			var g := gens[i]; if g.p.distance_to(p) > rayon + 25.0 or (g.cle != Vector2i.MAX and g.et >= FLANE and not pose_vue.has(g.cle)): gens.remove_at(i)
+			elif g.cle == Vector2i.MAX: nm += 1
+			i -= 1
+		if nm < n_max: for k in 6: _naitre(p, false)
+		_figurants(p)
+	var D: Array = []; if jeu.veh: var v: Vehicule = jeu.veh; D.append([v.global_position, v.linear_velocity, v.global_basis, v.d.l * 0.5, v.d.la * 0.5])
+	if jeu.trafic: for a: Trafic.Auto in jeu.trafic.pres_: if a.veh and (a.phys or a.v > 3.0): D.append([a.pos, a.veh.linear_velocity if a.phys else a.dir * a.v, a.X.basis, a.L * 0.5, a.veh.d.la * 0.5])
+	ta -= dt; jeu.traversent.clear(); var cp: Vector3 = jeu.cam.global_position; var nb: Array = []; for k in MOD.size(): nb.append([0, 0, 0])
+	for g in gens:
+		_danger(g, D); _pas(g, dt); if g.et == TRAVERSE: jeu.traversent.append([g.p, Vector3(-sin(g.cap), 0, -cos(g.cap)) * g.v])
+		var d := g.p.distance_to(cp); if d < 0.55: continue
+		var l := 0 if d < 12.0 else 1; var N: Array = nb[g.m]; if N[l] >= 60: continue
+		var m: MultiMesh = mm[g.m][l]; var e := 0.94 + 0.11 * fposmod(g.s * 17.3, 1.0); m.set_instance_transform(N[l], Transform3D(Basis(Vector3.UP, g.cap).scaled(Vector3.ONE * e), g.p + Vector3.UP * g.h)); var a: Array = rg[g.an]; m.set_instance_custom_data(N[l], Color(a[0], -a[1] if g.et == STATIQUE or g.et == ATTEND else a[1], g.ph, g.s))
+		if d < 38.0 and World.hq and N[2] < 60: var o: MultiMesh = mm[g.m][2]; o.set_instance_transform(N[2], m.get_instance_transform(N[l])); o.set_instance_custom_data(N[2], m.get_instance_custom_data(N[l])); N[2] += 1
+		N[l] += 1
+	for k in MOD.size():
+		for l: int in mm[k].size(): mm[k][l].visible_instance_count = nb[k][l]; (mm[k][l].get_meta("n") as Node3D).visible = nb[k][l] > 0
+func _danger(g: Gens, D: Array) -> void:
+	for q: Array in D:
+		var r: Vector3 = g.p - q[0]; var v: Vector3 = q[1]; var sp := v.length(); var R := maxf(12.0, sp * 1.15); if r.length_squared() > R * R: continue
+		var l: Vector3 = r * q[2]; var hw: float = q[4] + 0.36; var hl: float = q[3] + 0.36
+		if absf(l.x) < hw and absf(l.z) < hl and l.y > -1.6 and l.y < 2.6: l.x = hw * (1.0 if l.x > 0.0 else -1.0); var y := g.p.y; g.p = q[0] + q[2] * l; g.p.y = y; if g.et != SAUTE and sp > 2.0: _saute(g, q[2].x * signf(l.x))
+		if g.et == SAUTE or sp < 3.0: continue
+		var tc := r.dot(v) / (sp * sp); if tc < 0.0 or tc > 1.15: continue
+		var mi := r - v * tc; mi.y = 0.0; if mi.length() < hw + 0.75: _saute(g, mi.normalized() if mi.length() > 0.15 else (q[2].x as Vector3))
+	if ta > 0.0 and g.et != SAUTE and g.et != COURT and g.p.distance_to(alarme) < 22.0: g.et = COURT; g.t = rng.randf_range(2.0, 4.0); g.f = (g.p - alarme).normalized(); g.f.y = 0.0; g.an = "course"
+func _saute(g: Gens, d: Vector3) -> void:
+	d.y = 0.0; d = d.normalized(); var r := PhysicsRayQueryParameters3D.create(g.p + Vector3.UP, g.p + Vector3.UP + d * 3.2, 1); if not get_world_3d().direct_space_state.intersect_ray(r).is_empty(): d = -d * 0.4
+	g.et = SAUTE; g.t = 0.5; g.f = d; g.an = "saut"; g.cap = atan2(-d.x, -d.z)
+var ferme := false
+func _vert(l: Array) -> bool: ## le passage est-il ouvert aux piétons
+	if ferme: return false
+	var t: float = jeu.main.atmos.time; if l[4]: var c := fmod(t + (15.0 if l[2] == 1 else 0.0), 30.0); return c > 15.6 and c < 21.0
+	return true
+func _pas(g: Gens, dt: float) -> void:
+	match g.et:
+		MARCHE, TRAVERSE:
+			var c := C[g.b] + g.o; var w := c - g.p; w.y = 0.0; var l := w.length(); if l < 0.6: _arrive(g); return
+			g.cap = lerp_angle(g.cap, atan2(-w.x, -w.z), 1.0 - exp(-dt * 5.0)); var v := g.v; g.an = "marche"
+			if g.et == TRAVERSE: g.t -= dt; v = 2.9 if g.t < l / 1.5 else g.v * 1.1; g.an = "course" if v > 2.5 else "marche"; var m := minf(l, (C[g.a] + g.o).distance_to(g.p)); g.p.y = Y - 0.14 * smoothstep(1.6, 2.6, m)
+			else: g.p.y = move_toward(g.p.y, Y, dt)
+			g.p += Vector3(-sin(g.cap), 0, -cos(g.cap)) * v * dt * clampf(cos(g.cap - atan2(-w.x, -w.z)), 0.2, 1.0); g.ph = fposmod(g.ph + v * dt / (1.45 if g.an == "marche" else 2.7), 1.0)
+		ATTEND:
+			g.t -= dt; var w := C[g.b] - g.p; g.cap = lerp_angle(g.cap, atan2(-w.x, -w.z), 1.0 - exp(-dt * 4.0)); g.an = "attente"
+			if g.t < 0.0 and _vert(g.lien) and _degage(g): g.et = TRAVERSE; g.t = 13.0
+		SAUTE:
+			g.t -= dt; g.p += g.f * 5.6 * dt; g.h = 0.42 * sin(PI * clampf(g.t / 0.5, 0.0, 1.0)); if g.t <= 0.0: g.h = 0.0; g.et = COURT; g.t = rng.randf_range(0.7, 1.8); g.an = "course"
+		COURT:
+			g.t -= dt; g.cap = lerp_angle(g.cap, atan2(-g.f.x, -g.f.z), 1.0 - exp(-dt * 8.0)); g.an = "course"; g.ph = fposmod(g.ph + 4.2 * dt / 2.7, 1.0); var q := g.p + Vector3(-sin(g.cap), 0, -cos(g.cap)) * 4.2 * dt
+			g.vis -= dt; if g.vis < 0.0: g.vis = 0.2; if not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(g.p + Vector3.UP, g.p + Vector3.UP + g.f * 1.6, 1)).is_empty(): g.f = g.f.rotated(Vector3.UP, 1.2)
+			g.p = q; if g.z >= 0: var s := _sol(g.p); if s != Vector3.INF: g.p.y = s.y
+			if g.t < 0.0:
+				if g.z >= 0: g.et = FLANE; g.f = g.p; g.t = 0.0
+				else: var c := _coin_proche(g.p); if c >= 0: g.a = c; g.b = c; g.et = MARCHE; g.cle = Vector2i.MAX
+				if g.z < 0 and g.et != MARCHE: g.p.y = -900.0
+		FLANE: # se promène dans une zone, avec des pauses
+			var w := g.f - g.p; w.y = 0.0; if w.length() < 0.5:
+				g.t -= dt; g.an = "attente"; g.ph = fposmod(g.ph + dt / 8.0, 1.0)
+				if g.t < 0.0: var z: Array = ZONES[g.z]; var an := rng.randf() * TAU; var r: float = sqrt(rng.randf()) * z[3]; g.f = Vector3(z[0] + cos(an) * r, g.p.y, z[2] + sin(an) * r); g.t = rng.randf_range(1.0, 6.0)
+				return
+			g.cap = lerp_angle(g.cap, atan2(-w.x, -w.z), 1.0 - exp(-dt * 4.0)); g.an = "marche"; g.p += Vector3(-sin(g.cap), 0, -cos(g.cap)) * g.v * dt; g.ph = fposmod(g.ph + g.v * dt / 1.45, 1.0); g.vis -= dt
+			if g.vis < 0.0: g.vis = 0.15; var s := _sol(g.p); if s != Vector3.INF and absf(s.y - g.p.y) < 0.6: g.h = 0.0; g.p.y = s.y
+			else: g.f = g.p
+func _degage(g: Gens) -> bool:
+	if jeu.trafic == null: return true
+	var c := (C[g.a] + C[g.b]) * 0.5
+	for a: Trafic.Auto in jeu.trafic.autos: var r := c - a.pos; if r.length_squared() < 700.0 and a.v > 2.0 and r.dot(a.dir) > 0.0 and r.dot(a.dir) < a.v * 2.2 + 3.0 and (r - a.dir * r.dot(a.dir)).length() < 8.0: return false
+	return true
+func _arrive(g: Gens) -> void:
+	var de := g.a; var o := g.b; var K: Array = []
+	for l: Array in L[o]: if l[0] != de and C[o].distance_to(C[l[0]]) > 2.5: K.append(l)
+	if K.is_empty(): K = L[o]
+	if K.is_empty(): g.p.y = -900.0; return
+	var l: Array = K[rng.randi() % K.size()]; g.a = o; g.b = l[0]; g.lien = l; g.et = ATTEND if l[1] else MARCHE; g.t = rng.randf_range(0.0, 0.8); if l[1]: g.ph = rng.randf()

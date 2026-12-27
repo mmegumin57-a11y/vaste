@@ -1,0 +1,96 @@
+class_name Effets extends Node3D
+## Effets de conduite : fumée de pneus, poussière, neige, embruns, écume, étincelles, flammes, traces au sol, phares.
+var N := 1400
+var M := 2200
+var mm: MultiMesh
+var mt: MultiMesh
+var ip := 0
+var it := 0
+var suivis: Array = [] # [véhicule, positions précédentes des roues, chrono]
+var ph: SpotLight3D
+var jeu: Node
+var rng := RandomNumberGenerator.new()
+func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; if not World.hq: N = 420; M = 700
+	mm = _mm(N, "res://shaders/bouffee.gdshader", QuadMesh.new(), 1 << 5); var p := PlaneMesh.new(); p.size = Vector2.ONE; mt = _mm(M, "res://shaders/trace.gdshader", p, 1)
+	ph = SpotLight3D.new(); ph.spot_range = 95.0; ph.spot_angle = 33.0; ph.spot_angle_attenuation = 0.9; ph.spot_attenuation = 0.42; ph.light_energy = 0.0; ph.light_color = Color(1.0, 0.95, 0.86); ph.shadow_enabled = World.hq; ph.shadow_bias = 0.06; ph.light_specular = 0.6; ph.visible = false; add_child(ph); if World.hq: ph.light_projector = _faisceau()
+	if not World.hq: ph.spot_angle = 34.0; ph.spot_angle_attenuation = 2.2; ph.spot_attenuation = 0.30 # pas de projecteur sur téléphone : cône plus étroit, incliné vers la route
+func _mm(n: int, sh: String, me: Mesh, ly: int) -> MultiMesh:
+	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = me; m.instance_count = n; m.custom_aabb = AABB(Vector3(-4500, -300, -4500), Vector3(9000, 3500, 9000)); for i in n: m.set_instance_custom_data(i, Color(-999, 1, 0, 0))
+	var i := MultiMeshInstance3D.new(); i.multimesh = m; var s := ShaderMaterial.new(); s.shader = load(sh); i.material_override = s; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.layers = ly; add_child(i); return m
+static func _faisceau() -> Texture2D: # deux faisceaux de croisement, coupure nette en haut
+	var n := 256; var im := Image.create_empty(n, n, true, Image.FORMAT_RGB8)
+	for j in n: for i in n:
+		var x := (i - 127.5) / 128.0; var y := (j - 127.5) / 128.0; var v := 0.0
+		for s: float in [-0.16, 0.16]: var d := Vector2((x - s) / 0.62, (y - 0.16) / 0.40); v += exp(-d.length_squared() * 2.6) * 0.75; d = Vector2((x - s * 0.7) / 0.26, (y - 0.05) / 0.13); v += exp(-d.length_squared() * 2.2) * 0.8
+		v *= smoothstep(-0.12 + 0.10 * clampf(-x * 2.0, 0.0, 1.0), 0.03, y); v = clampf(v, 0.0, 1.0) * smoothstep(1.0, 0.8, Vector2(x, y).length()); im.set_pixel(i, j, Color(v, v, v))
+	im.generate_mipmaps(); return ImageTexture.create_from_image(im)
+func emettre(t: int, p: Vector3, v: Vector3, s0: float, s1: float, vie: float, c: Color, dv := 0.0, frein := 1.6) -> void: ## s0/s1 : taille au début et à la fin, dv : montée (ou gravité)
+	mm.set_instance_transform(ip, Transform3D(Basis(v, Vector3(s0, s1, dv), Vector3(t, rng.randf(), frein)), p)); mm.set_instance_color(ip, c); mm.set_instance_custom_data(ip, Color(jeu.main.atmos.time, vie, 0, 0)); ip = (ip + 1) % N
+func _a(k: float) -> Vector3: return Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * k
+func trace(a: Vector3, b: Vector3, n: Vector3, larg: float, f: float, meuble: bool) -> void:
+	var d := b - a; var l := d.length(); if l < 0.02 or l > 4.0: return
+	var z := d / l; var x := z.cross(n).normalized(); mt.set_instance_transform(it, Transform3D(Basis(x * larg, n, z * (l * 1.04)), (a + b) * 0.5 + n * 0.018)); mt.set_instance_custom_data(it, Color(jeu.main.atmos.time, 45.0, f, 1.0 if meuble else 0.0)); it = (it + 1) % M
+const TON := [Color(0.86, 0.87, 0.90, 0.5), Color(0.44, 0.36, 0.26, 0.45), Color(0.78, 0.64, 0.44, 0.55), Color(0.95, 0.97, 1.0, 0.7)]
+func poussiere(p: Vector3, v: Vector3, n: int) -> void:
+	var b := World.biome(p.x, p.z); var k := 2 if b in [2, 6] else (3 if b == 3 and p.y > 300.0 else 1); for i in n: emettre(2 if k == 3 else 1, p + _a(0.15), v + _a(0.8) + Vector3.UP * 0.6, 0.2, 1.1, 0.9, TON[k], 0.25)
+func eclabousse(p: Vector3, f: float) -> void:
+	if f > 0.7 and Sons.I: Sons.I.jouer("plouf", clampf(f * 0.45, 0.2, 1.0), p, clampf(1.25 - f * 0.12, 0.7, 1.2))
+	for i in int(10 * f): emettre(3, p + _a(0.3 * f), _a(1.6 * f) + Vector3.UP * rng.randf_range(2.0, 5.0) * f, 0.15, 0.7 * f, 0.9, Color(0.85, 0.93, 1.0, 0.75), -4.0, 1.0)
+	for i in 4: emettre(4, p, Vector3.ZERO, 0.4 * f, 2.6 * f, 2.6, Color(1, 1, 1, 0.8), 0.0, 0.0)
+func etincelles(p: Vector3, v: Vector3, f: float) -> void:
+	for i in int(clampf(f * 9.0, 4.0, 46.0)): emettre(5, p, v * 0.35 + _a(2.6 + f * 0.5) + Vector3.UP * 1.5, 0.012, 0.0, rng.randf_range(0.25, 0.8), Color(1.0, 0.62, 0.22), -9.0, 0.7)
+	if f > 3.0: for i in 5: emettre(0, p + _a(0.2), v * 0.3 + _a(0.6), 0.3, 1.5, 1.0, Color(0.55, 0.54, 0.52, 0.35), 0.3)
+func confettis(p: Vector3, n: int) -> void:
+	for i in n: emettre(7, p + _a(0.6), _a(3.5) + Vector3.UP * rng.randf_range(4.0, 11.0), rng.randf_range(0.03, 0.06), 0.0, rng.randf_range(2.5, 5.0), Color.from_hsv(rng.randf(), 0.75, 0.95), -2.6, 0.9)
+func suivre(v: Vehicule) -> void:
+	for q: Array in suivis: if is_instance_valid(q[0]) and q[0] == v: return
+	suivis.append([v, [], 0.0]); v.choc.connect(func(f: float, p: Vector3) -> void: etincelles(p, v.linear_velocity, f); if Sons.I: Sons.I.choc(f, p, v))
+func _physics_process(dt: float) -> void: Mes.deb(); _m_physics_process(dt); Mes.fin("effets")
+func _m_physics_process(dt: float) -> void:
+	for i in range(suivis.size() - 1, -1, -1):
+		if is_instance_valid(suivis[i][0]): _vehicule(suivis[i], dt)
+		else: suivis.remove_at(i)
+func _vehicule(suivi: Array, dt: float) -> void:
+	var v: Vehicule = suivi[0]
+	if v.freeze: return
+	var s := v.linear_velocity.length(); suivi[2] += dt; var tic: bool = suivi[2] > 0.016; if tic: suivi[2] = 0.0
+	var B := v.global_basis; var vel := v.linear_velocity
+	if v.genre in ["voiture", "quad", "moto"] and not v.en_vol:
+		var D: Array = suivi[1]; if D.size() != v.wp.size(): D.resize(v.wp.size()); D.fill(null)
+		for i in v.wp.size():
+			var au: bool = v.comp[i] > 0.0; var pt := v.hit[i]; if not au: D[i] = null; continue
+			var gl := 0.0; if v.glisse > 0.25: gl = v.glisse
+			if v.pat[i] > 0.2: gl = maxf(gl, minf(v.pat[i], 1.0))
+			if v.frein > 0.85 and s > 9.0: gl = maxf(gl, 0.35)
+			var meuble := v.surface > 0; var fl := gl if not meuble else clampf(s * 0.05, 0.0, 0.5)
+			if fl > 0.24 and s > 0.8 or v.pat[i] > 0.3:
+				if D[i] != null and pt.distance_to(D[i]) > 0.24: trace(D[i], pt, v.hn[i], 0.24 if v.genre == "voiture" else 0.13, clampf(fl, 0.0, 1.0) * 0.85, meuble); D[i] = pt
+				elif D[i] == null: D[i] = pt
+			else: D[i] = null
+			if not tic: continue
+			var r := i >= v.wp.size() / 2.0
+			if meuble and rng.randf() < clampf(s * 0.022, 0.0, 0.8) * (1.0 + gl): var c: Color = TON[v.surface if v.surface != 1 else 1]; emettre(2 if v.surface == 3 else 1, pt + _a(0.08), vel * 0.35 + _a(0.7) + Vector3.UP * 0.8, 0.18, rng.randf_range(0.8, 1.9), rng.randf_range(0.8, 1.7), Color(c, c.a * clampf(s * 0.05, 0.3, 1.0)), 0.25)
+			elif not meuble and gl > 0.35 and rng.randf() < gl * 0.75: emettre(0, pt + _a(0.08) + Vector3.UP * 0.1, vel * 0.22 + _a(0.5), 0.22, rng.randf_range(1.2, 2.6), rng.randf_range(0.9, 1.9), Color(0.86, 0.87, 0.90, 0.30 * gl * (1.0 - v.mouille * 0.7)), 0.45)
+			if v.mouille > 0.25 and s > 9.0 and rng.randf() < clampf(s * 0.018, 0.0, 0.85) * (1.0 if r else 0.4) and not meuble: emettre(3, pt + B.z * 0.25 + _a(0.08) + Vector3.UP * 0.12, vel * 0.55 + Vector3.UP * rng.randf_range(0.6, 1.8 + s * 0.02) + _a(0.4), 0.16, rng.randf_range(0.7, 1.5) * clampf(s / 30.0, 0.6, 1.4), rng.randf_range(0.5, 1.0), Color(0.80, 0.86, 0.94, 0.30 * v.mouille), -0.8, 1.9)
+		if tic and v.immerge > 0.05 and v.immerge < 0.95 and s > 1.0: emettre(4, Vector3(v.global_position.x, World.vague(v.global_position.x, v.global_position.z) + 0.05, v.global_position.z), Vector3.ZERO, 0.8, 3.0, 2.0, Color(1, 1, 1, 0.7), 0.0, 0.0)
+	elif v.genre in ["bateau", "aeroglisseur"] or (v.genre == "avion" and not v.flott.is_empty()):
+		if tic and v.immerge > 0.05 and s > 2.0:
+			var L: float = v.d.l; var W: float = v.d.la; var q := v.global_position; var k := clampf(s / 22.0, 0.15, 1.2); var ar := q + B.z * L * 0.46; ar.y = World.vague(ar.x, ar.z) + 0.06; emettre(4, ar + B.x * rng.randf_range(-0.3, 0.3) * W, Vector3.ZERO, 0.5 * W * 0.4, W * (0.9 + k), 3.6, Color(1, 1, 1, 0.85), 0.0, 0.0)
+			for sg: float in [-1.0, 1.0]:
+				var fl := q - B.z * L * (0.10 if s > 10.0 else 0.30) + B.x * sg * W * 0.42; fl.y = World.vague(fl.x, fl.z) + 0.06; emettre(4, fl, B.x * sg * (1.2 + s * 0.10), 0.35, 1.5 * k + 0.6, 2.6, Color(1, 1, 1, 0.7), 0.0, 0.5)
+				if s > 6.0 and rng.randf() < 0.8 * k: emettre(3, fl + Vector3.UP * 0.1, vel * 0.55 + B.x * sg * rng.randf_range(1.5, 4.5) * k + Vector3.UP * rng.randf_range(1.0, 3.2) * k, 0.16, rng.randf_range(0.6, 1.5), rng.randf_range(0.5, 1.0), Color(0.88, 0.95, 1.0, 0.55), -4.5, 0.9)
+			if v.c.son in ["jetski", "offshore"] and v.gaz > 0.4: emettre(3, ar + Vector3.UP * 0.2, vel * 0.3 + B.z * 4.0 + Vector3.UP * rng.randf_range(3.0, 6.5), 0.2, 1.3, 1.0, Color(0.9, 0.96, 1.0, 0.6), -5.5, 0.6)
+	else:
+		if tic: # souffle au ras du sol
+			var q := v.global_position; var so := maxf(World.height(q.x, q.z), World.water_y(q.x, q.z)); var h := q.y - so; var ea := World.water_y(q.x, q.z) > World.height(q.x, q.z)
+			if h < 16.0 and v.spool > 0.35 and v.genre in ["helico", "motovolante", "voiture", "moto"]:
+				var a := rng.randf() * TAU; var dr := Vector3(cos(a), 0, sin(a)); var c: Color = Color(0.86, 0.93, 1.0, 0.45) if ea else TON[2 if World.biome(q.x, q.z) in [2, 6] else (3 if World.biome(q.x, q.z) == 3 else 1)]; emettre(3 if ea else 1, Vector3(q.x, so + 0.15, q.z) + dr * rng.randf_range(0.8, 3.5), dr * rng.randf_range(4.0, 9.0) + vel * 0.3, 0.4, 2.2, 1.0, Color(c, c.a * clampf(1.0 - h / 16.0, 0.0, 1.0) * 0.8), 0.2, 1.2)
+				if ea and h < 6.0: emettre(4, Vector3(q.x, World.vague(q.x, q.z) + 0.05, q.z) + dr * 1.5, dr * 2.5, 0.6, 2.6, 1.6, Color(1, 1, 1, 0.5), 0.0, 1.0)
+	if tic and v.pousse:
+		var T: Array = v.d.get("tuyeres", [[-0.35, v.d.h * 0.30, v.d.l * 0.5], [0.35, v.d.h * 0.30, v.d.l * 0.5]]) if v.genre != "bateau" else []
+		for a: Array in T: emettre(6, v.global_transform * Vector3(a[0], a[1], a[2]), vel + B.z * 7.0 + _a(0.25), 0.13, 0.30, 0.10, Color(0.35, 0.55, 1.0, 0.9), 0.0, 1.0)
+	if tic and v.degats > 0.55 and v.moteur_on and rng.randf() < v.degats * 0.35: emettre(0, v.global_transform * Vector3(0, v.d.h * 0.7, -v.d.l * 0.36), vel * 0.7 + Vector3.UP * 1.2 + _a(0.3), 0.25, 1.9, 1.6, Color(0.20, 0.20, 0.21, 0.45 * v.degats), 0.9)
+func phares(v: Vehicule, nuit: float, dt: float) -> void: ## éclaire devant le véhicule du joueur
+	var on: bool = is_instance_valid(v) and v.moteur_on and v.m.feu > 0.1; ph.light_energy = lerpf(ph.light_energy, (3.0 + 11.0 * nuit) * (1.0 if World.hq else 0.55) if on else 0.0, 1.0 - exp(-dt * 10.0)); ph.visible = ph.light_energy > 0.05 and is_instance_valid(v); if not ph.visible: return
+	var X := v.get_global_transform_interpolated(); ph.global_transform = Transform3D(X.basis.orthonormalized() * Basis(Vector3.RIGHT, -0.075 if World.hq else -0.300), X * Vector3(0, maxf(v.d.h * 0.55, 0.62) + 0.55, -v.d.l * 0.5 - 0.15 if v.genre != "avion" else -v.d.l * 0.45))

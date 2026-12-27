@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "vaste-web-essai",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8061",
+        "--directory",
+        "build/web_essai"
+      ],
+      "port": 8061
+    }
+  ]
+}

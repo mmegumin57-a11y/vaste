@@ -1,0 +1,15 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.vmsh binary
+*.vprs binary
+*.vpak binary
+*.bin binary
+*.z binary
+*.vpz binary
+*.png binary
+*.jpg binary
+*.exr binary
+*.woff2 binary
+*.ttf binary
+*.wav binary
+*.ogg binary

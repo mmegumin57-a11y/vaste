@@ -1,0 +1,259 @@
+class_name Sons extends Node
+## Mixeur : moteurs en couches, pneus, vent, ambiances, bruitages, circulation, musique et radio.
+static var I: Sons
+static func clic() -> void: if I: I.jouer("clic", 0.5)
+static func son(n: String, v := 1.0, h := 1.0) -> void: if I: I.jouer(n, v, Vector3.INF, h) ## raccourci pour l'interface
+const D := "res://assets/audio/"
+const FM := [["Automatique", ""], ["Brume FM", "mus_brume"], ["Néon 100", "mus_neon"], ["Horizon", "mus_horizon"], ["Couronne", "mus_couronne"], ["Café Lofi", "mus_lofi"], ["Vitesse", "mus_course"], ["Radio éteinte", "-"]]
+const VAR := {"choc": 3, "heurt": 2, "petarade": 3, "tonnerre": 3, "pas_dur": 3, "pas_herbe": 3, "pas_sable": 3, "pas_neige": 3, "pas_eau": 3} # plusieurs prises
+const BREF := {"klaxon": 0.42, "klaxon2": 0.5, "camion": 0.8, "corne": 1.2} # boucles coupées court
+const REPOS := {"clic": 0.03, "plouf": 0.5, "choc": 0.10, "heurt": 0.09, "verre": 0.6, "petarade": 0.10, "passage": 0.22, "porte_ok": 0.1, "rapport": 0.08, "decharge": 0.25} # écart minimal entre deux
+const ECRAN := ["clic", "page", "ok", "refus", "notif", "credit", "bip", "depart", "victoire", "fin", "porte_ok", "photo", "invocation", "impact", "revele3", "revele4", "revele5", "spot", "ovation", "etoile", "comete"]
+const FORCE := {"elec": 0.55, "jet": 0.95, "reac": 0.75, "heli": 0.9, "f1": 0.85, "kart": 0.75, "scoot": 0.7, "helice": 0.9, "l4": 0.85, "diesel": 0.85}
+const COURSE := {"nuit": "mus_neon", "ciel": "mus_horizon", "regate": "mus_horizon", "lianes": "mus_horizon", "royale": "mus_couronne", "couronne": "mus_couronne", "brumes": "mus_horizon", "selene": "mus_couronne"}
+class Voix:
+	var p: AudioStreamPlayer3D; var q: Object; var son := ""; var v := 0.0; var reg := 0.3; var d := 0.0; var ap := 0.0
+var jeu: Jeu
+var hq := World.hq
+var S := {}
+var REG := {}
+var B := {} # boucles : nom → [lecteur, volume, cible, hauteur]
+var uno: Array[AudioStreamPlayer] = []
+var trois: Array[AudioStreamPlayer3D] = []
+var M: Array[AudioStreamPlayer] = [] # 4 couches en charge puis 3 en retenue
+var mv: Vehicule; var ms := ""; var rg := 0.0; var ch := 0.0; var pg := 0.0; var rap := 1; var nais := 9.0; var frot := 0.0; var pousse := false
+var voix: Array[Voix] = []
+var der := {}
+var tt := 0.0; var tv := 0.0; var te := 0.0; var kp := 0
+var mer := 0.0; var tun := 0.0; var tunc := false; var chute := Vector3.INF; var monde := 0.0
+var mus: Array[AudioStreamPlayer] = []; var mi := 0; var air_ := ""; var tair := 0.0; var auto_ := "mus_horizon"
+var lp: AudioEffectLowPassFilter; var lpm: AudioEffectLowPassFilter; var rv: AudioEffectReverb
+func _enter_tree() -> void: I = self
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS; process_priority = 20; REG = JSON.parse_string(FileAccess.get_file_as_string(D + "moteurs.json"))
+	for b: Array in [["Musique", "Master"], ["Monde", "Master"], ["Interface", "Master"], ["Moteurs", "Monde"], ["Ambiance", "Monde"], ["Effets", "Monde"]]:
+		if AudioServer.get_bus_index(b[0]) >= 0: continue
+		AudioServer.add_bus(); var n := AudioServer.bus_count - 1; AudioServer.set_bus_name(n, b[0]); AudioServer.set_bus_send(n, b[1])
+	if hq:
+		lp = AudioEffectLowPassFilter.new(); lp.cutoff_hz = 20500.0; rv = AudioEffectReverb.new(); rv.room_size = 0.72; rv.damping = 0.35; rv.wet = 0.0; rv.dry = 1.0; rv.hipass = 0.12; var n := AudioServer.get_bus_index("Monde"); AudioServer.add_bus_effect(n, lp); AudioServer.add_bus_effect(n, rv)
+		lpm = AudioEffectLowPassFilter.new(); lpm.cutoff_hz = 20500.0; AudioServer.add_bus_effect(AudioServer.get_bus_index("Moteurs"), lpm); var li := AudioEffectHardLimiter.new(); li.ceiling_db = -0.6; AudioServer.add_bus_effect(0, li)
+	for i in 8 if hq else 6: var p := AudioStreamPlayer.new(); add_child(p); uno.append(p)
+	for i in 8 if hq else 4: trois.append(_p3("Effets"))
+	for i in 7: var p := AudioStreamPlayer.new(); p.bus = "Moteurs"; add_child(p); M.append(p)
+	for i in 6 if hq else 3: var x := Voix.new(); x.p = _p3("Moteurs"); voix.append(x)
+	for i in 2: var p := AudioStreamPlayer.new(); p.bus = "Musique"; add_child(p); mus.append(p)
+	for n in ["clic", "porte", "rapport", "decharge", "demarre", "klaxon", "choc1", "choc2", "choc3", "heurt1", "heurt2", "verre", "plouf", "passage", "bip", "depart", "pneu_cri", "pneu_roule", "vent", "nitro"]: flux(n)
+	var r: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/river.json")); var l: Array = r.p[int(r.lip)]; chute = Vector3(l[0], l[1] - 20.0, l[2])
+	jeu.main.meteo.tonnerre = func() -> void: var d := randf_range(0.5, 4.5); await get_tree().create_timer(d).timeout; jouer("tonnerre", clampf(1.15 - d * 0.17, 0.3, 1.0))
+func _p3(b: String) -> AudioStreamPlayer3D:
+	var p := AudioStreamPlayer3D.new(); p.bus = b; p.unit_size = 9.0; p.max_distance = 260.0; p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE; p.attenuation_filter_cutoff_hz = 6000.0; p.attenuation_filter_db = -18.0; p.panning_strength = 0.8; p.max_db = 3.0; p.top_level = true; add_child(p); return p
+func flux(n: String) -> AudioStream:
+	if not S.has(n):
+		var f := D + n + (".ogg" if n.begins_with("mus_") else ".wav"); S[n] = load(f) if ResourceLoader.exists(f) else null
+		if S[n] == null: push_warning("son absent : " + n)
+	return S[n]
+func jouer(n: String, v := 1.0, p := Vector3.INF, h := 1.0) -> void: ## bruitage unique, placé dans le monde si p est donné
+	if tt - float(der.get(n, -9.0)) < float(REPOS.get(n, 0.02)): return
+	der[n] = tt; var f := flux(n + str(randi_range(1, VAR[n])) if VAR.has(n) else n)
+	if f == null: return
+	if p == Vector3.INF or n in ECRAN:
+		var q := uno[0]
+		for x in uno:
+			if not x.playing: q = x; break
+		q.stream = f; q.bus = "Interface" if n in ECRAN else "Effets"; q.volume_linear = v; q.pitch_scale = h; q.play()
+		if BREF.has(n): _coupe(q, BREF[n])
+	else:
+		var c: Vector3 = jeu.cam.global_position
+		if c.distance_to(p) > 260.0: return
+		var q := trois[0]
+		for x in trois:
+			if not x.playing: q = x; break
+		q.stream = f; q.global_position = p; q.volume_linear = v; q.pitch_scale = h; q.play()
+		if BREF.has(n): _coupe(q, BREF[n])
+func _coupe(q: Node, d: float) -> void: var f: AudioStream = q.stream; var w := create_tween(); w.tween_property(q, "volume_linear", 0.0, 0.05).set_delay(d); w.tween_callback(func() -> void: if q.stream == f: q.stop())
+func choc(f: float, p: Vector3, v: Vehicule) -> void: ## appelé par la physique à chaque heurt
+	if v == mv: frot = minf(frot + 0.35, 1.0) if v.linear_velocity.length() > 5.0 else frot
+	if f > 3.2:
+		jouer("choc", clampf(0.45 + f * 0.05, 0.0, 1.0), p, randf_range(0.92, 1.08) - minf(f * 0.008, 0.12))
+		if f > 6.5 and v.genre in ["voiture", "avion", "helico"]: jouer("verre", 0.6, p, randf_range(0.9, 1.1))
+	elif f > 1.0: jouer("heurt", clampf(0.25 + f * 0.18, 0.0, 0.9), p, randf_range(0.9, 1.12))
+func _b(n: String, v: float, h := 1.0) -> void: ## volume voulu d'une boucle pour cette image
+	if not B.has(n):
+		if v < 0.01: return
+		var p := AudioStreamPlayer.new(); p.stream = flux(n); p.bus = "Ambiance" if n in ["oiseaux", "grillons", "mer", "ville", "jungle", "cascade", "lave", "foule", "pluie", "vent_froid"] else "Effets"; add_child(p); B[n] = [p, 0.0, 0.0, h]
+	B[n][2] = maxf(B[n][2], v); B[n][3] = h
+func _process(dt: float) -> void: Mes.deb(); _m_process(dt); Mes.fin("sons")
+func _m_process(dt: float) -> void:
+	if jeu == null or jeu.cam == null: return
+	tt += dt; tv -= dt; te -= dt; var m := jeu.menu; var muet: bool = m.dans or get_tree().paused; monde = move_toward(monde, 0.0 if muet else (0.75 if m.page == "titre" else 1.0), dt * (4.0 if muet else 1.6)); AudioServer.set_bus_volume_linear(AudioServer.get_bus_index("Monde"), maxf(monde * monde * 0.84, 0.0001))
+	for n: String in B: B[n][2] = 0.0
+	if te < 0.0: te = 0.35; _lieu()
+	var v: Vehicule = jeu.veh if is_instance_valid(jeu.veh) else null; _moteur(v, dt); _route(v, dt); _nature(v)
+	if v == null: _pas()
+	elif jeu.libre and Input.is_action_pressed("klaxon"): _b("corne" if v.genre in ["bateau", "sousmarin"] else ("camion" if v.id in ["bucheron", "atlas", "livreur", "bus", "camion"] else ("klaxon2" if v.c.etoiles >= 4 else "klaxon")), 0.55)
+	if jeu.libre and v and Input.is_action_just_pressed("radio"): station(1)
+	for n: String in B:
+		var b: Array = B[n]; var p: AudioStreamPlayer = b[0]; b[1] = lerpf(b[1], b[2], 1.0 - exp(-dt * (22.0 if n in ["pneu_cri", "vibreur", "klaxon", "klaxon2", "camion", "corne"] else 7.0)))
+		if b[1] < 0.006:
+			if p.playing: p.stop()
+		else:
+			p.volume_linear = b[1]; p.pitch_scale = clampf(b[3], 0.3, 3.0); if not p.playing and not muet: p.play(randf() * p.stream.get_length() * 0.9)
+	_voix(dt); _musique(dt)
+	if hq:
+		var sous: float = jeu.main.atmos.under; tun = lerpf(tun, 1.0 if tunc else 0.0, 1.0 - exp(-dt * 5.0)); rv.wet = tun * 0.42 + 0.05 * jeu.main.meteo.W[1]; lp.cutoff_hz = lerpf(lp.cutoff_hz, 480.0 if sous > 0.5 else 20500.0, 1.0 - exp(-dt * 9.0)); var ferme: bool = v != null and jeu.cam.mode == 2 and v.genre in ["voiture", "avion", "helico", "sousmarin"] and v.id != "monoplace"; lpm.cutoff_hz = lerpf(lpm.cutoff_hz, 2600.0 if ferme else 20500.0, 1.0 - exp(-dt * 8.0))
+func _lieu() -> void: ## mer, tunnel : mesurés trois fois par seconde
+	var c: Vector3 = jeu.cam.global_position; tunc = jeu.souterrain(c) and World.height(c.x, c.z) > c.y + 1.0; var s := 0.0; var n := 0.0
+	for r: float in [25.0, 90.0, 220.0]:
+		for a in 6:
+			var q := c + Vector3(cos(a * 1.0472 + r), 0, sin(a * 1.0472 + r)) * r; var w := 1.0 / (1.0 + r * 0.02); n += w; var y := World.water_y(q.x, q.z)
+			if y < 8.0 and World.height(q.x, q.z) < y - 0.2: s += w
+	mer = clampf(s / n * 1.9, 0.0, 1.0) * clampf(1.0 - (c.y - 25.0) / 130.0, 0.0, 1.0)
+func _couche(p: AudioStreamPlayer, v: float, h: float) -> void:
+	if v < 0.005:
+		if p.playing: p.stop()
+		return
+	p.volume_linear = v; p.pitch_scale = clampf(h, 0.3, 3.2); if not p.playing: p.play(randf() * 0.9)
+func _moteur(v: Vehicule, dt: float) -> void:
+	if v != mv:
+		mv = v; frot = 0.0
+		if v == null:
+			ms = ""
+			for p in M: p.stop()
+		else:
+			if v.c.son != ms:
+				ms = v.c.son
+				for i in 7: M[i].stop(); M[i].stream = flux("mot_%s_%s%d" % [ms, "c" if i < 4 else "l", i if i < 4 else i - 3])
+			nais = 0.0; rg = REG[ms][0]; ch = 0.0; rap = v.rapport
+			if jeu.courses.etat == "" and tt > 2.0 and not ms in ["elec", "jet", "reac", "heli"]: jouer("demarre", 0.55, Vector3.INF, 1.15 if v.c.etoiles >= 5 else 1.0)
+	if v == null: return
+	nais += dt; var r: Array = REG[ms]; var av := absf(v.vit); var g := maxf(v.gaz, v.frein if v.vit < -0.5 else 0.0); var reg := v.regime; var roule: bool = v.genre in ["voiture", "moto", "quad"] and not v.en_vol
+	if roule: # embrayage qui patine au départ, roues motrices qui s'emballent
+		var pa := 0.0
+		for x in v.pat: pa = maxf(pa, x)
+		reg = maxf(reg, g * (0.40 if v.main < 0.5 and not v.figer else 0.86) * (1.0 - smoothstep(3.0, 15.0, av))); reg = maxf(reg, minf(pa, 1.0) * 0.72 * g)
+		if v.air > 0.25: reg = maxf(reg, 0.25 + g * 0.7)
+	elif v.genre in ["bateau", "aeroglisseur"] and v.air > 0.2: reg = minf(reg + 0.25 * g, 1.05)
+	var c := lerpf(r[0], float(r[3]) * 1.03, clampf(reg, 0.0, 1.06)); rg = lerpf(rg, c, 1.0 - exp(-dt * (15.0 if c > rg else 8.0))); var chc := 0.0 if v.coupe > 0.0 else clampf(g * 1.25, 0.0, 1.0)
+	if ms in ["jet", "reac", "heli", "helice"]: chc = clampf(0.25 + v.regime * 0.9, 0.0, 1.0)
+	ch = lerpf(ch, chc, 1.0 - exp(-dt * (30.0 if chc < ch else 18.0)))
+	var vol: float = (0.40 + 0.42 * ch + 0.30 * reg) * float(FORCE.get(ms, 1.0)) * smoothstep(0.45, 0.9, nais) * float(v.moteur_on) * (0.85 if jeu.cam.mode == 2 else 1.0)
+	if nais > 1.5 and v.regime > 0.985 and g > 0.5 and roule: vol *= 0.72 + 0.28 * signf(sin(tt * 88.0)) # rupteur
+	var i := 0; while i < 2 and rg > float(r[i + 1]): i += 1
+	var x := clampf(log(rg / float(r[i])) / log(float(r[i + 1]) / float(r[i])), 0.0, 1.0)
+	for k in 4:
+		var w := cos(x * PI * 0.5) if k == i else (sin(x * PI * 0.5) if k == i + 1 else 0.0); var h := rg / float(r[k]); _couche(M[k], w * vol * (sqrt(ch) if k > 0 else 1.0), h)
+		if k > 0: _couche(M[k + 3], w * vol * sqrt(1.0 - ch) * 0.85, h)
+	if roule:
+		if v.rapport != rap: # passage de vitesse
+			var monte := v.rapport > rap; rap = v.rapport
+			if av > 4.0 and ms != "elec": jouer("rapport", 0.22 if v.c.etoiles < 5 else 0.34, Vector3.INF, randf_range(0.95, 1.05))
+			if monte and ms in ["turbo", "v6"]: jouer("decharge", 0.34)
+			if monte and v.c.etoiles >= 4 and reg > 0.8 and ms in ["v8", "v12", "v6", "turbo", "f1"]: jouer("petarade", 0.30, Vector3.INF, randf_range(1.05, 1.3))
+		if pg > 0.7 and g < 0.25 and reg > 0.5: # lâcher de gaz
+			if ms in ["turbo", "v6"]: jouer("decharge", 0.42)
+			if v.c.etoiles >= 4 and ms in ["v8", "v12", "v6", "turbo", "f1", "moto", "bicyl"]: jouer("petarade", 0.42, Vector3.INF, randf_range(0.95, 1.25))
+	pg = lerpf(pg, g, 1.0 - exp(-dt * 12.0)) if g < pg else g
+	if v.pousse:
+		_b("nitro", 0.44, 0.9 + av * 0.004)
+		if not pousse: jouer("decharge", 0.7, Vector3.INF, 0.6)
+	pousse = v.pousse
+func _route(v: Vehicule, dt: float) -> void: ## contact avec le sol, l'eau et l'air
+	if v == null: return
+	var s := v.linear_velocity.length(); var dedans := 0.55 if jeu.cam.mode == 2 and v.genre == "voiture" and v.id != "monoplace" else 1.0; var ouvert: bool = v.genre in ["moto", "quad", "motovolante", "bateau"] or v.id in ["monoplace", "puce"]
+	_b("vent", clampf(pow(s / 78.0, 1.7), 0.0, 1.0) * (0.95 if ouvert else 0.70) * dedans, 0.72 + s * 0.0062); frot = maxf(frot - dt * 2.6, 0.0)
+	if frot > 0.05 and s > 3.0: _b("frotte", minf(frot, 1.0) * clampf(s / 18.0, 0.2, 0.9), 0.85 + s * 0.005)
+	if v.genre in ["voiture", "moto", "quad"] and not v.en_vol:
+		if v.au_sol == 0: return
+		var k := clampf(s / 34.0, 0.0, 1.0); var pa := 0.0
+		for x in v.pat: pa = maxf(pa, x)
+		if v.surface == 0:
+			var gl := maxf(smoothstep(0.24, 0.85, v.glisse) * clampf(s / 6.0, 0.0, 1.0), smoothstep(0.25, 0.9, pa) * 0.8)
+			if v.frein > 0.9 and s > 12.0 and v.aide < 0.4: gl = maxf(gl, 0.4)
+			_b("pneu_roule", k * 0.42 * dedans, 0.70 + s * 0.0085); _b("pneu_cri", gl * 0.62 * (1.0 - 0.75 * v.mouille) * dedans, 0.86 + 0.16 * v.glisse + 0.0016 * s + 0.03 * sin(tt * 5.3)); _b("pneu_eau", clampf(v.mouille * 1.5, 0.0, 1.0) * maxf(k * 0.6, gl * 0.6) * dedans, 0.85 + s * 0.004)
+			if s > 9.0 and jeu.courses.etat != "": var g := v.global_position; var rd := World.route(g.x, g.z); if rd > -0.75 and rd < 0.9: _b("vibreur", 0.42, clampf(s / 34.0, 0.45, 1.9))
+		else: _b(["pneu_roule", "pneu_terre", "pneu_sable", "pneu_neige"][v.surface], clampf(k * 0.75 + v.glisse * 0.3 + pa * 0.3, 0.0, 0.85) * dedans, 0.78 + s * 0.007)
+	elif v.immerge > 0.02 and s > 1.5: _b("coque", clampf(s / 22.0, 0.0, 1.0) * 0.72, 0.75 + s * 0.008)
+func _nature(v: Vehicule) -> void:
+	var a: Atmos = jeu.main.atmos; var W: PackedFloat32Array = jeu.main.meteo.W; var c: Vector3 = jeu.cam.global_position; var s := v.linear_velocity.length() if v else 0.0
+	if a.under > 0.5: _b("sousleau", 0.85); return
+	var h := maxf(c.y - maxf(World.height(c.x, c.z), 0.0), 0.0); var pr := clampf(1.0 - (h - 25.0) / 160.0, 0.0, 1.0) * (1.0 - tun) * (1.0 - 0.62 * clampf(s / 30.0, 0.0, 1.0)) * (0.6 if v and jeu.cam.mode == 2 and v.genre == "voiture" else 1.0); var jour := (1.0 - a.nightf) * (1.0 - a.rain * 0.8); var nuit := a.nightf * (1.0 - a.rain * 0.8)
+	_b("oiseaux", (W[0] + W[4] * 0.9 + W[5] * 0.8 + W[1] * 0.18 + W[6] * 0.25) * jour * pr * 0.40); _b("grillons", (W[0] + W[4] + W[5] + W[2] * 0.6 + W[7] * 0.5) * nuit * pr * 0.42); _b("ville", W[1] * pr * (0.46 - 0.14 * a.nightf)); _b("jungle", W[7] * pr * (1.0 - 0.4 * a.nightf) * 0.62); _b("mer", mer * pr * 0.62); _b("lave", W[8] * pr * 0.6)
+	_b("vent_froid", clampf(W[3] * (0.55 + 0.45 * a.rain) + float(h > 90.0) * 0.2 + smoothstep(320.0, 620.0, c.y) * 0.4, 0.0, 1.0) * (1.0 - tun) * 0.6); _b("vent", (W[2] * 0.30 + W[5] * 0.12 + W[8] * 0.2 + a.storm * 0.35 + 0.05) * pr); var dc := c.distance_to(chute); _b("cascade", pow(clampf(1.0 - dc / 420.0, 0.0, 1.0), 2.2) * 0.95 * (1.0 - tun))
+	var toit: bool = v != null and jeu.cam.mode == 2 and v.genre in ["voiture", "avion", "helico"] and v.id != "monoplace"; var pl := a.rain * (1.0 - tun) * clampf(1.0 - (h - 60.0) / 400.0, 0.2, 1.0); _b("pluie", pl * (0.20 if toit else 0.46))
+	if toit: _b("pluie_toit", pl * 0.5)
+	if jeu.courses.etat != "" and jeu.courses.T.has("P") and jeu.courses.T.g == "route":
+		var dp := c.distance_to(jeu.courses.pt(0)); _b("foule", pow(clampf(1.0 - dp / 210.0, 0.0, 1.0), 1.5) * 0.7 * (1.0 - tun))
+func _pas() -> void:
+	var j := jeu.joueur; if not j.visible or j.nage or j.t_air > 0.1 or not j.p.anim in ["marche", "course"]: return
+	var k := int(j.p.ph / PI); if k == kp: return
+	kp = k; var g := j.global_position; var b := World.biome(g.x, g.z); var y := World.height(g.x, g.z); var n := "herbe"
+	if World.water_y(g.x, g.z) > g.y + 0.08: n = "eau"
+	elif g.y > y + 0.5 or World.route(g.x, g.z) < 0.6 or b == 1: n = "dur"
+	elif b == 2 or b == 6: n = "sable"
+	elif b == 3 and g.y > 300.0: n = "neige"
+	jouer("pas_" + n, 0.42 if j.p.anim == "course" else 0.22, Vector3.INF, randf_range(0.92, 1.08))
+func _voix(dt: float) -> void: ## circulation et adversaires les plus proches
+	var c: Vector3 = jeu.cam.global_position; var vc: Vector3 = jeu.main.meteo.vc
+	if tv < 0.0:
+		tv = 0.22; var L: Array = []
+		if jeu.courses.etat != "":
+			for P in jeu.courses.pilotes:
+				if P.joueur or not is_instance_valid(P.v): continue
+				var d: float = P.v.global_position.distance_to(c) * 0.6
+				if d < 150.0: L.append([d, P.v])
+		for a in jeu.trafic.autos:
+			if a.gare: continue
+			var d := a.pos.distance_to(c)
+			if d < 95.0: L.append([d, a])
+		L.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0]); L.resize(mini(L.size(), voix.size())); var N := {}
+		for l: Array in L: N[l[1]] = true
+		for x in voix:
+			if x.q != null and is_instance_valid(x.q) and N.has(x.q): N.erase(x.q)
+			else: x.q = null
+		for q: Object in N:
+			for x in voix:
+				if x.q != null or x.v > 0.02: continue
+				x.q = q; x.d = 999.0; x.reg = 0.3; var s: String = Catalogue.fiche(q.id).son
+				if s != x.son: x.son = s; x.p.stop(); x.p.stream = flux("mot_%s_c2" % s)
+				break
+	for x in voix:
+		var ok := x.q != null and is_instance_valid(x.q); x.v = move_toward(x.v, 1.0 if ok else 0.0, dt * 4.0)
+		if x.v < 0.02 and not ok:
+			if x.p.playing: x.p.stop()
+			continue
+		if ok:
+			var p: Vector3; var u: Vector3; var r := 0.0
+			if x.q is Vehicule: p = x.q.global_position; u = x.q.linear_velocity; r = x.q.regime
+			else:
+				var a: Trafic.Auto = x.q; p = a.pos + Vector3(0, 0.6, 0); u = a.veh.linear_velocity if a.phys and is_instance_valid(a.veh) else a.dir * a.v; var g := u.length() / 8.5; r = 0.10 + 0.55 * g if g < 1.0 else 0.38 + 0.36 * fmod(g, 1.0)
+			x.reg = lerpf(x.reg, r, 1.0 - exp(-dt * 7.0)); var e := c - p; var d := maxf(e.length(), 0.5); var vr := (u - vc.limit_length(130.0)).dot(e / d); x.p.global_position = p; x.p.pitch_scale = clampf(lerpf(0.42, 1.55, x.reg) * 343.0 / maxf(343.0 - vr * 1.15, 120.0), 0.3, 3.0); x.p.volume_linear = x.v * (0.42 + 0.5 * x.reg) * float(FORCE.get(x.son, 1.0)) * (0.62 if not x.q is Vehicule else 0.85)
+			var rel := (u - vc).length()
+			if d < 9.0 and x.d >= 9.0 and rel > 15.0 and x.d < 90.0: jouer("passage", clampf(rel / 60.0, 0.25, 0.85), Vector3.INF, clampf(0.75 + rel * 0.006, 0.8, 1.35)) # souffle du croisement
+			x.d = d
+		else: x.p.volume_linear = x.v * 0.4
+		if not x.p.playing and monde > 0.3: x.p.play(randf() * 0.9)
+		elif x.p.playing and monde < 0.02: x.p.stop()
+func station(n: int) -> void:
+	var r: Dictionary = Sauve.d.reglages; var k := posmod(int(r.get("radio", 0)) + n, FM.size()); r["radio"] = k; Sauve.note(); jeu.hud.annonce(FM[k][0], "Radio", "radio", UI.VIOLET, 1.8); jouer("clic", 0.4)
+func _musique(dt: float) -> void:
+	var m := jeu.menu; var n := ""; var v := 1.0; tair += dt
+	if m.page == "titre": n = "mus_couronne"
+	elif m.dans: n = "mus_brume" if m.page in ["invoquer", "chances"] or m.occupe else "mus_lofi"; v = 0.8
+	elif jeu.courses.etat != "": n = COURSE.get(jeu.courses.id, "mus_course"); v = 0.72 if jeu.courses.etat != "arrivee" else 0.35
+	else:
+		var k := int(Sauve.d.reglages.get("radio", 0))
+		if jeu.veh: n = FM[k][1]
+		if n == "" and tair > 45.0 or n == "" and air_ == "": # choix selon le lieu et l'heure
+			var W: PackedFloat32Array = jeu.main.meteo.W; auto_ = "mus_neon" if W[1] > 0.5 and jeu.main.atmos.nightf > 0.3 else ("mus_brume" if W[4] + W[3] + W[7] > 0.5 else ("mus_couronne" if W[5] + W[8] > 0.5 else ("mus_lofi" if W[1] > 0.5 else "mus_horizon")))
+		if n == "": n = auto_
+		if not n.begins_with("mus_"): n = "mus_brume"
+		if jeu.veh == null: v = 0.42
+		elif jeu.cam.mode != 2: v = 0.7
+	if get_tree().paused: v *= 0.5
+	if n == "-": n = ""
+	if n != air_: # fondu enchaîné
+		air_ = n; tair = 0.0; mi = 1 - mi
+		if n != "": mus[mi].stream = flux(n); mus[mi].volume_linear = 0.0; mus[mi].play(0.0)
+	for i in 2:
+		var p := mus[i]; var o := v if i == mi and n != "" else 0.0; p.volume_linear = move_toward(p.volume_linear, o, dt * (0.55 if o > 0.0 else 0.8))
+		if o == 0.0 and p.volume_linear < 0.004 and p.playing: p.stop()

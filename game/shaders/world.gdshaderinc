@@ -1,0 +1,53 @@
+// Données partagées du monde : altitude, normales, bruit, ombre des nuages.
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+#define HQ
+#endif
+#include "res://shaders/couleur.gdshaderinc"
+global uniform vec3 cam_pos;
+global uniform vec3 sun_dir;
+global uniform vec3 sun_col;
+global uniform vec3 sky_amb;
+global uniform float wtime;
+global uniform vec4 wind;
+global uniform float wet;
+global uniform float night;
+global uniform vec4 cloud;
+global uniform float jit; // décalage du tramage quand l'anticrénelage temporel est actif
+global uniform highp sampler2D w_height : filter_nearest, repeat_disable;
+global uniform sampler2D w_normal : filter_linear_mipmap_anisotropic, repeat_disable;
+global uniform sampler2D w_soil : filter_linear_mipmap, repeat_disable;
+global uniform sampler2D w_road : filter_linear_mipmap, repeat_disable;
+global uniform sampler2D w_noise : filter_linear_mipmap, repeat_enable;
+global uniform sampler2D w_lamp : filter_linear_mipmap, repeat_disable; // éclairage nocturne posé au sol
+global uniform sampler2D w_bio : filter_linear, repeat_disable; // neige, sable, feuilles mortes, ville
+const float W_HALF = 4096.0;
+
+float wh_px(ivec2 q, int n) { vec2 c = texelFetch(w_height, clamp(q, ivec2(0), ivec2(n - 1)), 0).rg; return (c.r * 255.0 + c.g * 65280.0) * (1400.0 / 65535.0) - 110.0; }
+float wh(vec2 p) { int n = textureSize(w_height, 0).x; vec2 t = (p + W_HALF) * (float(n) / 8192.0), i = floor(t), f = t - i; ivec2 q = ivec2(i); return mix(mix(wh_px(q, n), wh_px(q + ivec2(1, 0), n), f.x), mix(wh_px(q + ivec2(0, 1), n), wh_px(q + ivec2(1, 1), n), f.x), f.y); }
+vec2 w_uv(vec2 p, float n) { return (p + W_HALF) / 8192.0 + 0.5 / n; }
+float dusk() { return smoothstep(0.02, 0.34, night); } // allumage des lumières au crépuscule
+vec3 lamp_light(vec3 p, float up) { if (night < 0.02) return vec3(0.0); vec4 l = texture(w_lamp, w_uv(p.xz, 2048.0)); float y = l.a * 1400.0 - 110.0; return l.rgb * l.rgb * 2.0 * dusk() * smoothstep(9.0, -2.0, p.y - y) * smoothstep(-24.0, -14.0, p.y - y) * (0.45 + 0.55 * clamp(up, 0.0, 1.0)) * 0.40; }
+vec3 w_nrm(vec2 p) { vec2 t = textureLod(w_normal, w_uv(p, 4096.0), 0.0).rg * 2.0 - 1.0; return vec3(t.x, sqrt(max(0.02, 1.0 - dot(t, t))), t.y); }
+float cloud_cov(vec2 q) { float a = textureLod(w_noise, q * 0.0000361, 0.0).r, b = textureLod(w_noise, q * 0.000143 + 0.37, 0.0).g; return clamp(cloud.z + (a - 0.5) * 1.5 + (b - 0.5) * 0.85, 0.0, 1.0); }
+float cloud_shadow(vec3 p) { vec2 q = p.xz + sun_dir.xz / max(sun_dir.y, 0.12) * (1900.0 - p.y) - cloud.xy; float c = cloud_cov(q) + (textureLod(w_noise, q * 0.00052, 0.0).r - 0.5) * 0.42; return 1.0 - cloud.w * smoothstep(0.42, 0.72, c); }
+float caustique(vec2 p) { vec2 q = p / 26.0; float a = textureLod(w_noise, q + vec2(0.0042, 0.0027) * wtime, 2.6).r, b = textureLod(w_noise, q.yx * 1.17 - vec2(0.0036, 0.0048) * wtime, 2.6).g, v = 1.0 - clamp(abs(a - b) * 8.5, 0.0, 1.0); return v * v * v; } // réseau de lumière projeté par les vagues
+float sous_lum(vec3 p, float up) { if (cam_pos.y > 0.3 || p.y > -0.05) return 1.0; vec2 q = p.xz - sun_dir.xz * 0.75 * p.y; float k = smoothstep(-0.05, -1.4, p.y) * smoothstep(-26.0, -7.0, p.y) * smoothstep(0.0, 0.25, sun_dir.y) * (0.35 + 0.65 * clamp(up, 0.0, 1.0)); float ca = caustique(q);
+#ifdef HQ
+	return mix(1.0, 0.66 + 2.3 * ca, k); }
+#else
+	return mix(1.0, 0.60 + 1.35 * ca, k); }
+#endif
+ // éclat des caustiques, seulement vu de sous la mer
+float ign(vec2 px) { return fract(52.9829189 * fract(dot(px, vec2(0.06711056, 0.00583715)))); }
+#ifdef HQ
+#define NIVMIP(t, uv) max(0.0, textureQueryLod(t, uv).x)
+#else
+#define NIVMIP(t, uv) max(0.0, log2(max(length(dFdx(uv)), length(dFdy(uv))) * float(textureSize(t, 0).x)))
+#endif
+float leaf_cut(vec2 px, float mip) { // seuil de découpe : net de près, tramé de loin (lissé par l'anticrénelage temporel)
+#ifdef HQ
+	return mix(0.42, 0.06 + 0.88 * ign(px + jit), clamp(mip * 0.26 - 0.10, 0.0, 0.85));
+#else
+	return 0.40;
+#endif
+}
