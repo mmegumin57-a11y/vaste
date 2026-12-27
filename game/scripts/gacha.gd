@@ -30,9 +30,9 @@ static func tirer(n: int, b: int) -> Array: ## [{id, e, neuf, rang, bonus}]
 		(g.histo as Array).push_front([id, int(Time.get_unix_time_from_system())])
 	if g.histo.size() > 60: g.histo = g.histo.slice(0, 60)
 	Sauve.note(); Sauve.ecrire(); return r
-static func donner(id: String) -> Dictionary: ## ajoute un véhicule ; en double : rang +1 (5 au maximum), puis crédits
+static func donner(id: String) -> Dictionary: ## ajoute un véhicule ; en double : éclats et rang +1 (5 au maximum), puis éclats et crédits
 	var e: int = Catalogue.fiche(id).etoiles; var P: Dictionary = Sauve.d.poss
 	if not P.has(id): P[id] = {"rang": 0}; Sauve.note(); return {"id": id, "e": e, "neuf": true, "rang": 0, "bonus": ""}
 	var ec: int = {3: 8, 4: 40, 5: 200}[e]; var rg := int(P[id].get("rang", 0))
 	if rg < 5: P[id]["rang"] = rg + 1; Sauve.gagner(0, ec); return {"id": id, "e": e, "neuf": false, "rang": rg + 1, "bonus": "+%d éclats" % ec}
-	var cr: int = {3: 4000, 4: 15000, 5: 60000}[e]; Sauve.gagner(cr, ec); return {"id": id, "e": e, "neuf": false, "rang": 5, "bonus": "+%s crédits" % UI.nombre(cr)}
+	var cr: int = {3: 4000, 4: 15000, 5: 60000}[e]; Sauve.gagner(cr, ec); return {"id": id, "e": e, "neuf": false, "rang": 5, "bonus": "+%s crédits · +%d éclats" % [UI.nombre(cr), ec]}
