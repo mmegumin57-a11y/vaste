@@ -278,14 +278,15 @@ func _resultat(q: Dictionary, i: int, n: int) -> void: ## nom et étoiles qui cl
 	var h := UI.ombre(UI.texte("Touche l’écran pour continuer", 18, 500, Color(1, 1, 1, 0.65))); R.add_child(h); UI.ancre(h, Control.PRESET_BOTTOM_RIGHT, -44, -40)
 func _bilan(r: Array) -> void: ## les dix résultats et ce que rendent les doublons
 	var cr := 0; var ec := 0; for q: Dictionary in r: cr += int(q.cr); ec += int(q.ec)
+	var la := minf(208.0, (R.size.x - 84.0) / 5.0); var pt := la < 200.0; var tt := 12 if pt else 14 # petit téléphone : cartes plus étroites, pour que les cinq tiennent
 	_vide(); G.cadrer("liste"); page = "invoquer"; R.add_child(_fond()); var g := GridContainer.new(); g.columns = 5; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 12); var k := 0; r.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.e > b.e)
 	for q: Dictionary in r:
-		var b := _fiche(q.id, true, q.e == 5, func() -> void: sel = q.id; aller("vehicules"), "", 208.0)
+		var b := _fiche(q.id, true, q.e == 5, func() -> void: sel = q.id; aller("vehicules"), "", la)
 		if q.neuf: var t := UI.verre(10, 9, 2, Color(UI.VERT, 0.85)); t.add_child(UI.texte("Nouveau", 14, 700)); t.position = Vector2(10, 9); b.add_child(t)
 		else:
-			var l := UI.ligne(5, [UI.texte("Rang %d" % q.rang, 14, 700)]); var t := UI.verre(10, 9, 2, Color(0.05, 0.06, 0.08, 0.72)); t.add_child(l); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.position = Vector2(10, 9); b.add_child(t)
-			if int(q.cr) > 0: l.add_child(UI.icone("credit", 15)); l.add_child(UI.texte(UI.nombre(q.cr), 14, 700))
-			l.add_child(UI.icone("eclat", 15, Color(0.60, 0.82, 1.0))); l.add_child(UI.texte(UI.nombre(q.ec), 14, 700))
+			var l := UI.ligne(3 if pt else 5, [UI.texte("Rang %d" % q.rang, tt, 700)]); var t := UI.verre(10, 7 if pt else 9, 2, Color(0.05, 0.06, 0.08, 0.72)); t.add_child(l); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.position = Vector2(6 if pt else 10, 9); b.add_child(t)
+			if int(q.cr) > 0: l.add_child(UI.icone("credit", tt)); l.add_child(UI.texte(UI.nombre(q.cr), tt, 700))
+			l.add_child(UI.icone("eclat", tt, Color(0.60, 0.82, 1.0))); l.add_child(UI.texte(UI.nombre(q.ec), tt, 700))
 		g.add_child(b); b.modulate.a = 0.0; var w := b.create_tween(); w.tween_interval(0.05 * k); w.tween_property(b, "modulate:a", 1.0, 0.22); k += 1
 	var ti := UI.colonne(0, [UI.ombre(UI.texte("Tes invocations", 38, 800))]); if ec > 0: ti.add_child(UI.ombre(UI.texte("Doublons : %s+%s éclats" % ["+%s crédits · " % UI.nombre(cr) if cr > 0 else "", UI.nombre(ec)], 18, 600, Color(1, 1, 1, 0.85))))
 	for l: Label in ti.get_children(): l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
