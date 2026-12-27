@@ -13,6 +13,7 @@ for f in windows_release_x86_64.exe windows_debug_x86_64.exe web_nothreads_relea
 for c in "$@"; do
 	if [ $c = pc ]; then O="Vaste - PC"; mkdir -p "$O" build/export/pc; timeout 580 "$G" --headless --path "$J" --export-release PC "$(cygpath -m "$PWD/build/export/pc/Vaste.exe")" > /tmp/exp_pc.log 2>&1 || { tail -5 /tmp/exp_pc.log; exit 1; }
 		cp build/export/pc/Vaste.exe build/export/pc/Vaste.pck "$O/" && du -sh "$O"; fi
-	if [ $c = iphone ]; then O=build/export/web; mkdir -p "$O" "Vaste - iPhone"; timeout 580 "$G" --headless --path "$J" --export-release "iPhone (web)" "$(cygpath -m "$PWD/$O/index.html")" > /tmp/exp_web.log 2>&1 || { tail -5 /tmp/exp_web.log; exit 1; }
-		python tools/paquet_web.py "$O" "Vaste - iPhone" && du -sh "Vaste - iPhone"; fi
+	if [ $c = iphone ]; then mkdir -p "Vaste - iPhone" # deux exports : textures de téléphone et textures d'ordinateur, pour que la même page marche partout
+		for p in "iPhone (web)|web" "Web essai PC|web_ordi"; do O=build/export/${p#*|}; mkdir -p "$O"; timeout 580 "$G" --headless --path "$J" --export-release "${p%|*}" "$(cygpath -m "$PWD/$O/index.html")" > /tmp/exp_web.log 2>&1 || { tail -5 /tmp/exp_web.log; exit 1; }; done
+		python tools/paquet_web.py build/export/web "Vaste - iPhone" build/export/web_ordi && du -sh "Vaste - iPhone"; fi
 done; true

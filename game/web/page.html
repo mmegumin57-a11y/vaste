@@ -24,6 +24,8 @@ h1 { margin: 0; font-weight: 300; font-size: clamp(40px, 11vw, 92px); letter-spa
 #barre.prepare i { width: 35%; transition: none; animation: va 1.3s ease-in-out infinite alternate; }
 @keyframes va { from { transform: translateX(0); } to { transform: translateX(186%); } }
 #etat { min-height: 1.4em; color: rgba(255,255,255,.72); text-align: center; max-width: 80vw; }
+#accueil button { margin-top: 10px; min-height: 48px; padding: 0 28px; border: 0; border-radius: 14px; background: #0a84ff; color: #fff; font-size: 17px; font-weight: 600; font-family: inherit; cursor: pointer; }
+#accueil button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #detail { font-size: 13px; color: rgba(255,255,255,.5); text-align: center; max-width: 84vw; user-select: text; -webkit-user-select: text; }
 #tourner { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; background: rgba(5,7,12,.94); font-size: 20px; padding: 32px; z-index: 5; }
 @media (orientation: portrait) and (pointer: coarse) { #tourner { display: flex; } }
@@ -40,7 +42,7 @@ $GODOT_HEAD_INCLUDE
 <script>
 {
 const CONFIG = $GODOT_CONFIG, FILS = $GODOT_THREADS_ENABLED;
-const MORCEAUX = /*M*/null/*M*/; // rempli par tools/paquet_web.py : { wasm: [[fichier, octets reçus, octets réels]…], pck: […] }
+const MORCEAUX = /*M*/null/*M*/; // rempli par tools/paquet_web.py : { wasm: [[fichier, octets reçus, octets réels]…], pck: […], pc: […] }
 const $ = i => document.getElementById(i), acc = $('accueil'), barre = $('barre'), jauge = barre.firstChild, etat = $('etat'), cv = $('canvas');
 const tel = matchMedia('(pointer: coarse)').matches, local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), Q = new URLSearchParams(location.search);
 for (const e of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(e, v => v.preventDefault(), { passive: false });
@@ -77,20 +79,25 @@ async function assemble(liste, recu) { // trois morceaux à la fois, décompress
 	await Promise.all([0, 1, 2].map(async () => { while (k < liste.length) { const i = k++, z = await morceau(liste[i], recu); const l = new Response(z).body.pipeThrough(new DecompressionStream('gzip')).getReader(); let p = place[i]; for (;;) { const { done, value } = await l.read(); if (done) break; b.set(value, p); p += value.length; } } }));
 	return b.buffer;
 }
+// Les données existent avec deux sortes de textures : ASTC (iPhone, téléphones, Mac récents) et S3TC (ordinateurs). Avec la mauvaise sorte, le navigateur convertit chaque image et finit par saturer.
+const lit = n => { try { return !!document.createElement('canvas').getContext('webgl2').getExtension(n); } catch { return false; } };
+// Sous Windows, le navigateur met plusieurs minutes à préparer les effets visuels la première fois : on prévient avant de télécharger quoi que ce soit.
+const previent = () => new Promise(r => { barre.style.visibility = 'hidden'; etat.textContent = 'Cette page est faite pour iPhone.'; $('detail').textContent = 'Sur ordinateur, la version PC est plus belle et démarre tout de suite. Ici, la première préparation peut durer cinq minutes.';
+	const b = document.createElement('button'); b.textContent = 'Continuer ici'; acc.append(b); b.onclick = () => { b.remove(); barre.style.visibility = ''; $('detail').textContent = ''; r(); }; });
 // Appelées par le jeu pendant sa préparation (main.gd)
 window.vasteProgres = k => { barre.classList.remove('prepare'); jauge.style.transform = `translateX(${k * 100 - 100}%)`; etat.textContent = `Préparation du monde… ${Math.round(k * 100)} %`; };
 window.vasteFini = () => { acc.classList.add('fini'); setTimeout(() => acc.classList.contains('fini') && acc.remove(), 900); window.vastePret = true; cv.focus(); };
 async function lance() {
 	const manque = Engine.getMissingFeatures({ threads: FILS }).filter(m => !/secure context/i.test(m)); // pas de fils d’exécution : une adresse locale en http suffit
 	if (manque.length || typeof DecompressionStream === 'undefined') return echec('Ce navigateur est trop ancien pour le jeu. Mets iOS à jour, puis recharge la page.', manque.join(', '));
-	CONFIG.canvasResizePolicy = 0; CONFIG.canvas = cv; const moteur = new Engine(CONFIG), exe = CONFIG.executable, args = ['--main-pack', exe + '.pck']; let pck;
+	CONFIG.canvasResizePolicy = 0; CONFIG.canvas = cv; const moteur = new Engine(CONFIG), exe = CONFIG.executable, args = ['--main-pack', exe + '.pck']; let pck, ordi = false;
 	if (MORCEAUX) {
-		const T = [...MORCEAUX.wasm, ...MORCEAUX.pck], b = T.reduce((a, m) => a + m[1], 0); let a = 0; const recu = n => avance(a += n, b); avance(0, b);
-		const wasm = await assemble(MORCEAUX.wasm, recu); pck = await assemble(MORCEAUX.pck, recu);
+		ordi = !!MORCEAUX.pc && !tel && !lit('WEBGL_compressed_texture_astc') && lit('WEBGL_compressed_texture_s3tc'); if (ordi && !(local && Q.has('essai'))) await previent(); const DONNEES = ordi ? MORCEAUX.pc : MORCEAUX.pck, T = [...MORCEAUX.wasm, ...DONNEES], b = T.reduce((a, m) => a + m[1], 0); let a = 0; const recu = n => avance(a += n, b); avance(0, b);
+		const wasm = await assemble(MORCEAUX.wasm, recu); pck = await assemble(DONNEES, recu);
 		const f = window.fetch; window.fetch = (u, ...r) => String(u).endsWith('.wasm') ? Promise.resolve(new Response(wasm, { headers: { 'content-type': 'application/wasm' } })) : f(u, ...r);
 		demande('readwrite', s => { const noms = new Set(T.map(m => m[0])), q = s.getAllKeys(); q.addEventListener('success', () => { for (const c of q.result) if (!noms.has(c)) s.delete(c); }); return q; });
 	} else { const r = await fetch(exe + '.pck'); pck = await r.arrayBuffer(); }
-	etat.textContent = 'Préparation du monde…'; barre.classList.add('prepare');
+	etat.textContent = 'Préparation du monde…'; barre.classList.add('prepare'); if (ordi) $('detail').textContent = 'Jusqu’à cinq minutes la première fois. Ensuite, c’est bien plus court.';
 	await moteur.init(exe); await moteur.preloadFile(pck, exe + '.pck'); pck = null;
 	if (local && Q.has('essai')) args.push('--', '--jeu=pont', '--neuf', ...(Q.get('essai') ? Q.get('essai').split(',') : []));
 	await new Promise(r => setTimeout(r, 60)); await moteur.start({ args });
