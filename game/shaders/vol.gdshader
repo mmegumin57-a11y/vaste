@@ -15,3 +15,4 @@ void vertex() {
 }
 global uniform float night;
 void fragment() { vec3 al = tint; if (!FRONT_FACING) NORMAL = -NORMAL; if (poisson > 1.5 && poisson < 2.5) al = ve > 0.0 ? mix(tint, vec3(0.30, 0.32, 0.34), 0.75 * smoothstep(0.14, 0.30, lq.x) * smoothstep(0.85, 0.55, lq.x) * smoothstep(0.0, 0.18, lq.z) * smoothstep(0.72, 0.45, lq.z)) : mix(vec3(0.46, 0.48, 0.48), tint, max(0.8 * smoothstep(0.45, 0.95, lq.y), 0.7 * step(abs(lq.x - 0.27), 0.09) * step(abs(lq.z - 0.18), 0.24) * step(0.55, fract(lq.z * 11.0)))); else if (poisson > 0.5 && poisson < 1.5) al = mix(mix(tint, vec3(0.70, 0.72, 0.70), 0.40) * 0.9, tint * 0.45, smoothstep(-0.10, 0.05, ve)); ALBEDO = cecr(al); ROUGHNESS = poisson > 0.5 ? 0.35 : 0.8; float bo = pow(1.0 - abs(dot(NORMAL, VIEW)), 2.0); EMISSION = cecr(poisson > 2.5 ? tint * (0.10 + 0.55 * bo) * (0.35 + 1.6 * night) : al * 0.04); }
+#include "res://shaders/lumiere.gdshaderinc"

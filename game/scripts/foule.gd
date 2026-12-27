@@ -22,7 +22,7 @@ func _ready() -> void:
 	for i in MOD.size():
 		var tx := _cuire(MOD[i], k); var M: Array = []
 		for l in (3 if World.hq else 2):
-			var q: Dictionary = Perso.lire("%s_%d" % [MOD[i], (1 if l == 0 and World.hq else 2)]).surf[0]; var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = Perso.maille(q, false); m.instance_count = 60; m.visible_instance_count = 0; m.custom_aabb = AABB(Vector3(-4500, -200, -4500), Vector3(9000, 1500, 9000)); var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.layers = 1 | (1 << 9)
+			var q: Dictionary = Perso.lire("%s_%d" % [MOD[i], (1 if l == 0 else 2) if World.hq else 2 + l]).surf[0]; var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = Perso.maille(q, false); m.instance_count = 60; m.visible_instance_count = 0; m.custom_aabb = AABB(Vector3(-4500, -200, -4500), Vector3(9000, 1500, 9000)); var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.layers = 1 | (1 << 9)
 			var s := ShaderMaterial.new(); s.shader = load("res://shaders/foule.gdshader"); s.set_shader_parameter("poses", tx); s.set_shader_parameter("tete", Perso.lire(MOD[i] + "_2").J[4] + Vector3(0, 0.098, -0.004)); var v := PackedVector3Array(); for c in 16: var x: Color = Perso.BASE[c]; v.append(Vector3(x.r, x.g, x.b))
 			s.set_shader_parameter("teintes", v); mi.material_override = s; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if l == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visible = false; add_child(mi); M.append(m); m.set_meta("n", mi)
 		mm.append(M)

@@ -154,7 +154,8 @@ L = {'rato': lambda h: rato(h), 'homme': lambda h: humain('homme', h, cheveux=0)
 L.update({'acc_' + n: (lambda h, n=n: acc(n, h)) for n in ('casquette', 'lunettes', 'casque', 'bonnet', 'audio')})
 def un(k):
     t = time.time(); out = []
-    for lod, h in ((0, .0085 if k == 'rato' else .0080), ) if k.startswith('acc_') else ((0, .0085 if k == 'rato' else .0140), (1, .026), (2, .050)):
+    for lod, h in ((0, .0085 if k == 'rato' else .0080), ) if k.startswith('acc_') else ((0, .0085 if k == 'rato' else .0140), (1, .026), (2, .050), (3, .078)): # 3 : passants lointains du téléphone
+        if os.environ.get('NIVEAU', str(lod)) != str(lod) or (k == 'rato' and lod == 3): continue
         C = L[k](h); nm = k + ('' if lod == 0 else '_%d' % lod); out.append(C.save(nm, {'corps': [m for m in range(15) if m != FUR], 'poil': [FUR]} if k == 'rato' and lod == 0 else None))
     return '%s %s tri %.1f s' % (k, out, time.time() - t)
 if __name__ == '__main__':

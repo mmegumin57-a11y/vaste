@@ -11,6 +11,8 @@ uniform vec2 sites[3];
 uniform int forme = 0; // corail : 0 branchu, 1 cerveau, 2 éventail, 3 tubes, 4 plateaux, 5 roche
 uniform sampler2DArray g_alb : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray g_nrm : filter_linear_mipmap, repeat_enable;
+varying float ao_l; // ombre douce, pour light()
+#define AOL ao_l
 varying vec3 c0; varying vec3 c1; varying float ht; varying vec3 wp; varying float fade; varying vec3 lp; varying float al0;
 vec2 h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
 vec3 teinte(float k) { k *= 9.0; return k < 1.0 ? vec3(0.40, 0.105, 0.075) : k < 2.0 ? vec3(0.42, 0.21, 0.080) : k < 3.0 ? vec3(0.31, 0.105, 0.150) : k < 4.0 ? vec3(0.170, 0.115, 0.180) : k < 5.0 ? vec3(0.36, 0.27, 0.110) : k < 6.0 ? vec3(0.15, 0.20, 0.115) : k < 7.0 ? vec3(0.33, 0.235, 0.175) : k < 8.0 ? vec3(0.24, 0.155, 0.085) : vec3(0.45, 0.145, 0.120); }
@@ -49,5 +51,6 @@ void fragment() {
 		else { float po = polypes(lp * 15.0 / 0.9) * pres, bt = smoothstep(0.45, 0.95, ht + (g1 - 0.5) * 0.5); h = po * 0.016 + g2 * 0.03; al = mix(c0 * 1.5, c1, smoothstep(0.0, 0.5, ht)) * (0.65 + 0.7 * g2) * (1.0 + 0.35 * po); al = mix(al, vec3(0.58, 0.50, 0.42), bt * 0.45); }
 		n = bosse(n, VERTEX, h * mix(1.0, 0.35, smoothstep(6.0, 26.0, pr))); ro = 0.82;
 	} al *= sous_lum(wp, clamp((INV_VIEW_MATRIX * vec4(n, 0.0)).y * 0.7 + 0.3, 0.0, 1.0));
-	if (fade > 0.001 && ign(FRAGCOORD.xy + jit) < fade) discard; ALBEDO = cecr(clamp(al, 0.0, 1.0)); EMISSION = cecr(al * lamp_light(wp, 0.7)); NORMAL = n; ROUGHNESS = ro; SPECULAR = 0.2; AO = ao; AO_LIGHT_AFFECT = 0.5; BACKLIGHT = kind < 2 ? al * 0.9 : forme == 5 ? vec3(0.0) : al * 0.10;
+	if (fade > 0.001 && ign(FRAGCOORD.xy + jit) < fade) discard; ALBEDO = cecr(clamp(al, 0.0, 1.0)); EMISSION = cecr(al * lamp_light(wp, 0.7)); NORMAL = n; ROUGHNESS = ro; SPECULAR = 0.2; AO = ao; ao_l = AO; AO_LIGHT_AFFECT = 0.5; BACKLIGHT = kind < 2 ? al * 0.9 : forme == 5 ? vec3(0.0) : al * 0.10;
 }
+#include "res://shaders/lumiere.gdshaderinc"

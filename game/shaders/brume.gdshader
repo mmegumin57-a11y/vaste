@@ -23,7 +23,16 @@ void fragment() {
 	vec4 v = INV_PROJECTION_MATRIX * vec4(vec3(SCREEN_UV, z) * 2.0 - 1.0, 1.0);
 #endif
 	vec3 o = INV_VIEW_MATRIX[3].xyz, q = (INV_VIEW_MATRIX * vec4(v.xyz / v.w, 1.0)).xyz, d = q - o; float tm = length(d); d /= max(tm, 0.001); if (!(tm < 7000.0)) tm = 7000.0;
-	vec4 c0 = ch(o.xz); float haut = -1e9; for (int i = 0; i < 6; i++) { vec4 c = ch(o.xz + d.xz * tm * float(i) * 0.2); haut = max(haut, c.y + c.z * 2.4); } haut += 3.0;
+#ifdef HQ
+	const int NH = 6;
+#else
+	if (tm < 26.0) discard; // téléphone : à moins de 26 m, la brume ne se voit pas
+	int NH = tm < 500.0 ? 3 : 6;
+#endif
+	vec4 c0 = ch(o.xz); float haut = -1e9, quel = 0.0; for (int i = 0; i < NH; i++) { vec4 c = ch(o.xz + d.xz * tm * float(i) / float(NH - 1)); haut = max(haut, c.y + c.z * 2.4); quel = max(quel, c.x); } haut += 3.0;
+#ifndef HQ
+	if (quel < 0.004) discard; // téléphone : aucune brume sur ce rayon
+#endif
 	float a = 0.0, b = tm; if (o.y > haut) { if (d.y >= -0.0005) discard; a = (o.y - haut) / -d.y; } else if (d.y > 0.0005) b = min(b, (haut - o.y) / d.y); if (a >= b) discard;
 	float dedans = (1.0 - smoothstep(c0.y + c0.z * 1.0, c0.y + c0.z * 2.6, o.y)) * clamp(c0.x * 2.0, 0.0, 1.0), T = 1.0, j = fract(ign(FRAGCOORD.xy) + jit * 0.618), mu = dot(d, sun_dir), hg = 0.06 + 0.42 * pow(max(mu, 0.0), 5.0) + 0.9 * pow(max(mu, 0.0), 40.0); vec3 L = vec3(0.0); float len = b - a, pt = a;
 	for (int i = 0; i < NB; i++) { // opacité intégrée analytiquement en hauteur : pas de trou même vue de très loin

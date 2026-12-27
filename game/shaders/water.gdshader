@@ -26,6 +26,7 @@ uniform float flow = 0.0;
 global uniform vec4 sky_h; // horizon
 global uniform vec4 sky_z; // zénith
 global uniform float swell;
+varying vec3 base_; // lumière propre de l'eau, pour light()
 varying vec3 wp;
 varying float dph;
 const vec4 WV[6] = { vec4(0.92, 0.39, 61.0, 0.42), vec4(0.66, 0.75, 37.0, 0.26), vec4(0.98, -0.19, 23.0, 0.16), vec4(0.31, 0.95, 14.6, 0.095), vec4(0.77, -0.64, 9.3, 0.058), vec4(-0.35, 0.94, 6.1, 0.034) };
@@ -57,7 +58,7 @@ void fragment() {
 	sl *= mix(1.0, 0.30, smoothstep(900.0, 5000.0, dist)); vec3 N = normalize(vec3(-sl.x, 1.0, -sl.y)); if (below) N = -N; float nv = clamp(dot(N, V), 0.0, 1.0), vz = -VERTEX.z, sc = length(VERTEX) / max(vz, 0.01);
 	vec2 of = sl * vec2(1.0, -1.0) * 0.055 / (1.0 + dist * 0.012), ruv = clamp(SCREEN_UV + of, vec2(0.002), vec2(0.998)); float zd = prof(ruv, INV_PROJECTION_MATRIX); if (zd < vz) { ruv = SCREEN_UV; zd = prof(ruv, INV_PROJECTION_MATRIX); } float th = max(zd - vz, 0.0) * sc, dv = min(th * max(V.y, 0.06), max(dph, 0.0) + 0.2);
 	float sh = cloud_shadow(wp); vec3 inl = sun_col * max(sun_dir.y, 0.0) * sh * 0.85 + sky_amb * 1.1;
-	vec3 bg = clin(textureLod(scr, ruv, 0.0).rgb), tr = exp(-absorb * (th * 0.75 + dv * 0.8)); float ca = min(texture(wtex, (p + sl * 2.0) / 5.3 + t * 0.021).a, texture(wtex, (p.yx - sl) / 6.9 - t * 0.017).a); bg *= 1.0 + ca * 3.2 * smoothstep(7.0, 0.2, dv) * smoothstep(0.02, 0.5, dv) * sh * min(1.0, sun_col.g) * k2;
+	vec3 bg = cscr(textureLod(scr, ruv, 0.0).rgb, expo_ecran), tr = exp(-absorb * (th * 0.75 + dv * 0.8)); float ca = min(texture(wtex, (p + sl * 2.0) / 5.3 + t * 0.021).a, texture(wtex, (p.yx - sl) / 6.9 - t * 0.017).a); bg *= 1.0 + ca * 3.2 * smoothstep(7.0, 0.2, dv) * smoothstep(0.02, 0.5, dv) * sh * min(1.0, sun_col.g) * k2;
 	vec3 body = scat * inl * (1.0 - exp(-th * 0.22)) * (1.0 + 2.2 * max(wp.y - level, 0.0) * pow(max(dot(-V, sun_dir), 0.0), 3.0)) , under = bg * tr + body * 3.1;
 	float fr = 0.02 + 0.98 * pow(1.0 - nv, 5.0) / (1.0 + 2.4 * rough_w * smoothstep(10.0, 420.0, dist)); vec3 R = reflect(-V, N); R.y = abs(R.y); vec3 re = mix(sky_h.rgb, sky_z.rgb, pow(R.y, 0.45));
 #ifdef HQ
@@ -69,9 +70,15 @@ void fragment() {
 	if (flow < 0.5) { float f1 = texture(wtex, p / 4.3 + vec2(0.012, 0.008) * t).b, f2 = texture(wtex, p.yx / 9.7 - vec2(0.006, 0.01) * t).b, fx = f1 * 0.65 + f2 * 0.55; float ph = sin(dph * 2.1 - t * 0.85 + texture(w_noise, p / 60.0).r * 9.0), sw = smoothstep(0.62, 1.0, ph) * smoothstep(2.0, 0.3, dph) * smoothstep(0.35, 0.65, texture(w_noise, p / 23.0 + t * 0.004).g) * amp; float edge = smoothstep(0.9, 0.0, min(dv, dph + 0.15)) * mix(0.35, 1.0, min(1.0, amp)); fo = smoothstep(0.42, 0.95, fx * 0.75 + max(edge, sw * 0.85) * 0.62) * max(edge, sw); fo += smoothstep(0.80, 1.22, (wp.y - level) * 0.75 / max(swell, 0.4) + fx * 0.55) * 0.6 * smoothstep(0.8, 1.6, swell * amp + 0.35) * k2; }
 	else { float f1 = texture(wtex, p / 3.1 - fl * t * 0.8).b, f2 = texture(wtex, p.yx / 5.7 - fl.yx * t * 0.55).b; fo = smoothstep(0.55 - UV.y * 0.45, 1.0, f1 * 0.7 + f2 * 0.6) * (0.25 + UV.y); fo += smoothstep(0.35, 0.0, dv) * 0.4 * f1; }
 	fo = clamp(fo, 0.0, 1.0);
-	if (below) { fr = nv < 0.66 ? 1.0 : pow(1.0 - (nv - 0.66) / 0.34, 4.0); { vec3 rd = reflect(-V, N); bool lac = level > 1.0; vec3 ha = lac ? vec3(0.036, 0.150, 0.140) : vec3(0.016, 0.205, 0.300), ba = lac ? vec3(0.008, 0.040, 0.050) : vec3(0.002, 0.040, 0.100); float kk = clamp(exp(min(rd.y, 0.0) * 1.33), 0.0, 1.0), jo = sun_col.g * max(sun_dir.y, 0.0) * sh * 0.34 + sky_amb.g * 0.95 + 0.010 * night; re = mix(ba, ha, kk) * (0.55 + 0.75 * kk) * 0.80 * jo; } under = clin(textureLod(scr, SCREEN_UV + of * 2.0, 0.0).rgb); }
-	vec3 em = mix(under, re, clamp(fr, 0.0, 1.0)) * (1.0 - fo), ec = vec3(0.82, 0.86, 0.88) * fo; em += ec * sky_amb * 1.05; { float lo = below ? 0.0 : smoothstep(2600.0, 11000.0, dist); em = mix(em, sky_h.rgb, lo * 0.92); } EMISSION = cecr(em); ALBEDO = cecr(ec); ROUGHNESS = mix(0.075, 0.24, smoothstep(30.0, 1400.0, dist)) * (0.8 + 0.4 * rough_w); SPECULAR = 0.25 * (1.0 - fo); NORMAL = normalize((VIEW_MATRIX * vec4(N, 0.0)).xyz); ALPHA = below ? 1.0 : smoothstep(0.0, 0.10, th + fo * 0.02);
+	if (below) { fr = nv < 0.66 ? 1.0 : pow(1.0 - (nv - 0.66) / 0.34, 4.0); { vec3 rd = reflect(-V, N); bool lac = level > 1.0; vec3 ha = lac ? vec3(0.036, 0.150, 0.140) : vec3(0.016, 0.205, 0.300), ba = lac ? vec3(0.008, 0.040, 0.050) : vec3(0.002, 0.040, 0.100); float kk = clamp(exp(min(rd.y, 0.0) * 1.33), 0.0, 1.0), jo = sun_col.g * max(sun_dir.y, 0.0) * sh * 0.34 + sky_amb.g * 0.95 + 0.010 * night; re = mix(ba, ha, kk) * (0.55 + 0.75 * kk) * 0.80 * jo; } under = cscr(textureLod(scr, SCREEN_UV + of * 2.0, 0.0).rgb, expo_ecran); }
+	vec3 em = mix(under, re, clamp(fr, 0.0, 1.0)) * (1.0 - fo), ec = vec3(0.82, 0.86, 0.88) * fo; em += ec * sky_amb * 1.05; { float lo = below ? 0.0 : smoothstep(2600.0, 11000.0, dist); em = mix(em, sky_h.rgb, lo * 0.92); } EMISSION = cecr(em); ALBEDO = cecr(ec); base_ = em; ROUGHNESS = mix(0.075, 0.24, smoothstep(30.0, 1400.0, dist)) * (0.8 + 0.4 * rough_w); SPECULAR = 0.25 * (1.0 - fo); NORMAL = normalize((VIEW_MATRIX * vec4(N, 0.0)).xyz); ALPHA = below ? 1.0 : smoothstep(0.0, 0.10, th + fo * 0.02);
 }
 void light() {
-	float nl = max(dot(NORMAL, LIGHT), 0.0); vec3 e = LIGHT_COLOR * ATTENUATION * nl; DIFFUSE_LIGHT += e / PI; vec3 h = normalize(LIGHT + VIEW); float nh = max(dot(NORMAL, h), 0.0), r = ROUGHNESS * ROUGHNESS, r2 = r * r, d = nh * nh * (r2 - 1.0) + 1.0, lh = max(dot(LIGHT, h), 0.0); SPECULAR_LIGHT += e * min(r2 / (PI * d * d), 900.0) * (0.02 + 0.98 * pow(1.0 - lh, 5.0)) * 0.25 / max(lh * lh * (r + 0.5), 0.08) * (1.0 - ALBEDO.g);
+	float nl = max(dot(NORMAL, LIGHT), 0.0); vec3 e = LIGHT_COLOR * ATTENUATION * nl; vec3 di = e / PI; vec3 h = normalize(LIGHT + VIEW); float nh = max(dot(NORMAL, h), 0.0), r = ROUGHNESS * ROUGHNESS, r2 = r * r, d = nh * nh * (r2 - 1.0) + 1.0, lh = max(dot(LIGHT, h), 0.0); vec3 sp = e * min(r2 / (PI * d * d), 900.0) * (0.02 + 0.98 * pow(1.0 - lh, 5.0)) * 0.25 / max(lh * lh * (r + 0.5), 0.08) * (1.0 - ALBEDO.g);
+#ifdef HQ
+	DIFFUSE_LIGHT += di; SPECULAR_LIGHT += sp;
+#else
+	if (LIGHT_IS_DIRECTIONAL) SPECULAR_LIGHT += soleil_tel(ALBEDO * di + sp, base_); else { DIFFUSE_LIGHT += di; SPECULAR_LIGHT += sp; }
+#endif
+
 }

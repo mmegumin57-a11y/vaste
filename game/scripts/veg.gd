@@ -33,25 +33,29 @@ func _far() -> void:
 	if not World.hq: m.set_shader_parameter("lod", Vector4(86, 89, 5200, 5600))
 	m.set_shader_parameter("imp_a", Donnees.tex("res://assets/textures/impostor_a.png")); m.set_shader_parameter("imp_n", Donnees.tex("res://assets/textures/impostor_n.png")); var iv := []; var ta := []; var tb := []
 	for i in 16: iv.append(Vector4(info[SP[i]][0], info[SP[i]][1], 0, 0)); ta.append(mats[i][0].get_shader_parameter("tint_a")); tb.append(mats[i][0].get_shader_parameter("tint_b"))
-	m.set_shader_parameter("info", iv); m.set_shader_parameter("tint_a", ta); m.set_shader_parameter("tint_b", tb); var q := QuadMesh.new(); q.size = Vector2.ONE; q.material = m; var b := Donnees.lire("res://assets/world/veg_far.bin"); var o := 0
-	if not World.hq: _far_tel(b, q); return
+	m.set_shader_parameter("info", iv); m.set_shader_parameter("tint_a", ta); m.set_shader_parameter("tint_b", tb); var q := QuadMesh.new(); q.size = Vector2.ONE; q.material = m
+	if not World.hq and _far_tel(q): return
+	var b := Donnees.lire("res://assets/world/veg_far.bin"); var o := 0
 	for c in 256:
 		var n := b.decode_u32(o); o += 4
 		if n == 0: continue
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = q; mm.instance_count = n; mm.buffer = b.slice(o, o + n * 64).to_float32_array(); o += n * 64; var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; var x := (c % 16) * 512.0 - 4096.0; var z := (c / 16) * 512.0 - 4096.0; var k := 0; for l in 3: k += (128 >> l) * (128 >> l) * 2
 		k += ((c / 16) * 16 + c % 16) * 2; mi.custom_aabb = AABB(Vector3(x - 15, World.minmax[k] - 5, z - 15), Vector3(542, World.minmax[k + 1] - World.minmax[k] + 60, 542)); add_child(mi); loin.append([mi, x + 256.0, z + 256.0, 256.0])
 var loin: Array = [] # forêts lointaines : [nœud, centre x, centre z, demi-côté]
-func _far_tel(b: PackedByteArray, q: Mesh) -> void: ## téléphone : forêts lointaines par secteurs de 1024 m, quatre fois moins de dessins
-	var o := 0; var G := {}
-	for c in 256:
-		var n := b.decode_u32(o); o += 4
+func _far_tel(q: Mesh) -> bool: ## téléphone : forêts lointaines par secteurs de 1024 m, arbres mélangés et rangés (tools/alleger.py)
+	var b := Donnees.lire("res://assets/m/veg_loin.bin"); var o := 0
+	if b.is_empty(): return false
+	for g in 64:
+		var n := b.decode_u32(o); var lo := b.decode_float(o + 4); var hi := b.decode_float(o + 8); o += 12
 		if n == 0: continue
-		var k := 0; for l in 3: k += (128 >> l) * (128 >> l) * 2
-		k += c * 2; var g := Vector2i((c % 16) >> 1, (c / 16) >> 1); if not G.has(g): G[g] = [PackedByteArray(), 1e9, -1e9]
-		var e: Array = G[g]; var d: PackedByteArray = e[0]; d.append_array(b.slice(o, o + n * 64)); e[0] = d; e[1] = minf(e[1], World.minmax[k]); e[2] = maxf(e[2], World.minmax[k + 1]); o += n * 64
-	for g: Vector2i in G:
-		var e: Array = G[g]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = q; mm.instance_count = (e[0] as PackedByteArray).size() / 64; mm.buffer = (e[0] as PackedByteArray).to_float32_array(); var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; var x := g.x * 1024.0 - 4096.0; var z := g.y * 1024.0 - 4096.0
-		mi.custom_aabb = AABB(Vector3(x - 15, e[1] - 5, z - 15), Vector3(1054, e[2] - e[1] + 60, 1054)); mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(mi); loin.append([mi, x + 512.0, z + 512.0, 512.0])
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = q; mm.instance_count = n; mm.buffer = b.slice(o, o + n * 64).to_float32_array(); o += n * 64; var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; var x := (g & 7) * 1024.0 - 4096.0; var z := (g >> 3) * 1024.0 - 4096.0
+		mi.custom_aabb = AABB(Vector3(x - 15, lo - 5, z - 15), Vector3(1054, hi - lo + 60, 1054)); mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(mi); loin.append([mi, x + 512.0, z + 512.0, 512.0])
+	return true
+func couvert(niv: int) -> void: ## téléphone, réglage Fluide : fleurs et fougères retirées, herbe plus courte de portée
+	for L: Dictionary in cover: L.far = L.far0 * (0.62 if niv == 0 else 1.0); (L.mat as ShaderMaterial).set_shader_parameter("range", Vector4(L.r.x, L.r.y, L.r.z * L.far / L.far0, L.far)); L.coupe = niv == 0 and L.bit in [1, 3]
+	last = Vector3(1e9, 0, 0)
+func _garde(c: Vector3) -> void: ## téléphone : nombre d'arbres dessinés par secteur selon la distance (même courbe que impostor.gdshader)
+	for q: Array in loin: var d := Vector2(maxf(absf(c.x - q[1]) - q[3], 0.0), maxf(absf(c.z - q[2]) - q[3], 0.0)).length(); var mm: MultiMesh = (q[0] as MultiMeshInstance3D).multimesh; mm.visible_instance_count = ceili(mm.instance_count * lerpf(1.0, 0.35, smoothstep(600.0, 3000.0, d)))
 var lots: Array = [] # téléphone : pour chaque espèce, un dessin de près, un de loin et un pour les ombres
 func _groupes(c: Vector3) -> void:
 	if lots.is_empty():
@@ -98,15 +102,16 @@ static func cross_card(cell: int, w: float, h: float) -> ArrayMesh:
 func _cover(ga: Texture) -> void: # genre, maillage, tuile (m), instances, portée, tailles, ombres
 	var hq := World.hq; var L := []
 	if hq: L = [[0, blades(12, 3, 0.26, 0.0098, 1), 12.0, 1150, Vector4(0, 0, 30, 40), Vector2(0.75, 1.25), true], [0, blades(8, 1, 0.42, 0.030, 2), 24.0, 1500, Vector4(28, 38, 118, 142), Vector2(0.85, 1.35), false], [1, cross_card(11, 0.7, 0.62), 24.0, 420, Vector4(0, 0, 80, 95), Vector2(0.7, 1.15), false], [1, cross_card(12, 0.7, 0.72), 32.0, 420, Vector4(0, 0, 95, 110), Vector2(0.7, 1.15), false], [2, Vmsh.load_mesh("bush_0"), 24.0, 36, Vector4(0, 0, 44, 52), Vector2(0.6, 1.5), true], [2, Vmsh.load_mesh("bush_1"), 48.0, 130, Vector4(42, 52, 200, 230), Vector2(0.6, 1.5), false], [3, Vmsh.load_mesh("fern_0"), 16.0, 140, Vector4(0, 0, 26, 32), Vector2(0.55, 1.25), true], [3, Vmsh.load_mesh("fern_1"), 32.0, 520, Vector4(24, 32, 84, 98), Vector2(0.55, 1.25), false], [4, Vmsh.load_mesh("banana_0"), 48.0, 110, Vector4(0, 0, 150, 175), Vector2(0.6, 1.2), true], [5, Vmsh.load_mesh("dry_0"), 48.0, 170, Vector4(0, 0, 170, 200), Vector2(0.5, 1.35), true], [6, Vmsh.load_mesh("caillou_0"), 24.0, 420, Vector4(0, 0, 60, 75), Vector2(0.03, 0.17), true]]
-	else: L = [[0, blades(7, 2, 0.34, 0.021, 2), 32.0, 1520, Vector4(0, 0, 34, 46), Vector2(0.85, 1.35), false], [1, cross_card(11, 0.7, 0.62), 48.0, 440, Vector4(0, 0, 40, 50), Vector2(0.7, 1.15), false], [2, Vmsh.load_mesh("bush_1"), 96.0, 240, Vector4(0, 0, 90, 110), Vector2(0.6, 1.5), false], [3, Vmsh.load_mesh("fern_1"), 48.0, 280, Vector4(0, 0, 36, 46), Vector2(0.55, 1.25), false], [5, Vmsh.load_mesh("dry_1"), 96.0, 240, Vector4(0, 0, 80, 95), Vector2(0.5, 1.35), false]]
+	else: L = [[0, blades(6, 2, 0.36, 0.024, 2), 32.0, 1150, Vector4(0, 0, 28, 38), Vector2(0.85, 1.35), false], [1, cross_card(11, 0.7, 0.62), 48.0, 440, Vector4(0, 0, 40, 50), Vector2(0.7, 1.15), false], [2, Vmsh.load_mesh("bush_1"), 96.0, 240, Vector4(0, 0, 90, 110), Vector2(0.6, 1.5), false], [3, Vmsh.load_mesh("fern_1"), 48.0, 280, Vector4(0, 0, 36, 46), Vector2(0.55, 1.25), false], [5, Vmsh.load_mesh("dry_1"), 96.0, 240, Vector4(0, 0, 80, 95), Vector2(0.5, 1.35), false]]
 	for e: Array in L:
-		var m := ShaderMaterial.new(); m.shader = load("res://shaders/cover.gdshader"); m.set_shader_parameter("g_alb", ga); m.set_shader_parameter("splat0", World.tex.splat0); m.set_shader_parameter("splat1", World.tex.splat1); m.set_shader_parameter("leaf_a", Donnees.tex("res://assets/textures/foliage_a.png")); m.set_shader_parameter("leaf_n", Donnees.tex("res://assets/textures/foliage_n.png")); m.set_shader_parameter("kind", e[0]); m.set_shader_parameter("range", e[4]); m.set_shader_parameter("size", e[5])
+		var m := ShaderMaterial.new(); m.shader = load("res://shaders/cover.gdshader"); if not hq: var sv := Shader.new(); sv.code = ("#define GENRE %d\n" % e[0]) + ("#define HERBE\n" if e[0] == 0 else "") + m.shader.code; m.shader = sv
+		m.set_shader_parameter("g_alb", ga); m.set_shader_parameter("splat0", World.tex.splat0); m.set_shader_parameter("splat1", World.tex.splat1); m.set_shader_parameter("leaf_a", Donnees.tex("res://assets/textures/foliage_a.png")); m.set_shader_parameter("leaf_n", Donnees.tex("res://assets/textures/foliage_n.png")); m.set_shader_parameter("kind", e[0]); m.set_shader_parameter("range", e[4]); m.set_shader_parameter("size", e[5])
 		var n: int = e[3]; var T: float = e[2]; var g := ceili(sqrt(float(n))); n = g * g; m.set_shader_parameter("ecart", T / g * 1.6); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = e[1]; mm.instance_count = n; var r := RandomNumberGenerator.new(); r.seed = 7 + int(e[0]); var buf := PackedFloat32Array(); buf.resize(n * 12); var o := 0
 		for j in g: for i in g: buf[o] = 1.0; buf[o + 5] = 1.0; buf[o + 10] = 1.0; buf[o + 3] = (i + r.randf()) * T / g; buf[o + 11] = (j + r.randf()) * T / g; o += 12
 		var od := range(n); for i in n: var q := r.randi() % n; var w0: int = od[i]; od[i] = od[q]; od[q] = w0
 		var b2 := PackedFloat32Array(); for i in n: b2.append_array(buf.slice(od[i] * 12, od[i] * 12 + 12))
 		m.set_shader_parameter("total", float(n)); var va: Array = []; for f: float in [0.0, 0.085, 0.32, 1.0, 0.045, 0.16, 0.5]: var mv := MultiMesh.new(); mv.transform_format = MultiMesh.TRANSFORM_3D; mv.mesh = e[1]; mv.instance_count = maxi(1, ceili(n * f)); mv.buffer = b2.slice(0, mv.instance_count * 12); va.append(mv)
-		cover.append({mm = va, mat = m, tile = T, far = e[4].w, near = e[4].x, live = {}, pool = [], niv = {}, sh = e[6], bit = int(e[0]), shr = 12.0 * 12.0 if e[0] == 0 else 26.0 * 26.0})
+		cover.append({mm = va, mat = m, tile = T, far = e[4].w, far0 = e[4].w, r = e[4], coupe = false, near = e[4].x, live = {}, pool = [], niv = {}, sh = e[6], bit = int(e[0]), shr = 12.0 * 12.0 if e[0] == 0 else 26.0 * 26.0})
 
 func _has(x: float, z: float, T: float, bit: int) -> int: ## densité (0 à 3) de ce type de plante dans la tuile
 	var mx := 0
@@ -121,7 +126,7 @@ func _update_cover(c: Vector3) -> void:
 	var alt := c.y - World.height(c.x, c.z)
 	for L: Dictionary in cover:
 		var T: float = L.tile; var R: float = L.far; var want := {}; var n := ceili(R / T); var ci := floori(c.x / T); var cj := floori(c.z / T)
-		if alt >= R: n = -1
+		if alt >= R or L.coupe: n = -1
 		for j in range(cj - n, cj + n + 1): for i in range(ci - n, ci + n + 1):
 			var dx := maxf(maxf(i * T - c.x, c.x - (i + 1) * T), 0.0); var dz := maxf(maxf(j * T - c.z, c.z - (j + 1) * T), 0.0); var fx := maxf(absf(i * T - c.x), absf((i + 1) * T - c.x)); var fz := maxf(absf(j * T - c.z), absf((j + 1) * T - c.z))
 			if dx * dx + dz * dz < R * R and fx * fx + fz * fz + alt * alt > L.near * L.near and absf(i * T) < 4090.0 and absf(j * T) < 4090.0 and (L.live.has(Vector2i(i, j)) or _niv(L, i, j) > 0): want[Vector2i(i, j)] = dx * dx + dz * dz
@@ -156,7 +161,8 @@ func _chunk(k: Vector2i) -> void:
 
 func update(c: Vector3, all := false) -> void:
 	if c.distance_squared_to(last) > 6.0 or all:
-		last = c; _update_cover(c); _ombres_loin(c); var R := 262.0; var ci := int((c.x + 4096.0) / 128.0); var cj := int((c.z + 4096.0) / 128.0); queue.clear()
+		last = c; _update_cover(c); _ombres_loin(c); if not World.hq: _garde(c)
+		var R := 262.0; var ci := int((c.x + 4096.0) / 128.0); var cj := int((c.z + 4096.0) / 128.0); queue.clear()
 		for j in range(maxi(cj - 3, 0), mini(cj + 4, 64)): for i in range(maxi(ci - 3, 0), mini(ci + 4, 64)):
 			if _cd(Vector2i(i, j), c) < R and not near.has(Vector2i(i, j)): queue.append(Vector2i(i, j))
 		queue.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _cd(a, c) < _cd(b, c))

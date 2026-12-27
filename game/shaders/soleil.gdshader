@@ -5,6 +5,8 @@ render_mode cull_disabled, diffuse_burley, world_vertex_coords;
 uniform sampler2D leaf_a : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2DArray bark_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray bark_n : filter_linear_mipmap, repeat_enable;
+varying float ao_l; // ombre douce, pour light()
+#define AOL ao_l
 varying float csh; varying vec3 wp; varying float br;
 void vertex() {
 	wp = VERTEX; csh = cloud_shadow(wp); float h = clamp((wp.y - 640.0) / 300.0, 0.0, 1.0); br = COLOR.g;
@@ -19,9 +21,9 @@ void fragment() {
 	} else {
 		vec4 a = clin4(texture(leaf_a, UV)); float mip = NIVMIP(leaf_a, UV), fa = abs(dot(normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), VIEW)); ALPHA = a.a * (1.0 + mip * 0.10) * smoothstep(0.06, 0.40, fa); ALPHA_SCISSOR_THRESHOLD = leaf_cut(FRAGCOORD.xy, mip); al = a.rgb * mix(vec3(1.0, 0.93, 0.80), vec3(1.0, 1.02, 1.0), br); ro = 0.6; tr = 0.85; al *= mix(vec3(1.0, 0.76, 0.42), vec3(1.05, 1.0, 0.90), ao); em = al * vec3(1.0, 0.76, 0.34) * (0.55 * day + 2.10 * gl) * (0.35 + 0.65 * ao);
 	}
-	ALBEDO = cecr(al * mix(0.55, 1.0, ao)); EMISSION = cecr(em + al * lamp_light(wp, 0.7)); NORMAL = n; ROUGHNESS = ro; SPECULAR = 0.12; AO = ao; AO_LIGHT_AFFECT = 0.5; BACKLIGHT = vec3(0.0, tr, csh);
+	ALBEDO = cecr(al * mix(0.55, 1.0, ao)); EMISSION = cecr(em + al * lamp_light(wp, 0.7)); NORMAL = n; ROUGHNESS = ro; SPECULAR = 0.12; AO = ao; ao_l = AO; AO_LIGHT_AFFECT = 0.5; BACKLIGHT = vec3(0.0, tr, csh);
 }
 void light() {
 	float nl = dot(NORMAL, LIGHT), at = ATTENUATION, tr = BACKLIGHT.g; float w = clamp(nl * 0.62 + 0.38, 0.0, 1.0); float dif = tr > 0.01 ? w * w * 1.15 : max(nl, 0.0); float bk = tr * pow(clamp(dot(-LIGHT, VIEW) * 0.5 + 0.5, 0.0, 1.0), 3.0) * clamp(0.7 - nl * 0.6, 0.0, 1.0); vec3 e = LIGHT_COLOR / PI * at * (LIGHT_IS_DIRECTIONAL ? BACKLIGHT.b : 1.0);
-	DIFFUSE_LIGHT += e * dif + e * bk * vec3(1.9, 1.25, 0.36) * 1.5; vec3 h = normalize(LIGHT + VIEW); SPECULAR_LIGHT += e * max(nl, 0.0) * pow(max(dot(NORMAL, h), 0.0), 18.0) * 0.08;
+	vec3 di = e * dif + e * bk * vec3(1.9, 1.25, 0.36) * 1.5; vec3 h = normalize(LIGHT + VIEW); vec3 sp = e * max(nl, 0.0) * pow(max(dot(NORMAL, h), 0.0), 18.0) * 0.08; ECLAIRE(di, sp)
 }

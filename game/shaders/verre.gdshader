@@ -15,3 +15,4 @@ void fragment() {
 	float sp = 0.85; vec3 em = al * lamp_light(wp, 0.5); if (cam_pos.y < 0.3 && wp.y < 0.0) { float fr = 0.03 + 0.55 * pow(1.0 - nv, 3.5); sp = 0.0; em += vec3(0.020, 0.200, 0.270) * (sun_col.g * max(sun_dir.y, 0.0) * 0.30 + sky_amb.g * 0.9) * fr; al *= 0.3; a = clamp(max(opaque * 0.5, fr), 0.0, 1.0); } // sous l'eau : plus de ciel dans le reflet
 	ALBEDO = cecr(al); ROUGHNESS = ro; METALLIC = 0.0; SPECULAR = sp; NORMAL = n; ALPHA = a; EMISSION = cecr(em);
 }
+#include "res://shaders/lumiere.gdshaderinc"

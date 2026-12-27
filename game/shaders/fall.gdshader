@@ -13,3 +13,4 @@ void fragment() { // UV : mètres en travers, mètres de chute ; UV2 : bord (0 c
 	ALPHA = clamp(max(dens, voile), 0.0, 0.97) * smoothstep(1.0, 0.95, UV2.y); vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), NORMAL)); NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(normalize(cross(vec3(0.0, 1.0, 0.0), (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz)), 0.0)).xyz * -sg * 6.5);
 	ALBEDO = cecr(mix(vec3(0.30, 0.42, 0.48), vec3(0.93, 0.95, 0.96), smoothstep(0.10, 0.95, dens * (0.55 + 0.75 * a)))); ROUGHNESS = 0.62; SPECULAR = 0.25; BACKLIGHT = vec3(0.30);
 }
+#include "res://shaders/lumiere.gdshaderinc"

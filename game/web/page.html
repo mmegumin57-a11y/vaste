@@ -52,6 +52,8 @@ function taille() {
 	if (cv.width !== w || cv.height !== k) { cv.width = w; cv.height = k; }
 	cv.style.width = l + 'px'; cv.style.height = h + 'px'; cv.style.top = haut + 'px';
 }
+// À chaque image, le moteur demande à la puce graphique si la découpe est active, et la réponse bloque le jeu jusqu’à la fin des dessins. La page s’en souvient à sa place.
+const contexte = cv.getContext; cv.getContext = function (...a) { const g = contexte.apply(this, a); if (g && !g.memoire) { let d = false; const oui = g.enable, non = g.disable, lit = g.getParameter, D = g.SCISSOR_TEST; g.memoire = true; g.enable = c => { if (c === D) d = true; oui.call(g, c); }; g.disable = c => { if (c === D) d = false; non.call(g, c); }; g.getParameter = c => c === D ? d : lit.call(g, c); } return g; };
 taille(); addEventListener('resize', taille); addEventListener('orientationchange', () => { for (const t of [80, 300, 700, 1500]) setTimeout(taille, t); }); window.visualViewport?.addEventListener('resize', taille);
 
 function echec(m, e) { acc.classList.remove('fini'); if (!acc.isConnected) document.body.append(acc); etat.textContent = m; $('detail').textContent = e ? String(e.message || e).slice(0, 200) : ''; barre.style.visibility = 'hidden'; }

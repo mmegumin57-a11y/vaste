@@ -17,6 +17,15 @@ func _pas(s: Dictionary, out: String) -> void:
 	if s.has("tap"): await get_tree().process_frame; Input.action_press(s.tap); await get_tree().process_frame; await get_tree().process_frame; Input.action_release(s.tap); await get_tree().process_frame
 	if s.has("e"): _eval(s.e)
 	if s.has("code"): await _code(s.code)
+	if s.has("ab"): # effet d'un réglage sur la durée d'une image, en alternant vite les deux états : {"ab":"code sans","off":"code normal","n":nom,"r":10}
+		var T := [0.0, 0.0]; var N := [0, 0]
+		for r in int(s.get("r", 10)) * 2:
+			var k := r & 1; await _code(s.ab if k == 1 else s.off)
+			for i in 5: await get_tree().process_frame
+			var t0 := Time.get_ticks_usec()
+			for i in 15: await get_tree().process_frame
+			T[k] += Time.get_ticks_usec() - t0; N[k] += 15
+		await _code(s.off); print("AB %-22s normal %5.1f ms, sans %5.1f ms : coût %.1f ms" % [s.n, T[0] / N[0] / 1e3, T[1] / N[1] / 1e3, (T[0] / N[0] - T[1] / N[1]) / 1e3])
 	if s.has("p"): print("  %s = %s" % [s.p, _eval(s.p)])
 	if s.has("tod"): main.atmos.tod = s.tod
 	if s.has("meteo"): main.meteo.imposer(s.meteo); main.meteo.brusque()

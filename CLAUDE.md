@@ -69,7 +69,8 @@ Repère du monde : x vers l'est, z vers le sud, de −4096 à 4096. Mer à y = 0
 - `bash tools/jeu.sh tools/jeux/s1.json` rejoue une partie écrite étape par étape et range les captures dans `build/jeu/`. `GL=1 PLUS=--tel` la rejoue avec le rendu du téléphone. Les étapes possibles sont décrites en tête de `scenario.gd`. **Regarde toujours les images produites.**
 - `bash tools/essai.sh route route2 route3 air eau bosse` contrôle la physique, sans affichage.
 - `bash tools/courses_essai.sh cala nuit` fait courir des pilotes automatiques. Une course modifiée doit se terminer.
-- `bash tools/essai_web.sh tools/jeux/nav_depart.json --tel` joue la version iPhone dans un navigateur sans fenêtre et mesure la fluidité.
+- `bash tools/essai_web.sh tools/jeux/nav_depart.json --tel` joue la version iPhone dans un navigateur sans fenêtre et mesure la fluidité. Avec `GPU=intel`, il utilise la petite puce graphique du processeur, plus proche d’un iPhone. Avec `DOSSIER="Vaste - iPhone" SANS=1` en plus, il joue la version livrée elle-même.
+- `python tools/cartes_cmp.py`, après `carte_gl.json` (avec `GL=1 PLUS=--tel`) et `carte_pc.json`, compare les couleurs des deux rendus.
 - Les parties d'essai utilisent `--neuf` : elles ne touchent jamais à la vraie sauvegarde. Garde cette option.
 
 ## Deux rendus, un seul jeu
@@ -78,6 +79,7 @@ Repère du monde : x vers l'est, z vers le sud, de −4096 à 4096. Mer à y = 0
 
 - Le téléphone n'a ni calcul sur carte graphique, ni TAA, ni FSR, ni brouillard volumétrique, ni reflets d'écran, et 8 lumières au plus par objet. Une classe `RenderingDevice` ou `RD…` citée dans un script empêche tout le jeu web de démarrer.
 - Couleurs du téléphone (`couleur.gdshaderinc`) : `clin()` ou `clin4()` à chaque lecture d'une texture `source_color`, `cecr()` sur chaque `ALBEDO`, `EMISSION` ou couleur de ciel.
+- Éclairage du téléphone : toute matière éclairée finit par `ECLAIRE(diffus, reflet)` dans sa fonction `light()`, ou inclut `lumiere.gdshaderinc` à la fin si elle n’en a pas. Sans cela, le soleil la surexpose. La courbe d’image est dans la table de `cinema.gd`, pas dans l’environnement.
 - Sur téléphone, les dessins sont regroupés (`vue.gd`). Ajouter un nœud par objet fait vite chuter la fluidité.
 - Le téléphone lit `assets/m/tel.vpz`. Après un changement du monde : `python tools/alleger.py geo tel`.
 

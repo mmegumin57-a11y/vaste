@@ -36,6 +36,9 @@ uniform float retro_on = 0.0;
 uniform vec4 cadran = vec4(0.0); // vitesse km/h, régime 0..1, rapport, éclat
 uniform vec4 bosses[6]; // position locale + rayon
 uniform vec4 creux[6]; // direction + force
+varying float ao_l; // ombre douce, pour light()
+#define AOL ao_l
+varying float vern_; // vernis, pour light()
 varying vec3 lp; varying vec3 ln; varying float dm; varying vec3 wp;
 float h31(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 vec3 h33(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
@@ -93,5 +96,7 @@ void fragment() {
 	float ds = dirt * sale; if (ds > 0.0) { float low = smoothstep(0.95, 0.15, lp.y) * 0.75 + 0.18, k = clamp(ds * low * (0.5 + 1.2 * n1) * (0.6 + 0.8 * n2), 0.0, 0.92); al = mix(al, vec3(0.17, 0.135, 0.10), k); ro = mix(ro, 0.9, k); cc *= 1.0 - k; me *= 1.0 - k; }
 	if (wet > 0.02 && m != 10 && m != 11 && m < 26 && dedans < 0.5) { vec3 wn_ = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); vec2 q = abs(wn_.y) > 0.55 ? lp.xz : vec2(lp.z + lp.x, lp.y * 0.55 + (wn_.y < 0.5 ? wtime * 0.05 : 0.0)); vec2 g = q * 62.0, id = floor(g); vec3 r = h33(vec3(id, 7.0)); vec2 d = fract(g) - 0.5 - (r.xy - 0.5) * 0.6; float R = 0.10 + 0.26 * r.z, b = smoothstep(R, R * 0.5, length(d)) * step(0.35, r.z) * wet * (1.0 - smoothstep(0.004, 0.02, px)); n = normalize(n + (VIEW_MATRIX * vec4(normalize(vec3(d.x, 0.25, d.y)), 0.0)).xyz * b * 0.9); ro = mix(ro, 0.06, max(b, wet * 0.35)); cc = max(cc, wet * 0.8); al *= 1.0 - 0.18 * wet * (1.0 - cc * 0.5); }
 	vec3 wn2 = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz); em += al * (1.0 - me * 0.6) * lamp_light(wp, wn2.y) * ao;
-	ALBEDO = cecr(al); ROUGHNESS = max(ro, 0.05); METALLIC = me; SPECULAR = sp; NORMAL = n; AO = ao; AO_LIGHT_AFFECT = 0.25; CLEARCOAT = cc; CLEARCOAT_ROUGHNESS = max(cr, 0.045); EMISSION = cecr(em);
+	ALBEDO = cecr(al); ROUGHNESS = max(ro, 0.05); METALLIC = me; SPECULAR = sp; NORMAL = n; AO = ao; ao_l = AO; AO_LIGHT_AFFECT = 0.25; CLEARCOAT = cc; vern_ = cc; CLEARCOAT_ROUGHNESS = max(cr, 0.045); EMISSION = cecr(em);
 }
+#define VERNIS
+#include "res://shaders/lumiere.gdshaderinc"

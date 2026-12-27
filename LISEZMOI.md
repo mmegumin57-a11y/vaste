@@ -38,15 +38,18 @@ Réglages, Image : « Automatique » choisit la qualité pour rester fluide. « 
 
 ## iPhone
 
-La version iPhone est un jeu web qui s’ouvre dans Safari. Ses données sont prêtes (160 Mo), ainsi que sa page d’accueil. Il manque les modèles d’export de Godot, un fichier de 1,29 Go à télécharger une seule fois sur le PC. Ensuite :
+La version iPhone est un jeu web qui s’ouvre dans Safari, téléphone à l’horizontale. Le premier lancement télécharge 136 Mo, de préférence en Wi-Fi. Les suivants repartent de la copie gardée par le téléphone.
 
-1. `bash tools/exporter.sh web` fabrique le dossier `Vaste - iPhone`.
-2. `Serveur iPhone.bat` le rend accessible sur le Wi-Fi de la maison et affiche l’adresse à taper dans Safari.
-3. Dans Safari, Partager puis « Sur l’écran d’accueil » l’affiche en plein écran, comme une application.
+- Le dossier `Vaste - iPhone` contient le jeu prêt à héberger. `bash tools/exporter.sh iphone` le refait après une modification.
+- `Serveur iPhone.bat` le rend accessible sur le Wi-Fi de la maison et affiche l’adresse à taper dans Safari. Le PC doit rester allumé.
+- Dans Safari, Partager puis « Sur l’écran d’accueil » l’affiche en plein écran, comme une application.
+
+Réglages, Image, permet d’afficher le compteur d’images par seconde et de choisir la qualité. En « Auto », le jeu baisse la finesse de l’image dès qu’il ralentit.
 
 ## Ce qui est dans les dossiers
 
-- `Vaste - PC` : le jeu prêt à jouer.
+- `Vaste - PC` : le jeu prêt à jouer sur PC.
+- `Vaste - iPhone` : le jeu prêt à héberger pour iPhone.
 - `game` : le projet Godot 4.8.
 - `tools` : les scripts qui fabriquent le monde, les véhicules, les sons, et ceux qui testent.
 - `docs` : la conception (`DESIGN.md`) et le journal de fabrication (`PROGRESS.md`).

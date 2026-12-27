@@ -12,6 +12,8 @@ uniform vec4 info[16];
 uniform vec4 lod = vec4(118.0, 134.0, 5200.0, 5600.0);
 uniform vec3 tint_a[16];
 uniform vec3 tint_b[16];
+varying float ao_l; // ombre douce, pour light()
+#define AOL ao_l
 varying float fade;
 varying vec3 tint;
 varying flat vec3 rot;
@@ -22,6 +24,7 @@ void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz; int sp = int(INSTANCE_CUSTOM.x + 0.5); float sc = INSTANCE_CUSTOM.y, yaw = INSTANCE_CUSTOM.z, d = distance(cam_pos, o); bool sh = PROJECTION_MATRIX[3][3] > 0.5; { float fi = 1.0 - clamp((d - (sh ? OMB_A : lod.x)) / (sh ? 8.0 : lod.y - lod.x), 0.0, 1.0), fo = clamp((d - lod.z) / (lod.w - lod.z), 0.0, 1.0); fade = fi > fo ? -fi : fo; } dst = d;
 #ifndef HQ
 	fade = fade > 0.5 ? 1.0 : fade < -0.5 ? -1.0 : 0.0; // téléphone : passage net, sans pointillés
+	float garde = mix(1.0, 0.35, smoothstep(600.0, 3000.0, d)); if (INSTANCE_CUSTOM.w > garde) fade = 1.0; sc /= sqrt(garde); // au loin : moins d'arbres, un peu plus grands
 #endif
 	if (abs(fade) >= 0.999) VERTEX = vec3(0.0, -9000.0, 0.0);
 	else {
@@ -33,7 +36,16 @@ void vertex() {
 	NORMAL = vec3(0.0, 1.0, 0.0);
 }
 void fragment() {
-	if (abs(fade) > 0.001) { float q = ign(FRAGCOORD.xy + jit); if (fade > 0.0 ? q < fade : 1.0 - q < -fade) discard; } vec4 a = clin4(texture(imp_a, UV)), n = texture(imp_n, UV); float mip = NIVMIP(imp_a, UV); ALPHA = a.a * (1.0 + mip * 0.12); ALPHA_SCISSOR_THRESHOLD = leaf_cut(FRAGCOORD.xy, mip * 0.5 + 0.6); vec3 q = n.rgb * 2.0 - 1.0; vec3 w = normalize(vec3(q.x * rot.x + q.z * rot.y, q.y, -q.x * rot.y + q.z * rot.x)); vec3 al = a.rgb * tint; al = mix(al, vec3(0.80, 0.85, 0.92), rot.z * smoothstep(0.35, 0.85, w.y * 0.8 + (n.a - 0.5) * 0.2) * 0.72);
-	ALBEDO = cecr(al * mix(1.0, 0.72, wet) * mix(0.70, 0.95, clamp(w.y * 0.5 + 0.5, 0.0, 1.0))); NORMAL = normalize((VIEW_MATRIX * vec4(w, 0.0)).xyz); ROUGHNESS = 0.8; SPECULAR = 0.08; AO = 0.92; EMISSION = cecr(al * lamp_light((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 0.6) * 0.38); float g = smoothstep(0.0, 0.05, a.g - a.b); BACKLIGHT = vec3(0.0, 0.42 * g, csh);
+#ifdef HQ
+	if (abs(fade) > 0.001) { float q = ign(FRAGCOORD.xy + jit); if (fade > 0.0 ? q < fade : 1.0 - q < -fade) discard; }
+#endif
+	vec4 a = clin4(texture(imp_a, UV)); float mip = NIVMIP(imp_a, UV);
+#ifdef HQ
+	ALPHA = a.a * (1.0 + mip * 0.12); ALPHA_SCISSOR_THRESHOLD = leaf_cut(FRAGCOORD.xy, mip * 0.5 + 0.6);
+#else
+	if (a.a * (1.0 + mip * 0.12) < 0.40) discard;
+#endif
+	vec4 n = texture(imp_n, UV); vec3 q = n.rgb * 2.0 - 1.0; vec3 w = normalize(vec3(q.x * rot.x + q.z * rot.y, q.y, -q.x * rot.y + q.z * rot.x)); vec3 al = a.rgb * tint; al = mix(al, vec3(0.80, 0.85, 0.92), rot.z * smoothstep(0.35, 0.85, w.y * 0.8 + (n.a - 0.5) * 0.2) * 0.72);
+	ALBEDO = cecr(al * mix(1.0, 0.72, wet) * mix(0.70, 0.95, clamp(w.y * 0.5 + 0.5, 0.0, 1.0))); NORMAL = normalize((VIEW_MATRIX * vec4(w, 0.0)).xyz); ROUGHNESS = 0.8; SPECULAR = 0.08; AO = 0.92; ao_l = AO; EMISSION = cecr(al * lamp_light((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 0.6) * 0.38); float g = smoothstep(0.0, 0.05, a.g - a.b); BACKLIGHT = vec3(0.0, 0.42 * g, csh);
 }
 #include "res://shaders/foliage_light.gdshaderinc"

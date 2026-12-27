@@ -13,3 +13,4 @@ void fragment() {
 	vec4 t = clin4(texture(atlas, UV)); vec3 al = t.rgb * COLOR.rgb; ALBEDO = cecr(al * mix(1.0, 0.8, wet)); ROUGHNESS = mix(0.52, 0.22, wet); SPECULAR = 0.45; METALLIC = COLOR.a < 0.5 ? 0.75 : 0.0; if (!FRONT_FACING) NORMAL = -NORMAL;
 	vec3 p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz; float ni = dusk(); EMISSION = cecr((em > 1.5 ? COLOR.rgb * em * mix(0.55, 1.0, ni) : al * em * mix(0.35, 1.0, ni)) * allume + al * lamp_light(p, 0.6));
 }
+#include "res://shaders/lumiere.gdshaderinc"

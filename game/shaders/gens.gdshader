@@ -4,6 +4,8 @@ render_mode cull_disabled, world_vertex_coords;
 // Public : une carte par personne, vue choisie selon l'angle, geste animé. INSTANCE_CUSTOM : modèle, geste (0 acclame, 1 applaudit, 2 debout, 3 assis, 4 téléphone), phase, graine.
 uniform sampler2D gp : filter_linear_mipmap_anisotropic, repeat_disable; // peau, cheveux, haut, pantalon
 uniform sampler2D gn : filter_linear_mipmap, repeat_disable; // normale xy, occlusion, couverture
+varying float ao_l; // ombre douce, pour light()
+#define AOL ao_l
 varying flat vec3 cTop; varying flat vec3 cPant; varying flat vec3 cPeau; varying flat vec3 cHair; varying flat vec3 bx; varying flat vec3 bz; varying flat float mir; varying flat float csh;
 float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 #include "res://shaders/foule_teintes.gdshaderinc"
@@ -14,5 +16,6 @@ void vertex() {
 }
 void fragment() {
 	vec4 w = texture(gp, UV), n = texture(gn, UV); float k = max(n.a, 0.02), mip = NIVMIP(gn, UV); ALPHA = n.a * (1.0 + mip * 0.20); ALPHA_SCISSOR_THRESHOLD = 0.45; vec3 al = (cPeau * w.r + cHair * w.g + cTop * w.b + cPant * w.a + vec3(0.045) * max(n.a - w.r - w.g - w.b - w.a, 0.0)) / k; vec2 q = clamp(n.rg / k * 2.0 - 1.0, -1.0, 1.0); float ao = clamp(n.b / k, 0.0, 1.0);
-	vec3 wn = normalize(bx * q.x * mir + vec3(0.0, q.y, 0.0) + bz * sqrt(max(1.0 - dot(q, q), 0.02))); ALBEDO = cecr(al * mix(0.55, 1.0, ao)); NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz); AO = ao; ROUGHNESS = 0.85; SPECULAR = 0.2; EMISSION = cecr(al * lamp_light((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 0.6) * 0.38);
+	vec3 wn = normalize(bx * q.x * mir + vec3(0.0, q.y, 0.0) + bz * sqrt(max(1.0 - dot(q, q), 0.02))); ALBEDO = cecr(al * mix(0.55, 1.0, ao)); NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz); AO = ao; ao_l = AO; ROUGHNESS = 0.85; SPECULAR = 0.2; EMISSION = cecr(al * lamp_light((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 0.6) * 0.38);
 }
+#include "res://shaders/lumiere.gdshaderinc"

@@ -29,7 +29,9 @@ func _secteurs() -> void:
 			var k := Vector2i(floori((e[1] + 4096.5) / 1024.0), floori((e[2] + 4096.5) / 1024.0)); if not sect.has(k): sect[k] = [-1, [], false, false]
 			if e[0] == 4: sect[k][0] = i; _build(i)
 			else: sect[k][1].append(i)
-		elif e[0] != 3: var g := Vector2i(floori(e[1] / 256.0), floori(e[2] / 256.0)); if not grille.has(g): grille[g] = []; (grille[g] as Array).append(i)
+		elif e[0] != 3:
+			var g := Vector2i(floori(e[1] / 256.0), floori(e[2] / 256.0)); if not grille.has(g): grille[g] = []
+			(grille[g] as Array).append(i)
 func _maj_tel(c: Vector3, all: bool) -> void:
 	if c.distance_squared_to(last) > 400.0 or all:
 		last = c; queue.clear(); var D := {}

@@ -9,6 +9,8 @@ uniform sampler2D r_alb : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D r_nrm : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D signs : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float ouvert = 1.0; // bureaux allumés
+varying float ao_l; // ombre douce, pour light()
+#define AOL ao_l
 varying vec3 wp; varying vec3 wn; varying flat vec4 st; varying vec4 vc; varying float csh;
 vec3 lin(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); }
 float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
@@ -145,7 +147,12 @@ void fragment() {
 	else if (s == 19) { vec2 b = vec2(UV.x / 0.235, UV.y / 0.078); b.x += floor(b.y) * 0.5; vec2 e = abs(fract(b) - 0.5); float m = clamp(0.03 / fw.y, 0.0, 1.0) * max(smoothstep(0.44, 0.48, e.x), smoothstep(0.38, 0.44, e.y)); al = mix(tint * (0.72 + 0.5 * h21(floor(b))), vec3(0.36, 0.34, 0.31), m * 0.7) * (0.8 + 0.4 * n1); ro = 0.88; }
 	else if (s == 21) { me = 1.0; al = vec3(0.98, 0.70, 0.32) * tint * (0.75 + 0.35 * n2); ro = 0.26 + 0.25 * n1; }
 	else if (s == 23) { tex3(0.0, 2.4, vec3(0.0, 1.0, 0.0), a, k, dn); al = a.rgb * tint * (0.8 + 0.4 * n1); ro = 0.9; ao *= k.a; }
-	else if (s == 29) { float cy = mod(wtime + (seed > 0.5 ? 15.0 : 0.0), 30.0); float on = cy < 12.0 ? 2.0 : cy < 15.0 ? 1.0 : 0.0; vec3 c = st.z < 0.5 ? vec3(1.0, 0.06, 0.03) : st.z < 1.5 ? vec3(1.0, 0.45, 0.02) : vec3(0.05, 1.0, 0.42); float lit = 1.0 - step(0.5, abs(on - st.z)), r = length(UV - 0.11) / 0.11; al = c * 0.08; ro = 0.3; em = c * lit * (1.4 + 3.0 * night) * smoothstep(1.0, 0.8, r); if (r > 1.0) discard; }
+	else if (s == 29) { float cy = mod(wtime + (seed > 0.5 ? 15.0 : 0.0), 30.0); float on = cy < 12.0 ? 2.0 : cy < 15.0 ? 1.0 : 0.0; vec3 c = st.z < 0.5 ? vec3(1.0, 0.06, 0.03) : st.z < 1.5 ? vec3(1.0, 0.45, 0.02) : vec3(0.05, 1.0, 0.42); float lit = 1.0 - step(0.5, abs(on - st.z)), r = length(UV - 0.11) / 0.11; al = c * 0.08; ro = 0.3; em = c * lit * (1.4 + 3.0 * night) * smoothstep(1.0, 0.8, r);
+#ifdef HQ
+		if (r > 1.0) discard; }
+#else
+		if (r > 1.0) { al = vec3(0.012); em = vec3(0.0); } } // téléphone : aucun pixel découpé, la puce élimine alors tout ce qui est caché
+#endif
 	else if (s == 28) { vec2 ta = max(st.zw, 1.0) * 0.25, q = clamp(UV / ta, 0.0, 1.0); float gd = step(3.0, ta.y), asp = ta.x / ta.y, k = h1(seed * 1.31 + floor(wp.x / 40.0) + floor(wp.z / 40.0) * 3.0), px = fw.y / ta.y; vec3 c;
 		if (gd > 0.5) { float tt = wtime / 9.0 + k * 7.0, fi = fract(tt); c = mix(affiche(q, asp, h1(floor(tt) * 0.37 + k), px), affiche(q, asp, h1(floor(tt + 1.0) * 0.37 + k), px), smoothstep(0.90, 1.0, fi)); float gr = clamp(0.03 / max(fw.x, 1e-3) - 0.4, 0.0, 1.0); c *= mix(1.0, 0.62 + 0.55 * smoothstep(0.08, 0.30, abs(fract(UV.x * 12.0) - 0.5)) * smoothstep(0.08, 0.30, abs(fract(UV.y * 12.0) - 0.5)), gr); al = vec3(0.02); em = c * (0.60 + 1.5 * night); ro = 0.3; }
 		else { float ca = win(q, vec2(0.05 / asp * 0.7, 0.035), 1.0 - vec2(0.05 / asp * 0.7, 0.035), vec2(px)); c = mix(vec3(0.80, 0.77, 0.70), affiche(q, asp, k, px), ca); al = c * 0.75; em = c * (0.02 + 0.42 * dusk()); ro = 0.12; sp = 0.5; } }
@@ -166,8 +173,8 @@ void fragment() {
 	float wm = mou > 0.0 ? mou : wt * 0.55; if (wm > 0.02 && n.y > 0.6 && (mou > 0.0 || s < 30) && night > 0.02) { // téléphone, sol mouillé : lueurs des lampes et vitrines tirées de la carte d’éclairage, dans la direction du reflet
 		vec3 V = cam_pos - wp; float hy = max(V.y, 0.35); vec2 r = -V.xz / hy + n.xz * 1.5; float F = 0.05 + 0.95 * pow(1.0 - hy / length(V), 4.0); vec3 g1 = textureLod(w_lamp, w_uv(wp.xz + r * 2.4, 2048.0), 0.0).rgb, g2 = textureLod(w_lamp, w_uv(wp.xz + r * 6.0, 2048.0), 0.0).rgb; g1 *= g1; g2 *= g2; g1 = g1 * g1 * 0.45 + g2 * g2 * 0.45; em += mix(g1, vec3(dot(g1, vec3(0.33))), 0.3) * F * wm * dusk() * mix(0.35, 1.15, mou > 0.0 ? flaq : 0.25) * smoothstep(260.0, 60.0, length(V)); }
 #endif
-	al *= sous_lum(wp, n.y); em += clamp(al, 0.0, 1.0) * lamp_light(wp, n.y); ALBEDO = cecr(clamp(al, 0.0, 1.0)); NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz); ROUGHNESS = clamp(ro, 0.03, 1.0); METALLIC = me; SPECULAR = sp; EMISSION = cecr(em); AO = ao; AO_LIGHT_AFFECT = 0.25; RADIANCE = rad;
+	al *= sous_lum(wp, n.y); em += clamp(al, 0.0, 1.0) * lamp_light(wp, n.y); ALBEDO = cecr(clamp(al, 0.0, 1.0)); NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz); ROUGHNESS = clamp(ro, 0.03, 1.0); METALLIC = me; SPECULAR = sp; EMISSION = cecr(em); AO = ao; ao_l = AO; AO_LIGHT_AFFECT = 0.25; RADIANCE = rad;
 }
 void light() {
-	float nl = max(dot(NORMAL, LIGHT), 0.0), cs = LIGHT_IS_DIRECTIONAL ? csh : 1.0; vec3 e = LIGHT_COLOR * ATTENUATION * cs; DIFFUSE_LIGHT += e * nl * (1.0 - METALLIC) / PI; vec3 h = normalize(LIGHT + VIEW); float nh = max(dot(NORMAL, h), 0.0), nv = max(dot(NORMAL, VIEW), 0.02), a2 = pow(max(ROUGHNESS, 0.06), 4.0), dd = nh * nh * (a2 - 1.0) + 1.0, D = a2 / (PI * dd * dd), vv = 0.25 / mix(nl * nv, 1.0, 0.25 + 0.5 * ROUGHNESS); vec3 f0 = mix(vec3(0.08 * 0.5), ALBEDO, METALLIC); f0 += (1.0 - f0) * pow(1.0 - max(dot(h, VIEW), 0.0), 5.0); SPECULAR_LIGHT += e * nl * min(D * vv, 40.0) * f0 * SPECULAR_AMOUNT;
+	float nl = max(dot(NORMAL, LIGHT), 0.0), cs = LIGHT_IS_DIRECTIONAL ? csh : 1.0; vec3 e = LIGHT_COLOR * ATTENUATION * cs; vec3 di = e * nl * (1.0 - METALLIC) / PI; vec3 h = normalize(LIGHT + VIEW); float nh = max(dot(NORMAL, h), 0.0), nv = max(dot(NORMAL, VIEW), 0.02), a2 = pow(max(ROUGHNESS, 0.06), 4.0), dd = nh * nh * (a2 - 1.0) + 1.0, D = a2 / (PI * dd * dd), vv = 0.25 / mix(nl * nv, 1.0, 0.25 + 0.5 * ROUGHNESS); vec3 f0 = mix(vec3(0.08 * 0.5), ALBEDO, METALLIC); f0 += (1.0 - f0) * pow(1.0 - max(dot(h, VIEW), 0.0), 5.0); vec3 sp = e * nl * min(D * vv, 40.0) * f0 * SPECULAR_AMOUNT; ECLAIRE(di, sp)
 }

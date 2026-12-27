@@ -17,7 +17,7 @@ var wofs := Vector2(1200, 700)
 var time := 0.0
 var under := 0.0 # 1 : caméra sous la surface (voir Fond)
 var niveau := 0.0
-var expo := 1.0; var oeil := 1.0; var _cano := PackedByteArray(); var _oeil_p := Vector3.INF
+var ciel_amb := Vector3.ZERO; var expo := 1.0; var oeil := 1.0; var _cano := PackedByteArray(); var _oeil_p := Vector3.INF
 var froid := 0.0
 var flash := 0.0
 var wdir := Vector2(0.83, 0.55)
@@ -39,9 +39,10 @@ func _ready() -> void:
 		var t3 := ImageTexture3D.new(); t3.create(Image.FORMAT_RG8, n, n, n, false, im); mat.set_shader_parameter("noise3", t3)
 	var sky := Sky.new(); sky.sky_material = mat; sky.radiance_size = Sky.RADIANCE_SIZE_256 if World.hq else Sky.RADIANCE_SIZE_128; sky.process_mode = Sky.PROCESS_MODE_REALTIME if World.hq else Sky.PROCESS_MODE_INCREMENTAL
 	env = Environment.new(); env.background_mode = Environment.BG_SKY; env.sky = sky; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_agx_contrast = 1.20; env.tonemap_agx_white = 14.0
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX if World.hq else Environment.TONE_MAPPER_LINEAR; # téléphone : la courbe est dans la table de couleurs (cinema.gd)
+	env.tonemap_agx_contrast = 1.20; env.tonemap_agx_white = 14.0
 	env.fog_enabled = true; env.fog_aerial_perspective = 0.0; env.fog_sky_affect = 0.0; env.fog_sun_scatter = 0.06
-	env.glow_enabled = true; env.glow_intensity = 0.55; env.glow_strength = 1.0; env.glow_bloom = 0.02; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT if false else Environment.GLOW_BLEND_MODE_SCREEN; env.glow_hdr_threshold = 1.1
+	env.glow_enabled = true; env.glow_intensity = 0.55; env.glow_strength = 1.0; env.glow_bloom = 0.02; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT if false else Environment.GLOW_BLEND_MODE_SCREEN; env.glow_hdr_threshold = 1.1 if World.hq else 1.1 / PLAGE; env.glow_hdr_scale = 2.0 if World.hq else 2.0 / PLAGE
 	if World.hq:
 		env.ssao_enabled = true; env.ssao_radius = 1.6; env.ssao_intensity = 2.2; env.ssao_power = 1.6; env.ssao_light_affect = 0.12
 		env.ssil_enabled = true; env.ssil_radius = 4.0; env.ssil_intensity = 0.8
@@ -101,12 +102,12 @@ func apply(cp: Vector3) -> void:
 	env.fog_density = (0.000032 + 0.000038 * haze + rain * 0.0011) * fogk * lerpf(1.0, 0.72, smoothstep(60.0, 500.0, cp.y)); env.fog_height = 60.0; env.fog_height_density = 0.0
 	env.tonemap_exposure = lerpf(lerpf(1.0, 1.70, smoothstep(0.30, 0.0, sd.y)), 4.6, smoothstep(0.02, -0.11, sd.y)) * lerpf(1.0, 1.35, ov) * expo * oeil
 	if under > 0.5: var pf := maxf(niveau - cp.y, 0.0) + 2.5; sun.light_color = Color(sun.light_color.r * exp(-pf * 0.11), sun.light_color.g * exp(-pf * 0.022), sun.light_color.b * exp(-pf * 0.014)); env.ambient_light_color = Color(env.ambient_light_color.r * 0.45, env.ambient_light_color.g, minf(env.ambient_light_color.b * 1.15, 1.0)); env.tonemap_exposure *= 1.45; env.fog_density = 0.0
-	if not World.hq: _ciel("expo", env.tonemap_exposure)
+	if not World.hq: env.tonemap_exposure /= PLAGE; _ciel("expo", env.tonemap_exposure); RenderingServer.global_shader_parameter_set("expo_ecran", env.tonemap_exposure); var ac := env.ambient_light_color.srgb_to_linear(); RenderingServer.global_shader_parameter_set("amb_tel", Vector3(ac.r, ac.g, ac.b) + amb * Vector3(0.30, 0.25, 0.175)) # éclairement ambiant mesuré sur une carte grise (tools/jeux/amb.json)
 	if World.hq: env.volumetric_fog_density = 0.0005 + 0.0016 * smoothstep(0.35, 0.0, absf(sd.y)) + rain * 0.004
 	_horizons(cp, hz); var hz_c := (_h[1] * 0.6 + _h[2] * 0.4 + Vector3(0.0085, 0.013, 0.026) * nightf).lerp(amb * 0.80, ov * 0.9) * (1.0 - storm * 0.35); var lum := hz_c.dot(Vector3(0.25, 0.60, 0.15)); hz_c = hz_c.lerp(teinte * lum, teintek); hor = hz_c
 	var hm := maxf(maxf(hz_c.x, hz_c.y), maxf(hz_c.z, 1e-5)); env.fog_light_color = Color(hz_c.x / hm, hz_c.y / hm, hz_c.z / hm).linear_to_srgb(); env.fog_light_energy = hm; env.fog_sun_scatter = clampf((_h[0] - _h[1]).dot(Vector3(0.25, 0.60, 0.15)) / maxf(col.dot(Vector3(0.25, 0.60, 0.15)), 0.01), 0.0, 0.5) * (1.0 - ov) * (1.0 - teintek) if use_sun else 0.02
 	RenderingServer.global_shader_parameter_set("sky_h", Vector4(hz_c.x, hz_c.y, hz_c.z, 0)); RenderingServer.global_shader_parameter_set("sky_z", Vector4(amb.x * 0.55, amb.y * 0.62, amb.z * 0.8, 0))
-	var g := RenderingServer; g.global_shader_parameter_set("sun_dir", ld); g.global_shader_parameter_set("sun_col", col); g.global_shader_parameter_set("sky_amb", amb); g.global_shader_parameter_set("night", nightf); hum = maxf(hum, clampf(rain * 1.2, 0.0, 1.0)); g.global_shader_parameter_set("wet", hum); nuage = Vector4(wofs.x, wofs.y, cover, 0.78 * day * (1.0 - ov)); g.global_shader_parameter_set("cloud", nuage)
+	var g := RenderingServer; g.global_shader_parameter_set("sun_dir", ld); g.global_shader_parameter_set("sun_col", col); g.global_shader_parameter_set("sky_amb", amb); ciel_amb = amb; g.global_shader_parameter_set("night", nightf); hum = maxf(hum, clampf(rain * 1.2, 0.0, 1.0)); g.global_shader_parameter_set("wet", hum); nuage = Vector4(wofs.x, wofs.y, cover, 0.78 * day * (1.0 - ov)); g.global_shader_parameter_set("cloud", nuage)
 
 var omb := 900.0
 var voute: Voute
@@ -118,6 +119,7 @@ func _envoyer() -> void:
 	if not presse and Engine.get_process_frames() % 5 != 0: return
 	presse = false; Habitacle.heure = tod
 	for k: String in ciel: mat.set_shader_parameter(k, ciel[k])
+const PLAGE := 2.5 # téléphone : l'image intermédiaire est coupée à 1 ; on la dessine 2,5 fois plus sombre et la table de couleurs rend la clarté, sans brûler les blancs
 var sol2: DirectionalLight3D # même soleil, sans ombres, pour les reflets
 func _ombres(c: Vector3, dt: float) -> void: ## portée des ombres : courte en ville, longue en vol
 	var al := c.y - World.height(c.x, c.z); var ville := c.x > -420.0 and c.x < 1330.0 and c.z > 1700.0 and c.z < 3260.0

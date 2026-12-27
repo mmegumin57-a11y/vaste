@@ -8,7 +8,8 @@ var ao: CompositorEffect # occlusion.gd, chargé seulement sur PC : ses classes 
 var comp: Compositor
 var dern := 0; var som := 0.0; var nb := 0; var patience := 6.0; var essai := -1.0; var depuis := 0.0
 var lab: Label; var couche: CanvasLayer; var ips := false; var li := 0.0; var ln := 0
-const BORNES := [Vector2(0.40, 0.66), Vector2(0.46, 0.82), Vector2(0.60, 1.0)]
+const LIGNES := [Vector3(380, 480, 600), Vector3(460, 600, 780), Vector3(620, 780, 1080)] # téléphone : hauteur de l'image 3D en lignes (au plus bas, au départ, au mieux)
+func bornes() -> Vector3: var h := maxf(float(get_window().size.y), 1.0); var l: Vector3 = LIGNES[niv]; return Vector3(minf(l.x / h, 0.9), minf(l.y / h, 1.0), minf(l.z / h, 1.0))
 func _ready() -> void:
 	process_priority = -50; process_mode = Node.PROCESS_MODE_ALWAYS
 	if World.hq: ao = load("res://scripts/occlusion.gd").new(); comp = Compositor.new(); comp.compositor_effects = [ao]; main.cam.compositor = comp
@@ -21,7 +22,7 @@ func appliquer(n: int, neuf := true) -> void: ## -1 : automatique
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2; vp.scaling_3d_scale = clampf([0.50, 0.59, 0.77][niv] + clampf((1440.0 - h) / 1440.0 * 0.35, 0.0, 0.25), 0.4, 1.0); vp.anisotropic_filtering_level = Viewport.ANISOTROPY_8X
 		RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096][niv], true); e.ssao_enabled = false; e.ssil_enabled = niv == 2; main.water.mirror_scale = [0.34, 0.5, 0.6][niv]
 	else:
-		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR; var b: Vector2 = BORNES[niv]; ech = clampf(clampf(720.0 / maxf(h, 1.0), b.x, b.y) if neuf else ech, b.x, b.y); vp.scaling_3d_scale = ech; vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][niv]; RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 2048][niv], true)
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR; var b := bornes(); ech = clampf(b.y if neuf else ech, b.x, b.z); vp.scaling_3d_scale = ech; vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][niv]; RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 2048][niv], true); e.glow_enabled = niv > 0; main.veg.couvert(niv)
 func _process(_dt: float) -> void:
 	var t := Time.get_ticks_usec(); var d := (t - dern) * 1e-6; dern = t
 	li += d; ln += 1
@@ -37,8 +38,8 @@ func _process(_dt: float) -> void:
 				if niv > 0: niv -= 1; appliquer(-1, false)
 				else: get_viewport().scaling_3d_scale = maxf(get_viewport().scaling_3d_scale - 0.06, 0.40)
 	elif som > 0.8:
-		var m := som / nb; som = 0.0; nb = 0; var b: Vector2 = BORNES[niv]; var a := ech
+		var m := som / nb; som = 0.0; nb = 0; var b := bornes(); var a := ech
 		if m > 0.0185: ech = maxf(ech - (0.10 if m > 0.024 else 0.05), b.x); patience = 45.0 if essai >= 0.0 and depuis - essai < 3.0 else 8.0; essai = -1.0
-		elif patience < 0.0 and m < 0.0174 and ech < b.y: ech = minf(ech + 0.04, b.y); essai = depuis; patience = 3.0 # il y a peut-être de la marge : petit essai
+		elif patience < 0.0 and m < 0.0174 and ech < b.z: ech = minf(ech + 0.04, b.z); essai = depuis; patience = 3.0 # il y a peut-être de la marge : petit essai
 		if ech != a: get_viewport().scaling_3d_scale = ech
 		if auto and m > 0.022 and ech <= b.x + 0.001 and niv > 0: niv -= 1; appliquer(-1, false)

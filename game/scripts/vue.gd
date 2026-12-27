@@ -5,8 +5,10 @@ static var f := Vector3.ZERO
 static var fov := 0.0
 static var plans: Array[Plane] = []
 static var neuf := false
+static var gel := false # essais : ne plus rien regrouper
 static func maj(c: Camera3D) -> void:
 	var q := c.global_position; var g := -c.global_basis.z; neuf = plans.is_empty() or q.distance_squared_to(p) > 16.0 or g.dot(f) < 0.9962 or absf(c.fov - fov) > 4.0
+	if gel and not plans.is_empty(): neuf = false
 	if neuf: p = q; f = g; fov = c.fov; plans = c.get_frustum()
 static func voit(x: Vector3, r: float) -> bool: ## sphère visible, avec de la marge pour les mouvements jusqu'au prochain calcul
 	if plans.is_empty(): return true

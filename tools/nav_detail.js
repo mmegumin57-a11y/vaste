@@ -29,6 +29,6 @@
 	window.releve_ = async n => {
 		window.det_ = []; window.detail_ = n; const fin = performance.now() + 6000; while (window.det_.length < n && performance.now() < fin) await new Promise(r => setTimeout(r, 100));
 		const g = {}, im = window.det_.length; for (const D of window.det_) for (const d of D) { const z = g[d[1].padEnd(11) + d[2]] ??= [0, 0, 0, 0]; z[0] += d[4]; z[1]++; z[2] += d[3]; z[3] = Math.max(z[3], d[4]); }
-		return im + ' images\n' + Object.entries(g).sort((a, b) => b[1][0] - a[1][0]).filter(e => e[1][0] / im > 0.04).map(([l, v]) => (v[0] / im).toFixed(2).padStart(7) + ' ms  ' + l.padEnd(34) + (v[1] / im).toFixed(0).padStart(4) + ' dessins ' + (v[2] / im / 1000).toFixed(0).padStart(5) + ' k triangles   pire ' + v[3].toFixed(2)).join('\n');
+		return im + ' images\n' + Object.entries(g).sort((a, b) => b[1][0] - a[1][0]).filter(e => e[1][0] / im > 0.04).map(([l, v]) => (v[0] / im).toFixed(2).padStart(7) + ' ms  ' + l.padEnd(34) + (v[1] / im).toFixed(0).padStart(4) + ' dessins ' + (v[2] / im / 1000).toFixed(0).padStart(5) + ' k triangles   pire ' + v[3].toFixed(2)).join('\n') + '\n  plus lourds : ' + window.det_.at(-1).slice().sort((a, b) => b[4] - a[4]).slice(0, 12).map(d => d[2] + ' ' + d[4].toFixed(2) + ' ms/' + (d[3] / 1000).toFixed(0) + 'k').join(', ') + '\n  total : ' + (window.det_.reduce((s, D) => s + D.reduce((a, d) => a + d[4], 0), 0) / im).toFixed(1) + ' ms';
 	};
 }

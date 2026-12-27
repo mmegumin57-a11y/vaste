@@ -32,7 +32,9 @@ static func flou() -> ShaderMaterial:
 	if mv == null: mv = ShaderMaterial.new(); mv.shader = load("res://shaders/verre_ui.gdshader")
 	return mv
 static func verre(r := 26.0, mx := 20.0, my := 16.0, c := Color(0.075, 0.085, 0.11, 0.62)) -> PanelContainer: ## panneau en verre dépoli
-	var p := PanelContainer.new(); var s := boite(c, r, 1.0, Color(1, 1, 1, 0.13)); marges(s, mx, my); p.add_theme_stylebox_override("panel", s); p.material = flou(); p.mouse_filter = Control.MOUSE_FILTER_STOP; return p
+	var p := PanelContainer.new(); var s := boite(c, r, 1.0, Color(1, 1, 1, 0.13)); marges(s, mx, my); p.add_theme_stylebox_override("panel", s); p.mouse_filter = Control.MOUSE_FILTER_STOP; if World.hq: p.material = flou()
+	elif c.v < 0.5: s.bg_color.a = lerpf(c.a, 1.0, 0.30) # téléphone : verre fumé, sans relire l'écran
+	return p
 static func vide(x := 0.0, y := 0.0) -> Control: var c := Control.new(); c.custom_minimum_size = Vector2(x, y); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; return c
 static func pousse() -> Control: var c := vide(); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c.size_flags_vertical = Control.SIZE_EXPAND_FILL; return c
 static func ligne(e := 12, enfants: Array = []) -> HBoxContainer:

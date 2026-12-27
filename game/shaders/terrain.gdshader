@@ -11,6 +11,8 @@ uniform sampler2D splat1 : filter_linear_mipmap, repeat_disable;
 uniform sampler2D macro : filter_linear_mipmap, repeat_disable;
 uniform vec4 holes[2]; // bouches de tunnel : centre xz, axe xz (vers l'intérieur)
 uniform vec4 hole_y; // altitude de la chaussée à l'entrée (xy) et sa pente (zw)
+varying float ao_l; // ombre douce, pour light()
+#define AOL ao_l
 varying vec3 wp;
 varying float csh;
 const float TILE[16] = { 2.4, 2.4, 2.4, 2.4, 2.6, 3.2, 3.6, 1.9, 2.2, 7.0, 7.0, 7.0, 6.0, 1.6, 2.0, 2.4 };
@@ -19,7 +21,15 @@ void vertex() {
 	float s = MODEL_MATRIX[0].x, q = s / grid; vec2 o = MODEL_MATRIX[3].xz, g = floor((VERTEX.xz - o) / q + 0.5), p = o + g * q;
 	float d = distance(cam_pos, vec3(p.x, wh(p), p.y)), r = s * lodk, k = clamp((d - r * 0.66) / (r * 0.27), 0.0, 1.0);
 	p -= fract(g * 0.5) * 2.0 * q * k; VERTEX = vec3(p.x, wh(p), p.y); NORMAL = vec3(0.0, 1.0, 0.0); wp = VERTEX;
+#ifndef HQ
+	csh = cloud_shadow(wp);
+#endif
 }
+#ifdef HQ
+const float SEUIL = 0.04; // poids sous lequel une couche de sol est ignorée
+#else
+const float SEUIL = 0.10;
+#endif
 
 void tex2(int id, vec2 uv, vec2 dx, vec2 dy, out vec4 a, out vec4 n) {
 #ifdef HQ
@@ -46,34 +56,54 @@ void rock(int id, vec3 q, vec3 N, float T, vec3 bw, vec3 dxw, vec3 dyw, out vec4
 }
 
 void fragment() {
-	vec2 p = wp.xz; float dist = length(wp - cam_pos); if (wp.y < refl_y - 0.25 && (CAMERA_VISIBLE_LAYERS & (1u << 19u)) != 0u) discard;
+	vec2 p = wp.xz; float dist = length(wp - cam_pos);
+#ifdef HQ
+	if (wp.y < refl_y - 0.25 && (CAMERA_VISIBLE_LAYERS & (1u << 19u)) != 0u) discard;
+#endif
+#if defined(HQ) || defined(TROUS)
 	for (int i = 0; i < 2; i++) { vec2 e = p - holes[i].xy, ax2 = holes[i].zw; float al2 = dot(e, ax2); if (al2 > -2.5 && al2 < 70.0 && abs(dot(e, vec2(-ax2.y, ax2.x))) < 6.25 && wp.y > hole_y[i] + hole_y[i + 2] * al2 - 0.25 && wp.y < hole_y[i] + hole_y[i + 2] * al2 + 7.6) discard; }
+#endif
 	vec2 uv = w_uv(p, 2048.0); vec2 nt = texture(w_normal, w_uv(p, 4096.0)).rg * 2.0 - 1.0; vec3 N = vec3(nt.x, sqrt(max(0.004, 1.0 - dot(nt, nt))), nt.y);
 	vec4 ax = texture(w_soil, uv), rd = texture(w_road, uv), s0 = texture(splat0, uv), s1 = texture(splat1, uv); vec3 mc = texture(macro, uv).rgb;
 	vec2 nz = texture(w_noise, p / 41.0).rg - 0.5; float n3 = texture(w_noise, p / 9.0).g - 0.5, n4 = texture(w_noise, p / 270.0).r - 0.5; vec3 dxw = dFdx(wp), dyw = dFdy(wp); vec2 dx = dxw.xz, dy = dyw.xz;
 	vec3 gn = normalize(cross(dyw, dxw)); float slg = 1.0 - abs(gn.y); if (slg > 0.45 && slg > 1.0 - N.y + 0.12) N = normalize(mix(N, gn * sign(gn.y + 0.0001), 0.8));
 	float sand = s1.r + s0.a, snow = s1.g, sl = 1.0 - N.y + (nz.x * 0.5 + n3 * 0.35) * 0.14 + (0.5 - ax.g) * 0.10, th = mix(0.29, 0.20, clamp(sand, 0.0, 1.0)); th = mix(th, 0.33, snow); th = mix(th, 0.24, s1.a);
 	float rk = smoothstep(th - 0.035, th + 0.06, sl), far = smoothstep(18.0, 85.0, dist) * 0.55 + smoothstep(120.0, 420.0, dist) * 0.45;
+#ifndef HQ
+	far = smoothstep(20.0, 38.0, dist); // téléphone : une seule échelle de texture à la fois, sauf dans une bande étroite
+#endif
 	vec4 A = vec4(0.0), M = vec4(0.5, 0.5, 0.9, 1.0), a, n; float W = 0.0; vec3 nw = vec3(0.0);
 	if (rk < 0.995) {
 		float gm = smoothstep(0.42, 0.62, mc.g + nz.x * 0.5);
-		if (s0.r > 0.04) { if (gm < 0.98) { lay(0, p, dx, dy, far, a, n); blend(A, M, W, a, n, s0.r * (1.0 - gm)); } if (gm > 0.02) { lay(1, p, dx, dy, far, a, n); blend(A, M, W, a, n, s0.r * gm); } }
-		if (s0.g > 0.04) { lay(2, p, dx, dy, far, a, n); a.rgb = mix(a.rgb, a.rgb * vec3(0.72, 0.86, 0.62), smoothstep(0.35, 0.65, mc.b + n3 * 0.4)); blend(A, M, W, a, n, s0.g); }
-		if (s0.b > 0.04) { lay(3, p, dx, dy, far, a, n); blend(A, M, W, a, n, s0.b); }
-		if (s0.a > 0.04) { lay(4, p, dx, dy, far, a, n); a.rgb *= vec3(0.80, 0.76, 0.70); blend(A, M, W, a, n, s0.a); }
-		if (s1.r > 0.04) { lay(5, p, dx, dy, far, a, n); blend(A, M, W, a, n, s1.r); }
-		if (s1.g > 0.04) { lay(6, p, dx, dy, far, a, n); { float du = texture(w_noise, vec2(dot(p, vec2(0.83, 0.55)) / 11.0, dot(p, vec2(-0.55, 0.83)) / 46.0)).r, d2 = texture(w_noise, vec2(dot(p, vec2(0.83, 0.55)) / 2.6, dot(p, vec2(-0.55, 0.83)) / 13.0)).g; a.rgb *= mix(vec3(0.66, 0.74, 0.86), vec3(0.88, 0.89, 0.90), smoothstep(0.30, 0.68, du * 0.7 + d2 * 0.3)); n.xy += vec2(0.83, -0.55) * ((du - 0.5) * 0.50 + (d2 - 0.5) * 0.35 * smoothstep(120.0, 20.0, dist)); } blend(A, M, W, a, n, s1.g); }
-		if (s1.b > 0.04) { lay(7, p, dx, dy, far, a, n); blend(A, M, W, a, n, s1.b); }
-		if (s1.a > 0.04) { lay(8, p, dx, dy, far, a, n); blend(A, M, W, a, n, s1.a); }
+		if (s0.r > SEUIL) { if (gm < 0.98) { lay(0, p, dx, dy, far, a, n); blend(A, M, W, a, n, s0.r * (1.0 - gm)); } if (gm > 0.02) { lay(1, p, dx, dy, far, a, n); blend(A, M, W, a, n, s0.r * gm); } }
+		if (s0.g > SEUIL) { lay(2, p, dx, dy, far, a, n); a.rgb = mix(a.rgb, a.rgb * vec3(0.72, 0.86, 0.62), smoothstep(0.35, 0.65, mc.b + n3 * 0.4)); blend(A, M, W, a, n, s0.g); }
+		if (s0.b > SEUIL) { lay(3, p, dx, dy, far, a, n); blend(A, M, W, a, n, s0.b); }
+		if (s0.a > SEUIL) { lay(4, p, dx, dy, far, a, n); a.rgb *= vec3(0.80, 0.76, 0.70); blend(A, M, W, a, n, s0.a); }
+		if (s1.r > SEUIL) { lay(5, p, dx, dy, far, a, n); blend(A, M, W, a, n, s1.r); }
+		if (s1.g > SEUIL) { lay(6, p, dx, dy, far, a, n); { float du = texture(w_noise, vec2(dot(p, vec2(0.83, 0.55)) / 11.0, dot(p, vec2(-0.55, 0.83)) / 46.0)).r, d2 = texture(w_noise, vec2(dot(p, vec2(0.83, 0.55)) / 2.6, dot(p, vec2(-0.55, 0.83)) / 13.0)).g; a.rgb *= mix(vec3(0.66, 0.74, 0.86), vec3(0.88, 0.89, 0.90), smoothstep(0.30, 0.68, du * 0.7 + d2 * 0.3)); n.xy += vec2(0.83, -0.55) * ((du - 0.5) * 0.50 + (d2 - 0.5) * 0.35 * smoothstep(120.0, 20.0, dist)); } blend(A, M, W, a, n, s1.g); }
+		if (s1.b > SEUIL) { lay(7, p, dx, dy, far, a, n); blend(A, M, W, a, n, s1.b); }
+		if (s1.a > SEUIL) { lay(8, p, dx, dy, far, a, n); blend(A, M, W, a, n, s1.a); }
 		float sd = rd.r * 24.0 - 8.0, rm = 1.0 - smoothstep(-0.9, 0.5, sd + nz.y * 1.2);
 		if (rm > 0.01) { int rid = rd.g > 0.5 ? 7 : 13; lay(rid, p, dx, dy, far, a, n); if (rid == 7) a.rgb *= vec3(0.86, 0.78, 0.68); { vec4 bi = textureLod(w_bio, (p + W_HALF) / 8192.0, 0.0); a.rgb = mix(a.rgb, vec3(0.70, 0.75, 0.83) * (0.80 + 0.35 * a.a), smoothstep(0.15, 0.55, bi.r + nz.x * 0.25) * 0.93); a.rgb = mix(a.rgb, vec3(0.52, 0.375, 0.23) * (0.75 + 0.45 * a.a), smoothstep(0.2, 0.7, bi.g) * 0.7); } blend(A, M, W, a, n, rm * 6.0); }
 		nw = vec3(M.x * 2.0 - 1.0, 0.0, 1.0 - M.y * 2.0);
 	}
 	float ro = M.z, ao = M.w, grain = A.a;
 	if (rk > 0.005) {
-		vec3 bw = pow(abs(N), vec3(5.0)); bw /= bw.x + bw.y + bw.z; int id = 9; float b1 = s1.a, b2 = s1.r, b3 = s0.a + s0.b * 0.9 + (wp.y < 90.0 ? 0.0 : 0.0); if (b2 > 0.4) id = 10; else if (b1 > 0.4) id = 9; else if (b3 > 0.45) id = 11;
-		float T = TILE[id]; vec4 ra; vec3 rn; vec2 rr; rock(id, wp, N, T, bw, dxw, dyw, ra, rn, rr);
+		vec3 bw = pow(abs(N), vec3(5.0)); bw /= bw.x + bw.y + bw.z;
+#ifndef HQ
+		bw = max(bw - 0.17, vec3(0.0)); bw /= bw.x + bw.y + bw.z; // téléphone : souvent un seul plan de projection
+#endif
+		int id = 9; float b1 = s1.a, b2 = s1.r, b3 = s0.a + s0.b * 0.9 + (wp.y < 90.0 ? 0.0 : 0.0); if (b2 > 0.4) id = 10; else if (b1 > 0.4) id = 9; else if (b3 > 0.45) id = 11;
+		float T = TILE[id]; vec4 ra = vec4(0.5); vec3 rn = vec3(0.0); vec2 rr = vec2(0.9, 1.0);
+#ifdef HQ
+		rock(id, wp, N, T, bw, dxw, dyw, ra, rn, rr);
+#else
+		float pres = smoothstep(95.0, 65.0, dist); if (pres > 0.0) rock(id, wp, N, T, bw, dxw, dyw, ra, rn, rr);
+#endif
 		vec4 rb; vec3 rn2; vec2 rr2; float T2 = T * 5.7; rock(id, wp + 3.1, N, T2, bw, dxw, dyw, rb, rn2, rr2); float fr = smoothstep(30.0, 260.0, dist); ra.rgb = mix(ra.rgb * mix(vec3(1.0), rb.rgb / max(dot(rb.rgb, vec3(0.333)), 0.02) * (0.55 + rb.a), 0.55), rb.rgb, fr * 0.8); rn = rn * (1.0 - fr * 0.6) + rn2 * 0.9; rr = mix(rr, rr2, fr * 0.7);
+#ifndef HQ
+		ra.rgb = mix(rb.rgb, ra.rgb, pres); ra.a = mix(rb.a, ra.a, pres); rr = mix(rr2, rr, pres); // au loin : grande échelle seule
+#endif
 		float band = texture(w_noise, vec2(wp.y / 74.0 + n4 * 0.12, 0.31 + p.x * 0.00004)).r; if (b1 > 0.4 && id == 9) { ra.rgb = mix(ra.rgb, vec3(dot(ra.rgb, vec3(0.333))), 0.5) * vec3(0.40, 0.355, 0.345); rr.x *= 0.82; } ra.rgb *= id == 10 ? mix(vec3(0.74, 0.66, 0.60), vec3(1.16, 1.10, 1.04), smoothstep(0.3, 0.7, band)) : vec3(0.84 + 0.36 * mc.g);
 		if (snow > 0.05) { float led = smoothstep(0.42, 0.72, N.y + rn.y * 0.42 + (ra.a - 0.5) * 0.3 + nz.x * 0.2) * snow * smoothstep(0.62, 0.45, sl); ra.rgb = mix(ra.rgb, vec3(0.78, 0.82, 0.88), led); rr.x = mix(rr.x, 0.75, led); }
 		else { float led = smoothstep(0.55, 0.8, N.y + rn.y * 0.35 + (0.5 - ra.a) * 0.3) * (s0.r + s0.b + s0.g) * 0.75; ra.rgb = mix(ra.rgb, vec3(0.085, 0.10, 0.035), led); }
@@ -88,10 +118,13 @@ void fragment() {
 #ifdef HQ
 	if (miroir_on > 0.01 && pud > 0.05) rf_t = reflet(wp, wn, SCREEN_UV, 0.0, pud, pud, clamp(dot(NORMAL, VIEW), 0.0, 1.0), ign(FRAGCOORD.xy + jit), sp_t);
 #endif
-	SPECULAR = sp_t; AO = ao * mix(1.0, ax.r, 0.85); AO_LIGHT_AFFECT = 0.25; csh = cloud_shadow(wp); EMISSION = cecr(al * lamp_light(wp, wn.y) + rf_t);
+	SPECULAR = sp_t; AO = ao * mix(1.0, ax.r, 0.85); ao_l = AO; AO_LIGHT_AFFECT = 0.25; EMISSION = cecr(al * lamp_light(wp, wn.y) + rf_t);
+#ifdef HQ
+	csh = cloud_shadow(wp);
+#endif
 }
 
 void light() {
-	float nl = max(dot(NORMAL, LIGHT), 0.0), at = ATTENUATION * (LIGHT_IS_DIRECTIONAL ? csh : 1.0); vec3 e = nl * at * LIGHT_COLOR; DIFFUSE_LIGHT += e / PI;
-	vec3 h = normalize(LIGHT + VIEW); float nh = max(dot(NORMAL, h), 0.0), r = ROUGHNESS * ROUGHNESS, r2 = r * r, d = nh * nh * (r2 - 1.0) + 1.0, lh = max(dot(LIGHT, h), 0.0); SPECULAR_LIGHT += e * (r2 / (PI * d * d)) * (0.03 + 0.97 * pow(1.0 - lh, 5.0)) * 0.25 / max(lh * lh * (r + 0.5), 0.1);
+	float nl = max(dot(NORMAL, LIGHT), 0.0), at = ATTENUATION * (LIGHT_IS_DIRECTIONAL ? csh : 1.0); vec3 e = nl * at * LIGHT_COLOR; vec3 di = e / PI;
+	vec3 h = normalize(LIGHT + VIEW); float nh = max(dot(NORMAL, h), 0.0), r = ROUGHNESS * ROUGHNESS, r2 = r * r, d = nh * nh * (r2 - 1.0) + 1.0, lh = max(dot(LIGHT, h), 0.0); vec3 sp = e * (r2 / (PI * d * d)) * (0.03 + 0.97 * pow(1.0 - lh, 5.0)) * 0.25 / max(lh * lh * (r + 0.5), 0.1); ECLAIRE(di, sp)
 }

@@ -1,0 +1,1 @@
+[{"attends":"window.vastePret","max":70},{"jeu":[{"e":"jeu.courses.set('auto',true)"},{"e":"jeu.courses.lancer('formule',1,'',true)"},{"w":12}],"max":60},{"detail":"grille"},{"jeu":[{"w":5}],"max":20},{"js":"return 'lignes'"},{"jeu":[{"p":"[jeu.get_viewport().scaling_3d_scale, main.qualite.niv]"}]},{"detail":"course"},{"fps":2,"n":"course"}]

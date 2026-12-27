@@ -84,3 +84,16 @@ Historique du développement, du plus ancien au plus récent. Le guide à jour e
 - **Cabines** des hélicoptères, avions, bateaux et aéroglisseur ; rétroviseurs de moto (matériau 28, reflet calculé dans le shader).
 - **Données légères** : `tools/alleger.py` (géométrie arrondie + zstd, 394 → 87 Mo ; `assets/m` : textures réduites du téléphone), `donnees.gd` (chargement), `tools/exporter.sh pc|iphone|web`. Mémoire en mode téléphone : 370 → 228 Mo, textures 368 → 176 Mo, image identique.
 - **Dossier `Vaste - PC`** : moteur + `Vaste.pck` (296 Mo), testé (titre, garage, ville, course). iPhone : données 160 Mo et page `game/web/page.html` prêtes ; il manque les modèles d'export de Godot (1,29 Go, autorisation à demander). La version web n'a donc **jamais tourné dans Safari**.
+
+## Version iPhone (27/12, 13h-17h30)
+- **Elle tourne dans un vrai navigateur** : `Vaste - iPhone` (136 Mo, 9 morceaux) jouée telle quelle, avec ses textures ASTC, sur la puce Intel du PC (`DOSSIER="Vaste - iPhone" SANS=1 GPU=intel bash tools/essai_web.sh tools/jeux/nav_iphone.json --tel`). Prête en 10 s, 71 images/s en ville, 65 à 78 en course. **Jamais essayée sur un vrai iPhone.** Au doigt : titre, garage, atelier, invocation, conduite, sauvegarde après rechargement, tout répond.
+- **Blocage à chaque image** : le moteur demandait à la puce si la découpe était active (`getParameter(SCISSOR_TEST)`) ; la page s'en souvient à sa place (`page.html`). Course : 37 → 71 images/s.
+- **Couleurs identiques au PC** (à 6 niveaux près sur 255, mesuré sur des cartes grises) :
+  - Le soleil est dessiné dans une seconde passe, *ajoutée* à une image déjà encodée. `soleil_tel()` et `ECLAIRE()` (`couleur.gdshaderinc`) corrigent la somme. Une matière sans fonction `light()` doit inclure `lumiere.gdshaderinc` à la fin. `ao_l` transmet l'ombre douce à `light()`.
+  - La courbe AgX et l'étalonnage sont dans une table 24³ (`cinema.gd`). L'image intermédiaire est 2,5 fois plus sombre (`Atmos.PLAGE`), car elle est coupée à 1 : les blancs ne brûlent plus.
+  - `cscr()` décode l'image relue par l'eau et le pare-brise. Les tableaux de couleurs (`teintes[16]`) ne se décodent pas avec `clin()`.
+- **Détails de route absents du téléphone** (vibreurs, glissières, pointillés) : une ligne `if … ; suite` de `bati.gd` n'enregistrait qu'une cellule par case. Corrigé.
+- **Sol** : à moins de 96 m, tuiles de 32 m (un point tous les 2 m, comme sur PC).
+- **Brume dorée** du matin et du soir : voile du côté du soleil (`cinema_tel.gdshader`, `voile`), à la place du brouillard en volume. Halo des lumières remis (seuil divisé par `PLAGE`).
+- **Outils** : `tools/nav.mjs` sait mesurer où passe le temps (`cpu`, `trace`) ; `{"ab":…}` dans un scénario mesure le coût d'un réglage ; `tools/jeux/amb.json` + `tools/lumiere_mesure.py`, `courbe.json` + `courbe_mesure.py`, `carte_gl.json` / `carte_pc.json` + `cartes_cmp.py` comparent les couleurs des deux rendus.
+- **Programme PC** refait avec le modèle d'export officiel (sans l'éditeur dedans, 104 Mo au lieu de 160).

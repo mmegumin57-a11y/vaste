@@ -18,6 +18,8 @@ uniform vec3 tint_b = vec3(1.0);
 uniform float snowy = 0.0;
 uniform float sway = 1.0;
 uniform float bake = 0.0;
+varying float ao_l; // ombre douce, pour light()
+#define AOL ao_l
 varying float fade;
 varying vec3 tint;
 varying float csh;
@@ -36,17 +38,25 @@ void vertex() {
 }
 void fragment() {
 	if (bake <= 0.0 && PROJECTION_MATRIX[3][3] < 0.5) { float pc = smoothstep(1.2, 4.2, -VERTEX.z); if (pc < 0.999 && ign(FRAGCOORD.xy + jit + 7.3) >= pc) discard; } // feuillage collé à la caméra : s’efface
+#ifdef HQ
 	if (abs(fade) > 0.001) { float q = ign(FRAGCOORD.xy + jit); if (fade > 0.0 ? q < fade : 1.0 - q < -fade) discard; }
+#endif
 	vec3 al; float ro, tr = 0.0, ao = COLOR.r; vec3 n = NORMAL; float up = (INV_VIEW_MATRIX * vec4(n, 0.0)).y;
 	if (UV.y > 250.0) { float c = cos(UV.x / 1.91 * 12.0) * 0.5 + 0.5; al = mix(vec3(0.050, 0.075, 0.032), vec3(0.150, 0.180, 0.095), c) * (0.8 + 0.4 * texture(w_noise, UV * vec2(0.4, 0.9)).r); al += vec3(0.30, 0.27, 0.18) * smoothstep(0.90, 0.98, c) * step(0.72, fract(UV.y * 9.0)); ro = 0.8; ao = mix(0.5, 1.0, c); if (!FRONT_FACING) n = -n; }
 	else if (UV.y > 50.0) {
 		vec3 u = vec3(UV - vec2(0.0, 100.0), bark_id); vec4 b = clin4(texture(bark_a, u)), k = texture(bark_n, u); al = mix(b.rgb, vec3(0.105, 0.085, 0.066), bark_id == 2.0 ? 0.0 : 0.42); ro = k.b; ao *= k.a;
 		vec3 t = normalize(cross(vec3(0.0, 1.0, 0.0), n) + 0.0001), bi = cross(n, t); if (!FRONT_FACING) n = -n; n = normalize(n + (t * (k.r * 2.0 - 1.0) + bi * (k.g * 2.0 - 1.0)) * 0.8); al = mix(al, vec3(0.75, 0.80, 0.87), snw * smoothstep(0.35, 0.75, up));
 	} else {
-		vec4 a = clin4(texture(leaf_a, UV)); vec4 k = texture(leaf_n, UV); float mip = NIVMIP(leaf_a, UV); float fa = abs(dot(normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), VIEW)); ALPHA = a.a * (1.0 + mip * 0.10) * (bake > 0.0 ? 1.0 : smoothstep(0.05, 0.34, fa)); ALPHA_SCISSOR_THRESHOLD = leaf_cut(FRAGCOORD.xy, mip);
+		vec4 a = clin4(texture(leaf_a, UV)); float mip = NIVMIP(leaf_a, UV); float fa = abs(dot(normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), VIEW)); float op = a.a * (1.0 + mip * 0.10) * (bake > 0.0 ? 1.0 : smoothstep(0.05, 0.34, fa));
+#ifdef HQ
+		ALPHA = op; ALPHA_SCISSOR_THRESHOLD = leaf_cut(FRAGCOORD.xy, mip);
+#else
+		if (op < 0.40) discard; // téléphone : tri avant tout le reste du calcul
+#endif
+		vec4 k = texture(leaf_n, UV);
 		al = a.rgb * tint * (0.88 + 0.24 * COLOR.a); ro = 0.62; tr = k.b * 0.9; ao *= mix(0.62, 1.0, k.a); if (!FRONT_FACING && dot(n, VIEW) < 0.0) n = n; vec3 dn = vec3(k.rg * 2.0 - 1.0, 0.0); n = normalize(n + dn * 0.55); if (snw > 0.0) { float upn = (INV_VIEW_MATRIX * vec4(n, 0.0)).y; al = mix(al, vec3(0.74, 0.79, 0.87), snw * smoothstep(0.62, 0.95, upn * 0.55 + k.a * 0.42 + (texture(w_noise, UV * 9.0).a - 0.5) * 0.35) * 0.85); }
 	}
-	ALBEDO = cecr(al * mix(0.72, 1.0, ao) * mix(1.0, 0.72, wet)); EMISSION = cecr(al * lamp_light((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 0.7) * (0.16 + 0.44 * ao * ao)); NORMAL = n; ROUGHNESS = mix(ro, 0.35, wet * 0.6); SPECULAR = UV.y > 50.0 ? 0.2 : 0.10; AO = ao; AO_LIGHT_AFFECT = 0.55; BACKLIGHT = vec3(0.0, tr, csh);
+	ALBEDO = cecr(al * mix(0.72, 1.0, ao) * mix(1.0, 0.72, wet)); EMISSION = cecr(al * lamp_light((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 0.7) * (0.16 + 0.44 * ao * ao)); NORMAL = n; ROUGHNESS = mix(ro, 0.35, wet * 0.6); SPECULAR = UV.y > 50.0 ? 0.2 : 0.10; AO = ao; ao_l = AO; AO_LIGHT_AFFECT = 0.55; BACKLIGHT = vec3(0.0, tr, csh);
 	if (bake > 0.0) { ALBEDO = cecr(vec3(0.0)); EMISSION = cecr(bake > 1.5 ? (mat3(INV_VIEW_MATRIX) * n) * 0.5 + 0.5 : al * mix(0.60, 1.0, ao)); }
 }
 #include "res://shaders/foliage_light.gdshaderinc"

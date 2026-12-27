@@ -7,12 +7,19 @@ uniform sampler2D splat0 : filter_linear, repeat_disable;
 uniform sampler2D splat1 : filter_linear, repeat_disable;
 uniform sampler2D leaf_a : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D leaf_n : filter_linear_mipmap, repeat_disable;
-uniform int kind = 0; // 0 herbe, 1 fleurs, 2 buissons, 3 fougères, 4 bananiers, 5 broussaille, 6 cailloux
+#ifdef GENRE
+const int kind = GENRE;
+#else
+uniform int kind = 0;
+#endif
+// 0 herbe, 1 fleurs, 2 buissons, 3 fougères, 4 bananiers, 5 broussaille, 6 cailloux
 uniform vec4 range = vec4(0.0, 0.0, 40.0, 52.0);
 uniform vec2 size = vec2(0.8, 1.3);
 uniform float ecart = 1.0;
 uniform float dens = 1.0;
 uniform float total = 1000.0; // nombre d'instances : l'ordre sert de tirage, les dernières ne sont dessinées que là où c'est dense
+varying float ao_l; // ombre douce, pour light()
+#define AOL ao_l
 varying vec3 col0; varying vec3 col1; varying float csh; varying float fade; varying float occ;
 vec2 h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
 void vertex() {
@@ -41,7 +48,15 @@ void fragment() {
 	vec3 n = NORMAL; float tr = 0.0, ao = 1.0; vec3 al;
 	if (kind == 0) { float h = COLOR.r; al = mix(col0, col1, h) * (0.85 + 0.3 * COLOR.b); ao = mix(0.35, 1.0, smoothstep(0.0, 0.65, h)); tr = 0.75 * h; ROUGHNESS = 0.55; if (!FRONT_FACING) n = -n; n = normalize(mix(n, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.35)); }
 	else if (kind == 6) { al = col1 * (0.8 + 0.4 * COLOR.r); ao = COLOR.r; ROUGHNESS = 0.92; if (!FRONT_FACING) n = -n; }
-	else { vec4 a = clin4(texture(leaf_a, UV)), k = texture(leaf_n, UV); float mip = NIVMIP(leaf_a, UV); ALPHA = a.a * (1.0 + mip * 0.10); ALPHA_SCISSOR_THRESHOLD = leaf_cut(FRAGCOORD.xy, mip); if (fade > 0.001 && ign(FRAGCOORD.xy + jit) < fade) discard; al = a.rgb * col0; ao = COLOR.r * k.a; tr = k.b * 0.85; ROUGHNESS = 0.6; n = normalize(n + vec3(k.rg * 2.0 - 1.0, 0.0) * 0.5); }
-	ALBEDO = cecr(al * mix(1.0, 0.7, wet)); EMISSION = cecr(al * lamp_light((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 1.0)); NORMAL = n; SPECULAR = 0.12; AO = ao * occ; AO_LIGHT_AFFECT = 0.4; BACKLIGHT = vec3(0.0, tr, csh);
+#ifndef HERBE
+	else { vec4 a = clin4(texture(leaf_a, UV)); float mip = NIVMIP(leaf_a, UV);
+#ifdef HQ
+		ALPHA = a.a * (1.0 + mip * 0.10); ALPHA_SCISSOR_THRESHOLD = leaf_cut(FRAGCOORD.xy, mip); if (fade > 0.001 && ign(FRAGCOORD.xy + jit) < fade) discard;
+#else
+		if (a.a * (1.0 + mip * 0.10) < 0.40 + 0.6 * fade) discard;
+#endif
+		vec4 k = texture(leaf_n, UV); al = a.rgb * col0; ao = COLOR.r * k.a; tr = k.b * 0.85; ROUGHNESS = 0.6; n = normalize(n + vec3(k.rg * 2.0 - 1.0, 0.0) * 0.5); }
+#endif
+	ALBEDO = cecr(al * mix(1.0, 0.7, wet)); EMISSION = cecr(al * lamp_light((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 1.0)); NORMAL = n; SPECULAR = 0.12; AO = ao * occ; ao_l = AO; AO_LIGHT_AFFECT = 0.4; BACKLIGHT = vec3(0.0, tr, csh);
 }
 #include "res://shaders/foliage_light.gdshaderinc"
