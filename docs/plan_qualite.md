@@ -10,7 +10,7 @@ Commencé le 27/12/2026 par Livio (avec Claude). Ce fichier sert à reprendre le
 | 1 | Bugs | `qualite-1-bugs` | fait |
 | 2 | Optimisation | `qualite-2-fluidite` | fait |
 | 3 | Conduite (Livio la teste ensuite) | `qualite-3-conduite` | fait, à tester par Livio |
-| 4 | Interface et mini-carte | `qualite-4-interface` | à faire |
+| 4 | Interface et mini-carte | `qualite-4-interface` | fait |
 | 5 | Bâtiments et décors | `qualite-5-batiments` | à faire |
 | 6 | Biomes | `qualite-6-biomes` | à faire |
 | 7 | Vie | `qualite-7-vie` | à faire |

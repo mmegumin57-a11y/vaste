@@ -2,6 +2,12 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 27/12/2026 : étape 4 du plan qualité, interface (Livio)
+
+- **Pour le joueur** : la mini-carte se lit d'un coup d'œil, et un petit panneau annonce le prochain virage et la distance restante.
+- **Fait** : carte plus grande, relief discret, routes plus nettes, nord indiqué, voiture placée plus bas pour voir ce qui arrive, zoom qui s'ouvre avec la vitesse ; objectif plus gros et seul au bord de la carte ; flèche de cap direct en vol et sur l'eau ; compte-tours fin qui rougit avant le changement de rapport ; ombre douce derrière le nom du lieu et la vitesse, illisibles sur la neige ; altitude qui sortait de l'écran en vol ; en course sur téléphone, la carte ne touche pas le classement.
+- **Vérifié** : captures sur PC et en rendu téléphone, en ville, sur route, neige, désert, de nuit, à pied, en vol, en course, grande carte et menu pause. Trois passages alternés avec l'étape 3 : voir le tableau de la pull request. Pas essayé sur un vrai iPhone.
+
 ## 27/12/2026 : étape 3 du plan qualité, conduite (Livio)
 
 - **Pour le joueur** : chaque véhicule a son caractère. Le Brutus part en dérapage et y reste, la Tempest colle à la route, le Nomade penche, le fourgon est lent à tourner. Les chocs secouent l'image et la manette vibre. Une voiture arrêtée ne recule plus en côte.

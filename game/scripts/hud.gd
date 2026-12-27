@@ -85,9 +85,8 @@ func _fleche() -> void:
 	g_fl.draw_colored_polygon(T, Color.WHITE)
 static func dist(m: float) -> String: return "%s km" % ("%.1f" % (m / 1000.0)).replace(".", ",") if m >= 950.0 else "%d m" % (int(m / 50.0 + 0.5) * 50 if m > 200.0 else maxi(int(m / 10.0 + 0.5) * 10, 10))
 func _guide(p: Vector3) -> void: ## prochain changement de direction sur l'itinéraire
-	var G: PackedVector3Array = jeu.gps; var ok: bool = jeu.but != Vector3.INF and G.size() > 1 and not t_course; guide.visible = ok; if not ok: return
-	var v: Vehicule = jeu.veh
-	if v and (v.en_vol or not v.genre in ["voiture", "quad", "moto"]): # pas de route à suivre : cap direct
+	var v: Vehicule = jeu.veh; var direct := v != null and (v.en_vol or not v.genre in ["voiture", "quad", "moto"]); var G: PackedVector3Array = jeu.gps; var ok: bool = jeu.but != Vector3.INF and (direct or G.size() > 1) and not t_course; guide.visible = ok; if not ok: return
+	if direct: # pas de route à suivre : cap direct
 		var o := Vector2(jeu.but.x - p.x, jeu.but.z - p.z); var c: float = jeu.cap(); g_sens = 0; g_ang = Vector2(-sin(c), -cos(c)).angle_to(o); g_d.text = dist(o.length()); g_r.text = "En ligne droite"; g_fl.queue_redraw(); guide.reset_size(); return
 	if g_ang != 0.0: g_ang = 0.0; g_fl.queue_redraw()
 	var k := 0; var dm := 1e18
