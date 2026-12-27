@@ -81,8 +81,8 @@ async function assemble(liste, recu) { // trois morceaux à la fois, décompress
 }
 // Les données existent avec deux sortes de textures : ASTC (iPhone, téléphones, Mac récents) et S3TC (ordinateurs). Avec la mauvaise sorte, le navigateur convertit chaque image une par une, très lentement.
 const lit = n => { try { return !!document.createElement('canvas').getContext('webgl2').getExtension(n); } catch { return false; } };
-// Sous Windows, le navigateur met plusieurs minutes à préparer les effets visuels la première fois : on prévient avant de télécharger quoi que ce soit.
-const previent = () => new Promise(r => { barre.style.visibility = 'hidden'; etat.textContent = 'Cette page est faite pour iPhone.'; $('detail').textContent = 'Sur ordinateur, la version PC est plus belle et démarre tout de suite. Ici, la toute première préparation peut durer dix minutes.';
+// Sous Windows, le navigateur met plusieurs minutes à préparer les effets visuels : on prévient avant de télécharger quoi que ce soit.
+const previent = () => new Promise(r => { barre.style.visibility = 'hidden'; etat.textContent = 'Cette page est faite pour iPhone.'; $('detail').textContent = 'Sur ordinateur, la version PC est plus belle et démarre tout de suite. Ici, la préparation peut durer dix minutes.';
 	const b = document.createElement('button'); b.textContent = 'Continuer ici'; acc.append(b); b.onclick = () => { b.remove(); barre.style.visibility = ''; $('detail').textContent = ''; r(); }; });
 // Appelées par le jeu pendant sa préparation (main.gd)
 window.vasteProgres = k => { barre.classList.remove('prepare'); jauge.style.transform = `translateX(${k * 100 - 100}%)`; etat.textContent = `Préparation du monde… ${Math.round(k * 100)} %`; };
@@ -97,7 +97,7 @@ async function lance() {
 		const f = window.fetch; window.fetch = (u, ...r) => String(u).endsWith('.wasm') ? Promise.resolve(new Response(wasm, { headers: { 'content-type': 'application/wasm' } })) : f(u, ...r);
 		demande('readwrite', s => { const noms = new Set(T.map(m => m[0])), q = s.getAllKeys(); q.addEventListener('success', () => { for (const c of q.result) if (!noms.has(c)) s.delete(c); }); return q; });
 	} else { const r = await fetch(exe + '.pck'); pck = await r.arrayBuffer(); }
-	etat.textContent = 'Préparation du monde…'; barre.classList.add('prepare'); if (ordi) $('detail').textContent = 'Jusqu’à dix minutes la première fois. Ensuite, c’est bien plus court.';
+	etat.textContent = 'Préparation du monde…'; barre.classList.add('prepare'); if (ordi) $('detail').textContent = 'Sur ordinateur, compte jusqu’à dix minutes.';
 	await moteur.init(exe); await moteur.preloadFile(pck, exe + '.pck'); pck = null;
 	if (local && Q.has('essai')) args.push('--', '--jeu=pont', '--neuf', ...(Q.get('essai') ? Q.get('essai').split(',') : []));
 	await new Promise(r => setTimeout(r, 60)); await moteur.start({ args });
