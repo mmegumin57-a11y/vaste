@@ -25,6 +25,7 @@ var occupe := false # une activité (course, garage) a la main
 var menu: Menu
 var garage: Garage
 var tactile: Tactile
+var t_sauve := 0.0 # secondes depuis la dernière sauvegarde automatique
 var porte_ok := true # la porte du garage n'aspire qu'après s'en être éloigné
 func hall() -> Garage: ## construit au premier passage
 	if garage == null: garage = Garage.new(); garage.jeu = self; main.add_child(garage)
@@ -191,7 +192,7 @@ func _physics_process(_dt: float) -> void:
 func _process(dt: float) -> void:
 	if veh and not is_instance_valid(veh): veh = null
 	if veh:
-		_mains(veh); cond.maj(dt); cond.visible = cam.mode != 2; var nu: bool = main.atmos.nightf > 0.25 or main.atmos.rain > 0.45; var on := nu if phares_m < 0 else phares_m == 1; veh.m.feu = move_toward(veh.m.feu, 1.0 if on else 0.0, dt * 5.0); effets.phares(veh, main.atmos.nightf, dt); Sauve.d.stats.km += veh.linear_velocity.length() * dt * 0.001; Sauve.d.stats.vmax = maxf(Sauve.d.stats.vmax, absf(veh.vit) * 3.6)
+		_mains(veh); cond.maj(dt); cond.visible = cam.mode != 2; var nu: bool = main.atmos.nightf > 0.25 or main.atmos.rain > 0.45; var on := nu if phares_m < 0 else phares_m == 1; veh.m.feu = move_toward(veh.m.feu, 1.0 if on else 0.0, dt * 5.0); effets.phares(veh, main.atmos.nightf, dt); Sauve.d.stats.km += veh.linear_velocity.length() * dt * 0.001; Sauve.d.stats.vmax = maxf(Sauve.d.stats.vmax, absf(veh.vit) * 3.6); Sauve.note()
 		if veh.immerge > 2.6 and veh.genre in ["voiture", "quad", "moto"]: veh.immerge = 0.0; hud.annonce("Véhicule repêché", "", "ancre", UI.BLEU); replacer()
 	if libre: _touches()
 	else: cam.arriere = false
@@ -207,7 +208,10 @@ func _process(dt: float) -> void:
 			elif i > 0: gps = gps.slice(i)
 	t_msg -= dt
 	if t_msg < 0.0 and hud.sous.text != "": hud.sous.text = ""
-	Mes.deb(); hud.maj(dt); Mes.fin("hud"); Sauve.d.heure = main.atmos.tod
+	Mes.deb(); hud.maj(dt); Mes.fin("hud")
+	if not occupe: Sauve.d.heure = main.atmos.tod; Sauve.note() # l'écran titre et les courses imposent leur propre heure
+	t_sauve += dt
+	if t_sauve > 60.0: t_sauve = 0.0; Sauve.ecrire()
 	if tactile: tactile.maj()
 func _touches() -> void:
 	cam.arriere = Input.is_action_pressed("arriere"); var c: Vehicule = null; var peut_voler: bool = veh != null and veh.c.vol and veh.genre != "motovolante"
