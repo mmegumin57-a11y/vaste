@@ -74,4 +74,6 @@ func _arbres(k: Vector2i, b: StaticBody3D) -> void:
 		var p := Vector3(r.decode_u16(q) / 8.0 - 4096.0, r.decode_u16(q + 2) / 65535.0 * 1400.0 - 110.0, r.decode_u16(q + 4) / 8.0 - 4096.0) - b.position; var ray := 0.28 * s; if sp == 5: ray = 0.95 * s
 		elif sp >= 16: ray = 0.9 * s
 		ray = snappedf(clampf(ray, 0.1, 2.4), 0.1); if not cyl.has(ray): var n := CylinderShape3D.new(); n.radius = ray; n.height = 5.0 if sp < 16 else ray * 1.6; cyl[ray] = n
-		var c := CollisionShape3D.new(); c.shape = cyl[ray]; c.position = p + Vector3(0, 2.0 if sp < 16 else ray * 0.3, 0); b.add_child(c)
+		var c := CollisionShape3D.new(); c.shape = cyl[ray]; c.position = p + Vector3(0, 2.0 if sp < 16 else ray * 0.3, 0)
+		if sp >= 16: var ps := Veg.roche(p + b.position, s, 0.0); c.transform = Transform3D(ps.basis.orthonormalized(), ps.origin - b.position + ps.basis.y.normalized() * ray * 0.3)
+		b.add_child(c)

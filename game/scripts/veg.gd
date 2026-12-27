@@ -142,6 +142,9 @@ func _update_cover(c: Vector3) -> void:
 			m.multimesh = L.mm[_niv(L, k.x, k.y) + (3 if want[k] > loin2 else 0)]; m.position = Vector3(k.x * T, 0, k.y * T); m.set_meta("k", k); var a := clampi(int((k.x * T + 4096.0) / 64.0), 0, 127); var b := clampi(int((k.y * T + 4096.0) / 64.0), 0, 127); var lo: float = World.minmax[(b * 128 + a) * 2]; m.custom_aabb = AABB(Vector3(-2, lo - 2, -2), Vector3(T + 4, World.minmax[(b * 128 + a) * 2 + 1] - lo + 6, T + 4)); L.live[k] = m
 
 func _key(cx: int, cz: int) -> int: return ((cz >> 2) * 16 + (cx >> 2)) * 16 + (cz & 3) * 4 + (cx & 3)
+static func roche(p: Vector3, s: float, w: float) -> Transform3D: ## pose d'un rocher : couché sur la pente et enfoncé, pour qu'aucun ne flotte (même pose pour l'image et la collision)
+	var n := World.normal(p.x, p.z, maxf(2.0, s * 1.2)); var x := Vector3(cos(w), 0, -sin(w)); x = (x - n * x.dot(n)).normalized(); var pente := 1.0 - n.y
+	return Transform3D(Basis(x * s, n * s, x.cross(n) * s), Vector3(p.x, minf(p.y, World.height(p.x, p.z)), p.z) - n * s * minf(0.08 + pente * 0.5, 0.34))
 func _chunk(k: Vector2i) -> void:
 	var a := off[_key(k.x, k.y)]; var b := off[_key(k.x, k.y) + 1]; var by := {}; var L := []; var bx := k.x * 128.0 - 4096.0; var bz := k.y * 128.0 - 4096.0
 	for i in range(a, b):
@@ -151,7 +154,7 @@ func _chunk(k: Vector2i) -> void:
 	for g: int in by: # rochers : couleur blanche, puis couche de sol (roche, grès, lave, galets)
 		var I: Array = by[g]; var sp := g >> 4; var ro := sp >= 16; var st := 20 if ro else 12; var buf := PackedFloat32Array(); buf.resize(I.size() * st); buf.fill(1.0 if ro else 0.0); var o := 0; var lo := 1e9; var hi := -1e9; var x0 := bx + (g & 3) * 32.0; var z0 := bz + ((g >> 2) & 3) * 32.0
 		for q: int in I:
-			var s := rec[q + 7] / 50.0; var y := rec.decode_u16(q + 2) / 65535.0 * 1400.0 - 110.0; var w := rec[q + 8] / 255.0 * TAU; var c := cos(w) * s; var n := sin(w) * s; buf[o] = c; buf[o + 2] = n; buf[o + 3] = rec.decode_u16(q) / 8.0 - 4096.0; buf[o + 5] = s; buf[o + 7] = y; buf[o + 8] = -n; buf[o + 10] = c; buf[o + 11] = rec.decode_u16(q + 4) / 8.0 - 4096.0; if ro: buf[o + 1] = 0.0; buf[o + 4] = 0.0; buf[o + 6] = 0.0; buf[o + 9] = 0.0; buf[o + 16] = rec[q + 9]
+			var s := rec[q + 7] / 50.0; var y := rec.decode_u16(q + 2) / 65535.0 * 1400.0 - 110.0; var w := rec[q + 8] / 255.0 * TAU; var c := cos(w) * s; var n := sin(w) * s; buf[o] = c; buf[o + 2] = n; buf[o + 3] = rec.decode_u16(q) / 8.0 - 4096.0; buf[o + 5] = s; buf[o + 7] = y; buf[o + 8] = -n; buf[o + 10] = c; buf[o + 11] = rec.decode_u16(q + 4) / 8.0 - 4096.0; if ro: var t := roche(Vector3(buf[o + 3], y, buf[o + 11]), s, w); buf[o] = t.basis.x.x; buf[o + 1] = t.basis.y.x; buf[o + 2] = t.basis.z.x; buf[o + 3] = t.origin.x; buf[o + 4] = t.basis.x.y; buf[o + 5] = t.basis.y.y; buf[o + 6] = t.basis.z.y; buf[o + 7] = t.origin.y; buf[o + 8] = t.basis.x.z; buf[o + 9] = t.basis.y.z; buf[o + 10] = t.basis.z.z; buf[o + 11] = t.origin.z; buf[o + 16] = rec[q + 9]
 			o += st; lo = minf(lo, y); hi = maxf(hi, y)
 		if not World.hq: L.append([sp, x0, z0, buf, lo, hi]); continue
 		var mm: Array = []
