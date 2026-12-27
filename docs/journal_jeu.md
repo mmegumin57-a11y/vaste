@@ -38,3 +38,7 @@ Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour 
 - **Fait** : visite des neuf régions, 18 points fixes, de jour, de nuit et sous la pluie, sur PC et en rendu téléphone. Les 18 défauts trouvés et les mesures sont dans [plan_qualite.md](plan_qualite.md).
 - **Vérifié** : les 17 courses se terminent, essais de physique passés. PC : 100 images par seconde en moyenne sur les points de mesure, 64 à 68 pendant une course. Rendu téléphone (sur ce PC) : environ 210. Pas essayé sur un vrai iPhone.
 - **À savoir** : les parties rejouées par `jeu.sh` ne prennent plus le clavier, la souris ni la manette. Avant, une touche pouvait ouvrir un menu et fausser toute la suite.
+
+## 27/12/2026 : mode admin
+
+Réglages, Partie, « Mode admin » : prête les 43 véhicules. Le couper ne retire que les véhicules prêtés (liste `admin` de la sauvegarde) ; un véhicule gagné entre-temps reste acquis. Vérifié sur PC avec `tools/jeux/admin.json`.

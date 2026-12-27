@@ -397,7 +397,11 @@ func _p_reglages() -> void:
 	tit.call("Conduite"); li.call("Aides de conduite", "Antidérapage et stabilité", UI.segments(["Non", "Moyen", "Fort"], [0, 1, 2][clampi(roundi(float(S.aide) * 2.0), 0, 2)], func(i: int) -> void: met.call("aide", i * 0.5), 44.0)); li.call("Trajectoire idéale en course", "", UI.bascule(bool(S.get("ligne", true)), func(o: bool) -> void: met.call("ligne", o))); li.call("Unité", "", UI.segments(["km/h", "mph"], 0 if S.unite == "km/h" else 1, func(i: int) -> void: met.call("unite", ["km/h", "mph"][i]), 44.0)); li.call("Densité du trafic", "", UI.curseur(S.trafic, 0, 1.5, func(v: float) -> void: met.call("trafic", v))); li.call("Tremblements de caméra", "", UI.curseur(S.secousses, 0, 1, func(v: float) -> void: met.call("secousses", v))); li.call("Vibrations", "Manette et téléphone Android", UI.bascule(bool(S.get("vibrations", true)), func(o: bool) -> void: met.call("vibrations", o)))
 	tit.call("Commandes"); li.call("Sensibilité du regard", "", UI.curseur(S.sensi, 0.2, 2.5, func(v: float) -> void: met.call("sensi", v))); li.call("Inverser l’axe vertical en vol", "", UI.bascule(bool(S.inverse), func(o: bool) -> void: met.call("inverse", o); Cmd.inverse = o))
 	if not Cmd.tactile: for q: Array in [["Conduire", "Z Q S D ou flèches"], ["Frein à main · Nitro", "Espace · Maj"], ["Monter, descendre, valider", "E"], ["Caméra · Regarder derrière", "V · B"], ["Garage · Carte · Pause", "G · M · Échap"], ["Klaxon · Phares · Radio", "H · L · N"], ["Voler, atterrir", "F"], ["Revenir sur la route", "R"]]: li.call(q[0], "", UI.texte(q[1], 18, 600, UI.GRIS))
-	tit.call("Partie"); li.call("Recommencer à zéro", "Efface véhicules, records et monnaies", UI.bouton("Effacer", "", func() -> void: _question("Tout effacer ?", "Tu perdras définitivement tous tes véhicules, records, crédits et éclats.", "Effacer", _effacer, "danger"), "danger", 48))
+	tit.call("Partie"); li.call("Mode admin", "Ouvre tous les véhicules. Le couper retire seulement ceux qu’il a prêtés", UI.bascule(not Sauve.d.admin.is_empty(), _admin)); li.call("Recommencer à zéro", "Efface véhicules, records et monnaies", UI.bouton("Effacer", "", func() -> void: _question("Tout effacer ?", "Tu perdras définitivement tous tes véhicules, records, crédits et éclats.", "Effacer", _effacer, "danger"), "danger", 48))
+
+func _admin(o: bool) -> void:
+	Sauve.admin(o); sel = ""
+	if dans: G.montrer(String(Sauve.d.actif)); G._collection()
 
 func _effacer() -> void:
 	Sauve.remise_a_zero(); sel = ""; pile.clear()
