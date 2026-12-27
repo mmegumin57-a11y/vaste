@@ -430,7 +430,7 @@ func _p_pause() -> void:
 	var c := UI.colonne(12); c.custom_minimum_size.x = 340; var course: bool = jeu.courses.etat != ""; c.add_child(UI.ombre(UI.texte("Pause", 52, 800))); c.add_child(UI.ombre(UI.texte(Courses.C[jeu.courses.id].nom if course else " · ".join(Lieux.ou(jeu.pos()).filter(func(q: String) -> bool: return q != "")), 20, 500, Color(1, 1, 1, 0.75)))); c.add_child(UI.vide(0, 10)); var L: Array = [["Reprendre", "lecture", fermer, "plein"]]
 	if course: L.append_array([["Recommencer", "reset", func() -> void: fermer(); jeu.courses.recommencer(), "verre"], ["Abandonner", "sortir", func() -> void: fermer(); jeu.courses.quitter(), "verre"]])
 	else: L.append_array([["Garage", "garage", func() -> void: _vers_garage(), "verre"], ["Courses", "drapeau", func() -> void: aller("courses"), "verre"], ["Carte", "carte", func() -> void: aller("carte"), "verre"]])
-	L.append(["Réglages", "reglages", func() -> void: aller("reglages"), "verre"]); if not Cmd.tactile: L.append(["Quitter le jeu", "fermer", func() -> void: Sauve.ecrire(); get_tree().quit(), "verre"])
+	L.append(["Statistiques", "trophee", func() -> void: aller("stats"), "verre"]); L.append(["Réglages", "reglages", func() -> void: aller("reglages"), "verre"]); if not Cmd.tactile: L.append(["Quitter le jeu", "fermer", func() -> void: Sauve.ecrire(); get_tree().quit(), "verre"])
 	for q: Array in L: var b := UI.bouton(q[0], q[1], q[2], q[3], 58 if not bas() else 50); c.add_child(b)
 	R.add_child(c); UI.ancre(c, Control.PRESET_CENTER_LEFT, 70, 0); UI.apparait(c, 0.0); _monnaies()
 func _vers_garage() -> void: fermer(); entrer_garage()
