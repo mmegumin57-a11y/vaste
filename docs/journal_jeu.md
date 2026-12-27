@@ -2,6 +2,12 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 27/12/2026 : étape 8 du plan qualité, contrôle final (Livio)
+
+- **Pour le joueur** : sur téléphone, le jeu est aussi fluide qu'au départ malgré les ajouts.
+- **Fait** : textes ombrés, mini-carte, circulation lointaine et animaux hors champ allégés sur téléphone. Bilan et liste de ce qui reste dans [plan_qualite.md](plan_qualite.md).
+- **Vérifié** : trois passages alternés avec l'étape 0. PC : 90 puis 99 images par seconde. Rendu téléphone, avec les données de la version livrée : 182 puis 187. Les 17 courses finissent, physique inchangée, `sauve.gd` non modifié. Pas essayé sur un vrai iPhone.
+
 ## 27/12/2026 : étape 7 du plan qualité, passants et circulation (Livio)
 
 - **Pour le joueur** : des gens près des fermes, haltes, kiosques et villas. Moins de monde dehors la nuit et sous la pluie. Circulation plus dense le matin et le soir, calme la nuit.

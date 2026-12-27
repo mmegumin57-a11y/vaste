@@ -2,6 +2,12 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 27/12/2026 : étape 8 du plan qualité, contrôle final (Livio)
+
+- **Pour le joueur** : les toits de neige ont du relief, des coulées et quelques bardeaux à nu.
+- **Vérifié** : même visite qu'à l'étape 0, 18 points, de jour, de nuit et sous la pluie, sur les deux rendus : 108 captures comparées, pas de régression vue. `verif_obst.py` : aucun trou ; il signale encore le muret des stands du circuit, normal.
+- **À savoir** : après la fusion, refaire les données du téléphone avec `python tools/alleger.py`.
+
 ## 27/12/2026 : étape 7 du plan qualité, la vie (Livio)
 
 - **Pour le joueur** : des animaux dans chaque région (moutons, chevaux, cerfs, dromadaires, bouquetins, tapirs, cygnes, oiseaux). Ils broutent, marchent et s'enfuient devant les véhicules, sans jamais être touchés. Des dauphins sautent au large le jour. Feu d'artifice près de la grande roue et de Port-Solane vers 22 h.

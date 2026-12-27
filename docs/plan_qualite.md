@@ -15,7 +15,7 @@ Commencé le 27/12/2026 par Livio (avec Claude). Ce fichier sert à reprendre le
 | 5b | Décors de la campagne et des endroits vides | `qualite-5b-decors` | fait |
 | 6 | Biomes | `qualite-6-biomes` | fait |
 | 7 | Vie | `qualite-7-vie` | fait |
-| 8 | Contrôle final | `qualite-8-controle` | à faire |
+| 8 | Contrôle final | `qualite-8-controle` | fait |
 
 ## Consignes de Livio à garder
 
@@ -54,9 +54,9 @@ Gravité : 3 = gêne le jeu, 2 = se voit tout de suite, 1 = détail.
 | 9 | Après un déplacement rapide (jungle2, desert1) | une voiture de la circulation apparaît collée à celle du joueur | les deux | 2 | 1 | corrigé : rien n’apparaît à moins de 60 m |
 | 10 | Départ d'une course | saccades : 1 % des images à plus de 34 ms sur PC | les deux | 2 | 2 | corrigé : 12 à 15 ms au pire au lieu de 35 |
 | 11 | Hautes-Dorées, jungle, plaines boisées | lieux les plus lourds : 10 à 12 ms de carte graphique, 9 à 11 M de triangles | PC | 2 | 2 | amélioré : 9 à 10 ms, 86 à 94 images/s |
-| 12 | Partout | le compteur de vitesse recouvre la voiture | téléphone | 2 | 4 | à faire |
-| 13 | Partout | mini-carte très sombre hors de la ville, sans zoom, objectif peu visible | les deux | 2 | 4 | à faire |
-| 14 | Neige (neige1) | toits blancs et lisses, sans matière | les deux | 1 | 5 | en partie : étape 5a en ville, toits de neige non repris |
+| 12 | Partout | le compteur de vitesse recouvre la voiture | téléphone | 2 | 4 | corrigé, étape 4 : le compteur est sous la voiture |
+| 13 | Partout | mini-carte très sombre hors de la ville, sans zoom, objectif peu visible | les deux | 2 | 4 | corrigé, étape 4 |
+| 14 | Neige (neige1) | toits blancs et lisses, sans matière | les deux | 1 | 5 | corrigé, étape 8 : relief, coulées et bardeaux à nu |
 | 15 | Vieux-Port, quartier d'affaires | longues façades répétées, toutes à la même hauteur | les deux | 1 | 5 | corrigé, étape 5a |
 | 16 | Côte Céladon (plage1, plage2) | ressemble aux plaines : ni sable ni mer depuis la route | les deux | 2 | 6 | corrigé, étape 6 : sable et oyats ; la mer reste cachée depuis certaines routes |
 | 17 | Désert et lac sous la pluie | les montagnes lointaines deviennent une forme plate d'une seule couleur | les deux | 1 | 6 | corrigé, étape 6 : le relief reste lisible, sauf tout au fond du lac |
@@ -151,3 +151,46 @@ moyenne : 211 images/s
 - **Refaire les décors de campagne** : `python tools/world/poser_decors.py`. Les scènes (ferme, verger, ruine, bivouac…) sont dans `tools/world/decors.mjs`, chacune avec sa place, sa pente et ses régions. Relancer la commande retire l'ancienne pose avant de faire la nouvelle. Le volcan n'a aucun décor : pas de terrain assez plat près de la route.
 - Pour corriger un endroit sans tout refaire : `tools/world/retouches.py`. Il relève une route avec son sol et ses plantes, ou déplace un petit objet. Les retouches faites sont notées dans `game/assets/world/retouches.json`.
 - Dans Godot, `spot_angle_attenuation` plus grand donne un bord de phare plus doux.
+
+## Bilan final (étape 8, 27/12/2026)
+
+Trois passages alternés entre la version de l'étape 0 et la version finale, aux mêmes endroits. Les colonnes du milieu décrivent la version de l'étape 0.
+
+**PC**, 1920 × 1080 :
+
+| Lieu | images/s | 1 % pires (ms) | carte graphique (ms) | dessins | triangles (M) | après | écart |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| plaines1 | 93 | 11.9 | 9.1 | 982 | 7.4 | 99 | +7 % |
+| ville1 | 97 | 12.0 | 8.0 | 714 | 5.7 | 112 | +16 % |
+| plateau1 | 84 | 13.5 | 10.4 | 983 | 10.9 | 93 | +11 % |
+| plage1 | 106 | 10.9 | 7.5 | 1099 | 6.7 | 103 | -3 % |
+| jungle1 | 85 | 13.3 | 10.1 | 708 | 9.4 | 93 | +9 % |
+| course | 82 | 21.6 | 8.3 | 1186 | 10.0 | 96 | +17 % |
+
+moyenne : 90 images/s -> 99, écart médian +10.3 %
+
+**Rendu téléphone sur ce PC**, 1280 × 591, avec les données regroupées `assets/m/tel.vpz` comme dans la version livrée :
+
+| Lieu | images/s | 1 % pires (ms) | carte graphique (ms) | dessins | triangles (M) | après | écart |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| plaines1 | 196 | 11.2 | 2.4 | 236 | 1.7 | 204 | +4 % |
+| ville1 | 189 | 11.5 | 1.9 | 239 | 1.3 | 192 | +2 % |
+| plateau1 | 204 | 10.7 | 2.4 | 196 | 2.1 | 204 | +0 % |
+| plage1 | 196 | 11.3 | 2.1 | 260 | 1.2 | 204 | +4 % |
+| jungle1 | 208 | 9.9 | 2.6 | 177 | 1.8 | 213 | +2 % |
+| course | 130 | 15.4 | 2.2 | 346 | 1.8 | 133 | +3 % |
+
+moyenne : 182 images/s -> 187, écart médian +2.4 %
+
+- La mesure PC date d'avant le dernier allègement, qui ne change que le téléphone.
+- Les mesures téléphone des étapes 0 à 7 se faisaient **sans** `tel.vpz` : elles servent à comparer deux étapes, pas à prévoir la version livrée. Pour mesurer comme la version livrée : `python tools/alleger.py tel` d'abord, puis supprimer `game/assets/m`.
+- Avec ces données, la version de l'étape 7 perdait 6 % sur téléphone. Corrigé : un seul halo derrière les textes, circulation lointaine calculée une image sur trois, voitures et animaux hors champ non dessinés, mini-carte une image sur deux.
+- `tel.vpz` passe de 24,8 à 30,3 Mo : la page iPhone sera un peu plus longue à charger.
+
+**Reste à faire**
+
+- Essayer sur un vrai iPhone : jamais fait.
+- Écouter les nouveaux sons de la nature.
+- Refaire la page iPhone après la fusion (modèles d'export de Godot nécessaires).
+- Raccords de route en dents de scie à la citadelle et à l'observatoire : à reprendre si le monde est régénéré.
+- Route du lac et volcan très sombres la nuit ; jungle sombre le jour ; mer cachée depuis certaines routes de la côte ; volcan sans décors ; feu d'artifice plus pâle sur téléphone.
