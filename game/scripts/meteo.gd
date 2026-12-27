@@ -48,10 +48,14 @@ func update(c: Vector3, dt: float, coupe := false) -> void:
 	if under: for q: String in P: P[q].mi.visible = false
 	_a("plancton", 1.0 if under else 0.0, Vector3(0.10, -0.04, 0.06), sv); _a("bulles", 0.55 if under else 0.0, Vector3(0.05, 0.75, 0.0), sv)
 	var aube := exp(-pow((at.sd.y - 0.06) / 0.16, 2.0)); mb.set_shader_parameter("force", (0.62 + 0.55 * aube + 0.40 * nuit + 0.55 * maxf(at.haze - 1.0, 0.0) + 0.5 * at.rain) * (0.0 if under else 1.0)); quad.visible = not under; mb.set_shader_parameter("derive", Vector2(at.wofs.x, at.wofs.y) * 0.22); ray.set_shader_parameter("force", (0.55 + 1.1 * aube + 0.55 * nuit) * (1.0 - 0.4 * at.rain))
-	at.expo = lerpf(1.0, 0.80, froid * jour) * lerpf(1.0, 0.94, sec * jour); at.fogk = 1.0 + froid * (2.2 + 120.0 * _pl * _pl + 3.0 * al) + sec * (0.7 + 9.0 * _pl) + W[7] * 1.2 + W[8] * 1.3 + W[4] * 0.8; at.froid = froid; at.teinte = Vector3(0.62, 1.02, 1.30).lerp(Vector3(1.32, 0.98, 0.62), sec / maxf(sec + froid, 0.001)); at.teintek = clampf(froid * (0.35 + 0.9 * _pl) + sec * (0.25 + 0.8 * _pl), 0.0, 0.92)
+	at.expo = lerpf(1.0, 0.80, froid * jour) * lerpf(1.0, 0.94, sec * jour); at.fogk = 1.0 + froid * (2.2 + 120.0 * _pl * _pl + 3.0 * al) + sec * (0.7 + 3.2 * _pl) + W[7] * 1.2 + W[8] * 1.3 + W[4] * 0.8 * (1.0 - _pl); at.froid = froid; var te := Vector3.ZERO; var tk := 0.0 # chaque région colore l'air selon sa présence : le passage est progressif
+	for i in 9: var ai: Vector4 = AIR[i]; var f := froid * (0.35 + 0.9 * _pl) if i == 3 else sec * (0.25 + 0.8 * _pl) if i == 2 else W[i] * ai.w; te += Vector3(ai.x, ai.y, ai.z) * f; tk += f
+	at.teinte = te / tk if tk > 0.001 else Vector3.ONE; at.teintek = clampf(tk, 0.0, 0.92)
 	eclair = maxf(eclair - dt * 3.2, 0.0); if at.storm > 0.75 and rnd.randf() < dt * 0.10: eclair = 1.0; if tonnerre.is_valid(): tonnerre.call()
 	at.flash = eclair * (0.6 + 0.4 * sin(eclair * 40.0))
 var _pl := 0.0
+# Couleur de l'air de chaque région, et sa force (plaines, ville, désert, neige, lac, plateau doré, côte, jungle, volcan)
+const AIR := [Vector4(1.0, 1.0, 1.0, 0.0), Vector4(1.0, 1.0, 1.0, 0.0), Vector4(1.32, 0.98, 0.62, 0.0), Vector4(0.62, 1.02, 1.30, 0.0), Vector4(0.74, 1.03, 1.22, 0.30), Vector4(1.26, 0.99, 0.70, 0.34), Vector4(0.80, 1.04, 1.16, 0.22), Vector4(0.82, 1.10, 0.84, 0.34), Vector4(1.30, 0.94, 0.74, 0.42)]
 func _a(k: String, d: float, v: Vector3, sv: Vector3) -> void:
 	var q: Dictionary = P[k]; var mi: MultiMeshInstance3D = q.mi; mi.visible = d > 0.02; if not mi.visible: return
 	var m: ShaderMaterial = q.m; m.set_shader_parameter("dens", d); m.set_shader_parameter("vit", v); m.set_shader_parameter("vcam", sv)

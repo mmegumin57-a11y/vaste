@@ -20,11 +20,18 @@ global uniform sampler2D w_road : filter_linear_mipmap, repeat_disable;
 global uniform sampler2D w_noise : filter_linear_mipmap, repeat_enable;
 global uniform sampler2D w_lamp : filter_linear_mipmap, repeat_disable; // éclairage nocturne posé au sol
 global uniform sampler2D w_bio : filter_linear, repeat_disable; // neige, sable, feuilles mortes, ville
+global uniform sampler2D w_sol : filter_linear, repeat_disable; // couleur du sol et des plantes selon la région (128 = inchangé) ; a : sable mêlé à l'herbe
+global uniform sampler2D w_roc : filter_linear, repeat_disable; // couleur de la roche selon la région ; a : mousse
 const float W_HALF = 4096.0;
 
 float wh_px(ivec2 q, int n) { vec2 c = texelFetch(w_height, clamp(q, ivec2(0), ivec2(n - 1)), 0).rg; return (c.r * 255.0 + c.g * 65280.0) * (1400.0 / 65535.0) - 110.0; }
 float wh(vec2 p) { int n = textureSize(w_height, 0).x; vec2 t = (p + W_HALF) * (float(n) / 8192.0), i = floor(t), f = t - i; ivec2 q = ivec2(i); return mix(mix(wh_px(q, n), wh_px(q + ivec2(1, 0), n), f.x), mix(wh_px(q + ivec2(0, 1), n), wh_px(q + ivec2(1, 1), n), f.x), f.y); }
 vec2 w_uv(vec2 p, float n) { return (p + W_HALF) / 8192.0 + 0.5 / n; }
+// À lire dans vertex() seulement : le téléphone n'accepte que 16 textures par pixel.
+vec4 reg_sol(vec2 p) { return textureLod(w_sol, w_uv(p, 512.0), 0.0) * vec4(2.0, 2.0, 2.0, 1.0); }
+vec4 reg_roc(vec2 p) { return textureLod(w_roc, w_uv(p, 512.0), 0.0) * vec4(2.0, 2.0, 2.0, 1.0); }
+// Dunes : part de sable dans l'herbe, en taches. n : bruit à 170, 57 et 14 m.
+float dune(float a, vec3 n) { return a * smoothstep(0.42, 0.58, dot(n, vec3(0.52, 0.30, 0.18)) + (a - 0.5) * 0.12); }
 float dusk() { return smoothstep(0.02, 0.34, night); } // allumage des lumières au crépuscule
 vec3 lamp_light(vec3 p, float up) { if (night < 0.02) return vec3(0.0); vec4 l = texture(w_lamp, w_uv(p.xz, 2048.0)); float y = l.a * 1400.0 - 110.0; return l.rgb * l.rgb * 2.0 * dusk() * smoothstep(9.0, -2.0, p.y - y) * smoothstep(-24.0, -14.0, p.y - y) * (0.45 + 0.55 * clamp(up, 0.0, 1.0)) * 0.40; }
 vec3 w_nrm(vec2 p) { vec2 t = textureLod(w_normal, w_uv(p, 4096.0), 0.0).rg * 2.0 - 1.0; return vec3(t.x, sqrt(max(0.02, 1.0 - dot(t, t))), t.y); }

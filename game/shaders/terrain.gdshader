@@ -15,12 +15,13 @@ varying float ao_l; // ombre douce, pour light()
 #define AOL ao_l
 varying vec3 wp;
 varying float csh;
+varying vec4 rsol; varying vec4 rroc; // couleurs de la région
 const float TILE[16] = { 2.4, 2.4, 2.4, 2.4, 2.6, 3.2, 3.6, 1.9, 2.2, 7.0, 7.0, 7.0, 6.0, 1.6, 2.0, 2.4 };
 
 void vertex() {
 	float s = MODEL_MATRIX[0].x, q = s / grid; vec2 o = MODEL_MATRIX[3].xz, g = floor((VERTEX.xz - o) / q + 0.5), p = o + g * q;
 	float d = distance(cam_pos, vec3(p.x, wh(p), p.y)), r = s * lodk, k = clamp((d - r * 0.66) / (r * 0.27), 0.0, 1.0);
-	p -= fract(g * 0.5) * 2.0 * q * k; VERTEX = vec3(p.x, wh(p), p.y); NORMAL = vec3(0.0, 1.0, 0.0); wp = VERTEX;
+	p -= fract(g * 0.5) * 2.0 * q * k; VERTEX = vec3(p.x, wh(p), p.y); NORMAL = vec3(0.0, 1.0, 0.0); wp = VERTEX; rsol = reg_sol(p); rroc = reg_roc(p);
 #ifndef HQ
 	csh = cloud_shadow(wp);
 #endif
@@ -67,6 +68,7 @@ void fragment() {
 #endif
 	vec2 uv = w_uv(p, 2048.0); vec2 nt = texture(w_normal, w_uv(p, 4096.0)).rg * 2.0 - 1.0; vec3 N = vec3(nt.x, sqrt(max(0.004, 1.0 - dot(nt, nt))), nt.y);
 	vec4 ax = texture(w_soil, uv), rd = texture(w_road, uv), s0 = texture(splat0, uv), s1 = texture(splat1, uv); vec3 mc = texture(macro, uv).rgb;
+	if (rsol.a > 0.02) { float du = dune(rsol.a, vec3(texture(w_noise, p / 170.0 + 0.4).g, texture(w_noise, p / 57.0).r, texture(w_noise, p / 14.0).g)) * s0.r; s0.r -= du; s0.a += du; } // côte : l'herbe laisse voir le sable
 	vec2 nz = texture(w_noise, p / 41.0).rg - 0.5; float n3 = texture(w_noise, p / 9.0).g - 0.5, n4 = texture(w_noise, p / 270.0).r - 0.5; vec3 dxw = dFdx(wp), dyw = dFdy(wp); vec2 dx = dxw.xz, dy = dyw.xz;
 	vec3 gn = normalize(cross(dyw, dxw)); float slg = 1.0 - abs(gn.y); if (slg > 0.30 && slg > 1.0 - N.y + 0.05) { const float e = PAS; vec3 g2 = normalize(vec3(wh(p - vec2(e, 0.0)) - wh(p + vec2(e, 0.0)), 2.0 * e, wh(p - vec2(0.0, e)) - wh(p + vec2(0.0, e)))); N = normalize(mix(N, g2, 0.85 * smoothstep(0.03, 0.16, N.y - g2.y))); } // pied des parois : pente prise au plus près, sans suivre le bord des triangles
 	float sand = s1.r + s0.a, snow = s1.g, sl = 1.0 - N.y + (nz.x * 0.5 + n3 * 0.35) * 0.14 + (0.5 - ax.g) * 0.10, th = mix(0.29, 0.20, clamp(sand, 0.0, 1.0)); th = mix(th, 0.33, snow); th = mix(th, 0.24, s1.a);
@@ -89,6 +91,7 @@ void fragment() {
 		if (rm > 0.01) { int rid = rd.g > 0.5 ? 7 : 13; lay(rid, p, dx, dy, far, a, n); if (rid == 7) a.rgb *= vec3(0.86, 0.78, 0.68); { vec4 bi = textureLod(w_bio, (p + W_HALF) / 8192.0, 0.0); a.rgb = mix(a.rgb, vec3(0.70, 0.75, 0.83) * (0.80 + 0.35 * a.a), smoothstep(0.15, 0.55, bi.r + nz.x * 0.25) * 0.93); a.rgb = mix(a.rgb, vec3(0.52, 0.375, 0.23) * (0.75 + 0.45 * a.a), smoothstep(0.2, 0.7, bi.g) * 0.7); } blend(A, M, W, a, n, rm * 6.0); }
 		nw = vec3(M.x * 2.0 - 1.0, 0.0, 1.0 - M.y * 2.0);
 	}
+	{ float hb = s0.r + s0.g + s0.b; A.rgb *= mix(vec3(1.0), rsol.rgb, hb); }
 	float ro = M.z, ao = M.w, grain = A.a;
 	if (rk > 0.005) {
 		vec3 bw = pow(abs(N), vec3(5.0)); bw /= bw.x + bw.y + bw.z;
@@ -109,6 +112,7 @@ void fragment() {
 		float band = texture(w_noise, vec2(wp.y / 74.0 + n4 * 0.12, 0.31 + p.x * 0.00004)).r; if (b1 > 0.4 && id == 9) { ra.rgb = mix(ra.rgb, vec3(dot(ra.rgb, vec3(0.333))), 0.5) * vec3(0.40, 0.355, 0.345); rr.x *= 0.82; } ra.rgb *= id == 10 ? mix(vec3(0.74, 0.66, 0.60), vec3(1.16, 1.10, 1.04), smoothstep(0.3, 0.7, band)) : vec3(0.84 + 0.36 * mc.g);
 		if (snow > 0.05) { float led = smoothstep(0.42, 0.72, N.y + rn.y * 0.42 + (ra.a - 0.5) * 0.3 + nz.x * 0.2) * snow * smoothstep(0.62, 0.45, sl); ra.rgb = mix(ra.rgb, vec3(0.78, 0.82, 0.88), led); rr.x = mix(rr.x, 0.75, led); }
 		else { float led = smoothstep(0.55, 0.8, N.y + rn.y * 0.35 + (0.5 - ra.a) * 0.3) * (s0.r + s0.b + s0.g) * 0.75; ra.rgb = mix(ra.rgb, vec3(0.085, 0.10, 0.035), led); }
+		ra.rgb *= rroc.rgb; { float mo = rroc.a * (1.0 - snow) * smoothstep(0.30, 0.62, N.y * 0.55 + rn.y * 0.25 + (0.5 - ra.a) * 0.5 + nz.y * 0.5 + 0.16); ra.rgb = mix(ra.rgb, vec3(0.070, 0.098, 0.030) * (0.7 + 0.7 * ra.a), mo * 0.75); }
 		float t = clamp(rk + (ra.a - grain) * 1.6 * rk * (1.0 - rk), 0.0, 1.0); t = rk > 0.995 ? 1.0 : smoothstep(0.15, 0.85, t); A.rgb = mix(A.rgb, ra.rgb, t); nw = mix(nw, rn * 1.25, t); ro = mix(ro, rr.x, t); ao = mix(ao, rr.y, t); grain = mix(grain, ra.a, t);
 	}
 	vec3 al = A.rgb * (0.78 + 0.30 * mc.r + 0.16 * n4) * mix(vec3(1.0), vec3(1.05, 1.0, 0.92), mc.g - 0.5);
