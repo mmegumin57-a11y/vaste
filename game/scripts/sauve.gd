@@ -14,8 +14,8 @@ static func init() -> void:
 	var j := _lire(F)
 	if j.is_empty():
 		var sec := _nom("secours"); var trace := FileAccess.file_exists(F) or FileAccess.file_exists(sec); j = _lire(sec)
-		if not j.is_empty(): push_warning("Partie illisible ou absente : copie de secours relue"); note(); alerte = ["Partie récupérée", "Ta sauvegarde était illisible, sa copie de secours a été reprise"]
-		elif trace: push_warning("Partie et copie de secours illisibles : partie neuve"); alerte = ["Sauvegarde illisible", "Nouvelle partie. L’ancien fichier est gardé de côté"]
+		if not j.is_empty(): push_warning("Partie illisible ou absente : copie de secours relue"); note(); alerte = ["Partie récupérée", "Copie de secours utilisée"]
+		elif trace: push_warning("Partie et copie de secours illisibles : partie neuve"); alerte = ["Sauvegarde illisible", "Nouvelle partie, ancien fichier gardé"]
 	_fusion(d, j)
 static func _nom(s: String) -> String: return "%s.%s.json" % [F.get_basename(), s]
 static func _lire(c: String) -> Dictionary: ## partie lue dans un fichier, ou {} s'il est absent ou abîmé
