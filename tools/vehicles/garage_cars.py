@@ -117,8 +117,10 @@ def un(k):
     try: DET[0] = 1.; n = car('v_' + k, p); DET[0] = .25; n1 = car('v_' + k + '_1', dict(p, clear=0), .38); DET[0] = 1.
     except Exception as e: import traceback; return k + ' ERREUR ' + traceback.format_exc()[-700:], None
     gl = p['gx']; return f'{k} {n} / {n1} tri {time.time() - t:.1f} s', dict(genre='voiture', l=round(p['xf'] - p['xr'], 3), la=round(2 * max(w for _, w in p['wm']), 3), h=max(y for _, y in p['yr']), roues=roues(p, v['wh']), siege=[-.0 - p.get('sw', .36), p.get('seat', (-.1, .42))[1], -p.get('seat', (-.1, .42))[0]], trafic=v.get('trafic', 0), **{q: v[q] for q in ('vol', 'fusee') if q in v})
+A_PART = {'aurion': 'aurion.py'} # voitures modélisées dans leur propre script, sous Blender ; leurs réglages ci-dessus servent encore à l'habitacle et aux voitures dérivées
 def main(ids):
+    [print(k, 'a son propre script :', A_PART[k]) for k in ids if k in A_PART]; ids = [k for k in (ids or R) if k not in A_PART]
     from multiprocessing import Pool
-    with Pool(6) as P: L = P.map(un, ids or list(R), 1)
-    for k, (m, d) in zip(ids or list(R), L): print(m); (fiche(k, d) if d else None)
+    with Pool(6) as P: L = P.map(un, ids, 1)
+    for k, (m, d) in zip(ids, L): print(m); (fiche(k, d) if d else None)
 if __name__ == '__main__': import sys; main(sys.argv[1:])

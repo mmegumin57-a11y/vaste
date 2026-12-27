@@ -1,7 +1,16 @@
 #!/bin/bash
-# bash tools/ui/vignettes.sh : photographie les véhicules et compose game/assets/ui/vignettes.png + .json
+# bash tools/ui/vignettes.sh [aurion ...] (avec des noms : seules ces cases changent) : photographie les véhicules et compose game/assets/ui/vignettes.png + .json
 cd "$(dirname "$0")/../.."; bash tools/verif.sh || exit 1; mkdir -p build/vig; . tools/godot.sh
 timeout 90 "$G" --path "$(cygpath -w "$PWD/game")" --audio-driver Dummy --position -4000,100 --resolution 320x180 --disable-vsync -- --vignettes="$(cygpath -m "$PWD")/build/vig" 2>&1 | grep -i "error" | grep -v "BUG: Unref" | head -5
+if [ $# -gt 0 ]; then python - "$@" <<'P'
+import sys,json
+from PIL import Image
+D='game/assets/ui/vignettes'; j=json.load(open(D+'.json')); W,H=j['w'],j['h']; im=Image.open(D+'.png').convert('RGBA')
+for n in sys.argv[1:]:
+    a=Image.open(f'build/vig/{n}.png').convert('RGBA'); a=a.crop(a.getbbox()); k=min((W-8)/a.width,(H-8)/a.height); a=a.resize((max(1,int(a.width*k)),max(1,int(a.height*k))),Image.LANCZOS); x,y=j['i'][n]; im.paste((0,0,0,0),(x,y,x+W,y+H)); im.paste(a,(x+(W-a.width)//2,y+(H-a.height)//2)); print(n,'refaite')
+im.save(D+'.png',optimize=True)
+P
+exit; fi
 python - <<'P'
 import json,glob,os
 from PIL import Image
