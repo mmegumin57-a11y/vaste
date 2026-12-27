@@ -275,13 +275,20 @@ func _resultat(q: Dictionary, i: int, n: int) -> void: ## nom et étoiles qui cl
 	if n > 1:
 		var k := UI.ombre(UI.texte("%d / %d" % [i + 1, n], 20, 600, Color(1, 1, 1, 0.8))); R.add_child(k); UI.ancre(k, Control.PRESET_TOP_LEFT, 40, 34); var b := UI.bouton("Passer", "suivant", func() -> void: saute = true; touche.emit(), "verre", 54); R.add_child(b); b_passer = b; UI.ancre(b, Control.PRESET_TOP_RIGHT, -34, 28)
 	var h := UI.ombre(UI.texte("Touche l’écran pour continuer", 18, 500, Color(1, 1, 1, 0.65))); R.add_child(h); UI.ancre(h, Control.PRESET_BOTTOM_RIGHT, -44, -40)
-func _bilan(r: Array) -> void: ## les dix résultats
+func _bilan(r: Array) -> void: ## les dix résultats et ce que rendent les doublons
+	var cr := 0; var ec := 0; for q: Dictionary in r: cr += int(q.cr); ec += int(q.ec)
 	_vide(); G.cadrer("liste"); page = "invoquer"; R.add_child(_fond()); var g := GridContainer.new(); g.columns = 5; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 12); var k := 0; r.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.e > b.e)
 	for q: Dictionary in r:
 		var b := _fiche(q.id, true, q.e == 5, func() -> void: sel = q.id; aller("vehicules"), "", 208.0)
 		if q.neuf: var t := UI.verre(10, 9, 2, Color(UI.VERT, 0.85)); t.add_child(UI.texte("Nouveau", 14, 700)); t.position = Vector2(10, 9); b.add_child(t)
+		else:
+			var l := UI.ligne(5, [UI.texte("Rang %d" % q.rang, 14, 700)]); var t := UI.verre(10, 9, 2, Color(0.05, 0.06, 0.08, 0.72)); t.add_child(l); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.position = Vector2(10, 9); b.add_child(t)
+			if int(q.cr) > 0: l.add_child(UI.icone("credit", 15)); l.add_child(UI.texte(UI.nombre(q.cr), 14, 700))
+			l.add_child(UI.icone("eclat", 15, Color(0.60, 0.82, 1.0))); l.add_child(UI.texte(UI.nombre(q.ec), 14, 700))
 		g.add_child(b); b.modulate.a = 0.0; var w := b.create_tween(); w.tween_interval(0.05 * k); w.tween_property(b, "modulate:a", 1.0, 0.22); k += 1
-	var c := UI.colonne(26, [UI.ombre(UI.texte("Tes invocations", 38, 800)), g]); (c.get_child(0) as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; R.add_child(c); UI.ancre(c, Control.PRESET_CENTER, 0, -30); var B := UI.ligne(14, [UI.bouton("Terminer", "coche", func() -> void: aller("invoquer", false), "verre", 62), UI.bouton("Encore ×10   ·   1 600", "eclat", func() -> void: _invoquer(10), "or", 62)]); R.add_child(B); UI.ancre(B, Control.PRESET_CENTER_BOTTOM, 0, -26)
+	var ti := UI.colonne(0, [UI.ombre(UI.texte("Tes invocations", 38, 800))]); if ec > 0: ti.add_child(UI.ombre(UI.texte("Doublons : %s+%s éclats" % ["+%s crédits · " % UI.nombre(cr) if cr > 0 else "", UI.nombre(ec)], 18, 600, Color(1, 1, 1, 0.85))))
+	for l: Label in ti.get_children(): l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var c := UI.colonne(26 if not bas() else 16, [ti, g]); R.add_child(c); UI.ancre(c, Control.PRESET_CENTER, 0, -30); var B := UI.ligne(14, [UI.bouton("Terminer", "coche", func() -> void: aller("invoquer", false), "verre", 62), UI.bouton("Encore ×10   ·   1 600", "eclat", func() -> void: _invoquer(10), "or", 62)]); R.add_child(B); UI.ancre(B, Control.PRESET_CENTER_BOTTOM, 0, -26)
 func _fond() -> ColorRect: var f := ColorRect.new(); f.material = UI.flou(); f.color = Color(0.04, 0.05, 0.07, 0.5); UI.plein(f); f.mouse_filter = Control.MOUSE_FILTER_IGNORE; return f
 
 # --- boutique ---

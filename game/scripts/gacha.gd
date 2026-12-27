@@ -13,7 +13,7 @@ static func taux(p5: int) -> float: ## chance de 5★ au prochain tirage
 	return 0.01 if p5 < 60 else 0.01 + 0.0495 * float(p5 - 59)
 static func reste() -> int: return 80 - int(Sauve.d.gacha.p5)
 static func premier() -> bool: return int(Sauve.d.gacha.n) == 0
-static func tirer(n: int, b: int) -> Array: ## [{id, e, neuf, rang, bonus}]
+static func tirer(n: int, b: int) -> Array: ## [{id, e, neuf, rang, bonus, cr, ec}] ; cr, ec : crédits et éclats rendus par un doublon
 	var g: Dictionary = Sauve.d.gacha; var r: Array = []; var accueil := premier() and n >= 10
 	for i in n:
 		g.p5 = int(g.p5) + 1; g.p4 = int(g.p4) + 1; g.n = int(g.n) + 1; var x := randf(); var t := taux(int(g.p5) - 1); var e := 3
@@ -32,7 +32,7 @@ static func tirer(n: int, b: int) -> Array: ## [{id, e, neuf, rang, bonus}]
 	Sauve.note(); Sauve.ecrire(); return r
 static func donner(id: String) -> Dictionary: ## ajoute un véhicule ; en double : éclats et rang +1 (5 au maximum), puis éclats et crédits
 	var e: int = Catalogue.fiche(id).etoiles; var P: Dictionary = Sauve.d.poss
-	if not P.has(id): P[id] = {"rang": 0}; Sauve.note(); return {"id": id, "e": e, "neuf": true, "rang": 0, "bonus": ""}
+	if not P.has(id): P[id] = {"rang": 0}; Sauve.note(); return {"id": id, "e": e, "neuf": true, "rang": 0, "bonus": "", "cr": 0, "ec": 0}
 	var ec: int = {3: 8, 4: 40, 5: 200}[e]; var rg := int(P[id].get("rang", 0))
-	if rg < 5: P[id]["rang"] = rg + 1; Sauve.gagner(0, ec); return {"id": id, "e": e, "neuf": false, "rang": rg + 1, "bonus": "+%d éclats" % ec}
-	var cr: int = {3: 4000, 4: 15000, 5: 60000}[e]; Sauve.gagner(cr, ec); return {"id": id, "e": e, "neuf": false, "rang": 5, "bonus": "+%s crédits · +%d éclats" % [UI.nombre(cr), ec]}
+	if rg < 5: P[id]["rang"] = rg + 1; Sauve.gagner(0, ec); return {"id": id, "e": e, "neuf": false, "rang": rg + 1, "bonus": "+%d éclats" % ec, "cr": 0, "ec": ec}
+	var cr: int = {3: 4000, 4: 15000, 5: 60000}[e]; Sauve.gagner(cr, ec); return {"id": id, "e": e, "neuf": false, "rang": 5, "bonus": "+%s crédits · +%d éclats" % [UI.nombre(cr), ec], "cr": cr, "ec": ec}
