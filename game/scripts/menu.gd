@@ -69,6 +69,7 @@ func entrer_garage(p := "accueil") -> void: ## depuis le monde : fondu, monde en
 	var v: Vehicule = jeu.veh if is_instance_valid(jeu.veh) else null; retour_ici = [jeu.pos(), jeu.cap(), v != null]; jeu.hud.visible = false; get_tree().paused = true; jeu.main.monde(false); G = jeu.hall(); G.ouvrir(); dans = true; ouvert = true; pile.clear(); flou.visible = false; aller(p, false)
 	for i in 3: await get_tree().process_frame
 	occupe = false; fondu(0.0, 0.45)
+	if not Sauve.alerte.is_empty(): _bulle(Sauve.alerte[0], Sauve.alerte[1], "info", UI.ORANGE, 7.0); Sauve.alerte = []
 func sortir_garage(ici := false) -> void: ## vers le monde, au volant du véhicule choisi
 	if occupe: return
 	occupe = true; await fondu(1.0, 0.25); _vide(); G.fermer(); jeu.main.monde(true); jeu.joueur.visible = jeu.veh == null; get_tree().paused = false; dans = false; ouvert = false; page = ""; jeu.hud.visible = true; jeu.occupe = false
@@ -156,9 +157,9 @@ func _p_accueil() -> void:
 	B.add_child(b); R.add_child(B); UI.ancre(B, Control.PRESET_BOTTOM_RIGHT, -34, -158)
 	if String(Sauve.d.cadeau) != Time.get_date_string_from_system(): var k := UI.bouton("Cadeau du jour", "cadeau", _cadeau, "or", 54); R.add_child(k); UI.ancre(k, Control.PRESET_TOP_LEFT if bas() else Control.PRESET_TOP_RIGHT, 34 if bas() else -30, 96 if bas() else 92)
 func _cadeau() -> void: Sauve.d.cadeau = Time.get_date_string_from_system(); Sauve.gagner(3000, 160); Sons.son("credit", 0.8); Sauve.ecrire(); _bulle("Cadeau du jour", "+3 000 crédits · +160 éclats", "cadeau"); aller(page, false)
-func _bulle(t: String, d: String, i: String, c := UI.BLEU) -> void: ## annonce par-dessus les menus
+func _bulle(t: String, d: String, i: String, c := UI.BLEU, duree := 2.6) -> void: ## annonce par-dessus les menus
 	var p := UI.verre(26, 18, 12); var r := PanelContainer.new(); r.add_theme_stylebox_override("panel", UI.marges(UI.boite(c, 12), 8, 8)); r.add_child(UI.icone(i, 26)); var k := UI.colonne(0, [UI.texte(t, 21, 700)]); if d != "": k.add_child(UI.texte(d, 17, 500, UI.GRIS))
-	p.add_child(UI.ligne(14, [r, k, UI.vide(6)])); add_child(p); UI.ancre(p, Control.PRESET_CENTER_TOP, 0, 26); UI.apparait(p, -20.0); var w := p.create_tween(); w.tween_interval(2.6); w.tween_property(p, "modulate:a", 0.0, 0.3); w.tween_callback(p.queue_free)
+	p.add_child(UI.ligne(14, [r, k, UI.vide(6)])); add_child(p); UI.ancre(p, Control.PRESET_CENTER_TOP, 0, 26); UI.apparait(p, -20.0); var w := p.create_tween(); w.tween_interval(duree); w.tween_property(p, "modulate:a", 0.0, 0.3); w.tween_callback(p.queue_free)
 
 # --- véhicules ---
 const GENRES := [["Tous", []], ["Autos", ["voiture"]], ["Motos", ["moto", "quad", "motovolante"]], ["Eau", ["bateau", "sousmarin", "aeroglisseur"]], ["Air", ["avion", "helico", "motovolante"]]]

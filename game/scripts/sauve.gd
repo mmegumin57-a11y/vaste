@@ -4,6 +4,7 @@ static var F := "user://vaste.json"
 static var essai := "--neuf" in OS.get_cmdline_user_args() # les essais automatiques ne lisent ni n'écrivent la partie du joueur
 static var d := {}
 static var sale := false
+static var alerte := [] # [titre, détail] à montrer au joueur si sa partie était illisible
 static func _defaut() -> Dictionary:
 	return {"v": 1, "credits": 30000, "eclats": 1600, "poss": {"mistral": {}}, "actif": "mistral", "rato": {}, "gacha": {"p5": 0, "p4": 0, "sur": false, "n": 0, "histo": []}, "records": {}, "gagne": {}, "vu": {}, "reglages": {"volume": 0.8, "musique": 0.5, "qualite": -1, "sensi": 1.0, "inverse": false, "unite": "km/h", "aide": 1.0, "trafic": 1.0, "secousses": 1.0}, "heure": 10.4, "pos": [], "stats": {"km": 0.0, "vmax": 0.0, "courses": 0, "victoires": 0, "saut": 0.0, "derapage": 0.0}, "cadeau": ""}
 static func init() -> void:
@@ -11,7 +12,10 @@ static func init() -> void:
 	d = _defaut()
 	if essai: return
 	var j := _lire(F)
-	if j.is_empty(): j = _lire(_nom("secours")); if not j.is_empty(): push_warning("Partie illisible ou absente : copie de secours relue"); note()
+	if j.is_empty():
+		var sec := _nom("secours"); var trace := FileAccess.file_exists(F) or FileAccess.file_exists(sec); j = _lire(sec)
+		if not j.is_empty(): push_warning("Partie illisible ou absente : copie de secours relue"); note(); alerte = ["Partie récupérée", "Ta sauvegarde était illisible, sa copie de secours a été reprise"]
+		elif trace: push_warning("Partie et copie de secours illisibles : partie neuve"); alerte = ["Sauvegarde illisible", "Nouvelle partie. L’ancien fichier est gardé de côté"]
 	_fusion(d, j)
 static func _nom(s: String) -> String: return "%s.%s.json" % [F.get_basename(), s]
 static func _lire(c: String) -> Dictionary: ## partie lue dans un fichier, ou {} s'il est absent ou abîmé
