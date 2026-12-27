@@ -80,7 +80,7 @@ func choc(f: float, p: Vector3, v: Vehicule) -> void: ## appelé par la physique
 func _b(n: String, v: float, h := 1.0) -> void: ## volume voulu d'une boucle pour cette image
 	if not B.has(n):
 		if v < 0.01: return
-		var p := AudioStreamPlayer.new(); p.stream = flux(n); p.bus = "Ambiance" if n in ["oiseaux", "grillons", "mer", "ville", "jungle", "cascade", "lave", "foule", "pluie", "vent_froid"] else "Effets"; add_child(p); B[n] = [p, 0.0, 0.0, h]
+		var p := AudioStreamPlayer.new(); p.stream = flux(n); p.bus = "Ambiance" if n in ["oiseaux", "grillons", "mer", "ville", "jungle", "cascade", "lave", "foule", "pluie", "vent_froid", "cigales", "grenouilles"] else "Effets"; add_child(p); B[n] = [p, 0.0, 0.0, h]
 	B[n][2] = maxf(B[n][2], v); B[n][3] = h
 func _process(dt: float) -> void: Mes.deb(); _m_process(dt); Mes.fin("sons")
 func _m_process(dt: float) -> void:
@@ -177,12 +177,20 @@ func _nature(v: Vehicule) -> void:
 	var a: Atmos = jeu.main.atmos; var W: PackedFloat32Array = jeu.main.meteo.W; var c: Vector3 = jeu.cam.global_position; var s := v.linear_velocity.length() if v else 0.0
 	if a.under > 0.5: _b("sousleau", 0.85); return
 	var h := maxf(c.y - maxf(World.height(c.x, c.z), 0.0), 0.0); var pr := clampf(1.0 - (h - 25.0) / 160.0, 0.0, 1.0) * (1.0 - tun) * (1.0 - 0.62 * clampf(s / 30.0, 0.0, 1.0)) * (0.6 if v and jeu.cam.mode == 2 and v.genre == "voiture" else 1.0); var jour := (1.0 - a.nightf) * (1.0 - a.rain * 0.8); var nuit := a.nightf * (1.0 - a.rain * 0.8)
-	_b("oiseaux", (W[0] + W[4] * 0.9 + W[5] * 0.8 + W[1] * 0.18 + W[6] * 0.25) * jour * pr * 0.40); _b("grillons", (W[0] + W[4] + W[5] + W[2] * 0.6 + W[7] * 0.5) * nuit * pr * 0.42); _b("ville", W[1] * pr * (0.46 - 0.14 * a.nightf)); _b("jungle", W[7] * pr * (1.0 - 0.4 * a.nightf) * 0.62); _b("mer", mer * pr * 0.62); _b("lave", W[8] * pr * 0.6)
+	_b("oiseaux", (W[0] + W[4] * 0.9 + W[5] * 0.8 + W[1] * 0.18 + W[6] * 0.25) * jour * pr * 0.40); _b("grillons", (W[0] + W[4] + W[5] + W[2] * 0.6 + W[7] * 0.5) * nuit * pr * 0.42); _b("ville", W[1] * pr * (0.46 - 0.14 * a.nightf)); _b("cigales", (W[6] + W[0] * 0.35 + W[2] * 0.30) * jour * smoothstep(0.25, 0.6, a.sd.y) * pr * 0.34); _b("grenouilles", (W[4] + W[7] * 0.5 + W[0] * 0.15) * nuit * pr * 0.40); _heures(a, c, W, nuit); _b("jungle", W[7] * pr * (1.0 - 0.4 * a.nightf) * 0.62); _b("mer", mer * pr * 0.62); _b("lave", W[8] * pr * 0.6)
 	_b("vent_froid", clampf(W[3] * (0.55 + 0.45 * a.rain) + float(h > 90.0) * 0.2 + smoothstep(320.0, 620.0, c.y) * 0.4, 0.0, 1.0) * (1.0 - tun) * 0.6); _b("vent", (W[2] * 0.30 + W[5] * 0.12 + W[8] * 0.2 + a.storm * 0.35 + 0.05) * pr); var dc := c.distance_to(chute); _b("cascade", pow(clampf(1.0 - dc / 420.0, 0.0, 1.0), 2.2) * 0.95 * (1.0 - tun))
 	var toit: bool = v != null and jeu.cam.mode == 2 and v.genre in ["voiture", "avion", "helico"] and v.id != "monoplace"; var pl := a.rain * (1.0 - tun) * clampf(1.0 - (h - 60.0) / 400.0, 0.2, 1.0); _b("pluie", pl * (0.20 if toit else 0.46))
 	if toit: _b("pluie_toit", pl * 0.5)
 	if jeu.courses.etat != "" and jeu.courses.T.has("P") and jeu.courses.T.g == "route":
 		var dp := c.distance_to(jeu.courses.pt(0)); _b("foule", pow(clampf(1.0 - dp / 210.0, 0.0, 1.0), 1.5) * 0.7 * (1.0 - tun))
+const CLOCHES := [Vector3(-365, 76, 504), Vector3(775, 436, -1271), Vector3(-2703, 130, -236), Vector3(760, 510, -2012)] # Val-Clair, Haut-Blé, l'académie, la citadelle
+var hc := -1; var nc := 0; var tcl := 0.0; var thb := 8.0
+func _heures(a: Atmos, c: Vector3, W: PackedFloat32Array, nuit: float) -> void: ## les cloches sonnent l'heure ; une chouette appelle dans les bois
+	var h := int(a.tod); if hc < 0: hc = h
+	if h != hc: hc = h; nc = clampi((h + 11) % 12 + 1, 1, 6) if h >= 7 and h <= 22 else 0; tcl = tt
+	if nc > 0 and tt >= tcl:
+		nc -= 1; tcl = tt + 2.1; for p: Vector3 in CLOCHES: var d := p.distance_to(c); if d < 620.0: jouer("cloche", 0.55 * pow(1.0 - d / 620.0, 1.5) * (1.0 - tun)); break
+	if tt > thb: thb = tt + randf_range(14.0, 40.0); if nuit * (W[0] + W[5] + W[4] * 0.6) > 0.5: var an := randf() * TAU; jouer("hibou", 0.7, c + Vector3(cos(an) * 45.0, 8.0, sin(an) * 45.0), randf_range(0.93, 1.06))
 func _pas() -> void:
 	var j := jeu.joueur; if not j.visible or j.nage or j.t_air > 0.1 or not j.p.anim in ["marche", "course"]: return
 	var k := int(j.p.ph / PI); if k == kp: return

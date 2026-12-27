@@ -118,12 +118,14 @@ func prendre(v: Vehicule) -> void: ## le joueur monte dans une voiture de la rue
 func suspendre(o: bool) -> void: ## routes fermées pendant une course
 	actif = not o; visible = not o; jeu.foule.ferme = o
 	if o: for a: Auto in pres_.duplicate(): _rendre(a)
+const HEURES := [0.45, 0.36, 0.36, 0.40, 0.45, 0.60, 0.85, 1.05, 1.12, 1.0, 0.95, 0.95, 1.0, 0.98, 0.95, 0.95, 1.0, 1.12, 1.12, 1.0, 0.85, 0.75, 0.65, 0.55, 0.45] # circulation selon l'heure : pointes du matin et du soir, nuit calme
+func _dense() -> int: var h: float = fposmod(jeu.main.atmos.tod, 24.0); return roundi(cible_n * lerpf(HEURES[int(h)], HEURES[int(h) + 1], fmod(h, 1.0)))
 func maj(dt: float) -> void:
 	if not actif: return
-	img += 1; var p: Vector3 = jeu.pos(); if der == Vector3.INF or der.distance_to(p) > 160.0: _vider(p); for i in 420: if autos.size() < cible_n: _naitre(false)
+	img += 1; var p: Vector3 = jeu.pos(); if der == Vector3.INF or der.distance_to(p) > 160.0: _vider(p); for i in 420: if autos.size() < _dense(): _naitre(false)
 	der = p; var vp: Vector3 = jeu.veh.linear_velocity if jeu.veh else Vector3.ZERO; tn -= dt
 	if tn < 0.0:
-		tn = 0.12; if autos.size() < cible_n: _naitre(true)
+		tn = 0.12; if autos.size() < _dense(): _naitre(true)
 		for i in range(autos.size() - 1, -1, -1): var a := autos[i]; if a.pos.distance_to(p) > 520.0 and not a.phys: _rendre(a); autos.remove_at(i)
 		for i in range(dehors.size() - 1, -1, -1):
 			var o: Variant = dehors[i]
