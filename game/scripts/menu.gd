@@ -319,7 +319,7 @@ func _ligne_course(i: String) -> Button:
 	L.add_theme_constant_override("separation", 13 if not bas() else 8); L.add_child(UI.vide(8 if not bas() else 2)); UI.plein(L); b.add_child(L); b.pressed.connect(func() -> void: Sons.clic(); c_id = i; c_vid = ""; aller("courses", false)); return b
 func _p_courses() -> void:
 	if dans: _zone(); G.cadrer("liste"); R.add_child(_fond())
-	_haut("Courses", "%d podiums" % Sauve.d.gagne.size()); var c: Dictionary = Courses.C[c_id]; var T := Courses.trace(c_id); var gp := UI.verre(28, 12, 12); R.add_child(gp); gp.anchor_bottom = 1.0; gp.offset_left = 30; gp.offset_right = 30 + (430 if not bas() else 384); gp.offset_top = 100; gp.offset_bottom = -26; var L := UI.colonne(2); var act: Button = null
+	var np := Sauve.podiums(); _haut("Courses", "%d podium%s" % [np, "s" if np > 1 else ""]); var c: Dictionary = Courses.C[c_id]; var T := Courses.trace(c_id); var gp := UI.verre(28, 12, 12); R.add_child(gp); gp.anchor_bottom = 1.0; gp.offset_left = 30; gp.offset_right = 30 + (430 if not bas() else 384); gp.offset_top = 100; gp.offset_bottom = -26; var L := UI.colonne(2); var act: Button = null
 	for i: String in Courses.C: var b := _ligne_course(i); L.add_child(b); if i == c_id: act = b
 	var sc := UI.defile(L); gp.add_child(sc); (func() -> void: if is_instance_valid(sc) and act: sc.ensure_control_visible(act)).call_deferred()
 	var p := UI.verre(28, 26, 22); R.add_child(p); p.anchor_right = 1.0; p.anchor_bottom = 1.0; p.offset_left = gp.offset_right + 14; p.offset_right = -30; p.offset_top = 100; p.offset_bottom = -26; var tout := UI.colonne(14); p.add_child(tout); var f := UI.colonne(12 if not bas() else 8); var ds := UI.defile(f); ds.size_flags_vertical = Control.SIZE_EXPAND_FILL; tout.add_child(ds)

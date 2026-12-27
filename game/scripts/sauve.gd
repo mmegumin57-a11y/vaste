@@ -26,6 +26,8 @@ static func gagner(c: int, e := 0) -> void: d.credits = int(d.credits) + c; d.ec
 static func payer(c: int, e := 0) -> bool:
 	if int(d.credits) < c or int(d.eclats) < e: return false
 	d.credits = int(d.credits) - c; d.eclats = int(d.eclats) - e; note(); return true
+static func podiums() -> int: ## places 1 à 3, une par course et par niveau (« gagne » garde la meilleure place de toute course finie)
+	return (d.gagne as Dictionary).values().filter(func(p: Variant) -> bool: return int(p) >= 1 and int(p) <= 3).size()
 static func perso(id: String) -> Dictionary: ## personnalisation d'un véhicule : c1, c2, metal, matte, nacre, neon, perf...
 	return d.poss.get(id, {})
 static func habiller(v: Node, id: String) -> void: ## applique les couleurs et améliorations enregistrées ; v : Vehicule ou Modele
