@@ -2,7 +2,7 @@
 import json, math, sys, os, struct
 import numpy as np
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); W = 'game/assets/world/'
-CEL = 32; B = {}; NOM = ['infra', 'ville', 'monuments']; tri = []; org = []
+CEL = 32; B = {}; NOM = ['infra', 'ville', 'monuments', 'decors']; tri = []; org = []
 for q, f in enumerate(NOM):
     b = open(W + f + '.vpak', 'rb').read()
     for i in range(struct.unpack_from('<I', b, 4)[0]):

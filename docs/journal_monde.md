@@ -2,6 +2,12 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 27/12/2026 : étape 5b du plan qualité, décors de la campagne (Livio)
+
+- **Pour le joueur** : 310 petits décors le long des routes qui étaient vides. Plaines : fermes, vergers, champs, pâturages, haltes. Désert : ruines, colonnes, bivouacs, maisons de terre. Côte : villas, cabanes de pêcheur. Plateau doré : kiosques, potagers. Jungle : huttes, stèles, campements. Neige : refuges.
+- **Vérifié** : trois passages alternés avec l'étape 4, étape 5a comprise : PC 102 et 102 images par seconde, rendu téléphone 195 et 193 (jungle : 238 et 227). Les 17 courses finissent, aucun décor sur une route. Captures regardées sur les deux rendus. Pas essayé sur un vrai iPhone.
+- **Données** : nouveau paquet `decors.vpak` (15 Mo) ; `trees.bin`, `veg_far.bin`, `canopee.bin`, `lamps.bin` et `lampmap.png` retouchés. Routes et relief inchangés.
+
 ## 27/12/2026 : étape 5a du plan qualité, bâtiments de Port-Solane (Livio)
 
 - **Pour le joueur** : les rues ne sont plus de longs murs identiques. Enduits de couleur, volets, balcons, rez-de-chaussée habités, hauteurs et toits variés, tours rondes ou à toit en pente, hôtels en gradins, maisons avec haie, piscine ou clôture, hangars à toit en dents de scie. Les barres de néon vides sont devenues de vraies enseignes.

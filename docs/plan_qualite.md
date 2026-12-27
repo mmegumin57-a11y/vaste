@@ -12,7 +12,7 @@ Commencé le 27/12/2026 par Livio (avec Claude). Ce fichier sert à reprendre le
 | 3 | Conduite (Livio la teste ensuite) | `qualite-3-conduite` | fait, à tester par Livio |
 | 4 | Interface et mini-carte | `qualite-4-interface` | fait |
 | 5a | Bâtiments de Port-Solane | `qualite-5-batiments` | fait |
-| 5b | Décors de la campagne et des endroits vides | `qualite-5b-decors` | en cours |
+| 5b | Décors de la campagne et des endroits vides | `qualite-5b-decors` | fait |
 | 6 | Biomes | `qualite-6-biomes` | à faire |
 | 7 | Vie | `qualite-7-vie` | à faire |
 | 8 | Contrôle final | `qualite-8-controle` | à faire |
@@ -146,5 +146,6 @@ moyenne : 211 images/s
 
 - **Ne pas régénérer les routes sur un autre PC** : avec Node 26, `roads.mjs` donne d'autres tracés que ceux du dépôt (la route du col passe de 2 949 à 2 587 points). Les courses et les monuments ne tomberaient plus au bon endroit. Le relief seul est presque identique.
 - **Refaire la ville sans toucher aux routes** : `python tools/world/poser_ville.py`. Il régénère les immeubles et remet leurs arbres, leurs lampes et leur lumière. Les styles d'immeubles sont dans `tools/world/batir.mjs`. Chaque îlot a sa graine : en changer un ne change pas les autres.
+- **Refaire les décors de campagne** : `python tools/world/poser_decors.py`. Les scènes (ferme, verger, ruine, bivouac…) sont dans `tools/world/decors.mjs`, chacune avec sa place, sa pente et ses régions. Relancer la commande retire l'ancienne pose avant de faire la nouvelle. Le volcan n'a aucun décor : pas de terrain assez plat près de la route.
 - Pour corriger un endroit sans tout refaire : `tools/world/retouches.py`. Il relève une route avec son sol et ses plantes, ou déplace un petit objet. Les retouches faites sont notées dans `game/assets/world/retouches.json`.
 - Dans Godot, `spot_angle_attenuation` plus grand donne un bord de phare plus doux.
