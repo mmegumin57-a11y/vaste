@@ -25,7 +25,7 @@ func _ready() -> void:
 			if i < 16: m = tree_mat(SP[i])
 			else: m = ShaderMaterial.new(); m.shader = load("res://shaders/rock.gdshader"); m.set_shader_parameter("g_alb", ga); m.set_shader_parameter("g_nrm", gn)
 			m.set_shader_parameter("lod", (LOD if World.hq else LOD_TEL)[l] if i < 16 else [Vector4(-10, -5, 26, 32) if World.hq else Vector4(-10, -5, 19, 22), Vector4(26, 32, 230, 260) if World.hq else Vector4(19, 22, 230, 260)][l]); mt.append(m)
-		meshes.append(ms); mats.append(mt)
+		meshes.append(ms); mats.append(mt); om.append(_om(ms[1], mt[1], i))
 	kinds = Donnees.lire("res://assets/world/cover.bin"); _far(); _cover(ga)
 
 func _far() -> void:
@@ -59,7 +59,7 @@ func _garde(c: Vector3) -> void: ## téléphone : nombre d'arbres dessinés par 
 var lots: Array = [] # téléphone : pour chaque espèce, un dessin de près, un de loin et un pour les ombres
 func _groupes(c: Vector3) -> void:
 	if lots.is_empty():
-		for sp in SP.size(): for l in 3: var i := Vue.lot(self, meshes[sp][mini(l, 1)], mats[sp][mini(l, 1)], sp >= 16); i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if l == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; lots.append(i)
+		for sp in SP.size(): for l in 3: var i := Vue.lot(self, meshes[sp][l] if l < 2 else om[sp][0], mats[sp][l] if l < 2 else om[sp][1], sp >= 16); i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if l == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; lots.append(i)
 	var B := {}
 	for k: Vector2i in near:
 		if _cd(k, c) > 268.0: continue
@@ -111,7 +111,7 @@ func _cover(ga: Texture) -> void: # genre, maillage, tuile (m), instances, port�
 		var od := range(n); for i in n: var q := r.randi() % n; var w0: int = od[i]; od[i] = od[q]; od[q] = w0
 		var b2 := PackedFloat32Array(); for i in n: b2.append_array(buf.slice(od[i] * 12, od[i] * 12 + 12))
 		m.set_shader_parameter("total", float(n)); var va: Array = []; for f: float in [0.0, 0.085, 0.32, 1.0, 0.045, 0.16, 0.5]: var mv := MultiMesh.new(); mv.transform_format = MultiMesh.TRANSFORM_3D; mv.mesh = e[1]; mv.instance_count = maxi(1, ceili(n * f)); mv.buffer = b2.slice(0, mv.instance_count * 12); va.append(mv)
-		cover.append({mm = va, mat = m, tile = T, far = e[4].w, far0 = e[4].w, r = e[4], coupe = false, near = e[4].x, live = {}, pool = [], niv = {}, sh = e[6], bit = int(e[0]), shr = 12.0 * 12.0 if e[0] == 0 else 26.0 * 26.0})
+		cover.append({mm = va, mat = m, tile = T, far = e[4].w, far0 = e[4].w, r = e[4], coupe = false, near = e[4].x, live = {}, pool = [], niv = {}, sh = e[6], bit = int(e[0]), shr = 6.0 * 6.0 if e[0] == 0 else 26.0 * 26.0})
 
 func _has(x: float, z: float, T: float, bit: int) -> int: ## densité (0 à 3) de ce type de plante dans la tuile
 	var mx := 0
@@ -145,6 +145,23 @@ func _key(cx: int, cz: int) -> int: return ((cz >> 2) * 16 + (cx >> 2)) * 16 + (
 static func roche(p: Vector3, s: float, w: float) -> Transform3D: ## pose d'un rocher : couché sur la pente et enfoncé, pour qu'aucun ne flotte (même pose pour l'image et la collision)
 	var n := World.normal(p.x, p.z, maxf(2.0, s * 1.2)); var x := Vector3(cos(w), 0, -sin(w)); x = (x - n * x.dot(n)).normalized(); var pente := 1.0 - n.y
 	return Transform3D(Basis(x * s, n * s, x.cross(n) * s), Vector3(p.x, minf(p.y, World.height(p.x, p.z)), p.z) - n * s * minf(0.08 + pente * 0.5, 0.34))
+var om: Array = [] # version d'ombre de chaque espèce : [maillage, matière]
+func _om(m: ArrayMesh, mt: ShaderMaterial, sp: int) -> Array: ## ombres proches : matière réduite à la découpe des feuilles, une feuille sur deux mais plus large
+	if sp >= 16: var sm := StandardMaterial3D.new(); sm.cull_mode = BaseMaterial3D.CULL_FRONT; return [m, sm]
+	if om_sh == null: om_sh = Shader.new(); om_sh.code = "#define OMBRE\n" + mt.shader.code
+	var q := ShaderMaterial.new(); q.shader = om_sh; for p: String in ["leaf_a", "sway"]: q.set_shader_parameter(p, mt.get_shader_parameter(p))
+	var a := m.surface_get_arrays(0); var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var U: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]; var I: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var J := PackedInt32Array(); var n := 0; var j := 0
+	while j < I.size():
+		if U[I[j]].y >= 50.0 or j + 6 > I.size(): J.append_array(I.slice(j, j + 3)); j += 3; continue
+		var c := {}; for i in 6: c[I[j + i]] = true
+		if c.size() != 4 or (j + 6 < I.size() and c.has(I[j + 6])): J.append_array(I.slice(j, j + 3)); j += 3; continue # palmes et branches de sapin : gardées entières
+		n += 1; if n & 1:
+			var g := Vector3.ZERO; for i: int in c: g += V[i] * 0.25
+			for i: int in c: V[i] = g + (V[i] - g) * 1.36
+			J.append_array(I.slice(j, j + 6))
+		j += 6
+	a[Mesh.ARRAY_VERTEX] = V; a[Mesh.ARRAY_INDEX] = J; var r := ArrayMesh.new(); r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return [r, q]
+static var om_sh: Shader
 func _chunk(k: Vector2i) -> void:
 	var a := off[_key(k.x, k.y)]; var b := off[_key(k.x, k.y) + 1]; var by := {}; var L := []; var bx := k.x * 128.0 - 4096.0; var bz := k.y * 128.0 - 4096.0
 	for i in range(a, b):
@@ -159,7 +176,8 @@ func _chunk(k: Vector2i) -> void:
 		if not World.hq: L.append([sp, x0, z0, buf, lo, hi]); continue
 		var mm: Array = []
 		for l in 2:
-			var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = ro; m.use_custom_data = ro; m.mesh = meshes[sp][l]; m.instance_count = I.size(); m.buffer = buf; var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mats[sp][l]; mi.custom_aabb = AABB(Vector3(x0 - 13, lo - 3, z0 - 13), Vector3(58, hi - lo + 52, 58)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if l == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON; mi.visible = false; mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(mi); L.append([mi, x0, z0, mats[sp][l].get_shader_parameter("lod").w, l == 1])
+			var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = ro; m.use_custom_data = ro; m.mesh = meshes[sp][l]; m.instance_count = I.size(); m.buffer = buf; var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mats[sp][l]; mi.custom_aabb = AABB(Vector3(x0 - 13, lo - 3, z0 - 13), Vector3(58, hi - lo + 52, 58)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visible = false; mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(mi); L.append([mi, x0, z0, mats[sp][l].get_shader_parameter("lod").w])
+			if l == 1: var mo: MultiMeshInstance3D = mi.duplicate(); var m2 := MultiMesh.new(); m2.transform_format = MultiMesh.TRANSFORM_3D; m2.use_colors = ro; m2.use_custom_data = ro; m2.mesh = om[sp][0]; m2.instance_count = I.size(); m2.buffer = buf; mo.multimesh = m2; mo.material_override = om[sp][1]; mo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; add_child(mo); L.append([mo, x0, z0, 67.0])
 	near[k] = L
 
 func update(c: Vector3, all := false) -> void:
@@ -177,7 +195,6 @@ func update(c: Vector3, all := false) -> void:
 			elif World.hq:
 				for e: Array in near[k]:
 					var dd := Vector2(maxf(maxf(e[1] - c.x, c.x - e[1] - 32.0), 0.0), maxf(maxf(e[2] - c.z, c.z - e[2] - 32.0), 0.0)).length(); e[0].visible = dd < e[3] + 3.0
-					if e[4]: e[0].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if dd < 70.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var n := 999 if all else 1
 	while n > 0 and not queue.is_empty():
 		var k: Vector2i = queue.pop_front(); n -= 1

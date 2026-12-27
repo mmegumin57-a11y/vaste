@@ -148,11 +148,7 @@ void fragment() {
 	else if (s == 21) { me = 1.0; al = vec3(0.98, 0.70, 0.32) * tint * (0.75 + 0.35 * n2); ro = 0.26 + 0.25 * n1; }
 	else if (s == 23) { tex3(0.0, 2.4, vec3(0.0, 1.0, 0.0), a, k, dn); al = a.rgb * tint * (0.8 + 0.4 * n1); ro = 0.9; ao *= k.a; }
 	else if (s == 29) { float cy = mod(wtime + (seed > 0.5 ? 15.0 : 0.0), 30.0); float on = cy < 12.0 ? 2.0 : cy < 15.0 ? 1.0 : 0.0; vec3 c = st.z < 0.5 ? vec3(1.0, 0.06, 0.03) : st.z < 1.5 ? vec3(1.0, 0.45, 0.02) : vec3(0.05, 1.0, 0.42); float lit = 1.0 - step(0.5, abs(on - st.z)), r = length(UV - 0.11) / 0.11; al = c * 0.08; ro = 0.3; em = c * lit * (1.4 + 3.0 * night) * smoothstep(1.0, 0.8, r);
-#ifdef HQ
-		if (r > 1.0) discard; }
-#else
-		if (r > 1.0) { al = vec3(0.012); em = vec3(0.0); } } // téléphone : aucun pixel découpé, la puce élimine alors tout ce qui est caché
-#endif
+		if (r > 1.0) { al = vec3(0.012); em = vec3(0.0); } } // aucun pixel découpé dans ce matériau : un seul « discard » ferait recalculer toute la matière dans les ombres
 	else if (s == 28) { vec2 ta = max(st.zw, 1.0) * 0.25, q = clamp(UV / ta, 0.0, 1.0); float gd = step(3.0, ta.y), asp = ta.x / ta.y, k = h1(seed * 1.31 + floor(wp.x / 40.0) + floor(wp.z / 40.0) * 3.0), px = fw.y / ta.y; vec3 c;
 		if (gd > 0.5) { float tt = wtime / 9.0 + k * 7.0, fi = fract(tt); c = mix(affiche(q, asp, h1(floor(tt) * 0.37 + k), px), affiche(q, asp, h1(floor(tt + 1.0) * 0.37 + k), px), smoothstep(0.90, 1.0, fi)); float gr = clamp(0.03 / max(fw.x, 1e-3) - 0.4, 0.0, 1.0); c *= mix(1.0, 0.62 + 0.55 * smoothstep(0.08, 0.30, abs(fract(UV.x * 12.0) - 0.5)) * smoothstep(0.08, 0.30, abs(fract(UV.y * 12.0) - 0.5)), gr); al = vec3(0.02); em = c * (0.60 + 1.5 * night); ro = 0.3; }
 		else { float ca = win(q, vec2(0.05 / asp * 0.7, 0.035), 1.0 - vec2(0.05 / asp * 0.7, 0.035), vec2(px)); c = mix(vec3(0.80, 0.77, 0.70), affiche(q, asp, k, px), ca); al = c * 0.75; em = c * (0.02 + 0.42 * dusk()); ro = 0.12; sp = 0.5; } }
