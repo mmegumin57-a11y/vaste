@@ -1,0 +1,1 @@
+[{"w": 0.5}, {"tod": 11}, {"meteo": "clair"}, {"e": "jeu.main_au_joueur(false)"}, {"e": "jeu.hud.set('visible',false)"}, {"e": "main.monde(false)"}, {"e": "jeu.hall().ouvrir()"}, {"e": "jeu.garage.montrer('aurion')"}, {"w": 1.6}, {"shot": "garage"}, {"code": "jeu.garage.yaw += PI * 0.80"}, {"w": 1.0}, {"shot": "garage_ar"}]

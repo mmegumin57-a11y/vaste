@@ -1,7 +1,7 @@
 # Peau des voitures de circulation : vues orthographiques (côté, avant, arrière, dessus) de la voiture détaillée, projetées sur les versions légères t_ et u2_.
-# python tools/vehicles/peaux.py  ->  game/assets/models/peaux.png (4 x 4 cases de 512 x 256) + peaux.json
+# python tools/vehicles/peaux.py [aurion ...] (sans nom : toutes)  ->  game/assets/models/peaux.png (4 x 4 cases de 512 x 256) + peaux.json
 # R = peinture x ombre, V = gris (racine) x ombre, B = feux, A = brillance
-import numpy as np, struct, json, re, os, time
+import numpy as np, struct, json, re, os, sys, time
 from PIL import Image
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); D = R + '/game/assets/models/'; V = json.load(open(D + 'vehicules.json', encoding='utf8')); cat = open(R + '/game/scripts/catalogue.gd', encoding='utf8').read()
 ids = sorted(f[2:-5] for f in os.listdir(D) if f.startswith('t_') and f.endswith('.vmsh'))
@@ -14,6 +14,8 @@ def lire(n):
 T = np.zeros((32, 3)); T[:] = (.03, 0, .3); T[[2, 25]] = (.012, 0, .92); T[6] = (.012, 0, 1); T[[3, 14]] = (.022, 0, .08); T[[4, 5]] = (.48, 0, .7); T[7] = (.6, 1, .9); T[8] = (.10, 1, .85); T[9] = (.25, .55, .8); T[[15, 23]] = (.55, 0, .3)
 def lin(h): c = np.array([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]); return float((c ** 2.2).mean())
 K = 3; atlas = np.zeros((1024, 2048, 4), np.float32); J = {}
+SEULS = sys.argv[1:]
+if SEULS: atlas = np.asarray(Image.open(D + 'peaux.png').convert('RGBA'), np.float32) / 255; J = json.load(open(D + 'peaux.json')) # les autres cases restent telles quelles
 def vue(p, val, W, H): # p : u, v (0..1), profondeur ; triangles (n, 3, 3)
     W2, H2 = W * K, H * K; q = p.copy(); q[:, :, 0] *= W2; q[:, :, 1] *= H2; e = np.max([np.hypot(*(q[:, a, :2] - q[:, b, :2]).T) for a, b in ((0, 1), (1, 2), (2, 0))], axis=0); n = np.clip(np.ceil(e * 1.5).astype(int) + 1, 1, 900); X, Z, I = [], [], []
     for k in np.unique(n):
@@ -26,6 +28,7 @@ def vue(p, val, W, H): # p : u, v (0..1), profondeur ; triangles (n, 3, 3)
         n_ = ~ok & (t > 0); c[n_] = s[n_] / t[n_][:, None]; ok = ok | n_
     return c
 for i, vid in enumerate(ids):
+    if SEULS and vid not in SEULS: continue
     t0 = time.time(); P, C = [], []; m2 = re.search(r'"%s": \[(.*?)\],?\n' % vid, cat); c2 = re.findall(r'"([0-9a-f]{6})"', m2.group(1))[1] if m2 and len(re.findall(r'"([0-9a-f]{6})"', m2.group(1))) > 1 else '101010'
     def ajoute(S, M, off):
         for nm, v, c, f in S:

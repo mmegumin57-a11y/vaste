@@ -2,6 +2,17 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 27/12/2026 : nouvelle Aurion V12
+
+- **Pour le joueur** : l'Aurion V12 a une nouvelle carrosserie et ses propres jantes. Flancs creusés avec une arête, vraies prises d'air, phares en fente, capot moteur à lames entre deux arcs-boutants, feux dans un bandeau sombre, bas de l'arrière en carbone. C'est l'essai de style : aucune autre voiture ne change.
+- **Inchangé** : longueur, largeur et hauteur de collision, empattement, position et taille des roues, caractéristiques, habitacle. Dans `vehicules.json`, seul le nom du modèle de jante change (`r_super` devient `r_aurion`). Depuis le siège, on voit un peu plus les ailes et le haut de la portière ; la vue sur la route est la même.
+- **Vérifié sur PC et en rendu téléphone** : route de jour et de nuit, garage, bleu, blanc, voiture abîmée, vue conducteur. Sur PC seulement : les quatre niveaux de détail. `verif.sh` bon, courses `cala` et `nuit` finies avec l'Aurion. Pas essayé sur un vrai iPhone, et la version web n'a pas été refaite.
+- **Images par seconde**, ancien et nouveau modèle alternés dans la même partie, trois vues : sur PC, le nouveau est de 0,1 à 0,3 ms plus rapide par image ; en rendu téléphone (sur ce PC), 0,1 à 0,2 ms plus lent, soit 4 % au pire. Une première mesure, juste avant la retouche de l'arrière, donnait 0,1 ms d'écart au plus.
+- **Poids** : autant de triangles ou moins à chaque niveau (56 408 contre 59 768 de près). Les fichiers pèsent 1 à 12 % de plus, car les arêtes franches demandent plus de points.
+- **À savoir** : la voiture se refait avec `blender -b --python tools/vehicles/aurion.py`, puis `lointain.py -- aurion`, `peaux.py aurion` et `vignettes.sh aurion`. Ces deux derniers acceptent maintenant des noms et laissent les autres cases intactes. `garage_cars.py` saute l'Aurion pour ne pas remettre l'ancienne, mais garde ses réglages, dont la Vulcan se sert.
+- **Encore imparfait** : ailerons du diffuseur un peu épais, joints de capot un peu pointillés en rendu téléphone, intérieur simple derrière les vitres.
+- **Idées, non faites** : une peinture avec un vernis plus net et des reflets plus contrastés, des vitres un peu plus sombres. Elles sont communes à toutes les voitures.
+
 ## 27/12/2026 : réunion des branches de Livio
 
 - **Pour le joueur** : page Statistiques (garage et pause), copie de secours de la partie, performances des fiches avec les améliorations, bilan des dix invocations avec les doublons, km/h ou mph dans les fiches. Les adversaires choisissent un couloir pour doubler. À pied, un saut demandé un peu trop tôt ou trop tard compte. La caméra ignore les poteaux qui passent vite. La pluie prend la lumière des phares et des lampadaires la nuit.
