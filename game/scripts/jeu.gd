@@ -1,6 +1,7 @@
 class_name Jeu extends Node
 ## Chef d'orchestre : Rato à pied ou au volant, véhicules sortis, GPS, commandes, aides à l'écran.
 var main: Node3D
+var essai := Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("--jeu=") or a.begins_with("--course=")) # partie rejouée par un outil d'essai
 var cam: CamJeu
 var joueur: Joueur
 var veh: Vehicule
@@ -42,9 +43,7 @@ func _ready() -> void:
 	trafic = Trafic.new(); trafic.jeu = self; main.add_child(trafic); foule = Foule.new(); foule.jeu = self; main.add_child(foule); courses = Courses.new(); courses.jeu = self; main.add_child(courses); autres = [trafic, foule, courses]; menu = Menu.new(); menu.jeu = self; add_child(menu); var so := Sons.new(); so.jeu = self; add_child(so); appliquer_reglages(); var ba := Balises.new(); ba.jeu = self; main.add_child(ba)
 	Mes.etape("jeu : trafic, menu, sons")
 	if Cmd.tactile: tactile = Tactile.new(); tactile.jeu = self; add_child(tactile)
-	var test := false
-	for a in OS.get_cmdline_user_args(): if a.begins_with("--jeu=") or a.begins_with("--course="): test = true
-	if not test or "--titre" in OS.get_cmdline_user_args(): menu.titre()
+	if not essai or "--titre" in OS.get_cmdline_user_args(): menu.titre()
 func appliquer_reglages() -> void: ## réglages choisis par le joueur
 	var r: Dictionary = Sauve.d.reglages; Cmd.inverse = r.inverse; var q: Qualite = main.qualite
 	if int(r.qualite) != (q.niv if not q.auto else -1): q.appliquer(int(r.qualite))
@@ -55,7 +54,7 @@ static func cap_de(v: Node3D) -> float: var f := -v.global_basis.z; return atan2
 func cap() -> float: return cap_de(veh) if is_instance_valid(veh) else joueur.cap
 func cap_cam() -> float: return cap_de(cam)
 func souterrain(p: Vector3) -> bool: var r := Reseau.pres(p); return r.has("id") and r.id != "" and r.d < 24.0 and Reseau.R[r.id].o[r.i] == 1
-func souris(o: bool) -> void: if not Cmd.tactile and DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if o else Input.MOUSE_MODE_VISIBLE
+func souris(o: bool) -> void: if not Cmd.tactile and not essai and DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if o else Input.MOUSE_MODE_VISIBLE
 func main_au_joueur(o: bool) -> void: libre = o; joueur.libre = o; souris(o)
 func habiller_rato(p: Perso) -> void:
 	var r: Dictionary = Sauve.d.rato; var c := {}; var rc: Dictionary = r.get("c", {})

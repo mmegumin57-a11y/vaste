@@ -3,7 +3,11 @@ class_name Scenario extends Node
 var file := ""
 var jeu: Jeu
 var main: Node3D
-func _ready() -> void: _run.call_deferred()
+func _ready() -> void: _isoler(); _run.call_deferred()
+func _isoler() -> void: ## la partie rejouée ne prend ni le clavier, ni la souris, ni la manette de la personne qui utilise l'ordinateur
+	if OS.has_feature("web"): return
+	get_window().set_flag(Window.FLAG_NO_FOCUS, true); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	for a in InputMap.get_actions(): for e in InputMap.action_get_events(a): if e is InputEventJoypadButton or e is InputEventJoypadMotion: InputMap.action_erase_event(a, e)
 func _run() -> void:
 	if file == "pont": await _pont(); return
 	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file)); var W := OS.get_environment("WIN").split("x"); get_window().mode = Window.MODE_WINDOWED; get_window().size = Vector2i(int(W[0]), int(W[1])) if W.size() == 2 else Vector2i(1280, 720); main.atmos.speed = 0.0; RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true); var S: Array = D.s
