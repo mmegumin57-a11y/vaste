@@ -23,7 +23,7 @@ func _feu(dt: float) -> void:
 		for f: Array in fus:
 			if f[2] < 5.6: continue
 			f[2] = 0.0; f[3] = false; var n: Node3D = f[0]; n.position = p + Vector3(rng.randf_range(-110, 110), 0, rng.randf_range(-70, 70)); var m: ShaderMaterial = f[1]; var c: Color = COUL[rng.randi() % COUL.size()]; var d: Color = COUL[rng.randi() % COUL.size()]
-			m.set_shader_parameter("col", Vector3(c.r, c.g, c.b)); m.set_shader_parameter("col2", Vector3(d.r, d.g, d.b)); m.set_shader_parameter("genre", float([0, 0, 1, 1, 2][rng.randi() % 5])); m.set_shader_parameter("haut", rng.randf_range(120.0, 215.0)); m.set_shader_parameter("force", rng.randf_range(22.0, 42.0)); break
+			m.set_shader_parameter("col", Vector3(c.r, c.g, c.b)); m.set_shader_parameter("col2", Vector3(d.r, d.g, d.b)); m.set_shader_parameter("genre", float([0, 0, 1, 1, 2][rng.randi() % 5])); m.set_shader_parameter("haut", rng.randf_range(120.0, 215.0)); m.set_shader_parameter("force", rng.randf_range(38.0, 68.0)); break
 	for f: Array in fus:
 		var v: bool = f[2] < 5.6; (f[0] as Node3D).visible = v; if not v: continue
 		f[2] += dt; (f[1] as ShaderMaterial).set_shader_parameter("age", f[2])
