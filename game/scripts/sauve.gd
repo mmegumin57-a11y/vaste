@@ -1,5 +1,5 @@
 class_name Sauve
-## Partie enregistrée : véhicules possédés, apparence, monnaies, records, réglages.
+## Partie enregistrée : véhicules possédés, apparence, monnaies, records, réglages. À côté : vaste.secours.json (la version d'avant) et vaste.abimeeN.json (fichiers illisibles, gardés).
 static var F := "user://vaste.json"
 static var essai := "--neuf" in OS.get_cmdline_user_args() # les essais automatiques ne lisent ni n'écrivent la partie du joueur
 static var d := {}
@@ -9,9 +9,20 @@ static func _defaut() -> Dictionary:
 static func init() -> void:
 	if not d.is_empty(): return
 	d = _defaut()
-	if not essai and FileAccess.file_exists(F):
-		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(F))
-		if j is Dictionary: _fusion(d, j)
+	if essai: return
+	var j := _lire(F)
+	if j.is_empty(): j = _lire(_nom("secours")); if not j.is_empty(): push_warning("Partie illisible ou absente : copie de secours relue"); note()
+	_fusion(d, j)
+static func _nom(s: String) -> String: return "%s.%s.json" % [F.get_basename(), s]
+static func _lire(c: String) -> Dictionary: ## partie lue dans un fichier, ou {} s'il est absent ou abîmé
+	if not FileAccess.file_exists(c): return {}
+	var js := JSON.new(); if js.parse(FileAccess.get_file_as_string(c)) != OK or not js.data is Dictionary: return {}
+	var j: Dictionary = js.data; var m := _defaut(); if not j.has("poss"): return {}
+	for k: String in m: if j.has(k) and (m[k] is Dictionary) != (j[k] is Dictionary): return {}
+	return j
+static func _ranger(c: String) -> bool: ## met de côté un fichier abîmé, sans jamais en écraser un autre
+	var n := 1; while FileAccess.file_exists(_nom("abimee%d" % n)): n += 1
+	return DirAccess.rename_absolute(c, _nom("abimee%d" % n)) == OK
 static func _fusion(a: Dictionary, b: Dictionary) -> void: # garde les nouvelles clés par défaut
 	for k: String in b:
 		if a.has(k) and a[k] is Dictionary and b[k] is Dictionary and not k in ["poss", "records", "gagne", "vu", "rato"]: _fusion(a[k], b[k])
@@ -20,7 +31,15 @@ static func note() -> void: sale = true
 static func ecrire() -> void:
 	if essai: return
 	if not sale: return
-	sale = false; var f := FileAccess.open(F, FileAccess.WRITE); if f: f.store_string(JSON.stringify(d)); f.close()
+	var tmp := _nom("tmp"); var sec := _nom("secours"); var f := FileAccess.open(tmp, FileAccess.WRITE); if f == null: return
+	f.store_string(JSON.stringify(d)); f.close(); if _lire(tmp).is_empty(): push_warning("Sauvegarde incomplète : ancienne partie conservée"); return
+	if FileAccess.file_exists(F): # la partie d'avant devient la copie de secours ; un fichier abîmé est mis de côté
+		if _lire(F).is_empty():
+			if not _ranger(F): return
+		else:
+			if FileAccess.file_exists(sec) and _lire(sec).is_empty() and not _ranger(sec): return
+			if DirAccess.rename_absolute(F, sec) != OK: return
+	if DirAccess.rename_absolute(tmp, F) == OK: sale = false
 static func remise_a_zero() -> void: d = _defaut(); sale = true; ecrire()
 static func gagner(c: int, e := 0) -> void: d.credits = int(d.credits) + c; d.eclats = int(d.eclats) + e; note()
 static func payer(c: int, e := 0) -> bool:
