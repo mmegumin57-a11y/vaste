@@ -25,25 +25,43 @@ var t := 0.0
 var dl := ""
 var voile: ColorRect
 var pill: Control
+var guide: PanelContainer # prochain virage et distance restante
+var g_fl: Control
+var g_d: Label
+var g_r: Label
+var g_sens := 0
+var g_ang := 0.0 # flèche libre : vers l'objectif, en vol ou sur l'eau
+var tg := 0.0
+var regime: Control
+var kreg := 0.0
+const CARTE := 232.0
+static func _halo(p: Vector2, t: Vector2, a := 0.42) -> TextureRect: ## tache sombre très douce derrière un texte, pour le lire même sur la neige
+	var g := Gradient.new(); g.offsets = PackedFloat32Array([0.0, 0.45, 1.0]); g.colors = PackedColorArray([Color(0, 0, 0, a), Color(0, 0, 0, a * 0.62), Color(0, 0, 0, 0)]); var x := GradientTexture2D.new(); x.gradient = g; x.width = 128; x.height = 128; x.fill = GradientTexture2D.FILL_RADIAL; x.fill_from = Vector2(0.5, 0.5); x.fill_to = Vector2(1.0, 0.5)
+	var r := TextureRect.new(); r.texture = x; r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_SCALE; r.position = p; r.size = t; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; return r
+var h_lieu: TextureRect
+var h_vit: TextureRect
 func _ready() -> void:
 	layer = 5; racine = UI.plein(Control.new()); racine.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(racine); var S := 24.0
-	bas_g = Control.new(); bas_g.mouse_filter = Control.MOUSE_FILTER_IGNORE; bas_g.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); bas_g.offset_left = S; bas_g.offset_top = -S - 208; bas_g.offset_right = 700; bas_g.offset_bottom = -S; racine.add_child(bas_g)
-	mini = CarteVue.new(); mini.jeu = jeu; mini.position = Vector2.ZERO; mini.size = Vector2(208, 208); bas_g.add_child(mini)
-	lieu = UI.ombre(UI.texte("", 34, 700)); lieu.position = Vector2(226, 122); bas_g.add_child(lieu); rue = UI.ombre(UI.texte("", 20, 500, Color(1, 1, 1, 0.82))); rue.position = Vector2(227, 166); bas_g.add_child(rue)
+	bas_g = Control.new(); bas_g.mouse_filter = Control.MOUSE_FILTER_IGNORE; bas_g.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); bas_g.offset_left = S; bas_g.offset_top = -S - CARTE; bas_g.offset_right = 700; bas_g.offset_bottom = -S; racine.add_child(bas_g)
+	mini = CarteVue.new(); mini.jeu = jeu; mini.position = Vector2.ZERO; mini.size = Vector2(CARTE, CARTE); h_lieu = _halo(Vector2(170, 96), Vector2(420, 160)); bas_g.add_child(h_lieu); bas_g.add_child(mini)
+	lieu = UI.ombre(UI.texte("", 34, 700)); lieu.position = Vector2(CARTE + 20, 144); bas_g.add_child(lieu); rue = UI.ombre(UI.texte("", 20, 500, Color(1, 1, 1, 0.82))); rue.position = Vector2(CARTE + 21, 188); bas_g.add_child(rue)
 	bloc_v = Control.new(); bloc_v.mouse_filter = Control.MOUSE_FILTER_IGNORE; bloc_v.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); bloc_v.offset_left = -330; bloc_v.offset_top = -S - 150; bloc_v.offset_right = -S - 6; bloc_v.offset_bottom = -S; racine.add_child(bloc_v)
+	h_vit = _halo(Vector2(-60, -40), Vector2(420, 240), 0.36); bloc_v.add_child(h_vit)
 	vit = UI.ombre(UI.texte("0", 96, 700), 0.45, 12); vit.set_anchors_preset(Control.PRESET_FULL_RECT); vit.offset_right = -76; vit.offset_bottom = -22; vit.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; vit.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; bloc_v.add_child(vit)
 	unite = UI.ombre(UI.texte("km/h", 21, 600, Color(1, 1, 1, 0.80))); unite.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); unite.offset_left = -66; unite.offset_top = -74; unite.offset_right = 0; unite.offset_bottom = -44; bloc_v.add_child(unite); rap = UI.ombre(UI.texte("1", 34, 700)); rap.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); rap.offset_left = -66; rap.offset_top = -118; rap.offset_right = 0; rap.offset_bottom = -74; bloc_v.add_child(rap)
 	nitro = Panel.new(); nitro.add_theme_stylebox_override("panel", UI.boite(Color(0, 0, 0, 0.35), 4)); nitro.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); nitro.offset_top = -9; nitro.offset_left = 74; nitro.mouse_filter = Control.MOUSE_FILTER_IGNORE; bloc_v.add_child(nitro); nj = Panel.new(); nj.add_theme_stylebox_override("panel", UI.boite(Color(0.30, 0.72, 1.0), 4)); nj.anchor_bottom = 1.0; nj.mouse_filter = Control.MOUSE_FILTER_IGNORE; nitro.add_child(nj)
+	regime = Control.new(); regime.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); regime.offset_top = -23; regime.offset_bottom = -18; regime.offset_left = 74; regime.mouse_filter = Control.MOUSE_FILTER_IGNORE; regime.draw.connect(_regime); bloc_v.add_child(regime)
+	guide = UI.verre(20, 14, 9); guide.position = Vector2(0, -74); guide.mouse_filter = Control.MOUSE_FILTER_IGNORE; g_fl = UI.vide(34, 38); g_fl.draw.connect(_fleche); g_d = UI.texte("", 23, 700); g_r = UI.texte("", 16, 500, Color(1, 1, 1, 0.75)); guide.add_child(UI.ligne(12, [g_fl, UI.colonne(-2, [g_d, g_r]), UI.vide(4)])); guide.visible = false; bas_g.add_child(guide)
 	aide = UI.verre(24, 14, 9); aide.set_anchors_preset(Control.PRESET_CENTER_BOTTOM); aide.grow_horizontal = Control.GROW_DIRECTION_BOTH; aide.grow_vertical = Control.GROW_DIRECTION_BEGIN; aide.offset_bottom = -44; aide.offset_top = -44; aide.mouse_filter = Control.MOUSE_FILTER_IGNORE; var kb := PanelContainer.new(); kb.add_theme_stylebox_override("panel", UI.marges(UI.boite(UI.BLANC, 9), 12, 3)); aide_k = UI.texte("E", 20, 700, UI.NOIR); kb.add_child(aide_k); aide_t = UI.texte("", 21, 600); aide.add_child(UI.ligne(12, [kb, aide_t, UI.vide(4)])); aide.visible = false; racine.add_child(aide)
 	pile = UI.colonne(10); pile.set_anchors_preset(Control.PRESET_CENTER_TOP); pile.grow_horizontal = Control.GROW_DIRECTION_BOTH; pile.offset_top = 22; pile.alignment = BoxContainer.ALIGNMENT_BEGIN; racine.add_child(pile)
 	var h := UI.verre(20, 16, 7); h.set_anchors_preset(Control.PRESET_TOP_RIGHT); h.grow_horizontal = Control.GROW_DIRECTION_BEGIN; h.offset_right = -S; h.offset_left = -S; h.offset_top = 20; h.mouse_filter = Control.MOUSE_FILTER_IGNORE; heure = UI.texte("10:00", 20, 600); meteo_i = UI.icone("soleil", 24, UI.OR); argent = UI.texte("0", 20, 600); ecl = UI.texte("0", 20, 600); h.add_child(UI.ligne(9, [UI.icone("credit", 22, UI.VERT), argent, UI.vide(4), UI.icone("eclat", 22, Color(0.5, 0.85, 1.0)), ecl, UI.vide(8), meteo_i, heure])); racine.add_child(h); pill = h
 	sous = UI.ombre(UI.texte("", 26, 600), 0.6, 10); sous.set_anchors_preset(Control.PRESET_CENTER_BOTTOM); sous.grow_horizontal = Control.GROW_DIRECTION_BOTH; sous.offset_top = -150; sous.offset_bottom = -110; sous.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; racine.add_child(sous)
 	voile = ColorRect.new(); voile.color = Color(0, 0, 0, 0); voile.mouse_filter = Control.MOUSE_FILTER_IGNORE; UI.plein(voile); add_child(voile); if Cmd.tactile: _tel()
 func _tel() -> void: ## disposition téléphone : carte en haut à gauche, vitesse au centre, le bas des côtés reste aux pouces
-	bas_g.set_anchors_preset(Control.PRESET_TOP_LEFT); bas_g.offset_left = 44; bas_g.offset_top = 14; bas_g.offset_right = 600; bas_g.offset_bottom = 170; mini.size = Vector2(144, 144); lieu.position = Vector2(160, 6); lieu.label_settings.font_size = 24; rue.position = Vector2(161, 38); rue.label_settings.font_size = 16
-	bloc_v.set_anchors_preset(Control.PRESET_CENTER_BOTTOM); bloc_v.offset_left = -170; bloc_v.offset_right = 130; bloc_v.offset_top = -118; bloc_v.offset_bottom = -14; vit.label_settings.font_size = 62; vit.offset_bottom = -12; unite.label_settings.font_size = 16; unite.offset_top = -48; unite.offset_bottom = -20; rap.label_settings.font_size = 24; rap.offset_top = -80; rap.offset_bottom = -46; nitro.offset_left = 130; nitro.offset_top = -7
+	bas_g.set_anchors_preset(Control.PRESET_TOP_LEFT); bas_g.offset_left = 44; bas_g.offset_top = 14; bas_g.offset_right = 600; bas_g.offset_bottom = 170; mini.size = Vector2(164, 164); h_lieu.position = Vector2(110, -30); h_lieu.size = Vector2(330, 130); guide.position = Vector2(180, 72); lieu.position = Vector2(180, 8); lieu.label_settings.font_size = 24; rue.position = Vector2(181, 40); rue.label_settings.font_size = 16
+	bloc_v.set_anchors_preset(Control.PRESET_CENTER_BOTTOM); bloc_v.offset_left = -170; bloc_v.offset_right = 130; bloc_v.offset_top = -118; bloc_v.offset_bottom = -14; vit.label_settings.font_size = 62; vit.offset_bottom = -12; unite.label_settings.font_size = 16; unite.offset_top = -48; unite.offset_bottom = -20; rap.label_settings.font_size = 24; rap.offset_top = -80; rap.offset_bottom = -46; nitro.offset_left = 130; nitro.offset_top = -7; regime.offset_left = 130; regime.offset_top = -17; regime.offset_bottom = -12; h_vit.position = Vector2(20, -30); h_vit.size = Vector2(330, 190)
 	pill.pivot_offset = Vector2(pill.size.x, 0); pill.scale = Vector2.ONE * 0.86; pill.offset_right = -120; pill.offset_left = -120; pill.offset_top = 22; aide.offset_bottom = -128; aide.offset_top = -128; aide_k.get_parent().visible = false; sous.offset_top = -190; sous.offset_bottom = -160
-func course(o: bool) -> void: pill.visible = not o; lieu.visible = not o; rue.visible = not o; aide.visible = false; t_course = o ## affichage allégé en course
+func course(o: bool) -> void: pill.visible = not o; lieu.visible = not o; rue.visible = not o; h_lieu.visible = not o; guide.visible = false; aide.visible = false; t_course = o ## affichage allégé en course
 var t_course := false
 var t_sobre := false
 func sobre(o: bool) -> void: t_sobre = o; bas_g.visible = not o; bloc_v.visible = not o; pile.visible = not o ## présentation : plus rien à l'écran que l'image
@@ -56,11 +74,44 @@ func proposer(k: String, s: String) -> void:
 	if s == "": aide.visible = false; return
 	aide.visible = not t_course; if Cmd.tactile and jeu.tactile: jeu.tactile.k_aide = k
 	if aide_t.text != s or aide_k.text != k: aide_t.text = s; aide_k.text = k; aide.reset_size()
+func _regime() -> void: ## compte-tours fin, rouge avant de changer de rapport
+	var z := regime.size; regime.draw_style_box(UI.boite(Color(0, 0, 0, 0.35), 3), Rect2(Vector2.ZERO, z)); if kreg > 0.02: regime.draw_style_box(UI.boite(Color.WHITE.lerp(Color(1.0, 0.27, 0.20), smoothstep(0.82, 0.95, kreg)), 3), Rect2(0, 0, maxf(z.x * minf(kreg, 1.0), z.y), z.y))
+func _fleche() -> void:
+	var c := g_fl.size * 0.5; g_fl.draw_set_transform(c, g_ang); c = Vector2.ZERO; var P := PackedVector2Array([Vector2(0, 14), Vector2(0, -14)]) if g_sens == 0 else PackedVector2Array([Vector2(-7, 15), Vector2(-7, -1), Vector2(-5, -6), Vector2(0, -8), Vector2(11, -8)])
+	if absi(g_sens) == 2: P = PackedVector2Array([Vector2(-8, 15), Vector2(-8, -6), Vector2(-5, -12), Vector2(1, -14), Vector2(7, -12), Vector2(10, -6), Vector2(10, 6)])
+	var b := P[-1]; var d := (b - P[-2]).normalized(); if absi(g_sens) == 2: d = Vector2(0, 1)
+	var m := -1.0 if g_sens < 0 else 1.0; var Q := PackedVector2Array(); for q in P: Q.append(c + Vector2(q.x * m, q.y))
+	var n := d.orthogonal(); g_fl.draw_polyline(Q, Color.WHITE, 5.0, true); var T := PackedVector2Array(); for q: Vector2 in [b + d * 9.0, b + n * 9.0 - d * 3.0, b - n * 9.0 - d * 3.0]: T.append(c + Vector2(q.x * m, q.y))
+	g_fl.draw_colored_polygon(T, Color.WHITE)
+static func dist(m: float) -> String: return "%s km" % ("%.1f" % (m / 1000.0)).replace(".", ",") if m >= 950.0 else "%d m" % (int(m / 50.0 + 0.5) * 50 if m > 200.0 else maxi(int(m / 10.0 + 0.5) * 10, 10))
+func _guide(p: Vector3) -> void: ## prochain changement de direction sur l'itinéraire
+	var G: PackedVector3Array = jeu.gps; var ok: bool = jeu.but != Vector3.INF and G.size() > 1 and not t_course; guide.visible = ok; if not ok: return
+	var v: Vehicule = jeu.veh
+	if v and (v.en_vol or not v.genre in ["voiture", "quad", "moto"]): # pas de route à suivre : cap direct
+		var o := Vector2(jeu.but.x - p.x, jeu.but.z - p.z); var c: float = jeu.cap(); g_sens = 0; g_ang = Vector2(-sin(c), -cos(c)).angle_to(o); g_d.text = dist(o.length()); g_r.text = "En ligne droite"; g_fl.queue_redraw(); guide.reset_size(); return
+	if g_ang != 0.0: g_ang = 0.0; g_fl.queue_redraw()
+	var k := 0; var dm := 1e18
+	for i in mini(G.size(), 60): var e := Vector2(G[i].x - p.x, G[i].z - p.z).length_squared(); if e < dm: dm = e; k = i
+	var S := PackedVector2Array([Vector2(p.x, p.z)]); for i in range(k + 1, G.size()): S.append(Vector2(G[i].x, G[i].z))
+	S.append(Vector2(jeu.but.x, jeu.but.z)); var tot := 0.0; for i in S.size() - 1: tot += S[i].distance_to(S[i + 1])
+	var Q := PackedVector2Array(); var r := 0.0 # points tous les 8 m sur 1,6 km
+	for i in S.size() - 1:
+		var l := S[i].distance_to(S[i + 1]); while r < l and Q.size() < 200: Q.append(S[i].lerp(S[i + 1], r / l)); r += 8.0
+		r -= l; if Q.size() >= 200: break
+	var sens := 0; var dv := 0.0; var a0: float = jeu.cap() if v else jeu.cap_cam(); var f := Vector2(-sin(a0), -cos(a0))
+	if Q.size() > 4 and f.angle_to(Q[3] - Q[0]) != 0.0 and absf(f.angle_to(Q[3] - Q[0])) > 2.3: sens = 2
+	else:
+		for i in range(3, Q.size() - 3): # un virage net en moins de 48 m : un croisement, pas une courbe
+			var an := (Q[i] - Q[i - 3]).angle_to(Q[i + 3] - Q[i]); if absf(an) > 0.80: sens = 1 if an > 0.0 else -1; dv = i * 8.0; break
+	if sens != g_sens: g_sens = sens; g_fl.queue_redraw()
+	g_d.text = "Demi-tour" if absi(sens) == 2 else (dist(dv) if sens != 0 else "Tout droit"); g_r.text = "Arrivée à " + dist(tot); guide.reset_size()
 func maj(dt: float) -> void:
 	var v: Vehicule = jeu.veh; t += dt; bloc_v.visible = v != null and not t_sobre
 	if v:
-		var k := absf(v.vit) if v.genre != "avion" else v.linear_velocity.length(); var mph: bool = Sauve.d.reglages.unite == "mph"; vit.text = str(int(k * (2.2369 if mph else 3.6) + 0.4)); unite.text = "mph" if mph else "km/h"; rap.text = "R" if v.vit < -0.8 else (str(v.rapport) if v.ratios.size() > 1 else ("%d m" % int(v.global_position.y - maxf(World.height(v.global_position.x, v.global_position.z), World.water_y(v.global_position.x, v.global_position.z))) if v.genre in ["avion", "helico"] or v.en_vol else "D")); rap.add_theme_font_size_override("font_size", 34 if rap.text.length() < 3 else 21); nj.anchor_right = v.nitro; nj.modulate = Color(1.6, 1.3, 0.8) if v.pousse else Color.WHITE
-	var p: Vector3 = jeu.pos(); mini.centre = Vector2(p.x, p.z); var s: float = v.linear_velocity.length() if v else 0.0; mini.ech = lerpf(mini.ech, 380.0 + minf(s, 90.0) * 9.0, 1.0 - exp(-dt * 1.5)); mini.angle = lerp_angle(mini.angle, -jeu.cap_cam(), 1.0 - exp(-dt * 8.0)); mini.rafraichir()
+		var k := absf(v.vit) if v.genre != "avion" else v.linear_velocity.length(); var mph: bool = Sauve.d.reglages.unite == "mph"; vit.text = str(int(k * (2.2369 if mph else 3.6) + 0.4)); unite.text = "mph" if mph else "km/h"; rap.text = "R" if v.vit < -0.8 else (str(v.rapport) if v.ratios.size() > 1 else ("%d m" % int(v.global_position.y - maxf(World.height(v.global_position.x, v.global_position.z), World.water_y(v.global_position.x, v.global_position.z))) if v.genre in ["avion", "helico"] or v.en_vol else "D")); rap.label_settings.font_size = (24 if Cmd.tactile else 34) if rap.text.length() < 3 else (15 if Cmd.tactile else 20); kreg = lerpf(kreg, v.regime, 1.0 - exp(-dt * 18.0)); regime.visible = v.ratios.size() > 1 and not v.en_vol; if regime.visible: regime.queue_redraw()
+		nj.anchor_right = v.nitro; nj.modulate = Color(1.6, 1.3, 0.8) if v.pousse else Color.WHITE
+	var p: Vector3 = jeu.pos(); var s: float = v.linear_velocity.length() if v else 0.0; var vol := v != null and (v.en_vol or v.genre in ["avion", "helico"]); mini.ech = lerpf(mini.ech, (300.0 if v else 210.0) + minf(s, 90.0) * (11.5 if not vol else 24.0), 1.0 - exp(-dt * 1.3)); mini.angle = lerp_angle(mini.angle, -jeu.cap_cam(), 1.0 - exp(-dt * 8.0)); mini.centre = Vector2(p.x, p.z) + Vector2(0, -0.20 * mini.ech).rotated(mini.angle); mini.rafraichir() # décalée vers l'avant : on voit mieux ce qui arrive
+	tg -= dt; if tg < 0.0: tg = 0.3; _guide(p)
 	if fmod(t, 0.3) < dt:
 		var at: Atmos = jeu.main.atmos; heure.text = "%02d:%02d" % [int(at.tod), int(fmod(at.tod, 1.0) * 60.0)]; argent.text = UI.nombre(Sauve.d.credits); ecl.text = UI.nombre(Sauve.d.eclats); var n: String = jeu.temps_icone(); if n != str(meteo_i.get_meta("n", "")): meteo_i.set_meta("n", n); meteo_i.texture = UI.region(n); meteo_i.modulate = {"soleil": UI.OR, "lune": Color(0.80, 0.86, 1.0)}.get(n, Color(0.86, 0.91, 1.0))
 		var L: Array = Lieux.ou(p); if L[0] != dl: dl = L[0]; lieu.text = dl; UI.apparait(lieu, 0.0)
