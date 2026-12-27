@@ -3,7 +3,7 @@ class_name Menu extends CanvasLayer
 const COUL := ["b3121a", "d8320c", "e8720c", "f0b010", "f4e04a", "63a50c", "1c7a3c", "0c7a6a", "18a8c0", "1f6fd8", "14306e", "3a2a9a", "7a2ab0", "c8389a", "f08ab0", "6a3a1c", "c8a878", "e8e6de", "f4f4f4", "a8acb2", "5a5e64", "2c3036", "101114", "0a1018"]
 const NEONS := ["ff2a3a", "ff7a18", "ffd23a", "4aff5a", "24f0d0", "2a9aff", "7a4aff", "ff3ac8", "f4f8ff"]
 const FIN := [["Verni", 0.0, 0.0, 0.0], ["Métallisé", 0.65, 0.0, 0.0], ["Nacré", 0.45, 0.0, 1.0], ["Satiné", 0.35, 0.5, 0.0], ["Mat", 0.1, 1.0, 0.0], ["Chrome", 1.0, 0.0, 0.0]]
-const PERF := [["moteur", "Moteur", "vitesse", "Puissance et vitesse de pointe"], ["pneus", "Pneus", "pneu", "Adhérence en virage"], ["freins", "Freins", "frein", "Distance de freinage"], ["turbo", "Nitro", "eclair", "Force du boost"]]
+const PERF := [["moteur", "Moteur", "vitesse", "Puissance et vitesse de pointe"], ["pneus", "Pneus", "pneu", "Adhérence en virage"], ["freins", "Freins", "frein", "Distance de freinage"], ["turbo", "Nitro", "eclair", "Vitesse de recharge"]]
 const LIEUX := [["Garage Hélios", "garage", [100, 402, PI], 0], ["Port-Solane", "boutique", [430, 2560, 0.0], 1], ["Vieux-Port", "ancre", [60, 2700, PI], 1], ["Circuit de la Cala", "drapeau", [2470, 2140, 0.6], 6], ["Lac des Brumes", "brume", [-1500, 90, 1.4], 4], ["Académie des Étoiles", "etoile", [-2500, -420, 1.1], 4], ["Arbre-Soleil", "soleil", [980, -1600, 0.4], 5], ["Col de la Couronne", "neige", [-1024, -1980, 0.0], 3], ["Mer de sable", "pneu", [2740, 1270, 0.8], 2], ["Cratère Ardent", "eclair", [2890, -2560, 0.3], 8], ["Jungle de Sélène", "moto", [-2100, 1500, 0.0], 7], ["Aérodrome", "avion", [800, 1262, -1.22], 0]]
 var jeu: Node
 var G: Garage
