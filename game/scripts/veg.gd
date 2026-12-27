@@ -122,9 +122,9 @@ func _has(x: float, z: float, T: float, bit: int) -> int: ## densité (0 à 3) d
 func _niv(L: Dictionary, i: int, j: int) -> int:
 	var k := Vector2i(i, j); if not L.niv.has(k): L.niv[k] = _has(i * L.tile, j * L.tile, L.tile, L.bit)
 	return L.niv[k]
-func _update_cover(c: Vector3) -> void:
+func _update_cover(c: Vector3, quoi := cover) -> void:
 	var alt := c.y - World.height(c.x, c.z)
-	for L: Dictionary in cover:
+	for L: Dictionary in quoi:
 		var T: float = L.tile; var R: float = L.far; var want := {}; var n := ceili(R / T); var ci := floori(c.x / T); var cj := floori(c.z / T)
 		if alt >= R or L.coupe: n = -1
 		for j in range(cj - n, cj + n + 1): for i in range(ci - n, ci + n + 1):
@@ -162,13 +162,13 @@ func _om(m: ArrayMesh, mt: ShaderMaterial, sp: int) -> Array: ## ombres proches 
 		j += 6
 	a[Mesh.ARRAY_VERTEX] = V; a[Mesh.ARRAY_INDEX] = J; var r := ArrayMesh.new(); r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return [r, q]
 static var om_sh: Shader
-func _chunk(k: Vector2i) -> void:
-	var a := off[_key(k.x, k.y)]; var b := off[_key(k.x, k.y) + 1]; var by := {}; var L := []; var bx := k.x * 128.0 - 4096.0; var bz := k.y * 128.0 - 4096.0
-	for i in range(a, b):
-		var q := i * 12; var sp := int(rec[q + 6]); var sx := clampi((rec.decode_u16(q) >> 8) & 3, 0, 3); var sz := clampi((rec.decode_u16(q + 4) >> 8) & 3, 0, 3); var g := sp * 16 + sz * 4 + sx
-		if by.has(g): by[g].append(q)
-		else: by[g] = [q]
-	for g: int in by: # rochers : couleur blanche, puis couche de sol (roche, grès, lave, galets)
+var pr := {} # tuile en cours de fabrication : on la finit en plusieurs images pour ne pas saccader
+func _chunk(k: Vector2i, tout := true) -> bool:
+	var t0 := Time.get_ticks_usec(); if pr.is_empty(): pr = _tri(k)
+	var L: Array = pr.L; var by: Dictionary = pr.by; var bx := k.x * 128.0 - 4096.0; var bz := k.y * 128.0 - 4096.0
+	while not pr.g.is_empty(): # rochers : couleur blanche, puis couche de sol (roche, grès, lave, galets)
+		if not tout and Time.get_ticks_usec() - t0 > 700: return false
+		var g: int = pr.g.pop_back()
 		var I: Array = by[g]; var sp := g >> 4; var ro := sp >= 16; var st := 20 if ro else 12; var buf := PackedFloat32Array(); buf.resize(I.size() * st); buf.fill(1.0 if ro else 0.0); var o := 0; var lo := 1e9; var hi := -1e9; var x0 := bx + (g & 3) * 32.0; var z0 := bz + ((g >> 2) & 3) * 32.0
 		for q: int in I:
 			var s := rec[q + 7] / 50.0; var y := rec.decode_u16(q + 2) / 65535.0 * 1400.0 - 110.0; var w := rec[q + 8] / 255.0 * TAU; var c := cos(w) * s; var n := sin(w) * s; buf[o] = c; buf[o + 2] = n; buf[o + 3] = rec.decode_u16(q) / 8.0 - 4096.0; buf[o + 5] = s; buf[o + 7] = y; buf[o + 8] = -n; buf[o + 10] = c; buf[o + 11] = rec.decode_u16(q + 4) / 8.0 - 4096.0; if ro: var t := roche(Vector3(buf[o + 3], y, buf[o + 11]), s, w); buf[o] = t.basis.x.x; buf[o + 1] = t.basis.y.x; buf[o + 2] = t.basis.z.x; buf[o + 3] = t.origin.x; buf[o + 4] = t.basis.x.y; buf[o + 5] = t.basis.y.y; buf[o + 6] = t.basis.z.y; buf[o + 7] = t.origin.y; buf[o + 8] = t.basis.x.z; buf[o + 9] = t.basis.y.z; buf[o + 10] = t.basis.z.z; buf[o + 11] = t.origin.z; buf[o + 16] = rec[q + 9]
@@ -178,11 +178,22 @@ func _chunk(k: Vector2i) -> void:
 		for l in 2:
 			var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = ro; m.use_custom_data = ro; m.mesh = meshes[sp][l]; m.instance_count = I.size(); m.buffer = buf; var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mats[sp][l]; mi.custom_aabb = AABB(Vector3(x0 - 13, lo - 3, z0 - 13), Vector3(58, hi - lo + 52, 58)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visible = false; mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(mi); L.append([mi, x0, z0, mats[sp][l].get_shader_parameter("lod").w])
 			if l == 1: var mo: MultiMeshInstance3D = mi.duplicate(); var m2 := MultiMesh.new(); m2.transform_format = MultiMesh.TRANSFORM_3D; m2.use_colors = ro; m2.use_custom_data = ro; m2.mesh = om[sp][0]; m2.instance_count = I.size(); m2.buffer = buf; mo.multimesh = m2; mo.material_override = om[sp][1]; mo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; add_child(mo); L.append([mo, x0, z0, 67.0])
-	near[k] = L
+	near[k] = L; pr = {}; return true
+func _tri(k: Vector2i) -> Dictionary: ## range les plantes d'une tuile par espèce et par carré de 32 m
+	var a := off[_key(k.x, k.y)]; var b := off[_key(k.x, k.y) + 1]; var by := {}
+	for i in range(a, b):
+		var q := i * 12; var sp := int(rec[q + 6]); var sx := clampi((rec.decode_u16(q) >> 8) & 3, 0, 3); var sz := clampi((rec.decode_u16(q + 4) >> 8) & 3, 0, 3); var g := sp * 16 + sz * 4 + sx
+		if by.has(g): by[g].append(q)
+		else: by[g] = [q]
+	return {k = k, by = by, g = by.keys(), L = []}
 
+var cq: Array[int] = [] # couches d'herbe à remettre à jour, une par image
 func update(c: Vector3, all := false) -> void:
+	if not all and not cq.is_empty(): _update_cover(c, [cover[cq.pop_front()]])
 	if c.distance_squared_to(last) > 6.0 or all:
-		last = c; _update_cover(c); _ombres_loin(c); if not World.hq: _garde(c)
+		last = c; _ombres_loin(c); if all: _update_cover(c); cq.clear()
+		else: for i in cover.size(): if not cq.has(i): cq.append(i)
+		if not World.hq: _garde(c)
 		var R := 262.0; var ci := int((c.x + 4096.0) / 128.0); var cj := int((c.z + 4096.0) / 128.0); queue.clear()
 		for j in range(maxi(cj - 3, 0), mini(cj + 4, 64)): for i in range(maxi(ci - 3, 0), mini(ci + 4, 64)):
 			if _cd(Vector2i(i, j), c) < R and not near.has(Vector2i(i, j)): queue.append(Vector2i(i, j))
@@ -196,9 +207,10 @@ func update(c: Vector3, all := false) -> void:
 				for e: Array in near[k]:
 					var dd := Vector2(maxf(maxf(e[1] - c.x, c.x - e[1] - 32.0), 0.0), maxf(maxf(e[2] - c.z, c.z - e[2] - 32.0), 0.0)).length(); e[0].visible = dd < e[3] + 3.0
 	var n := 999 if all else 1
-	while n > 0 and not queue.is_empty():
-		var k: Vector2i = queue.pop_front(); n -= 1
-		if not near.has(k): _chunk(k); refaire = true; last.x += 1e6 if queue.is_empty() else 0.0
+	while n > 0 and not (queue.is_empty() and pr.is_empty()):
+		var k: Vector2i = pr.k if not pr.is_empty() else queue.pop_front(); n -= 1
+		if not near.has(k): if not _chunk(k, all): break
+		refaire = true; last.x += 1e6 if queue.is_empty() else 0.0
 	if not World.hq and (refaire or Vue.neuf or all): refaire = false; _groupes(c)
 var refaire := true
 func _cd(k: Vector2i, c: Vector3) -> float:
