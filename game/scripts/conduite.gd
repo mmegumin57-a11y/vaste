@@ -1,0 +1,86 @@
+class_name Conduite
+## Tous les réglages de conduite du joueur, au même endroit : notes de chaque véhicule, caméra, vibrations. Les adversaires et la circulation gardent la conduite neutre.
+
+# ─── 1. Réglages généraux ─────────────────────────────────────────────────────────────────────
+const CAM_CHAMP := 60.0 # largeur de vue à l'arrêt (degrés)
+const CAM_VITESSE := 25.0 # élargissement à très grande vitesse : plus haut = sensation de vitesse plus forte
+const CAM_TURBO := 9.0 # élargissement en plus avec le turbo
+const CAM_TREMBLE := 0.018 # tremblement à grande vitesse
+const CAM_SOL := 0.010 # tremblement sur terre, sable et neige
+const CAM_CHOC := 0.055 # secousse par unité de force de choc
+const CAM_GLISSE := 0.62 # en dérapage, part du regard tournée vers la direction réelle (0 = suit l'avant de la voiture)
+const DERAPE_TENUE := 3.4 # vitesse à laquelle la voiture prend l'angle de dérapage voulu
+const DERAPE_FREIN := 0.66 # vitesse perdue en dérapage : 1 = beaucoup, 0.6 = peu
+const FREIN_COTE := 2.2 # en m/s : sous cette vitesse, sans toucher aux pédales, la voiture se retient toute seule en côte
+const VIB_MANETTE := 1.0 # force des vibrations de la manette
+const VIB_TEL := 1.0 # force des vibrations du téléphone (sans effet sur iPhone, Safari ne le permet pas)
+
+# ─── 2. Caractère de chaque véhicule, noté de 0 à 10 ──────────────────────────────────────────
+# souple : suspension (0 = planche, 10 = très molle)      penche : roulis en virage, plongée au freinage
+# vif    : réponse du volant (0 = paquebot, 10 = kart)    glisse : facilité à partir et à rester en dérapage
+const ROUTE := { #      souple penche vif glisse
+	"selene":    [1.5, 1.5, 8.0, 3.0],
+	"vulcan":    [2.0, 2.0, 8.0, 4.0],
+	"aurion":    [2.0, 2.0, 7.5, 6.5],
+	"kryos":     [2.5, 2.0, 6.5, 2.5],
+	"tempest":   [0.5, 0.5, 9.0, 1.0],
+	"monoplace": [0.0, 0.3, 10.0, 1.5],
+	"chronos":   [4.5, 4.5, 5.5, 6.5],
+	"comete":    [3.5, 3.5, 5.0, 7.0],
+	"neon86":    [2.0, 2.5, 7.5, 7.5],
+	"celeste":   [4.5, 3.5, 5.5, 5.5],
+	"brutus":    [5.5, 5.5, 4.0, 9.5],
+	"kairos":    [4.5, 4.0, 8.0, 7.5],
+	"titan":     [7.5, 6.0, 2.0, 2.0],
+	"scarabee":  [9.5, 6.5, 6.5, 8.5],
+	"ambre61":   [6.0, 6.0, 5.0, 8.0],
+	"vesta":     [3.0, 3.0, 7.0, 7.0],
+	"mistral":   [4.0, 4.5, 7.0, 4.5],
+	"solane":    [5.5, 5.0, 5.0, 5.5],
+	"nomade":    [8.0, 7.5, 3.5, 3.5],
+	"bucheron":  [7.5, 7.5, 3.0, 6.0],
+	"atlas":     [6.5, 7.0, 4.0, 2.5],
+	"livreur":   [7.0, 9.0, 2.5, 1.5],
+	"puce":      [0.0, 0.5, 10.0, 6.0],
+	"mule":      [2.0, 0.0, 6.5, 6.5],
+	# motos : « penche » règle l'angle maximal, « vif » la rapidité à se coucher
+	"faucon":    [2.0, 9.0, 8.5, 2.0],
+	"spectre":   [2.0, 8.0, 6.5, 2.0],
+	"lumen":     [1.5, 8.0, 7.5, 3.0],
+	"criquet":   [9.5, 6.0, 9.0, 7.0],
+	"vagabonde": [6.0, 5.0, 4.5, 3.0],
+	"libellule": [5.0, 4.0, 8.0, 2.0],
+}
+# Bateaux et engins volants : agilité (1 = comme avant), inclinaison en virage, inertie (plus haut = plus lourd à lancer et à arrêter)
+const AUTRES := {
+	"lame": [0.72, 0.6, 1.25], "nautile": [0.9, 1.0, 1.0], "riviera": [0.82, 1.25, 1.2], "aero": [0.9, 1.0, 1.0], "ecume": [1.12, 1.0, 0.9], "raie": [1.25, 1.35, 0.8],
+	"condor": [0.75, 0.85, 1.35], "colibri": [1.25, 1.2, 0.8], "zephyr": [1.12, 1.1, 0.9], "foudre": [1.0, 1.0, 1.0], "martinet": [1.12, 1.0, 1.0], "alize": [0.92, 1.0, 1.0], "cormoran": [0.8, 1.0, 1.0],
+}
+
+# ─── 3. Traduction des notes en physique (à ne toucher que si toute une colonne est trop forte ou trop faible) ───
+var det := 1.0; var amorti := 0.42; var barre := 0.55; var bras_r := 0.72; var bras_t := 0.72; var volant := 13.0; var lacet := 7.0; var arriere := 1.06; var motrice := 1.0; var tenue := 0.0; var angle := 0.0; var couche := 7.5; var incl := 1.04
+var agile := 1.0; var gite := 1.0; var inertie := 1.0; var joueur := false
+static var NEUTRE := Conduite.new()
+static var _n := {}
+static func pour(v: Vehicule) -> Conduite:
+	if _n.has(v.id): return _n[v.id]
+	var r := Conduite.new(); r.joueur = true; _n[v.id] = r
+	if AUTRES.has(v.id): var a: Array = AUTRES[v.id]; r.agile = a[0]; r.gite = a[1]; r.inertie = a[2]
+	var n: Array = ROUTE.get(v.id, [5.0, 5.0, 5.0, 4.0] if v.genre in ["voiture", "quad", "moto"] else []); if n.is_empty(): return r
+	var s: float = n[0] * 0.1; var p: float = n[1] * 0.1; var f: float = n[2] * 0.1; var g: float = n[3] * 0.1; var off: float = v.c.off
+	r.det = lerpf(0.85, lerpf(2.1, 1.25, off), s); r.amorti = lerpf(0.60, 0.27, s); r.barre = lerpf(0.90, 0.16, p); r.bras_r = lerpf(0.66, 0.0, p); r.bras_t = lerpf(0.50, -0.25, p)
+	r.volant = 2.2 + 14.8 * f * f; r.lacet = lerpf(2.6, 9.0, f); r.arriere = lerpf(1.09, 0.99, g); r.motrice = lerpf(1.05, 0.80, g) if v.genre != "moto" else 1.0; r.tenue = smoothstep(0.0, 0.75, g); r.angle = lerpf(0.26, 0.74, g)
+	r.couche = lerpf(4.2, 9.5, f); r.incl = lerpf(0.86, 1.08, p); return r
+
+# ─── 4. Vibrations ────────────────────────────────────────────────────────────────────────────
+static var actives := true
+static var _coup := 0.0; static var _tv := 0.0
+static func choc(f: float) -> void: ## choc ou atterrissage : f de 0 à 1
+	_coup = maxf(_coup, f); if actives and Cmd.tactile: Input.vibrate_handheld(int(lerpf(18.0, 90.0, f) * VIB_TEL))
+static func vibrer(v: Vehicule, dt: float) -> void: ## manette : moteur fort pour les chocs et le relief, moteur faible pour les pneus et le régime
+	_coup = maxf(_coup - dt * 2.6, 0.0); _tv -= dt; if _tv > 0.0 or not actives: return
+	_tv = 0.05; var J := Input.get_connected_joypads(); if J.is_empty(): return
+	var s := absf(v.vit); var sol := v.au_sol > 0; var ru := (0.10 if v.surface > 0 else 0.0) * minf(s / 12.0, 1.0) if sol else 0.0; var pat := 0.0; for x: float in v.pat: pat = maxf(pat, x)
+	var fa := clampf(maxf(v.glisse * 0.42 if sol and s > 3.0 else 0.0, minf(pat, 1.0) * 0.45) + (0.10 if v.coupe > 0.0 else 0.0) + ru + 0.10 * smoothstep(0.35, 1.0, s / 95.0), 0.0, 1.0); var fo := clampf(_coup + ru * 0.8 + (0.18 if v.pousse else 0.0), 0.0, 1.0)
+	if fa + fo > 0.03: Input.start_joy_vibration(J[0], fa * VIB_MANETTE, fo * VIB_MANETTE, 0.12)
+	else: Input.stop_joy_vibration(J[0])
