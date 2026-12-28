@@ -86,13 +86,19 @@ def lire3(n): # modèle du jeu, au repère de travail
     return np.concatenate(V), nt
 # ---------- 3. assemblage
 def serre3(P, tp): # pare-brise, vitres et toit de la fiche ; le bas des vitres suit la nouvelle caisse
-    gx = P['gx']; GX = np.linspace(*gx, 72); yr, wr, wg = curve(P['yr'], GX, .05), curve(P['wr'], GX, .08), curve(P['wg'], GX, .08); yb = tp.at(np.stack([GX, wg], 1))[0][:, 1] - .018; ye = np.maximum(yr - curve(P.get('dr', .055), GX, .08), yb + .002); yr = np.maximum(yr, ye + .001); S_, gm = rsec(np.stack([np.stack([yb, wg], 1), np.stack([ye, wr], 1), np.stack([yr, 0 * yr], 1)], 1), P.get('rg', .09), 7, (9, 12), (.018, 'auto'))
+    gx = P['gx']; GX = np.linspace(*gx, 72); li = P.get('lis', .05)
+    if P.get('arc'): x_ = np.linspace(gx[0], GX[56], 900); y_ = curve(P['yr'], x_, li); l_ = np.r_[0, np.cumsum(np.hypot(np.diff(x_), np.diff(y_)))]; GX = np.r_[np.interp(np.linspace(0, l_[-1], 57), l_, x_), GX[57:]] # hayon ou cabine à dos droit : points serrés là où la paroi monte
+    yr, wr, wg = curve(P['yr'], GX, li), curve(P['wr'], GX, li * 1.6), curve(P['wg'], GX, li * 1.6); yb = tp.at(np.stack([GX, wg], 1))[0][:, 1] - .018; ye = np.maximum(yr - curve(P.get('dr', .055), GX, .08), yb + .002); yr = np.maximum(yr, ye + .001); S_, gm = rsec(np.stack([np.stack([yb, wg], 1), np.stack([ye, wr], 1), np.stack([yr, 0 * yr], 1)], 1), P.get('rg', .09), 7, (9, 12), (.018, 'auto'))
     fr = np.clip((GX - P['wt']) / (gx[1] - P['wt']), 0, 1) * P.get('cf', .20) + np.clip((GX - P['wt'] + .3) / .3, 0, 1) * .05; ba = np.clip((P['rt'] - GX) / (P['rt'] - gx[0]), 0, 1) * P.get('cb', .10); k = 1 - np.clip(S_[..., 1] / np.maximum(wr[:, None], .1), 0, 1) ** 2
     GP = np.stack([GX[:, None] + (fr - ba)[:, None] * k, S_[..., 0], S_[..., 1]], -1); t = np.clip((np.arange(72) - 56) / 15, 0, 1)[:, None] * np.clip((np.arange(GP.shape[1]) - gm[0][1]) / 6, 0, 1); GP[..., 1] += (tp.at(GP[-1][:, [0, 2]])[0][:, 1] - .008 - GP[-1, :, 1])[None] * t * t * (3 - 2 * t); GN = unit(np.cross(np.gradient(GP, axis=0), np.gradient(GP, axis=1))); GN = GN * (np.sign(GN[36, 3, 2]) or 1); GN[:, -1, 2] = 0; return Surf(GP, unit(GN)), (lambda x: np.interp(x, GX, np.arange(len(GX)))), gm[0][1], gm[1][0], GP.shape[1], GX
+def longueurs(e): # longueur réelle le long du toit et de la lunette, pour chaque station
+    G, GX = e['G'], e['GX']; k = min(int(e['a1']) + 1, e['nv'] - 1); lx = np.r_[0, np.cumsum(np.linalg.norm(np.diff(G.P[:, k], axis=0), axis=1))]; return e['p']['gx'][0] + lx + np.arange(len(lx)) * 1e-7, GX
 def lignes_vitres(e): # contours (x de la fiche, abscisse le long de la section) de la vitre latérale, du pare-brise et de la lunette
     G, a0, a1, nv, P, o = (e[k] for k in ('G', 'a0', 'a1', 'nv', 'p', 'o')); gx, wt, rt = P['gx'], P['wt'], P['rt']; cb, ct = P['cp']; pa = P.get('pa', 1.6); S_ = G.P[int(e['ui']((wt + rt) / 2))]; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(S_, axis=0), axis=1))]; sv = lambda v: np.interp(v, np.arange(nv), L); vs = lambda q: np.interp(q, L, np.arange(nv)); fin = L[-1]
     h0, h1 = sv(a0 - .7), sv(a0 + pa - 1.1); x = np.linspace(ct, gx[1] - .05, 15); t = np.clip((x - wt + .30) / .55, 0, 1); haut = np.stack([x, h0 + (h1 - h0) * t * t * (3 - 2 * t)], 1); r = o.get('rvitre', .05); bp = o.get('bord_bas', .012)
-    lat = arrondi(np.concatenate([[[cb, bp]], haut, [[gx[1] - .05, bp]]]), r, True); m = sv(a1 + o.get('largpb', 1.0)); pb = arrondi([(wt + .02, fin + .2), (wt + .02, m), (gx[1] - .008, m), (gx[1] - .008, fin + .2)], r * 1.6, True); a = sv(a1 + P.get('pc', 1.4)); lu = arrondi([(rt - .02, fin + .2), (rt - .02, a), (gx[0] + .02, a * .45 + sv(a1) * .55 if o.get('lunette_ouverte') else a), (gx[0] + .02, fin + .2)], r * 1.6, True)
+    lat = arrondi(np.concatenate([[[cb, bp]], haut, [[gx[1] - .05, bp]]]), r, True); m = sv(a1 + o.get('largpb', 1.0)); pb = arrondi([(wt + .02, fin + .2), (wt + .02, m), (gx[1] - .008, m), (gx[1] - .008, fin + .2)], r * 1.6, True); a = sv(a1 + P.get('pc', 1.4)); lu = [(rt - .02, fin + .2), (rt - .02, a), (gx[0] + .02, a * .45 + sv(a1) * .55 if o.get('lunette_ouverte') else a), (gx[0] + .02, fin + .2)]
+    if P.get('arc'): lx, GX = longueurs(e); q = np.array(lu); q[:, 0] = np.interp(q[:, 0], GX, lx); q[2:, 0] = lx[0] + o.get('seuil', .035); lu = arrondi(q, r * 1.6, True); lu[:, 0] = np.interp(lu[:, 0], lx, GX) # coins ronds mesurés sur la paroi
+    else: lu = arrondi(lu, r * 1.6, True)
     return dict(lat=lat, pb=pb, lu=lu), sv, vs, fin, dict(h0=h0, m=m, a=a, h1=h1)
 def dedans(Q, L): # points dans un contour fermé
     x, y = Q[:, 0], Q[:, 1]; c = np.zeros(len(Q), bool)
@@ -124,7 +130,7 @@ def vitrage(e): # vitres, toit et montants d'un seul tenant : une surface unique
     L1, L2 = [(ct, w['h0']), (rt + .03, w['a']), (rt + .03, fin)], [(wt + .01, w['h0']), (wt + .02, w['m'])]
     if cpil != toit: ligne(L1, False)
     if ap != toit: ligne(L2, False)
-    X = np.arange(gx[0], gx[1], .085 if d0 else .24)[1:]; r = np.arange(0, nv, 1.6 if d0 else 4.)[1:]; B = np.concatenate([np.stack([X, np.full(len(X), sv(v))], 1) for v in r] + [np.stack([X, np.full(len(X), b)], 1) for b in (0, fin)]); c_ = np.concatenate([q for q in LV.values()]); B = B[(np.linalg.norm(B[:, None] - c_[None], axis=2).min(1) > (.022 if d0 else .06))]; V.extend(map(tuple, B)); from mathutils import Vector; R_ = cdt([Vector(v) for v in V], E, [], 0, 1e-5); q = np.array([tuple(v) for v in R_[0]]); F = np.array([t for t in R_[2] if len(t) == 3]); g = q[F].mean(1); ar = np.abs((q[F[:, 1]] - q[F[:, 0]])[:, 0] * (q[F[:, 2]] - q[F[:, 0]])[:, 1] - (q[F[:, 1]] - q[F[:, 0]])[:, 1] * (q[F[:, 2]] - q[F[:, 0]])[:, 0]); k = ar > 1e-7; F, g = F[k], g[k]
+    X = np.arange(gx[0], gx[1], .085 if d0 else .24)[1:]; X = np.unique(np.r_[X[X > rt + .10], e['GX'][(e['GX'] < rt + .10) & (e['GX'] > gx[0])][::2 if d0 else 6]]) if P.get('arc') else X; r = np.arange(0, nv, 1.6 if d0 else 4.)[1:]; B = np.concatenate([np.stack([X, np.full(len(X), sv(v))], 1) for v in r] + [np.stack([X, np.full(len(X), b)], 1) for b in (0, fin)]); c_ = np.concatenate([q for q in LV.values()]); B = B[(np.linalg.norm(B[:, None] - c_[None], axis=2).min(1) > (.022 if d0 else .06))]; V.extend(map(tuple, B)); from mathutils import Vector; R_ = cdt([Vector(v) for v in V], E, [], 0, 1e-5); q = np.array([tuple(v) for v in R_[0]]); F = np.array([t for t in R_[2] if len(t) == 3]); g = q[F].mean(1); ar = np.abs((q[F[:, 1]] - q[F[:, 0]])[:, 0] * (q[F[:, 2]] - q[F[:, 0]])[:, 1] - (q[F[:, 1]] - q[F[:, 0]])[:, 1] * (q[F[:, 2]] - q[F[:, 0]])[:, 0]); k = ar > 1e-7; F, g = F[k], g[k]
     ver = dedans(g, LV['lat']) | dedans(g, LV['pb']) | dedans(g, LV['lu']); Ps, Ns = f(q); m = np.full(len(F), toit)
     if cpil != toit: m[g[:, 0] < np.interp(g[:, 1], [q_[1] for q_ in L1], [q_[0] for q_ in L1])] = cpil
     if ap != toit: m[g[:, 0] > np.interp(g[:, 1], [w['h0'], w['m']], [wt + .01, wt + .02])] = ap
@@ -135,15 +141,19 @@ def vitrage(e): # vitres, toit et montants d'un seul tenant : une surface unique
     for mt in np.unique(m[~ver]): pose_(H, F[~ver & (m == mt)], int(mt), .007)
     if d0: pose_(H, F[~ver], CLOTH, -.012, True, ao=.5); H.C[-1][:, 2] = 1.
     lat, pb, lu = LV['lat'], LV['pb'], LV['lu']; sens = lambda L: 1 if (L[:, 0] * np.roll(L[:, 1], -1) - np.roll(L[:, 0], -1) * L[:, 1]).sum() > 0 else -1; coupe_ = lambda L: (lambda q: q[(q[:, 1] < fin - 1e-4)])(np.roll(L, -int(np.argmax(L[:, 1])), 0))
-    k = min(int(a1) + 1, nv - 1); lx = np.r_[0, np.cumsum(np.linalg.norm(np.diff(G.P[:, k], axis=0), axis=1))]; lx = gx[0] + lx + np.arange(len(lx)) * 1e-7; GX = e['GX']; f0 = f # lunette et pare-brise : largeurs mesurées sur la pente, sinon le cadre s'élargit et se plie là où la vitre est raide
+    lx, GX = longueurs(e); f0 = f # lunette et pare-brise : largeurs mesurées sur la pente, sinon le cadre s'élargit et se plie là où la vitre est raide
     for L, ferme, mt in ((lat, True, trim), (pb, False, GLOSS), (lu, False, GLOSS)):
         f = f0 if ferme else (lambda q: f0(np.stack([np.interp(q[:, 0], lx, GX), q[:, 1]], 1))); L = L if ferme else np.stack([np.interp(L[:, 0], GX, lx), L[:, 1]], 1)
         s_ = sens(L); q = L if ferme else coupe_(L); q = q if ferme else np.concatenate([[[q[0, 0], fin - 1e-5]], q, [[q[-1, 0], fin - 1e-5]]]); lg = o.get('largtrim', .013)
         ruban(H, f, q, s_ * lg, 0, .0100, .0104, mt, ferme); (ruban(H, f, q, 0, -s_ * .003, .0104, -.001, RUBBER, ferme, .6), ruban(H, f, q, -s_ * .001, -s_ * (.020 if ferme else .034), .0034, .0030, GLOSS, ferme)) if d0 else None
     for b in P.get('bp', ()): y = np.array([[b, .02], [b - .01, w['h0'] - .004]]); ruban(H, f, y, -.032, .032, .0016, .0016, GLOSS, False)
-    n = 40 if d0 else 14; Q = np.concatenate([G.ev(len(e['GX']) - 1.001, np.linspace(nv - 1.001, 1, n // 2))[0], G.ev(ui(np.linspace(gx[1] - .02, gx[0] + .02, n)), 0.)[0], G.ev(0., np.linspace(1, nv - 1.001, n // 4))[0]]); Q = resample(Q, n * 2 if d0 else n) # joint continu au pied des vitres
+    n = 40 if d0 else 14; Q = np.concatenate([G.ev(len(e['GX']) - 1.001, np.linspace(nv - 1.001, 1, n // 2))[0], G.ev(ui(np.linspace(gx[1] - .02, gx[0] + .02, n)), 0.)[0], G.ev(0., np.linspace(1, nv - 1.001, n // 4))[0]])
+    if P.get('arc'): # dos droit : le joint suit l'intersection exacte avec la caisse
+        def pied(q): h = q[:, 1] - e['tp'].at(q[:, [0, 2]])[0][:, 1]; i = int(np.argmax(h > 0)); return mix(q[i - 1], q[i], -h[i - 1] / (h[i] - h[i - 1])) if i else q[0]
+        Q = np.concatenate([Q[:n // 2], [pied(G.ev(np.full(40, u), np.linspace(0, a0, 40))[0]) for u in ui(np.linspace(gx[1] - .02, gx[0] + .01, n))], [pied(G.ev(np.linspace(0, 24, 70), np.full(70, v))[0]) for v in np.linspace(a0 * .5, nv - 1.001, n // 2)]])
+    Q = resample(Q, n * 2 if d0 else n) # joint continu au pied des vitres
     for _ in range(4 if d0 else 1): Q[1:-1] = .5 * Q[1:-1] + .25 * (Q[2:] + Q[:-2])
-    Q[[0, -1], 2] = 0; T_ = unit(np.gradient(Q[:, [0, 2]], axis=0)); Q[:, [0, 2]] += np.stack([-T_[:, 1], T_[:, 0]], 1) * .002; Q[:, 1] = e['tp'].at(Q[:, [0, 2]])[0][:, 1]; H.tube(Q, .0055, 6, RUBBER, False, ao=.5)
+    Q[[0, -1], 2] = 0; T_ = unit(np.gradient(Q[:, [0, 2]], axis=0)); Q[:, [0, 2]] += np.stack([-T_[:, 1], T_[:, 0]], 1) * (.010 if P.get('arc') else .002); Q[:, 1] = e['tp'].at(Q[:, [0, 2]])[0][:, 1]; H.tube(Q, .0055, 6, RUBBER, False, ao=.5)
 def balais(e): # deux essuie-glaces couchés, posés sur la vitre
     G, nv, C = e['G'], e['nv'], e['C']; a = e['a1'] + 3.; c = nv - 1.001; U = len(e['GX']) - 1.001 - np.linspace(0., 12., 121); v, _, _, _, f = Mesh().join(e['H']).join(e['GL']).arr(); sol = BVHTree.FromPolygons(np.asarray(v, float).tolist(), np.asarray(f).tolist())
     def pt(v, d, h): d += .014; Q, N = G.ev(U, abs(v)); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]; i = np.searchsorted(L, d); r = sol.ray_cast(Q[i] + N[i] * .08, -N[i], .12)[0]; return ((Q[i] if r is None else np.array(r)) + N[i] * h) * [1, 1, -1 if v < 0 else 1]
@@ -224,6 +234,16 @@ def sous_vitre(G, M, k): # rien de l'habitacle ne traverse le pare-brise ni le t
             if h > -.014 and p[1] > base + .004: pire = max(pire, h + .014); z = p - u * .014; v[:] = z[0], z[1], z[2] * (np.sign(v[2]) or 1)
         M.V[n] = V
     return pire
+def dans_caisse(e, L): # rien de l'habitacle ne traverse le flanc ni les passages de roues
+    P, sd, o = e['p'], e['sd'], e['o']; zr = o.get('zroue', P['tr'] - P['tw'] * .70) - .012; pire = 0.; lieu = None; gx = P['gx']
+    for M, k in L:
+        for i in range(k, len(M.V)):
+            q = np.array(M.V[i], float)
+            if not len(q): continue
+            x, y, z = q.T; f = lin(P['fl'], x); b = y < e['tp'].at(np.stack([x, np.minimum(np.abs(z), .5)], 1))[0][:, 1] - .03; m = np.where(b, sd.at(np.stack([x, np.maximum(y, f + .06)], 1))[0][:, 2] - .012, 9.); r = sum(((x - a) ** 2 + (y - P['yw']) ** 2 < (R_ + .015) ** 2) for a, R_ in zip(P['ax'], P['ra'])) > 0; dehors = np.where(b, np.abs(z) - m, 0.); r = r | ((y < P['yw'] + P['ra'][0]) & ((x < P['ax'][1] + P['ra'][1] + .28) | (x > P['ax'][0] - P['ra'][0]))); m = np.where(r, np.minimum(m, zr), m); j = int(np.argmax(dehors))
+            if dehors[j] > pire: pire, lieu = dehors[j], q[j].round(2)
+            q[:, 2] = np.sign(z) * np.minimum(np.abs(z), np.maximum(m, .05)); M.V[i] = q
+    if pire > .020: print('CONTROLE %s habitacle : une pièce sortait du flanc de %.0f mm vers %s, rentrée' % (e['id'], pire * 1000, lieu))
 def controle(e, fine, n0): # défauts invisibles de loin : contour de creux posé là où la peau fuit (zigzag), pièces logées qui ressortent à travers la carrosserie
     H, C = e['H'], e['C']; noms = {v: k for k, v in globals().items() if k in ('PAINT', 'GLOSS', 'CHROME', 'METAL', 'LAMP', 'TAIL', 'TURN', 'NEON', 'CARBON', 'PLASTIC', 'RUBBER')}
     for k, p in e['po'].items():
@@ -248,8 +268,8 @@ def voiture(id, o, niv=0):
     vitrage(e); appui(e); n0 = len(H.V); c0 = len(C.V); o['details'](e); ancrer(e, n0, c0); controle(e, fine, n0) if d0 else None
     if 'mir' in P: retro(H, P['mir'], *o.get('mir', (PAINT, CARBON)))
     for hx, hy in P.get('handles', ()) if d0 else (): q, n_ = sd.at(A(hx, hy)); H.rbox(q + n_ * .001, (.150, .018, .006), .003, RUBBER, ao=.3); H.rbox(q + n_ * .004 + [0, .010, 0], (.150, .006, .008), .003, P.get('hmat', PAINT))
-    for i, (xw, a_) in enumerate(zip(P['ax'], (PI - .55, -.30))): b_ = Mesh(); rd = o.get('disque', .222); b_.lathe([(-.035, rd * .68), (-.035, rd * 1.045), (.040, rd * 1.045), (.048, rd * .97), (.048, rd * .72), (.040, rd * .68)], (0, 0, 0), (0, 0, 1), 60 if d0 else 24, CALIPER, sharp=(1, 2, 3, 4), a0=a_, a1=a_ + .85); H.join(b_, False, None, (xw, yw, P['tr']))
-    X, _, _, _, _, c = body(P, .5); c['yd'] = c['yd'] - o.get('planche', 0.); n1 = len(H.V), len(C.V); interior(dict(H=H, C=C, p=P, X=X, c=c)); [M.V.__setitem__(i, np.c_[q[:, 0], np.maximum(q[:, 1], lin(P['fl'], q[:, 0]) + .025), q[:, 2]]) for M, k in ((H, n1[0]), (C, n1[1])) for i in range(k, len(M.V)) for q in [np.asarray(M.V[i], float)] if len(q)]; pire = max(sous_vitre(G, H, n1[0]), sous_vitre(G, C, n1[1])) # rien de l'habitacle ne ressort sous le plancher
+    for i, (xw, a_) in enumerate(zip(P['ax'], (PI - .55, -.30, -.30))): b_ = Mesh(); rd = o.get('disque', .222); b_.lathe([(-.035, rd * .68), (-.035, rd * 1.045), (.040, rd * 1.045), (.048, rd * .97), (.048, rd * .72), (.040, rd * .68)], (0, 0, 0), (0, 0, 1), 60 if d0 else 24, CALIPER, sharp=(1, 2, 3, 4), a0=a_, a1=a_ + .85); H.join(b_, False, None, (xw, yw, P['tr']))
+    X, _, _, _, _, c = body(P, .5); c['yd'] = c['yd'] - o.get('planche', 0.); n1 = len(H.V), len(C.V); interior(dict(H=H, C=C, p=P, X=X, c=c)); [M.V.__setitem__(i, np.c_[q[:, 0], np.maximum(q[:, 1], lin(P['fl'], q[:, 0]) + .025), q[:, 2]]) for M, k in ((H, n1[0]), (C, n1[1])) for i in range(k, len(M.V)) for q in [np.asarray(M.V[i], float)] if len(q)]; dans_caisse(e, ((H, n1[0]), (C, n1[1]))); pire = max(sous_vitre(G, H, n1[0]), sous_vitre(G, C, n1[1])) # rien de l'habitacle ne ressort sous le plancher
     if pire > .06: print('CONTROLE %s habitacle : une pièce traversait la vitre de %.0f mm, ramenée dessous' % (id, pire * 1000))
     if d0 and o.get('balais', 1): balais(e)
     xc = P['gx'][1] + .15
@@ -261,13 +281,14 @@ def voiture(id, o, niv=0):
 def poche(pr, a, b, prof, d=None, mur=RUBBER, fond=GRILLE, serre=.08, n=12, rond=.16, doux=False): # doux : contours en courbe continue ; si le creux est à cheval sur le milieu, sa lèvre ne se pose que du côté droit
     a, b = (spline(a, 40), spline(b, 40)) if doux else (a, b); p = Poche(pr, a, b, prof, d, mur, fond, serre, n, rond); p.s0 = min(q[1] for q in [*a, *b]) < 0 and pr.ax != 2; return p
 # ---------- 4. jantes
-def jante(nom, rayons, r=.355, w=.32, rim=.284, k=64, bord=GLOSS, filet=CHROME, moyeu=GLOSS, ecrou=6, face=.93, voile=.62, flanc=None): # pneu, rebord, tonneau et disque communs ; rayons(M, f, rim) dessine le reste. Écrit aussi la version légère _1
+def jante(nom, rayons, r=.355, w=.32, rim=.284, k=64, bord=GLOSS, filet=CHROME, moyeu=GLOSS, ecrou=6, face=.93, voile=.62, flanc=None, relief=0.): # pneu, rebord, tonneau et disque communs ; rayons(M, f, rim) dessine le reste. Écrit aussi la version légère _1
     for nv_ in (1, 0):
-        DET[0] = 1.; M = Mesh(); h = w / 2; t = r - rim; d0 = not nv_; K = k if d0 else 26; L0 = M.lathe
+        DET[0] = 1.; M = Mesh(); h = w / 2; r_, r = r, r - relief; t = r - rim; d0 = not nv_; K = k if d0 else 26; L0 = M.lathe
         def tour(p, mat, sharp=(), kk=None, **q): L0(p, (0, 0, 0), (0, 0, 1), kk or K, mat, sharp=[i for i in sharp if i < len(p) - 1], **q)
         pn = [(-h * .80, rim + .004), (-h * .97, rim + t * .45), (-h * .93, r - .018), (-h * .78, r - .003), (0, r), (h * .74, r - .002), (h * .86, r - .007), (h * .945, r - .020), (h * .985, rim + t * .52), (h * .975, rim + .026), (h * .985, rim + .019), (h * .965, rim + .011), (h * .90, rim + .003)]; tour([pn[i] for i in flanc] if flanc and d0 else pn if d0 else [pn[i] for i in (0, 1, 3, 5, 7, 8, 12)], TYRE) # flanc bombé, épaule ronde, bourrelet
         lv = [(h * .90, rim + .006), (h * .972, rim + .002), (h * .985, rim - .003), (h * .975, rim - .010), (h * .90, rim - .015)]; tour(lv if d0 else lv[::2], bord); tour([(h * .90, rim - .015), (h * .55, rim - .021), (-h * .15, rim - .030), (-h * .80, rim - .024)] if d0 else [(h * .90, rim - .015), (-h * .7, rim - .028)], METAL, ao=.5)
         if filet is not None and d0: tour([(h * .986, rim - .0015), (h * .9875, rim - .0045), (h * .981, rim - .0085)], filet)
+        if relief: crampons(M, r, r_, h, d0)
         M.fin = 1 if d0 else 0; f = h * face; rayons(M, f, rim); z0 = f * .40
         if moyeu is not None:
             tour([(z0 - .04, .062), (z0 + .006, .060), (z0 + .016, .053), (z0 + .018, .034)] if d0 else [(z0 - .02, .060), (z0 + .016, .050), (z0 + .018, .0005)], moyeu, kk=30 if d0 else 10)
@@ -275,8 +296,14 @@ def jante(nom, rayons, r=.355, w=.32, rim=.284, k=64, bord=GLOSS, filet=CHROME, 
             elif d0:
                 tour([(z0 + .016, .030), (z0 + .030, .028), (z0 + .034, .022), (z0 + .035, .0005)], CHROME, kk=24)
                 for i in range(5): a = i * 2 * PI / 5 + .3; L0([(z0 + .012, .0065), (z0 + .024, .0060), (z0 + .026, .0040), (z0 + .026, .0004)], (np.cos(a) * .046, np.sin(a) * .046, 0), (0, 0, 1), 6, CHROME, sharp=(1,))
-        d = rim * .80; zd = -h * .05; tour([(zd - .014, d), (zd + .014, d), (zd + .014, d * .56)], DISC, (1,), ao=.8); tour([(zd + .014, d * .565), (zd + .034, d * .53), (zd + .036, d * .24), (zd + .036, .001)] if d0 else [(zd + .014, d * .56), (zd + .03, .001)], PLASTIC, (1,), kk=36 if d0 else 12, ao=.6); tour([(-h * .45, rim - .026), (-h * .45, .001)], RUBBER, kk=28 if d0 else 12, ao=.2); tour([(-h * .72, .001), (-h * .72, rim - .02)], RUBBER, kk=20 if d0 else 10, ao=.2); n = save(nom + ('' if d0 else '_1'), M); print(nom + ('' if d0 else '_1'), n, 'triangles')
+        r = r_; d = rim * .80; zd = -h * .05; tour([(zd - .014, d), (zd + .014, d), (zd + .014, d * .56)], DISC, (1,), ao=.8); tour([(zd + .014, d * .565), (zd + .034, d * .53), (zd + .036, d * .24), (zd + .036, .001)] if d0 else [(zd + .014, d * .56), (zd + .03, .001)], PLASTIC, (1,), kk=36 if d0 else 12, ao=.6); tour([(-h * .45, rim - .026), (-h * .45, .001)], RUBBER, kk=28 if d0 else 12, ao=.2); tour([(-h * .72, .001), (-h * .72, rim - .02)], RUBBER, kk=20 if d0 else 10, ao=.2); n = save(nom + ('' if d0 else '_1'), M); print(nom + ('' if d0 else '_1'), n, 'triangles')
     return n
+def crampons(M, r, R, h, fin): # pneu tout-terrain : pavés décalés au centre, gros crampons d'épaule qui descendent sur le flanc
+    n = 24 if fin else 12; e = R - r + .012
+    for i in range(n):
+        a = i * 2 * PI / n; p = 2 * PI * R / n
+        for k, (z, w, l, da, inc) in enumerate(((-h * .70, h * .46, p * .60, 0., .10), (h * .70, h * .46, p * .60, .5, -.10), (-h * .20, h * .34, p * .66, .5, .35), (h * .20, h * .34, p * .66, 0., -.35)) if fin else ((-h * .62, h * .60, p * .55, 0., 0.), (h * .62, h * .60, p * .55, .5, 0.))):
+            b = a + da * 2 * PI / n; Q = rot((0, 0, 1), b) @ rot((1, 0, 0), inc); M.box(((R - e / 2) * np.cos(b), (R - e / 2) * np.sin(b), z), (e, l, w), TYRE, Q)
 def branche(M, f, rim, a0, w, t, mat=GLOSS, creux=.36, tw=0., n=8, e=1.9, filet=None, bow=0., r0=.040, bout=.010): # un rayon galbé, soudé au moyeu et au rebord ; tw : torsion
     n = n if M.fin else 3; s = np.linspace(0, 1, n); rr = r0 + (rim - bout - r0) * s; z = f * (creux + (1. - creux) * s ** e) + bow * np.sin(PI * s); a = a0 + tw * s ** 1.4; P = np.stack([rr * np.cos(a), rr * np.sin(a), z], 1); w = np.interp(s, np.linspace(0, 1, np.size(w)), np.ravel(w)); t = np.interp(s, np.linspace(0, 1, np.size(t)), np.ravel(t)); P[:, 2] -= t * .5; T = unit(np.gradient(P, axis=0)); up = unit(np.cross(np.cross(T, [0, 0, 1.]), T)); M.bar(P, w, t, mat, up, .55, False)
     if filet is not None and M.fin: Q = P + up * (t[:, None] * .5 + .0006); M.bar(Q[1:-1], w[1:-1] * .34, .0022, filet, up[1:-1], .3, False)
