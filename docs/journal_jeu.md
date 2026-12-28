@@ -8,6 +8,7 @@ Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour 
 - **Fait** : état `glisse` dans `allure.gd` (`_glisse`, `_torse`, `elan`, `equi`) et `_glisse` dans `joueur.gd`. Partie d'essai : `tools/jeux/rato_glisse.json`.
 - **Vérifié** : glissade, virages, freinage, choc contre un sapin, sauts, roulade, demi-tour, 4 chutes en forte pente ; images PC et rendu téléphone.
 - **Pas vérifié** : fluidité remesurée, vrai iPhone, manette, son de la glissade à l'oreille.
+- **Après réunion avec la carte V3** : marche, glissade, chutes, moto et choc rejoués, les 21 courses se terminent. La caméra à pied garde la règle des tunnels.
 - **À savoir** : en rendu téléphone, les traces dans la neige sont plus foncées que sur PC.
 
 ## 28/12/2026 : Rato marche, court, tombe et se relève (Livio, D1 et D2)
