@@ -2,15 +2,17 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
-## À reprendre : véhicules V3, groupe 9 (Foudre, Condor, Martinet, Colibri, Alizé, Cormoran)
+## 28/12/2026 : véhicules V3, groupe 9 (les six appareils volants)
 
-- **État** : les six formes sont dessinées dans `tools/vehicles/avions3.py`, mais **rien n'est changé dans le jeu** : les anciens modèles sont toujours en place, car les nouveaux n'ont pas été contrôlés en jeu. Pour les fabriquer : `blender -b --python tools/vehicles/avions3.py -- foudre v 1` (même chose pour les autres noms).
-- **Foudre** : presque finie (+5 % de près, -8 % en version légère). Reste le contrôle en jeu.
-- **Condor** : ne se fabrique pas encore. Une pièce tournée à un seul point fait échouer `lathe` : dans `condor_details`, `sharp=(5,)` sur la bouche de turbine désigne le dernier point, il faut l'enlever.
-- **Versions légères trop lourdes** : Martinet +13 %, Colibri +39 %, Alizé +23 %, Cormoran +61 %. Il faut retirer des montants de vitres, des filets et des segments quand `d0` est faux.
-- **Défauts vus** : pneus qui percent le haut des sabots (Alizé), filets à demi enfoncés dans la coque (Colibri, flotteurs et avant du Cormoran), tapis des flotteurs déchiré, feu du Colibri qui flotte au-dessus du capot, tube et taquets qui flottent sur les flotteurs du Cormoran.
-- **Ensuite** : contrôle habituel (jour, nuit, abîmé, autre couleur, vue pilote, PC et téléphone, images par seconde), `essai.sh air`, course aérienne, vignettes, ajout des six noms dans `A_PART` (`engins.py`), puis groupe 10 (véhicules de la circulation).
-- **Après le groupe 10** : refaire les voitures des groupes 1 à 3 avec les dernières corrections de l'atelier (`forge.py`, `aurion.py`), puis contrôle général et les 17 courses.
+- **Pour le joueur** : Foudre F-9 : chasseur à double aile en triangle, entrées d'air en biseau, tuyères en dents de scie, F-9 sur le nez et 9 sur les dérives. Condor : nez vitré presque droit, caisse haute, deux turbines ouvertes avec leurs aubes, treuil, porte sur rails, flotteurs latéraux qui portent les roues. Martinet 300 : gros capot rond ouvert sur sept cylindres, rayons de soleil sur l'aile, dérive haubanée. Colibri : bulle en goutte, poutre très fine, patins galbés, arceau de queue. Alizé : petit nez rond, cabine vitrée jusqu'à l'arrière, aile effilée. Cormoran : hydravion de brousse, moteur en étoile, cabine carrée, double hauban, flotteurs à marche, échelle.
+- **Pièces tournantes neuves** : hélices à pales vrillées, rotors avec plateau et biellettes. Mêmes rayons et mêmes nombres de pales.
+- **Inchangé** : collisions, caractéristiques, roues, place du pilote, vues pilote. `vehicules.json` n'est pas modifié. Tout est dans `tools/vehicles/avions3.py`.
+- **Vérifié en vol, sur PC et en rendu téléphone** : jour, nuit, autre couleur, abîmé, vue pilote, 12 vues en blanc mat. `verif.sh` bon ; courses `ciel` finie avec le Martinet et `canyon` avec la Foudre ; `essai.sh air` : les six décollent, tournent et se posent. Pas essayé sur un vrai iPhone.
+- **Images par seconde**, anciens et nouveaux modèles alternés, six appareils à l'écran : aucune différence mesurable (5,4 et 5,2 ms par image sur PC, 2,1 ms en rendu téléphone, à 0,1 ms près).
+- **Poids** : de près, de -20 % (Colibri) à +17 % (Cormoran) ; version légère, de -18 % (Foudre) à égal (Colibri).
+- **Trouvé à la relecture, et corrigé** : filets déchirés ou enfoncés dans la coque, échappements ouverts sur le vide, pneus qui perçaient leur carénage, turbines du Condor noyées dans le capot et phares avant cachés sous sa peau, feux et taquets qui flottaient.
+- **Encore imparfait** : le nez vitré du Condor garde de légères facettes ; à travers les vitres du Condor, du Colibri, de l'Alizé et du Cormoran, on ne voit pas d'intérieur (vitres teintées, comme avant).
+- **Ensuite** : groupe 10 (véhicules de la circulation), puis refaire les voitures des groupes 1 à 3 avec les dernières corrections de l'atelier et les défauts relevés à la relecture (Y du phare de la Vulcan, feux arrière droits de la Tempest, bande avant de la Kryos, calandre de l'Atlas, poupe de la Riviera, aile avant de la Monoplace), puis contrôle général et les 17 courses.
 
 ## 28/12/2026 : véhicules V3, groupe 8 (les six bateaux)
 
