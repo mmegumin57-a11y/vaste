@@ -52,7 +52,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Circulation, piétons, public | `trafic.gd`, `foule.gd`, `public.gd`, `pilote.gd` |
 | Courses | `courses.gd`, `course_hud.gd`, `decor.gd`, `balises.gd` |
 | Menus et progression | `menu.gd`, `garage.gd`, `gacha.gd`, `sauve.gd`, `ui.gd`, `hud.gd`, `carte_vue.gd` |
-| Commandes, caméra, personnage | `cmd.gd`, `tactile.gd`, `camjeu.gd`, `joueur.gd`, `perso.gd`, `pose.gd` |
+| Commandes, caméra, personnage | `cmd.gd`, `tactile.gd`, `camjeu.gd`, `joueur.gd`, `perso.gd`, `os_rato.gd` (doigts, visage, épaules de Rato), `pose.gd` |
 | Sons | `sons.gd` |
 | Essais | `scenario.gd`, `essai.gd`, `film.gd`, `shots.gd`, `studio.gd`, `mes.gd` |
 
@@ -76,7 +76,8 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Pièces de l’atelier et moteurs (après un changement de voiture) | `cd tools/vehicles && python atelier.py` ; jantes : `jantes_atelier.py` dans Blender |
 | Garage (pièce, lumière, logo) | `python tools/blender/atelier_images.py`, puis `atelier_decor.py -- cuire` dans Blender |
 | Voitures de circulation | `tools/vehicles/peaux.py`, puis `lointain.py` |
-| Personnages | `tools/persos/perso.py` |
+| Passants | `tools/persos/perso.py` |
+| Rato, ses vêtements et ses accessoires | `bash tools/persos/rato.sh` (Blender 5.x, environ 1 min 20), puis `python tools/alleger.py geo` |
 | Sons | `cd tools/son && python moteurs.py && python effets.py && python musique.py` |
 | Données légères et versions à distribuer | `bash tools/exporter.sh pc` ou `iphone` |
 

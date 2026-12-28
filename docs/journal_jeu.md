@@ -267,3 +267,13 @@ Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour 
 ## 27/12/2026 : mode admin
 
 Réglages, Partie, « Mode admin » : prête les 43 véhicules. Le couper ne retire que les véhicules prêtés (liste `admin` de la sauvegarde) ; un véhicule gagné entre-temps reste acquis. Vérifié sur PC avec `tools/jeux/admin.json`.
+
+## 28/12/2026 : nouveau Rato (Livio)
+
+- **Pour le joueur** : Rato est refait entièrement. Vraie tête de rat (museau, oreilles fines, paupières, mâchoire, incisives), mains roses à cinq doigts, sweat à capuche, jean et baskets aux plis simulés. Il cligne des yeux, regarde autour de lui, renifle, bouge les oreilles et ouvre la gueule quand il est essoufflé. Ses doigts s'écartent en tombant et se ferment sur les commandes.
+- **Dans les véhicules** : la queue ne traverse plus rien. Elle est enroulée sur les genoux dans les cabines, relevée derrière sur les motos, quads et jet-skis, pendante sous le réacteur dorsal. Le dos se penche si les commandes sont loin.
+- **Vêtements** : séparés du corps (`p_hab_*.vprs`), accrochés par `Perso.habits({haut, bas, pieds})`. Pour en ajouter un, il faut un patron dans `rato.py` et une simulation dans `rato_blender.py`. Le corps nu (`p_rato_nu`) existe mais le jeu ne l'affiche pas encore : enlever une pièce laisse un vide.
+- **Technique** : les 23 os d'avant n'ont pas bougé, donc toutes les poses marchent. 52 os d'appoint sont calculés par `os_rato.gd`. `Perso.J` ne contient que les 23 premiers. Casquette, bonnet, casque, lunettes et audio sont retaillés sur la nouvelle tête.
+- **À faire après une mise à jour** : `python tools/alleger.py`, sinon le rendu téléphone lit les anciens modèles (sous Windows, mettre `PYTHONUTF8=1` devant si la commande s'arrête sur une flèche).
+- **Vérifié** : marche, course, saut, chutes, glissade, choc à moto, tous les accessoires, une vingtaine de véhicules, rendus PC et téléphone. Coût en ville : 0,1 ms au plus sur 9,4 ms par image.
+- **Reste** : en vue conducteur, les mains sont encore les anciens gants de cuir. Pas essayé sur un vrai iPhone. Une perte de la carte graphique au démarrage d'un essai, avec trois parties lancées ensemble ; elle n'est pas revenue sur les essais suivants.
