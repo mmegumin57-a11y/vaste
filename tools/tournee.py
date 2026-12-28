@@ -1,4 +1,4 @@
-# Tournée de contrôle : photographie toute la carte, carré par carré, et range les images en planches de 16 (build/vues/<nom>_00.jpg…). python tools/tournee.py nom [pas=512] ; TOD=13 heure, GL=1 rendu du téléphone, ZONE=x0,x1,z0,z1
+# Tournée de contrôle : photographie toute la carte, carré par carré, et range les images en planches de 16 (build/vues/<nom>_00.jpg…). python tools/tournee.py nom [pas=512] ; TOD=13 heure, GL=1 rendu du téléphone, ZONE=x0,x1,z0,z1, LOT=0,3 seulement ces planches, ROUTES=1 vues au volant le long de toutes les routes
 import json, math, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'world'))
@@ -16,8 +16,15 @@ def points(pas, zone): # un point de vue par carré : de trois quarts, au-dessus
                 if best is None or cy < best[0] - 40: best = (cy, cx, cz)
             L.append(['%d %d' % (x, z), float(x), y, float(z), 0, 0, [round(float(best[1]), 1), round(float(best[0]), 1), round(float(best[2]), 1)]])
     return L
+def routes(pas): # au volant : un point de vue tous les `pas` mètres sur chaque route, à 2,2 m au-dessus de la chaussée, regard vers l'avant
+    L = []
+    for r in json.load(open('game/assets/world/roads.json', encoding='utf8')):
+        P = np.array([[float(v) for v in p[:3]] for p in r['p']]); s = np.r_[0, np.cumsum(np.hypot(*np.diff(P[:, [0, 2]], axis=0).T))]; at = lambda d: np.array([np.interp(d, s, P[:, k]) for k in range(3)])
+        for d in np.arange(min(30., s[-1] * .3), max(s[-1] - 45., 31.), pas):
+            a, b = at(d), at(min(d + 45., s[-1])); L.append(['%s %d' % (r['id'], d), float(b[0]), float(b[1]) + .6, float(b[2]), 0, 0, [round(float(a[0]), 1), round(float(a[1]) + 2.2, 1), round(float(a[2]), 1)]])
+    return L
 if __name__ == '__main__':
-    nom = sys.argv[1]; pas = float(sys.argv[2]) if len(sys.argv) > 2 else 512.; zone = [float(v) for v in os.environ.get('ZONE', '-4096,4096,-4096,4096').split(',')]; L = points(pas, zone); print(len(L), 'points de vue')
+    nom = sys.argv[1]; pas = float(sys.argv[2]) if len(sys.argv) > 2 else 512.; zone = [float(v) for v in os.environ.get('ZONE', '-4096,4096,-4096,4096').split(',')]; L = routes(pas) if os.environ.get('ROUTES') else points(pas, zone); print(len(L), 'points de vue')
     for k in range(0, len(L), 16):
         if os.environ.get('LOT') and str(k // 16) not in os.environ['LOT'].split(','): continue
         photos(L[k:k + 16], '%s_%02d' % (nom, k // 16), bool(os.environ.get('GL')), float(os.environ.get('TOD', 13)), 4, 480, 62., int(os.environ.get('PAR', 3)))

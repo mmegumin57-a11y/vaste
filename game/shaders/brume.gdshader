@@ -45,7 +45,7 @@ void fragment() {
 #endif
 		float dc = (0.52 - n) * 2.6; ya += dc; yb += dc; vec2 yy = vec2(ya, yb), F = -mix(vec2(0.45) + (0.35 - yy), max(1.25 - yy, 0.0) * max(1.25 - yy, 0.0) / 1.8, step(0.35, yy)); float g = abs(yb - ya) > 0.002 ? (F.y - F.x) / (yb - ya) : clamp((1.25 - ya) / 0.9, 0.0, 1.0), y = clamp(mix(ya, yb, 0.5), -1.0, 1.2);
 		float r = c.x * clamp(g, 0.0, 1.0) * (0.35 + 1.3 * n); r *= mix(1.0, smoothstep(25.0, 420.0, t) * 0.55, dedans); if (r < 0.0005) continue;
-		float e = exp(-r * force * 0.040 * dt), pr = exp(-max(1.3 - y, 0.0) * 0.85); vec3 am = sky_amb * mix(bleu, vec3(0.80, 0.88, 1.0), clamp(y * 0.5 + 0.2, 0.0, 1.0)) * (0.62 + 0.75 * pr) * 0.80, so = sun_col * (hg + 0.10) * pr * 0.62; vec3 col = am + so; col = mix(col, (am + so) * vec3(1.55, 1.10, 0.50) + vec3(0.10, 0.058, 0.012) * (0.25 + night), clamp(c.w, 0.0, 1.0) * 0.85); col = mix(col, (am + so) * vec3(0.95, 0.72, 0.58), clamp(-c.w, 0.0, 1.0)); if (night > 0.02) col += lamp_light(vec3(p.x, c.y, p.z), 1.0) * 0.10;
+		float e = exp(-r * force * 0.040 * dt), pr = exp(-max(1.3 - y, 0.0) * 0.85); vec3 am = sky_amb * mix(bleu, vec3(0.80, 0.88, 1.0), clamp(y * 0.5 + 0.2, 0.0, 1.0)) * (0.62 + 0.75 * pr) * 0.80, so = sun_col * (hg + 0.10) * pr * 0.62; vec3 col = am + so; col = mix(col, (am + so) * mix(vec3(1.55, 1.10, 0.50), vec3(1.10, 1.0, 0.84), night) + vec3(0.10, 0.058, 0.012) * (0.25 - 0.17 * night) /* la nuit, la brume dorée reste à peine tiède : sinon elle ressemble à une fumée orange */, clamp(c.w, 0.0, 1.0) * 0.85); col = mix(col, (am + so) * vec3(0.95, 0.72, 0.58), clamp(-c.w, 0.0, 1.0)); if (night > 0.02) col += lamp_light(vec3(p.x, c.y, p.z), 1.0) * 0.10;
 		L += col * T * (1.0 - e); T *= e; if (T < 0.015) { T = 0.0; break; }
 	}
 #ifdef HQ
