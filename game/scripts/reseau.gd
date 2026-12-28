@@ -5,12 +5,25 @@ static var V := {}
 static var N: PackedVector3Array
 static var A := {} # nœud → [[voisin, longueur, route, i0, i1]]
 static var gr := {}
+static var ponts: Array = [] # [tracé vu de dessus, largeur, piste ?, centre, rayon] : ponts, digues et tunnels, absents de l’image des routes
 static var interdit := {} # sens uniques : (de, vers) refusés
+static func _ouvrages(p: PackedVector3Array, ou: PackedByteArray, w: float, terre: bool) -> void: ## découpe chaque ouvrage en bouts d’environ 80 m, pour la carte
+	var i := 0
+	while i < p.size():
+		if ou[i] == 0: i += 1; continue
+		var L := PackedVector2Array(); var a := maxi(i - 2, 0)
+		while i < p.size() and ou[i] == 1: i += 1
+		var b := mini(i + 1, p.size() - 1); var k := a
+		while true:
+			L.append(Vector2(p[k].x, p[k].z))
+			if L.size() == 5 or k == b: if L.size() > 1: ponts.append([L, w, terre, (L[0] + L[L.size() - 1]) * 0.5, L[0].distance_to(L[L.size() - 1]) * 0.5 + 12.0]); L = PackedVector2Array([L[L.size() - 1]])
+			if k == b: break
+			k = mini(k + 4, b)
 static func init() -> void:
 	if not R.is_empty(): return
 	for r: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/roads.json")):
 		var p := PackedVector3Array(); var ou := PackedByteArray(); for q: Array in r.p: p.append(Vector3(q[0], q[1], q[2])); ou.append(1 if q.size() > 3 and q[3] else 0)
-		R[r.id] = {"nom": r.name, "t": r.t, "w": r.w, "p": p, "o": ou}
+		R[r.id] = {"nom": r.name, "t": r.t, "w": r.w, "p": p, "o": ou}; _ouvrages(p, ou, r.w, r.t == "dirt")
 	V = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/ville.json"))
 	for n: Array in V.nodes: N.append(Vector3(n[0], V.y, n[1]))
 	for e: Array in V.edges:

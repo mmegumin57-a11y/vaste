@@ -17,8 +17,24 @@ var scale_view := 1.0
 func _ready() -> void:
 	mat = ShaderMaterial.new(); mat.shader = load("res://shaders/bati.gdshader"); mat.set_shader_parameter("g_alb", Donnees.tex("res://assets/textures/ground_albedo.png")); mat.set_shader_parameter("g_nrm", Donnees.tex("res://assets/textures/ground_normal.png")); mat.set_shader_parameter("signs", Donnees.tex("res://assets/textures/signs.png")); mat.set_shader_parameter("r_alb", Donnees.tex("res://assets/textures/route_a.png")); mat.set_shader_parameter("r_nrm", Donnees.tex("res://assets/textures/route_n.png")); scale_view = 1.0 if World.hq else 0.42
 	var ft := "res://assets/m/tel.vpz"
-	if not World.hq and FileAccess.file_exists(ft): open(FileAccess.get_file_as_bytes(ft), true); _secteurs(); return
-	for f: String in ["infra", "ville", "monuments", "decors"]: var q := Donnees.paquet(f); if FileAccess.file_exists(q): open(FileAccess.get_file_as_bytes(q), q.ends_with(".vpz"))
+	if not World.hq and FileAccess.file_exists(ft): open(FileAccess.get_file_as_bytes(ft), true); _secteurs(); _mer(); return
+	for f: String in ["infra", "ville", "monuments", "decors", "v3", "v3n"]: var q := Donnees.paquet(f); if FileAccess.file_exists(q): open(FileAccess.get_file_as_bytes(q), q.ends_with(".vpz"))
+	_mer()
+# --- mer profonde : paquet à part, affiché seulement quand la caméra est dans l’eau ou juste au-dessus ---
+var m0 := 0 # premier morceau de ce paquet
+var qm: Array[int] = []
+var lastm := Vector3(1e9, 0, 0)
+func _mer() -> void:
+	m0 = E.size(); var q := Donnees.paquet("v3o"); if FileAccess.file_exists(q): open(FileAccess.get_file_as_bytes(q), q.ends_with(".vpz"))
+func _maj_mer(c: Vector3) -> void:
+	lastm = c; qm.clear(); var D := {}; var pres := c.y < 14.0
+	for i in range(m0, E.size()):
+		var e: Array = E[i]
+		if e[0] == 3: continue
+		var d := _d(e, c) if pres else 1e9; var v: float = ([620.0, 330.0, 140.0] if World.hq else [330.0, 170.0, 70.0])[e[0]]
+		if live.has(i): if d > v * 1.15: live[i].queue_free(); live.erase(i)
+		if d < v and not live.has(i): qm.append(i); D[i] = d
+	qm.sort_custom(func(a: int, b: int) -> bool: return D[a] < D[b])
 # --- téléphone : secteurs de 1024 m, en version simplifiée au loin et détaillée (cellules de 512 m) de près ---
 var sect := {} # secteur → [indice lointain, indices proches, proche demandé, proche affiché]
 var grille := {} # case de 256 m → indices des couches fines
@@ -70,7 +86,7 @@ func _build(i: int) -> void:
 	var e: Array = E[i]; var nv: int = e[4]; var b := _bloc(e, nv * 40 + int(e[5]) * 4); var o := 0; var a := []; a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = b.slice(o, o + nv * 12).to_vector3_array(); o += nv * 12; a[Mesh.ARRAY_NORMAL] = b.slice(o, o + nv * 12).to_vector3_array(); o += nv * 12; a[Mesh.ARRAY_TEX_UV] = b.slice(o, o + nv * 8).to_vector2_array(); o += nv * 8; a[Mesh.ARRAY_CUSTOM0] = b.slice(o, o + nv * 4); o += nv * 4; a[Mesh.ARRAY_CUSTOM1] = b.slice(o, o + nv * 4); o += nv * 4; a[Mesh.ARRAY_INDEX] = b.slice(o, o + e[5] * 4).to_int32_array()
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)); var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = mat; mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; if e[0] == 1 or e[0] == 2: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if World.hq and _d(e, last) < (110.0 if e[0] == 2 else 380.0) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if not sect.is_empty() and (e[0] == 0 or e[0] == 4): mi.visible = e[0] == 4; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if e[0] == 0 and _d(e, last) < 190.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not sect.is_empty() and i < m0 and (e[0] == 0 or e[0] == 4): mi.visible = e[0] == 4; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if e[0] == 0 and _d(e, last) < 190.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi); live[i] = mi
 static var parts := {}
 static func part(n: String) -> ArrayMesh: ## pièce isolée centrée sur l'origine (rotor, nacelle, ballon…)
@@ -84,10 +100,13 @@ static func part(n: String) -> ArrayMesh: ## pièce isolée centrée sur l'origi
 	parts[n] = m; return m
 func _d(e: Array, c: Vector3) -> float: return Vector3(maxf(maxf(e[1] - c.x, c.x - e[1] - e[3]), 0.0), maxf(maxf(e[7] - c.y, c.y - e[8]), 0.0), maxf(maxf(e[2] - c.z, c.z - e[2] - e[3]), 0.0)).length()
 func update(c: Vector3, all := false) -> void:
+	if c.distance_squared_to(lastm) > 100.0 or all: _maj_mer(c)
+	var tm := Time.get_ticks_usec()
+	while not qm.is_empty() and (all or Time.get_ticks_usec() - tm < 1500): _build(qm.pop_front())
 	if not sect.is_empty(): _maj_tel(c, all); return
 	if c.distance_squared_to(last) > 400.0 or all:
 		last = c; queue.clear(); var D := {}
-		for i in E.size():
+		for i in m0:
 			var e: Array = E[i]
 			if e[0] == 3: continue
 			var d := _d(e, c); var v: float = VIEW[e[0]] * (scale_view if e[0] > 0 else 1.0)

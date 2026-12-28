@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { HALF, clamp, sstep, samp, lerp, rng, noise } from './lib.mjs';
 import { Geo, S, V } from './geo.mjs';
 import { kit, inset } from './batir.mjs';
-export const root = new URL('../../build/world/', import.meta.url), out = new URL('../../game/assets/world/', import.meta.url), models = new URL('../../build/models/', import.meta.url), M = 4096, W3 = [255, 255, 255];
+export const root = new URL('../../' + (process.env.MONDE || 'build/world') + '/', import.meta.url), out = new URL('../../game/assets/world/', import.meta.url), models = new URL('../../build/models/', import.meta.url), M = 4096, W3 = [255, 255, 255];
 const f32 = f => { const b = fs.readFileSync(new URL(f, root)); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 export const F = f32('hfinal1.f32'), RD = f32('rdistf.f32'), CO = f32('coast2048.f32'), BW = fs.readFileSync(new URL('bw2048.u8', root)), H = (x, z) => samp(F, M, x, z), cel = (x, z) => clamp((z + HALF) >> 2, 0, 2047) * 2048 + clamp((x + HALF) >> 2, 0, 2047), SG = JSON.parse(fs.readFileSync(new URL('signs.json', root)));
 export const G = new Geo(), R = rng(9091), trees = [], glow = [], keep = [], J = { turbines: [], moulins: [], berths: [], feux: [] }, ctx = { Y: 0, trees, glow, heli: [] }, K = kit(G, R, ctx), U = K.U, pick = K.pick, P3 = K.P3;

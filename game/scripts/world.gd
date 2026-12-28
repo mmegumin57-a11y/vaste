@@ -35,7 +35,7 @@ func height(x: float, z: float) -> float:
 	var fx := clampf((x + HALF) / cell, 0.0, hn - 1.001); var fz := clampf((z + HALF) / cell, 0.0, hn - 1.001)
 	var ix := int(fx); var iz := int(fz); fx -= ix; fz -= iz; var o := (iz * hn + ix) * 2; var r := hn * 2
 	var a := hd.decode_u16(o); var b := hd.decode_u16(o + 2); var c := hd.decode_u16(o + r); var d := hd.decode_u16(o + r + 2)
-	return ((a * (1.0 - fx) + b * fx) * (1.0 - fz) + (c * (1.0 - fx) + d * fx) * fz) * (1400.0 / 65535.0) - 110.0
+	return ((a * (1.0 - fx) + b * fx) * (1.0 - fz) + (c * (1.0 - fx) + d * fx) * fz) * (1600.0 / 65535.0) - 310.0
 
 func normal(x: float, z: float, e := 2.0) -> Vector3:
 	return Vector3(height(x - e, z) - height(x + e, z), 2.0 * e, height(x, z - e) - height(x, z + e)).normalized()
@@ -46,6 +46,14 @@ func in_lake(x: float, z: float) -> bool:
 
 func water_y(x: float, z: float) -> float:
 	return LAKE_Y if in_lake(x, z) else 0.0
+
+var sous := 0.0 # 1 quand la caméra est dans le tunnel : ni pluie, ni ciel dans les vitres
+var _bouches: Array = [] # entrées du tunnel routier : x, z, axe, altitude de la chaussée
+func en_tunnel(p: Vector3) -> bool: ## ce point est-il dans le tunnel ? Le relief passe alors au-dessus : ne pas s'y recaler
+	if _bouches.is_empty(): _bouches = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/holes.json"))
+	var a := Vector2(_bouches[0][0], _bouches[0][1]); var ab := Vector2(_bouches[1][0], _bouches[1][1]) - a; var q := Vector2(p.x, p.z) - a; var t := q.dot(ab) / ab.length_squared()
+	if t < 0.0 or t > 1.0 or (q - ab * t).length() > 7.5: return false
+	var y := lerpf(_bouches[0][4], _bouches[1][4], t); return p.y > y - 2.0 and p.y < y + 9.0
 
 func biome(x: float, z: float) -> int:
 	return surf[clampi(int((z + HALF) / 16.0), 0, 511) * 512 + clampi(int((x + HALF) / 16.0), 0, 511)]

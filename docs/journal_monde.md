@@ -2,6 +2,48 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : travail de Livio réuni, voiture qui file droit (Jules)
+
+- **Pour le joueur** : les cinq engins insolites de Livio et ses nouveaux dérapages sur la carte corrigée. En ligne droite, la voiture ne zigzague plus après un petit coup de volant. Après un gros choc, la direction tire un instant puis revient droite toute seule. Sur une route penchée, la voiture glisse moins vers le bas.
+- **Fait** : `origin/main` (demandes 17 et 18) et la branche `feuille-de-route` réunis dans `carte-et-engins`. Cinq conflits (`CLAUDE.md`, `README.md`, `camjeu.gd`, `hud.gd`, `jeu.gd`) : les ajouts des deux côtés sont gardés.
+- **Pour Livio, dans sa zone** : à la demande de Jules, trois lignes changées dans `_route` et `_m_physics_process` de `vehicule.gd`, et `CAP_DOUX` ajouté dans `conduite.gd`. L'aide au contre-braquage est plus douce sous 4° d'angle à grande vitesse, et inchangée au-dessus de 11°. `tire` (direction faussée) s'efface en 2 s au plus après un choc.
+- **Vérifié** : nouvel essai `bash tools/essai.sh droit:mistral,brutus` (volant lâché, coup de volant, route penchée, choc). À 200 km/h, après un coup de volant : 1 ou 2 va-et-vient au lieu de 7 à 9 (Mistral, Brutus, Solane, Nomade ; l'Aurion et la Monoplace atteignent le bord de la piste d'essai, où l'herbe est plus basse). Quatre secondes après un gros choc : 0° d'écart, au lieu de 18 à 44° de déviation. Dérapages, freinage et accélérations comparés avant et après : presque identiques, 1 à 6 % d'adhérence en moins en virage pour la plupart des voitures. Les 21 courses se terminent.
+- **À savoir** : pas essayé sur un vrai iPhone, ni à la manette.
+
+## 28/12/2026 : contrôle complet de la carte V3 (Jules)
+
+- **Pour le joueur** : des routes et des décors plus propres partout. Les accotements ne flottent plus, la terre ne recouvre plus les murs de soutènement, les plages et les pieds de falaise descendent dans la mer sans marches, la limite entre l'herbe et le sable n'est plus quadrillée. Les gros éclairages de nuit n'éblouissent plus et les éclairs blancs ont disparu. La fin de la route des Cimes ne se superpose plus à elle-même. Sur iPhone, on ne voit plus à travers la roche au loin.
+- **Fait** : `relief.py` (rivages, embouchure du canyon, paroi sculptée, pieds de falaise), `terre_murs.py` (terre devant les murs, pointes, accotements appuyés), `infra.mjs` (jupes sous les accotements près des murs), `terrain.gd` et `terrain.gdshader` (jupes sous les tuiles, limites de sol irrégulières), `purge.gd` (pixels au calcul impossible), `sites.py` (tracé des Cimes), `ile.mjs` (toit des stands de Nacre).
+- **Outils** : `tournee.py` photographie toute la carte ; `verif_droites.py`, `verif_murs.py` et `verif_lampes.py` cherchent les murs droits, les murs couverts par la terre et les lumières trop fortes.
+- **Vérifié** : cinq tours de la carte, soit 856 photos par tour complet (jour, au volant, nuit, téléphone). Le 4e a été arrêté en route. `tout_verifier.sh` : 178 km de routes parcourus, 0 défaut, aucun trou dans la chaussée. PC : 159 à 203 images par seconde ; rendu du téléphone sur PC : 233 à 277.
+- **À savoir** : les défauts trouvés au 5e tour sont corrigés et revus en photo un par un, mais il n'y a pas eu de 6e tour complet. Il reste six petits points où la terre dépasse d'une piste de jungle. Pas essayé sur un vrai iPhone.
+
+## 28/12/2026 : carte V3 et V2.1 réunies (Jules)
+
+- **Pour le joueur** : la nouvelle carte avec les véhicules refaits, les dérapages, les accidents et l'atelier de Livio.
+- **Fait** : `origin/main` (étiquette `v2.1`) réuni à la V3 dans la branche `v3-livio`. Deux conflits, `hud.gd` et `menu.gd` : les ajouts des deux côtés sont gardés (profondeur du sous-marin et jauge de nitro, nouveaux lieux et texte de la nitro).
+- **Ajouté ensuite, le même jour** : le garage modélisé et le nouvel atelier de Livio (demande de fusion 16). Un conflit, dans `export_presets.cfg` : les deux listes de fichiers exclus sont réunies. Courses, physique, tours de routes, pages du garage et achats refaits après cet ajout, sur les deux rendus.
+- **Vérifié** : 21 courses terminées, `tout_verifier.sh` (178 km de routes, 0 défaut, avec les nouveaux réglages de la Mistral), essais `route route2 route3 air eau bosse glisse accident frein_main carac`, glisse sur la neige, choc en ville, atelier et achats, PC et rendu du téléphone. Fluidité identique à la V3 seule, deux passages alternés : 166 à 257 images par seconde sur PC. Rendu du téléphone sur PC : 253 à 292.
+- **À savoir** : les temps de course sont un peu plus longs, car Livio a réduit les accélérations. Sur téléphone, il n'y a pas de bouton pour réparer hors course : il faut passer par le garage. Pas essayé sur un vrai iPhone.
+
+## 28/12/2026 : V3, une carte pleine de vie (Jules)
+
+- **Pour le joueur** : de quoi faire dans chaque région. En montagne, on monte par une route à épingles jusqu'à une vraie station à 720 m, avec village, télécabines, télésièges, pistes balisées et skieurs. Au large, l'océan descend à 300 m : cité engloutie, chutes sous-marines, grotte, épaves, fumeurs noirs, station sous-marine, baleine et serpent géant. Un circuit de 5,28 km à l'échelle 1 occupe une île de la baie sud. Le désert gagne trois pyramides, un sphinx, une citadelle, un ver des sables et un grand canyon. La capitale et le château du lac sont bien plus grands. Hameaux, moulins, ruines, abbayes et temples dans la campagne. Quatre courses de plus, quatre plongées dans le menu Carte.
+- **Fait** : tout est décrit dans [V3.md](V3.md) : lieux, fichiers, commandes. Le sous-marin allume ses phares sous 16 m, le plongeur a une lampe, la profondeur s'affiche.
+- **Corrigé pendant le contrôle** : un quad cassait la physique au départ de la descente, un rocher avait poussé sur la piste d'atterrissage, deux arbres au milieu d'une route, la rue du village passait trois mètres au-dessus des portes, la moissonneuse du désert flottait, un bout de rue du château aussi.
+- **Vérifié** : `tout_verifier.sh` (aucun trou, 178 km de routes parcourus, 0 défaut), 21 courses terminées, physique identique à la V2. PC : 149 à 281 images par seconde à terre, 245 à 323 sous l'eau. Rendu du téléphone sur PC : 255 à 354. Photos de jour et de nuit sur les deux rendus.
+- **À savoir** : les altitudes sont codées de −310 à 1290 m, et non plus −110. `build_world.sh` et `refaire_routes.sh` refusent de tourner sur la V3, car ils effaceraient les nouvelles zones. Rien n'a été essayé sur un vrai iPhone. La version iPhone en ligne n'a pas changé.
+
+## 28/12/2026 : contrôle complet de la carte (Jules)
+
+- **Pour le joueur** : la Route des Brumes n'est plus sous le lac. L'Avenue du Soleil rejoint la place de l'arbre sans marche. En montagne, les routes sont posées sur le sol : une centaine de faux petits ponts et leurs parapets ont disparu, les bords dans le vide ont un remblai ou un mur de pierre. Les fourches n'ont plus deux routes dessinées l'une sur l'autre. Statues, conteneurs, grues, manège et poteaux qui flottaient sont reposés. Le sol touche le bord des dalles et le pied des bâtiments. Dans le tunnel, les trois vues marchent, sans reflet de ciel ni pluie.
+- **Cause principale** : dans les pentes, `infra.mjs` prenait l'altitude la plus basse alentour au lieu du point de route le plus proche. Le sol était creusé de plus d'un mètre.
+- **Vérifié** : `verif_carte.py` (0 m de route sous l'eau, avant 122 m), `verif_obst.py` (aucun trou), 146 photos le long de toutes les routes, 17 courses terminées, physique, rendu PC et téléphone. PC : 143 à 175 images par seconde.
+- **Deuxième passage, le même jour** : le viaduc de l'observatoire avait des lames de rocher de 50 m et une colonne de pierre au milieu de la route du col, remplacées par un vrai pont. Falaises entre les lacets adoucies, murs de soutènement en pente qui ne laissent plus passer la terre. Un panneau planté sur la voie devant le garage, un panneau et un lampadaire sur la piste des plaines sont remis au bord. La route de l'académie s'écarte de la tour qui bouchait une voie. Plus de plaques noires au début des pistes (masque du sol). Un pont porte la piste de la jungle au-dessus de la route. Clôture en bois retirée de la Route des Brumes, crâne du squelette écarté de la chaussée.
+- **Contrôle en une commande** : `bash tools/tout_verifier.sh` (environ deux minutes). Il fait aussi rouler une voiture sur toutes les routes et pistes, dans les deux sens (148 km, 0 défaut). `tools/tour_routes.sh` lance seulement cette partie.
+- **Outils** : `refaire_routes.sh` refait les routes et le relief à partir de la version `v2` ; `verif_carte.py`, `verif_pose.py`, `verif_surface.py`, `verif_terre.py`, `verif_trous.py`, `verif_marches.py`, `verif_gabarit.py` (objets sur une route), `verif_lames.py` et `verif_dents.py` (rochers) cherchent les défauts ; `tools/vues.py` photographie des endroits.
+- **À savoir** : `refaire_routes.sh` repart des fichiers de `v2`. Si quelqu'un change ensuite les monuments ou le relief livré, donner la nouvelle base : `BASE=<commit> bash tools/world/refaire_routes.sh`, après avoir vérifié que ses routes ne sont pas déjà les nouvelles. Après la fusion, refaire les données du téléphone avec `python tools/alleger.py`. La version iPhone en ligne n'a pas changé.
+
 ## 27/12/2026 : étape 8 du plan qualité, contrôle final (Livio)
 
 - **Pour le joueur** : les toits de neige ont du relief, des coulées et quelques bardeaux à nu.

@@ -1,0 +1,1 @@
+[{"w": 1}, {"tod": 11}, {"code": "jeu.menu.ouvrir('pause')"}, {"w": 1.5}, {"shot": "menu"}, {"code": "jeu.menu.aller('courses', false)"}, {"w": 1.5}, {"shot": "courses"}, {"code": "jeu.menu.aller('carte', false)"}, {"w": 1.5}, {"shot": "carte"}]

@@ -1,6 +1,6 @@
 # Garantit que le terrain ne dépasse jamais la chaussée (culées de pont, bosses). python tools/world/degager.py [ecrire] : corrige build/world/hfinal.f32
 import json, sys, os, numpy as np
-os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); N = 4096; F = np.fromfile('build/world/hfinal.f32', np.float32).reshape(N, N); R = json.load(open('build/world/roads_final.json', encoding='utf8')); G = F.copy(); tot = 0
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); B = os.environ.get('MONDE', 'build/world') + '/'; N = 4096; F = np.fromfile(B + 'hfinal.f32', np.float32).reshape(N, N); R = json.load(open(B + 'roads_final.json', encoding='utf8')); G = F.copy(); tot = 0
 def bil(x, z):
     a, b = (x + 4096) / 2, (z + 4096) / 2; i, j = a.astype(int), b.astype(int); u, v = a - i, b - j; g = lambda q, p: F[np.clip(q, 0, N - 1), np.clip(p, 0, N - 1)]; return (g(j, i) * (1 - u) + g(j, i + 1) * u) * (1 - v) + (g(j + 1, i) * (1 - u) + g(j + 1, i + 1) * u) * v
 for r in R:
@@ -12,11 +12,10 @@ for r in R:
     S = np.array(S); T = np.gradient(S[:, [0, 2]], axis=0); T /= np.linalg.norm(T, axis=1)[:, None] + 1e-9; D = np.max([bil(S[:, 0] - T[:, 1] * o, S[:, 2] + T[:, 0] * o) - S[:, 1] for o in np.linspace(-hw, hw, 7)], axis=0); bad = D > -.12
     if bad.any():
         k = [i for i in np.nonzero(bad)[0] if i == 0 or not bad[i - 1]]; print(r['id'], 'endroits', len(k), 'mètres', int(bad.sum()), 'max +%.2f' % D.max(), [(int(S[i, 0]), int(S[i, 2]), C[i], round(float(D[i:i + 40].max()), 2)) for i in k[:7]])
-    if r['t'] == 'dirt': continue # piste : le terrain est la chaussée
     pt = np.array([c not in ('', 'slot', 'great', 'arch') for c in C]); dt = np.array([np.linalg.norm(P[[i for i, k in enumerate(K) if k == 'tunnel']] - q, axis=1).min() if 'tunnel' in K else 99. for q in S]); ok = dt > 14.
     for o in np.linspace(-hw - 1.4, hw + 1.4, int(hw * 2) + 5): # abaisse les nœuds sous toute la largeur
-        x, z = S[:, 0] - T[:, 1] * o, S[:, 2] + T[:, 0] * o; i, j = np.floor((x + 4096) / 2).astype(int), np.floor((z + 4096) / 2).astype(int); g = ok & (pt | (abs(o) <= hw + .5)); lim = (S[:, 1] - np.where(pt, 1.70, .16)).astype(np.float32)
+        x, z = S[:, 0] - T[:, 1] * o, S[:, 2] + T[:, 0] * o; i, j = np.floor((x + 4096) / 2).astype(int), np.floor((z + 4096) / 2).astype(int); piste = r['t'] == 'dirt'; g = ok & (pt | (abs(o) <= hw + .5) & (not piste)); lim = (S[:, 1] - np.where(pt, .10 if piste else 1.70, .16)).astype(np.float32) # piste : le terrain est la chaussée, sauf sous ses ponts
         for di in (0, 1):
             for dj in (0, 1): m = g & (i + di < N) & (j + dj < N) & (i >= 0) & (j >= 0); np.minimum.at(G, (j[m] + dj, i[m] + di), lim[m])
 print('noeuds abaissés', int((G < F - .01).sum()), 'baisse max %.2f m' % float((F - G).max()))
-if 'ecrire' in sys.argv: G.tofile('build/world/hfinal.f32')
+if 'ecrire' in sys.argv: G.tofile(B + 'hfinal.f32')

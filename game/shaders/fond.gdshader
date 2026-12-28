@@ -24,9 +24,10 @@ void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz, l = VERTEX - o; vec2 r = h2(o.xz + graine * 17.3), r2 = h2(o.zx * 1.7 + graine * 5.1 + 9.1), p = o.xz + (r - 0.5) * ecart; float y = wh(p), pf = -y, n1 = textureLod(w_noise, p / 210.0, 1.0).r, n2 = textureLod(w_noise, p / 64.0 + 0.3, 0.0).g; vec3 tn = w_nrm(p);
 	float lieu = 0.0; for (int i = 0; i < 3; i++) lieu = max(lieu, exp(-dot(p - sites[i], p - sites[i]) / 5200.0)); float recif = clamp(smoothstep(0.49, 0.57, n1) + lieu, 0.0, 1.0) * smoothstep(0.36, 0.52, n2), m;
 	if (kind == 0) m = (1.0 - recif * 0.8) * smoothstep(0.44, 0.55, n2 * 0.6 + n1 * 0.4 + 0.02) * smoothstep(1.2, 2.4, pf) * smoothstep(15.0, 10.0, pf);
-	else if (kind == 1) m = smoothstep(0.55, 0.62, textureLod(w_noise, p / 120.0 + 0.7, 0.0).g) * smoothstep(5.0, 7.0, pf) * (1.0 - lieu * 0.8);
+	else if (kind == 1) m = smoothstep(0.55, 0.62, textureLod(w_noise, p / 120.0 + 0.7, 0.0).g) * smoothstep(5.0, 7.0, pf) * smoothstep(54.0, 46.0, pf) * (1.0 - lieu * 0.8);
 	else if (kind == 2) m = recif * smoothstep(1.7, 3.0, pf) * (forme == 5 ? 1.0 : 0.92) + 0.03 * step(2.4, pf);
 	else m = 0.55 * smoothstep(0.8, 1.6, pf);
+	if (kind > 1) m *= smoothstep(125.0, 55.0, pf); // plus bas, plus assez de lumière pour les coraux
 	float d = distance(cam_pos, vec3(p.x, y, p.y)); fade = clamp((d - range.z) / (range.w - range.z), 0.0, 1.0); wp = vec3(p.x, y, p.y);
 	if (r2.x > m || fade >= 0.999 || pf < 0.7 || tn.y < 0.6) VERTEX = vec3(0.0, -9000.0, 0.0); else {
 		lp = l; al0 = r.y; float a = r.x * 6.2832, c = cos(a), s = sin(a), sc = mix(size.x, size.y, r2.y * r2.y) * (1.0 - fade * fade); if (kind < 3) sc = min(sc, max(pf - 0.5, 0.2) / (kind == 1 ? 5.4 : 2.6)); vec3 v = vec3(l.x * c - l.z * s, l.y, l.x * s + l.z * c) * sc, nn = vec3(NORMAL.x * c - NORMAL.z * s, NORMAL.y, NORMAL.x * s + NORMAL.z * c); ht = kind == 1 ? clamp(l.y / 5.0, 0.0, 1.0) : kind == 0 ? COLOR.r : clamp(l.y / 2.0, 0.0, 1.0);

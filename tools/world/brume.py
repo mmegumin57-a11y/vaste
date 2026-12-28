@@ -1,6 +1,6 @@
 # Champ de brume du monde (512², 16 m) → brume.bin : densité, altitude de base, épaisseur, teinte (demi-flottants)
-import numpy as np, json
-h = np.fromfile('build/world/hfinal1.f32', '<f4').reshape(4096, 4096).reshape(512, 8, 512, 8); hm, hn = h.mean((1, 3)), h.min((1, 3)); lake = np.fromfile('game/assets/world/lake.bin', 'u1').reshape(512, 512) > 0; bio = np.fromfile('game/assets/world/surf.bin', 'u1')[:262144].reshape(512, 512)
+import numpy as np, json, os
+h = np.fromfile(os.environ.get('MONDE', 'build/world') + '/hfinal1.f32', '<f4').reshape(4096, 4096).reshape(512, 8, 512, 8); hm, hn = h.mean((1, 3)), h.min((1, 3)); lake = np.fromfile('game/assets/world/lake.bin', 'u1').reshape(512, 512) > 0; bio = np.fromfile('game/assets/world/surf.bin', 'u1')[:262144].reshape(512, 512)
 def flou(a, s): f = np.fft.fftfreq(1024)[:, None], np.fft.rfftfreq(1024)[None]; p = np.pad(a, 256, mode='edge'); return np.fft.irfft2(np.fft.rfft2(p) * np.exp(-2 * (np.pi * s) ** 2 * (f[0] ** 2 + f[1] ** 2)), (1024, 1024))[256:768, 256:768]
 def mini(a, r):
     for ax in (0, 1):

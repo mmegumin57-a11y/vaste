@@ -36,11 +36,11 @@ def relever(rid, S, DY, voisine=None, r0=5., r1=22., borne=None):
     def champ(x, z, h): # effet sur le sol et ce qui y est posé
         d, _, s, y = proj(rid, x, z); t = np.clip((d - r0) / (r1 - r0), 0, 1); return f(s) * (1 - t * t * (3 - 2 * t)) * (np.abs(h - y) < 9)
     for n, N in (('height_hi.bin', 4096), ('height_lo.bin', 2048)):
-        c = 8192 / N; H = np.frombuffer(buf(n), np.uint16).reshape(N, N).copy(); i0, i1 = int((x0 + 4096) / c), int((x1 + 4096) / c) + 1; j0, j1 = int((z0 + 4096) / c), int((z1 + 4096) / c) + 1; X, Z = np.meshgrid(np.arange(i0, i1) * c - 4096, np.arange(j0, j1) * c - 4096); h = H[j0:j1, i0:i1] / 65535 * 1400 - 110; dy = champ(X.ravel(), Z.ravel(), h.ravel()).reshape(h.shape)
+        c = 8192 / N; H = np.frombuffer(buf(n), np.uint16).reshape(N, N).copy(); i0, i1 = int((x0 + 4096) / c), int((x1 + 4096) / c) + 1; j0, j1 = int((z0 + 4096) / c), int((z1 + 4096) / c) + 1; X, Z = np.meshgrid(np.arange(i0, i1) * c - 4096, np.arange(j0, j1) * c - 4096); h = H[j0:j1, i0:i1] / 65535 * 1600 - 310; dy = champ(X.ravel(), Z.ravel(), h.ravel()).reshape(h.shape)
         if borne: d = proj(rid, X.ravel(), Z.ravel())[0].reshape(h.shape); dy = borne(X, Z, h + dy, d) - h
-        H[j0:j1, i0:i1] = np.where(np.abs(dy) > .01, np.round((h + dy + 110) / 1400 * 65535), H[j0:j1, i0:i1]).astype(np.uint16); buf(n)[:] = H.tobytes()
-    T = buf('trees.bin'); A = np.frombuffer(T, np.uint8, len(T) - 4097 * 4, 4097 * 4).reshape(-1, 12).copy(); U = A.copy().view(np.uint16); x, y, z = U[:, 0] / 8 - 4096, U[:, 1] / 65535 * 1400 - 110, U[:, 2] / 8 - 4096; g = np.nonzero((x > x0) & (x < x1) & (z > z0) & (z < z1))[0]
-    if len(g): dy = champ(x[g], z[g], y[g]); U[g, 1] = np.round((y[g] + dy + 110) / 1400 * 65535).astype(np.uint16); T[4097 * 4:] = U.tobytes()
+        H[j0:j1, i0:i1] = np.where(np.abs(dy) > .01, np.round((h + dy + 310) / 1600 * 65535), H[j0:j1, i0:i1]).astype(np.uint16); buf(n)[:] = H.tobytes()
+    T = buf('trees.bin'); A = np.frombuffer(T, np.uint8, len(T) - 4097 * 4, 4097 * 4).reshape(-1, 12).copy(); U = A.copy().view(np.uint16); x, y, z = U[:, 0] / 8 - 4096, U[:, 1] / 65535 * 1600 - 310, U[:, 2] / 8 - 4096; g = np.nonzero((x > x0) & (x < x1) & (z > z0) & (z < z1))[0]
+    if len(g): dy = champ(x[g], z[g], y[g]); U[g, 1] = np.round((y[g] + dy + 310) / 1600 * 65535).astype(np.uint16); T[4097 * 4:] = U.tobytes()
     s, _ = absc(rid)
     for p, v in zip(IX[rid]['p'], f(s)): p[1] = round(p[1] + float(v), 2)
     print(' ', rid, 'sommets relevés', tot, 'plantes', len(g), 'max +%.2f m' % max(DY))

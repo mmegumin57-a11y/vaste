@@ -1,5 +1,7 @@
 // Voies ajoutées au réseau : rampe de l'Académie, avenue du Soleil, circuit, jetée, phare, paddock.
+import fs from 'node:fs';
 import { clamp, sstep, lerp } from './lib.mjs';
+const V3 = JSON.parse(fs.readFileSync(new URL('v3/routes.json', import.meta.url))); // routes de la V3 (tools/world/v3/relief.py) ; elles remplacent celles du même nom
 const spline = (C, closed, step = 4) => { const n = C.length, g = i => closed ? C[(i + n) % n] : C[clamp(i, 0, n - 1)], o = []; for (let i = 0; i < (closed ? n : n - 1); i++) { const [a, b, c, d] = [g(i - 1), g(i), g(i + 1), g(i + 2)], k = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / step)); for (let j = 0; j < k; j++) { const t = j / k, t2 = t * t, t3 = t2 * t; o.push([0, 1, 2].map(q => b[q] === undefined ? undefined : 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t2 + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t3))); } } o.push(closed ? o[0].slice() : C[n - 1].slice()); return o; };
 export const CIRCUIT = [[2450, 2105], [2560, 2114], [2690, 2110], [2795, 2078], [2856, 2010], [2905, 1930], [2982, 1862], [3000, 1782], [2940, 1727], [2860, 1747], [2802, 1812], [2728, 1838], [2668, 1792], [2690, 1712], [2640, 1656], [2550, 1660], [2500, 1722], [2522, 1800], [2590, 1868], [2580, 1942], [2500, 1966], [2422, 1992], [2394, 2050]];
 export const ACAD = [-2760, -260];
@@ -13,5 +15,5 @@ export function extraRoads(H) {
   add('paddock', 'Accès circuit', 'road', 8, spline([[2600, 2263], [2597, 2215], [2590, 2160]]).map(p => [p[0], 7.2, p[1]]));
   add('jetee', 'Jetée des Lanternes', 'pave', 9, spline([[2470, 2300, 7.05], [2468, 2360, 7.05], [2462, 2440, 6.6], [2455, 2520, 6.2], [2450, 2575, 6.2]]).map(p => [p[0], p[2], p[1]]));
   { const C = [[1012, 3284], [1015, 3330], [1002, 3400], [978, 3470], [955, 3540]], P = spline(C); add('phare', 'Pointe du Phare', 'road', 7, P.map((p, i) => { const t = i / (P.length - 1); return [p[0], lerp(6.12, Math.max(4.6, 5.2), sstep(0, 1, t)), p[1]]; })); }
-  return o;
+  return o.filter(r => !V3.some(q => q.id === r.id)).concat(V3);
 }

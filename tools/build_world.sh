@@ -1,6 +1,7 @@
 #!/bin/bash
 # Reconstruit le monde : routes → ouvrages → ville → monuments → végétation + lumières + export. Options : r (routes), v (ville), m (monuments), e (export), c (courses, surfaces et brume)
 cd "$(dirname "$0")/world" || exit 1; W=${1:-rvmec}
+[ -z "$FORCER" ] && [ -f ../../game/assets/world/v3.vpak ] && { echo "Carte V3 : ce script effacerait les nouvelles zones. Utiliser : bash tools/world/v3/tout.sh (FORCER=1 pour refaire quand même l'ancienne carte)"; exit 1; }
 [[ $W == *r* ]] && { node roads.mjs | tail -2 || exit 1; node infra.mjs | tail -2 || exit 1; }
 [[ $W == *v* ]] && { node city.mjs | tail -1 || exit 1; }
 [[ $W == *m* ]] && { node monuments.mjs || exit 1; }

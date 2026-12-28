@@ -116,7 +116,7 @@ func monde(o: bool) -> void: ## affiche ou masque le monde (garage)
 func _process(dt: float) -> void:
 	var vw := get_viewport(); RenderingServer.global_shader_parameter_set("jit", float(Engine.get_frames_drawn() % 8) * 5.588 if vw.use_taa or vw.scaling_3d_mode == Viewport.SCALING_3D_MODE_FSR2 else 0.0)
 	var c := get_viewport().get_camera_3d()
-	if c: RenderingServer.global_shader_parameter_set("cam_pos", c.global_position); _monde_maj(c, dt)
+	if c: RenderingServer.global_shader_parameter_set("cam_pos", c.global_position); World.sous = move_toward(World.sous, 1.0 if World.en_tunnel(c.global_position) else 0.0, dt * 3.0); _monde_maj(c, dt)
 func _monde_maj(c: Camera3D, dt: float) -> void:
 	if not World.hq: Vue.maj(c)
 	var p := c.global_position; Mes.image(dt); Mes.deb(); terrain.update(p); Mes.fin("terrain"); water.update(p, atmos.time, c); Mes.fin("eau"); veg.update(p); Mes.fin("vegetation"); bati.update(p); Mes.fin("batiments"); lampes.update(p, atmos.nightf, atmos.hum); vivant.update(atmos.time, atmos.nightf); Mes.fin("vivant"); fond.maj(p, atmos); Mes.fin("fond"); meteo.update(p, dt); Mes.fin("meteo"); cinema.maj(dt); _route(c, dt); Mes.fin("route")
