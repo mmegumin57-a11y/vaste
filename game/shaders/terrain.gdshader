@@ -27,10 +27,10 @@ void vertex() {
 #endif
 }
 #ifdef HQ
-const float PAS = 0.9;
+const float PAS = 0.9; const float PIED = 22.0; // PIED : distance où l'on prend la roche de la paroi pour son pied
 const float SEUIL = 0.04; // poids sous lequel une couche de sol est ignorée
 #else
-const float PAS = 1.8;
+const float PAS = 1.8; const float PIED = 40.0;
 const float SEUIL = 0.10;
 #endif
 
@@ -71,7 +71,14 @@ void fragment() {
 	if (rsol.a > 0.02) { float du = dune(rsol.a, vec3(texture(w_noise, p / 170.0 + 0.4).g, texture(w_noise, p / 57.0).r, texture(w_noise, p / 14.0).g)) * s0.r; s0.r -= du; s0.a += du; } // côte : l'herbe laisse voir le sable
 	vec2 nz = texture(w_noise, p / 41.0).rg - 0.5; float n3 = texture(w_noise, p / 9.0).g - 0.5, n4 = texture(w_noise, p / 270.0).r - 0.5; vec3 dxw = dFdx(wp), dyw = dFdy(wp); vec2 dx = dxw.xz, dy = dyw.xz;
 	vec3 gn = normalize(cross(dyw, dxw)); float slg = 1.0 - abs(gn.y); if (slg > 0.30 && slg > 1.0 - N.y + 0.05) { const float e = PAS; vec3 g2 = normalize(vec3(wh(p - vec2(e, 0.0)) - wh(p + vec2(e, 0.0)), 2.0 * e, wh(p - vec2(0.0, e)) - wh(p + vec2(0.0, e)))); N = normalize(mix(N, g2, 0.85 * smoothstep(0.03, 0.16, N.y - g2.y))); } // pied des parois : pente prise au plus près, sans suivre le bord des triangles
-	float sand = s1.r + s0.a, snow = s1.g, sl = 1.0 - N.y + (nz.x * 0.5 + n3 * 0.35) * 0.14 + (0.5 - ax.g) * 0.10, raide = smoothstep(0.30, 0.44, slg) * smoothstep(18.0, 8.0, wp.y) * smoothstep(-40.0, -20.0, wp.y) /* falaise tombant dans la mer : roche jusqu'à l'eau, pas de sable sur un triangle raide */, th = mix(0.29, 0.20, clamp(sand, 0.0, 1.0)); th = mix(th, 0.33, snow); th = mix(th, 0.24, s1.a);
+	float raide = 0.0; if (wp.y < 18.0 && wp.y > -40.0) { // falaise tombant dans la mer : la roche de la paroi descend jusque dans l'eau, sans liseré de sable ni dents claires
+		vec2 nl = textureLod(w_normal, w_uv(p, 4096.0), 4.0).rg * 2.0 - 1.0; float ll = dot(nl, nl); raide = max(smoothstep(0.30, 0.44, slg), smoothstep(0.03, 0.08, 1.0 - sqrt(max(0.0, 1.0 - ll)))) * smoothstep(18.0, 8.0, wp.y) * smoothstep(-40.0, -20.0, wp.y) * smoothstep(2.0, 6.0, rd.r * 24.0 - 8.0);
+		if (raide > 0.01) { vec2 h = p - nl / max(sqrt(ll), 0.05) * PIED, uh = w_uv(h, 2048.0), nh = textureLod(w_normal, w_uv(h, 4096.0), 1.0).rg * 2.0 - 1.0; s0 = mix(s0, textureLod(splat0, uh, 0.0), raide); s1 = mix(s1, textureLod(splat1, uh, 0.0), raide); N = normalize(mix(N, vec3(nh.x, sqrt(max(0.004, 1.0 - dot(nh, nh))), nh.y), raide * 0.9));
+#ifndef HQ
+			N = normalize(mix(N, gn.y < 0.0 ? -gn : gn, raide * smoothstep(0.12, 0.35, slg))); // téléphone : triangles larges, éclairés selon leur vraie pente
+#endif
+		} }
+	float sand = s1.r + s0.a, snow = s1.g, sl = 1.0 - N.y + (nz.x * 0.5 + n3 * 0.35) * 0.14 + (0.5 - ax.g) * 0.10, th = mix(0.29, 0.20, clamp(sand, 0.0, 1.0)); th = mix(th, 0.33, snow); th = mix(th, 0.24, s1.a);
 	float rk = max(smoothstep(th - 0.035, th + 0.06, sl), raide), far = smoothstep(18.0, 85.0, dist) * 0.55 + smoothstep(120.0, 420.0, dist) * 0.45;
 #ifndef HQ
 	far = smoothstep(20.0, 38.0, dist); // téléphone : une seule échelle de texture à la fois, sauf dans une bande étroite
