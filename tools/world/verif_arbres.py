@@ -6,6 +6,7 @@ W = 'game/assets/world/'
 def gene(A, marge=0., dit=False): # masque des plantes gênantes ; A : enregistrements de 12 octets de trees.bin
     q = A[:, :6].copy().view('<u2').astype(float); x, y, z = q[:, 0] / 8 - 4096, q[:, 1] / 65535 * 1600 - 310, q[:, 2] / 8 - 4096; sp, s = A[:, 6], A[:, 7] / 50; dur = sp < 19; ray = np.clip(np.where(sp == 5, .95, np.where(sp >= 16, .9, .28)) * s, .1, 2.4); mal = np.zeros(len(x), bool)
     L = [(r['id'], np.array([p[:3] for p in r['p']], float), r['w'] / 2) for r in json.load(open(W + 'roads.json', encoding='utf8'))]; J = json.load(open(W + 'monuments.json', encoding='utf8')); L.append(('aérodrome', np.array([J['piste']['a'][:3], J['piste']['b'][:3]], float), 16.))
+    V = [p for p in json.load(open(W + 'river.json', encoding='utf8'))['p'] if p[1] > .35]; L += [('rivière', np.array([p[:3] for p in V[i:i + 13]], float), V[i][3] - .5) for i in range(0, len(V) - 1, 12)]
     for n, P, w in L:
         d = np.full(len(x), 1e9); h = np.zeros(len(x)); lo, hi = P.min(0) - 22, P.max(0) + 22; k = np.nonzero(dur & (x > lo[0]) & (x < hi[0]) & (z > lo[2]) & (z < hi[2]))[0]
         for a, c in zip(P[:-1], P[1:]):

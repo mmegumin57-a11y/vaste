@@ -116,6 +116,7 @@ void fragment() {
 		float t = clamp(rk + (ra.a - grain) * 1.6 * rk * (1.0 - rk), 0.0, 1.0); t = rk > 0.995 ? 1.0 : smoothstep(0.15, 0.85, t); A.rgb = mix(A.rgb, ra.rgb, t); nw = mix(nw, rn * 1.25, t); ro = mix(ro, rr.x, t); ao = mix(ao, rr.y, t); grain = mix(grain, ra.a, t);
 	}
 	vec3 al = A.rgb * (0.78 + 0.30 * mc.r + 0.16 * n4) * mix(vec3(1.0), vec3(1.05, 1.0, 0.92), mc.g - 0.5);
+	if (wp.y < -1.5) al = mix(al, vec3(0.46, 0.40, 0.29) * (0.72 + 0.45 * grain), smoothstep(-2.0, -8.0, wp.y + nz.x * 4.0) * smoothstep(-75.0, -45.0, wp.y) * (1.0 - 0.7 * rk)); // fond marin : même sable partout, sinon la limite de deux régions dessine un escalier dans l'eau
 	al *= mix(1.0, 0.80 + 0.32 * ax.r, smoothstep(40.0, 400.0, dist));
 	float sea = ax.a > 0.5 || wp.y < 20.0 ? wp.y : wp.y - 26.0, damp = max(1.0 - smoothstep(0.15, 1.3, sea + nz.x * 1.2), smoothstep(6.0, -2.0, rd.b * 40.0 - 8.0) * 0.75), w = max(damp, wet * (0.55 + 0.45 * ax.g) * (1.0 - snow));
 	float pud = wet * smoothstep(0.62, 0.8, wet * 0.5 + ax.g * 0.45 + nz.x * 0.6 + (0.5 - grain) * 0.35) * smoothstep(0.03, 0.005, 1.0 - N.y) * (1.0 - snow); al *= mix(1.0, 0.56, w); ro = mix(ro, 0.42, w * 0.8); ro = mix(ro, 0.05, pud); nw *= 1.0 - pud * 0.95;

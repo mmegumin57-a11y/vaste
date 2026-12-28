@@ -117,6 +117,18 @@ for q in ROUTES:
     for b, k in ((0, 'de'), (-1, 'vers')):
         if k in q: g = RF.get(q[k]) or next(r for r in L if r['id'] == q[k]); e = min(g['p'], key=lambda v: math.dist((v[0], v[2]), (C[b][0], C[b][-1]))); C[b] = [e[0], e[2]]; f[b] = e[1] - .02
     P = spline(np.array(C, float), 5.); P = profil(P, q.get('pente', .10), tuple(f), 6) if 'y' not in q else np.stack([P[:, 0], np.interp(np.linspace(0, 1, len(P)), *zip(*q['y'])), P[:, 1]], 1); route(q['id'], q['nom'], q['t'], q['w'], P, v3=1); y = P[:, 1]; log('%s : %d m, de %.0f à %.0f m' % (q['id'], 5 * len(P), y.min(), y.max()))
+RV = [p for p in json.load(open('game/assets/world/river.json', encoding='utf8'))['p']][340:384]; rx, rz = [p[0] for p in RV], [p[2] for p in RV]; s, X, Z = fen(min(rx) - 150, max(rx) + 150, min(rz), max(rz)) # la rivière butait contre une colline de 80 m sous l'autoroute : une gorge l'ouvre, et la route passe en pont
+dr_ = np.full(X.shape, 1e9); wy = np.zeros(X.shape); hw = np.zeros(X.shape)
+for a, b in zip(RV[:-1], RV[1:]):
+    vx, vz = b[0] - a[0], b[2] - a[2]; t = np.clip(((X - a[0]) * vx + (Z - a[2]) * vz) / (vx * vx + vz * vz), 0, 1); d_ = np.hypot(X - a[0] - vx * t, Z - a[2] - vz * t); m = d_ < dr_; dr_[m] = d_[m]; wy[m] = (a[1] + (b[1] - a[1]) * t)[m]; hw[m] = (a[3] + (b[3] - a[3]) * t)[m]
+av = H[s].copy(); e_ = dr_ - hw + 3 * fbm(X / 34, Z / 34, 3, 41); fond_ = wy - 3.1 + 3.6 * ss(-5, 2.5, e_) + 1.25 * np.maximum(0, e_ - 2.5) + .55 * np.maximum(0, e_ - 30) + 2.2 * fbm(X / 13, Z / 13, 2, 42) * ss(4, 14, e_); H[s] = np.minimum(H[s], fond_); NEUF[s] |= (np.abs(H[s] - av) > .05).astype(np.uint8)
+for r_ in R0.values():
+    for q_ in r_['p']:
+        i_ = int((float(q_[2]) + 4096) / 2), int((float(q_[0]) + 4096) / 2); u_ = i_[0] - s[0].start, i_[1] - s[1].start
+        if 0 <= u_[0] < X.shape[0] and 0 <= u_[1] < X.shape[1] and av[u_] - H[i_] > .4 and float(q_[1]) - H[i_] > .4:
+            if len(q_) > 3: q_[3] = q_[3] or 'bridge'
+            else: q_.append('bridge')
+log('gorge : %.0f m creusés au plus' % (av - H[s]).max())
 H = np.clip(H, -309, 1285); H.astype(np.float32).tofile('build/v3/w/h4096.f32'); NEUF.tofile('build/v3/neuf.u8'); np.save('build/v3/bio.npy', {k: (np.array([v[0][0].start, v[0][0].stop, v[0][1].start, v[0][1].stop]), v[1]) for k, v in BIO.items()}, allow_pickle=True)
 for i_, b_ in (('plateau', -1), ('col', 0)): # la place du Soleil est plate : les routes qui s'y rejoignent arrivent à la même hauteur
     p0 = R0[i_]['p'][b_]; c0 = (float(p0[0]), float(p0[2]))

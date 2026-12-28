@@ -26,6 +26,10 @@ export function capitale() {
   for (let i = 0; i < 70; i++) { const a = U(0, 6.28), p = pol(U(262, 350), a); m.lueur([p[0], p[1] + 3, p[2]], [1, .72, .34], 34, .28); }
   // aqueducs ruinés qui partent vers la forêt
   for (const [a, b, L, y] of [[.42, .30, 330, 497], [2.66, 2.80, 300, 496], [4.18, 4.02, 260, 498]]) { const p = pol(rho(a) + 3, a), q0 = pol(rho(a) + L, b); p[1] = y; q0[1] = y - 4; aqueduc(p, q0, { w: 7, sp: 30, col: ST, casse: t => t > .93 || (t > .55 && t < .66) }); }
+  { // la source de la rivière : l'eau sort d'une grotte maçonnée, au pied d'un mur de rochers
+    const c=[334,413.3,-1564], d=V.unit([.72,0,-.69]), n=nz(d), P=(u,v,y)=>[c[0]+n[0]*u+d[0]*v,y,c[2]+n[2]*u+d[2]*v];
+    for (const s of [-1,1]) for (let i=0;i<5;i++) G.box('base',P(s*(5.4+i*2.5),1+i*-1.1,410),V.unit(V.add(n,V.mul(d,s*-.42))),nz(V.unit(V.add(n,V.mul(d,s*-.42)))),2.9,8.6-i*1.15,2.6,S.STONE,ST,{coll:true,seed:7+i,taper:.86});
+    G.box('base',P(0,1,416.2),n,nz(n),14.2,3.1,3.2,S.STONE,ST,{coll:true,seed:3,bottom:true,taper:.9}); G.box('base',P(0,3.6,410),n,nz(n),12,7,1.2,S.STONE,[70,66,60],{coll:true,seed:5}); reserver(c[0],c[2],15); }
   { // la place du Soleil : la route du plateau, celle du col et l'avenue s'y rejoignent
     const c = [760, 460.67, -1640], r = 17, N = 48, q = (R, k, y = c[1]) => [c[0] + Math.cos(k / N * 6.28319) * R, y, c[2] + Math.sin(k / N * 6.28319) * R]; reserver(c[0], c[2], r + 5); m.sols.push([c[0], c[2], r]);
     for (let k = 0; k < N; k++) { for (const [a, b, st, col] of [[.01, 5.4, S.PAVING, [236, 226, 204]], [5.4, 6.2, S.PAVING, [150, 130, 104]], [6.2, 15.2, S.PAVING, [226, 214, 190]], [15.2, r, S.PAVING, [176, 160, 134]]]) { const f = [q(a, k), q(a, k + 1), q(b, k + 1), q(b, k)]; G.quad('base', ...f, st, col, f.map(p => [p[0], p[2]]), { n: [0, 1, 0], seed: a > 6 ? 2 : 1 }); G.coll(...f); }
