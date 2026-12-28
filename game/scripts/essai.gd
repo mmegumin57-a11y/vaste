@@ -72,6 +72,28 @@ func _run() -> void:
 			for i in 330: await get_tree().physics_frame; hm = maxf(hm, v.global_position.y - p0.y + 0.5); pen = maxf(pen, rad_to_deg(acos(clampf(v.global_basis.y.y, -1.0, 1.0))))
 			var vm := v.linear_velocity.length() * 3.6; var cap := rad_to_deg(wrapf(v.global_rotation.y - yaw, -PI, PI)); mur.queue_free(); v.gaz = 0.0; main.sol.force(J1); v.poser(J1, 1.898); await _att(1.5); var g0 := v.global_position; await _att(3.0); var rec := v.global_position.distance_to(g0)
 			print("%-10s 0-100 %.1f cabre %.1f | frein %.0f m plonge %.1f | volant %.2f s virage %.2f g roulis %.1f dérive %.0f | main %.0f° %.0f° %.0f° à %.0f km/h, gaz %.0f° | mur %.0f km/h cap %.0f° haut %.1f penche %.0f° choc %.0f | cale %.2f s | côte %.2f m" % [id, t, cab, df, plo, rep / 120.0, gm, rou, dv1, e1, e2, e3, vs, pu, vm, cap, hm, pen, v.get_meta("cmax", 0.0), cale, rec]); _fin(v)
+	if "droit" in quoi: # droit:mistral,brutus : volant lâché, la voiture garde-t-elle son cap ? Seule, après un petit coup de volant, puis après un gros choc
+		for id: String in quoi.get_slice(":", 1).split(","):
+			for v0: float in [14.0, 33.0, 55.0]:
+				var o := ""
+				for cas: String in ["seule", "coup", "dévers", "choc"]:
+					var v := _v(id, a + dv * 60.0 + Vector3(0, 0.55, 0), yaw, v0); v.gaz = 0.4; await _att(0.8)
+					var pla: StaticBody3D = null
+					if cas == "dévers": # chaussée penchée de 4 % vers la droite
+						pla = StaticBody3D.new(); pla.collision_layer = 17; var cs := CollisionShape3D.new(); var bo := BoxShape3D.new(); bo.size = Vector3(300.0, 2.0, 900.0); cs.shape = bo; pla.add_child(cs); main.add_child(pla); pla.global_transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, -0.04), a + dv * 300.0 + Vector3(0, 60.0, 0)); v.poser(a + dv * 60.0 + Vector3(0, 61.6, 0), yaw); v.linear_velocity = dv * v0; await _att(1.0)
+					if cas == "coup": v.dir = 0.35; await _att(0.25); v.dir = 0.0; await _att(0.1)
+					if cas == "choc": # un mur pris de travers à 80 km/h, puis on repart
+						var mur := StaticBody3D.new(); var cs := CollisionShape3D.new(); var bo := BoxShape3D.new(); bo.size = Vector3(6.0, 6.0, 1.0); cs.shape = bo; mur.add_child(cs); main.add_child(mur); mur.global_transform = Transform3D(Basis(Vector3.UP, yaw), a + dv * 90.0 + dv.cross(Vector3.UP) * 3.6)
+						v.poser(a + dv * 80.0 + Vector3(0, 0.55, 0), yaw); v.linear_velocity = dv * 22.0; await _att(1.0); mur.queue_free(); await _att(2.5); v.poser(a + dv * 60.0 + Vector3(0, 0.55, 0), yaw); v.linear_velocity = dv * v0; await _att(0.8)
+					var c0 := v.global_rotation.y; var p0 := v.global_position; var f0 := -v.global_basis.z; var ch := 0; var der := 0.0; var wm := 0.0; var rm := 0.0; var fin := 0.0
+					for i in 480:
+						await get_tree().physics_frame; v.gaz = clampf((v0 - v.vit) * 0.5 + 0.2, 0.0, 1.0); var wy := v.angular_velocity.y
+						if absf(wy) > 0.004 and signf(wy) != der: ch += int(der != 0.0); der = signf(wy)
+						if absf(wy) > 0.01: fin = i / 120.0
+						if i > 60: wm = maxf(wm, absf(wy)); rm = maxf(rm, absf(rad_to_deg(asin(clampf(v.global_basis.x.y, -1.0, 1.0)))))
+					o += "  | %s : cap %+.1f°, écart %+.1f m, %d va-et-vient, calme à %.1f s, lacet %.3f, roulis %.2f°" % [cas, rad_to_deg(wrapf(v.global_rotation.y - c0, -PI, PI)), (v.global_position - p0).dot(f0.cross(Vector3.UP)), ch, fin, wm, rm]; _fin(v); if pla: pla.queue_free()
+					await _att(0.1)
+				print("%-9s %3.0f km/h%s" % [id, v0 * 3.6, o])
 	if "frein_main" in quoi: # frein_main:mistral,brutus : la voiture tourne-t-elle vraiment quand on tire le frein à main, gaz ouverts ?
 		for id: String in quoi.get_slice(":", 1).split(","):
 			for v0: float in [15.0, 25.0, 38.0]:

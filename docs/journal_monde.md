@@ -2,6 +2,14 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : travail de Livio réuni, voiture qui file droit (Jules)
+
+- **Pour le joueur** : les cinq engins insolites de Livio et ses nouveaux dérapages sur la carte corrigée. En ligne droite, la voiture ne zigzague plus après un petit coup de volant. Après un gros choc, la direction tire un instant puis revient droite toute seule. Sur une route penchée, la voiture glisse moins vers le bas.
+- **Fait** : `origin/main` (demandes 17 et 18) et la branche `feuille-de-route` réunis dans `carte-et-engins`. Cinq conflits (`CLAUDE.md`, `README.md`, `camjeu.gd`, `hud.gd`, `jeu.gd`) : les ajouts des deux côtés sont gardés.
+- **Pour Livio, dans sa zone** : à la demande de Jules, trois lignes changées dans `_route` et `_m_physics_process` de `vehicule.gd`, et `CAP_DOUX` ajouté dans `conduite.gd`. L'aide au contre-braquage est plus douce sous 4° d'angle à grande vitesse, et inchangée au-dessus de 11°. `tire` (direction faussée) s'efface en 2 s au plus après un choc.
+- **Vérifié** : nouvel essai `bash tools/essai.sh droit:mistral,brutus` (volant lâché, coup de volant, route penchée, choc). À 200 km/h, après un coup de volant : 1 va-et-vient au lieu de 5 à 9. Après un choc : 0° d'écart au lieu de 18 à 40° en 4 s. Dérapages, freinage et accélérations comparés avant et après : presque identiques, 1 à 6 % d'adhérence en moins en virage pour la plupart des voitures. Les 21 courses se terminent.
+- **À savoir** : pas essayé sur un vrai iPhone, ni à la manette.
+
 ## 28/12/2026 : contrôle complet de la carte V3 (Jules)
 
 - **Pour le joueur** : des routes et des décors plus propres partout. Les accotements ne flottent plus, la terre ne recouvre plus les murs de soutènement, les plages et les pieds de falaise descendent dans la mer sans marches, la limite entre l'herbe et le sable n'est plus quadrillée. Les gros éclairages de nuit n'éblouissent plus et les éclairs blancs ont disparu. La fin de la route des Cimes ne se superpose plus à elle-même. Sur iPhone, on ne voit plus à travers la roche au loin.
