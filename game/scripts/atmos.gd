@@ -15,6 +15,7 @@ var sd := Vector3.UP
 var nightf := 0.0
 var wofs := Vector2(1200, 700)
 var time := 0.0
+var nuit_mer := Vector3.ZERO
 var am_fond := Vector3.ZERO # lueur du grand fond (téléphone)
 var large := 0.0 # 1 : eau claire du large (voir Abysse)
 var under := 0.0 # 1 : caméra sous la surface (voir Fond)
@@ -103,14 +104,14 @@ func apply(cp: Vector3) -> void:
 	_ciel("aurora", nightf * smoothstep(-1200.0, -2400.0, cp.z) * smoothstep(1500.0, -300.0, cp.x) * (1.0 - ov))
 	env.fog_density = (0.000032 + 0.000038 * haze + rain * 0.00075) * fogk * lerpf(1.0, 0.72, smoothstep(60.0, 500.0, cp.y)); env.fog_height = 60.0; env.fog_height_density = 0.0
 	env.tonemap_exposure = lerpf(lerpf(1.0, 1.70, smoothstep(0.30, 0.0, sd.y)), 4.6, smoothstep(0.02, -0.11, sd.y)) * lerpf(1.0, 1.35, ov) * expo * oeil
-	if under > 0.5: var pf := maxf(niveau - cp.y, 0.0) + 2.5; sun.light_color = Color(sun.light_color.r * exp(-pf * lerpf(0.11, 0.060, large)), sun.light_color.g * exp(-pf * lerpf(0.022, 0.0125, large)), sun.light_color.b * exp(-pf * lerpf(0.014, 0.0078, large))); env.ambient_light_energy *= exp(-maxf(pf - 20.0, 0.0) * 0.0085); env.ambient_light_color = Color(env.ambient_light_color.r * 0.45, env.ambient_light_color.g, minf(env.ambient_light_color.b * 1.15, 1.0)); env.tonemap_exposure = lerpf(env.tonemap_exposure * 1.45, 4.2, large * smoothstep(45.0, 150.0, pf)); env.fog_density = 0.0; am_fond = Vector3(0.016, 0.040, 0.058) * large * smoothstep(60.0, 200.0, pf) # au fond, l’œil s’habitue au noir
-	else: am_fond = Vector3.ZERO
+	if under > 0.5: var pf := maxf(niveau - cp.y, 0.0) + 2.5; sun.light_color = Color(sun.light_color.r * exp(-pf * lerpf(0.11, 0.060, large)), sun.light_color.g * exp(-pf * lerpf(0.022, 0.0125, large)), sun.light_color.b * exp(-pf * lerpf(0.014, 0.0078, large))); env.ambient_light_energy *= exp(-maxf(pf - 20.0, 0.0) * 0.0085); env.ambient_light_color = Color(env.ambient_light_color.r * 0.45, env.ambient_light_color.g, minf(env.ambient_light_color.b * 1.15, 1.0)); env.tonemap_exposure = lerpf(env.tonemap_exposure * 1.45, 4.2, large * smoothstep(45.0, 150.0, pf)); env.fog_density = 0.0; var kf := large * smoothstep(60.0, 180.0, pf); am_fond = Vector3(0.016, 0.040, 0.058) * kf; env.ambient_light_color = env.ambient_light_color.lerp(Color(0.52, 0.68, 0.78), kf); env.ambient_light_sky_contribution = lerpf(0.5, 0.0, kf); env.background_energy_multiplier = lerpf(1.0, 0.06, kf); nuit_mer = Vector3(0.71, 1.0, 1.57) * maxf(1.35 - col.y * maxf(ld.y, 0.0) * 0.36 - amb.y, 0.0) * kf # jour ou nuit, le grand fond a la même lumière ; au fond, l’œil s’habitue au noir
+	else: am_fond = Vector3.ZERO; nuit_mer = Vector3.ZERO; env.background_energy_multiplier = 1.0
 	if not World.hq: env.tonemap_exposure /= PLAGE; _ciel("expo", env.tonemap_exposure); RenderingServer.global_shader_parameter_set("expo_ecran", env.tonemap_exposure); var ac := env.ambient_light_color.srgb_to_linear(); RenderingServer.global_shader_parameter_set("amb_tel", Vector3(ac.r, ac.g, ac.b) + am_fond + amb * Vector3(0.30, 0.25, 0.175)) # éclairement ambiant mesuré sur une carte grise (tools/jeux/amb.json)
 	if World.hq: env.volumetric_fog_density = 0.0005 + 0.0016 * smoothstep(0.35, 0.0, absf(sd.y)) + rain * 0.004
 	_horizons(cp, hz); var hz_c := (_h[1] * 0.6 + _h[2] * 0.4 + Vector3(0.0085, 0.013, 0.026) * nightf).lerp(amb * 0.80, ov * 0.9) * (1.0 - storm * 0.35); var lum := hz_c.dot(Vector3(0.25, 0.60, 0.15)); hz_c = hz_c.lerp(teinte * lum, teintek); hor = hz_c
 	var hm := maxf(maxf(hz_c.x, hz_c.y), maxf(hz_c.z, 1e-5)); env.fog_light_color = Color(hz_c.x / hm, hz_c.y / hm, hz_c.z / hm).linear_to_srgb(); env.fog_light_energy = hm; env.fog_sun_scatter = clampf((_h[0] - _h[1]).dot(Vector3(0.25, 0.60, 0.15)) / maxf(col.dot(Vector3(0.25, 0.60, 0.15)), 0.01), 0.0, 0.5) * (1.0 - ov) * (1.0 - teintek) if use_sun else 0.02
 	RenderingServer.global_shader_parameter_set("sky_h", Vector4(hz_c.x, hz_c.y, hz_c.z, 0)); RenderingServer.global_shader_parameter_set("sky_z", Vector4(amb.x * 0.55, amb.y * 0.62, amb.z * 0.8, 0))
-	var g := RenderingServer; g.global_shader_parameter_set("sun_dir", ld); g.global_shader_parameter_set("sun_col", col); g.global_shader_parameter_set("sky_amb", amb); ciel_amb = amb; g.global_shader_parameter_set("night", nightf); hum = maxf(hum, clampf(rain * 1.2, 0.0, 1.0)); g.global_shader_parameter_set("wet", hum); nuage = Vector4(wofs.x, wofs.y, cover, 0.78 * day * (1.0 - ov)); g.global_shader_parameter_set("cloud", nuage)
+	var g := RenderingServer; g.global_shader_parameter_set("sun_dir", ld); g.global_shader_parameter_set("sun_col", col); g.global_shader_parameter_set("sky_amb", amb + nuit_mer); ciel_amb = amb; g.global_shader_parameter_set("night", nightf); hum = maxf(hum, clampf(rain * 1.2, 0.0, 1.0)); g.global_shader_parameter_set("wet", hum); nuage = Vector4(wofs.x, wofs.y, cover, 0.78 * day * (1.0 - ov)); g.global_shader_parameter_set("cloud", nuage)
 
 var omb := 900.0
 var voute: Voute

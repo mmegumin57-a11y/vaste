@@ -1,13 +1,14 @@
 # Vaste — guide pour Claude
 
-Jeu de conduite en monde ouvert (8 km × 8 km, 9 régions, 43 véhicules, 17 courses), fait avec Godot 4.8 en GDScript. Tout est généré par du code : monde, véhicules, personnages, textures, sons. Il tourne sur PC et dans Safari sur iPhone.
+Jeu de conduite en monde ouvert (8 km × 8 km, 9 régions, 43 véhicules, 21 courses), fait avec Godot 4.8 en GDScript. Tout est généré par du code : monde, véhicules, personnages, textures, sons. Il tourne sur PC et dans Safari sur iPhone.
 
 Réponds en français, avec des mots simples : la plupart des personnes de l'équipe ne sont pas développeuses.
 
-## Où on en est (27/12/2026)
+## Où on en est (28/12/2026)
 
-- **Version PC** : complète et jouable. Les 17 courses se terminent et la physique est contrôlée.
+- **Version PC** : complète et jouable. Les 21 courses se terminent et la physique est contrôlée.
 - **Version iPhone** : page web complète, jouée au doigt dans un navigateur réglé comme un iPhone. **Jamais essayée sur un vrai iPhone** : c'est la première chose à faire.
+- **Carte V3** : domaine skiable, circuit de Nacre, désert agrandi, océan profond, structures dans tous les biomes. Tout est dans `docs/V3.md`.
 - **Adresse publique** : https://mmegumin57-a11y.github.io/vaste-iphone/ (dépôt `vaste-iphone`). `bash tools/en_ligne.sh` la met à jour, avec l'accord de la personne.
 - **La suite** : les tâches prêtes, partagées en deux zones, sont dans `docs/EQUIPE.md`. Si la personne ne sait pas par quoi commencer, propose-lui la première tâche libre de sa zone.
 
@@ -45,7 +46,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Sujet | Scripts |
 | --- | --- |
 | Point d'entrée, chef d'orchestre | `main.gd`, `jeu.gd`, `world.gd` (altitude, routes, constantes) |
-| Paysage | `terrain.gd`, `water.gd`, `veg.gd`, `bati.gd` (routes, ville, monuments), `fond.gd` (sous la mer), `vivant.gd` (tout ce qui bouge), `faune.gd` (animaux), `evenements.gd` (dauphins, feu d'artifice), `lampes.gd` |
+| Paysage | `terrain.gd`, `water.gd`, `veg.gd`, `bati.gd` (routes, ville, monuments), `fond.gd` (sous la mer), `vivant.gd` et `vivant_v3.gd` (tout ce qui bouge), `abysse.gd` (grand fond), `faune.gd` (animaux), `evenements.gd` (dauphins, feu d'artifice), `lampes.gd` |
 | Ciel, temps, image | `atmos.gd`, `voute.gd`, `meteo.gd`, `cinema.gd`, `occlusion.gd`, `qualite.gd` |
 | Véhicules | `vehicule.gd` (physique), `modele.gd` (apparence), `habitacle.gd` (vue conducteur), `effets.gd`, `catalogue.gd` (fiches) |
 | Circulation, piétons, public | `trafic.gd`, `foule.gd`, `public.gd`, `pilote.gd` |
@@ -62,6 +63,8 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Quoi | Commande |
 | --- | --- |
 | Monde : `r` routes, `v` ville, `m` monuments, `e` export, `c` courses | `bash tools/build_world.sh rvmec` (la première fois : `cd tools/world && node terrain.mjs && node roads.mjs`, puis tout) |
+| Carte V3, sur le PC de Jules seulement | `bash tools/world/v3/tout.sh` (voir `docs/V3.md`) |
+| Contrôler les arbres et rochers sur les routes | `python tools/world/verif_arbres.py` |
 | Contrôler que rien ne dépasse sur les routes | `python tools/world/verif_obst.py` |
 | Contrôler toute la carte (eau, vide, routes superposées, objets qui flottent) | `python tools/world/verif_carte.py`, `verif_pose.py`, `verif_surface.py`, `verif_terre.py` (dans `tools/world`) |
 | Refaire seulement les routes (`infra.mjs`) dans la carte livrée | `bash tools/world/refaire_routes.sh`, `python tools/world/courses.py`, puis `python tools/alleger.py`. Sur le PC de Jules seulement (il faut son `build/world`) |
@@ -72,7 +75,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Sons | `cd tools/son && python moteurs.py && python effets.py && python musique.py` |
 | Données légères et versions à distribuer | `bash tools/exporter.sh pc` ou `iphone` |
 
-Repère du monde : x vers l'est, z vers le sud, de −4096 à 4096. Mer à y = 0, lac à 26, ville à 6, garage en (100, 112, 380).
+Repère du monde : x vers l'est, z vers le sud, de −4096 à 4096. Altitudes codées de −310 à 1290 m. Mer à y = 0, lac à 26, ville à 6, garage en (100, 112, 380).
 
 ## Tester avant de proposer un changement
 

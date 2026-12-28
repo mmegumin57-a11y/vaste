@@ -2,6 +2,14 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : V3, une carte pleine de vie (Jules)
+
+- **Pour le joueur** : de quoi faire dans chaque région. En montagne, on monte par une route à épingles jusqu'à une vraie station à 720 m, avec village, télécabines, télésièges, pistes balisées et skieurs. Au large, l'océan descend à 300 m : cité engloutie, chutes sous-marines, grotte, épaves, fumeurs noirs, station sous-marine, baleine et serpent géant. Un circuit de 5,28 km à l'échelle 1 occupe une île de la baie sud. Le désert gagne trois pyramides, un sphinx, une citadelle, un ver des sables et un grand canyon. La capitale et le château du lac sont bien plus grands. Hameaux, moulins, ruines, abbayes et temples dans la campagne. Quatre courses de plus, quatre plongées dans le menu Carte.
+- **Fait** : tout est décrit dans [V3.md](V3.md) : lieux, fichiers, commandes. Le sous-marin allume ses phares sous 16 m, le plongeur a une lampe, la profondeur s'affiche.
+- **Corrigé pendant le contrôle** : un quad cassait la physique au départ de la descente, un rocher avait poussé sur la piste d'atterrissage, deux arbres au milieu d'une route, la rue du village passait trois mètres au-dessus des portes, la moissonneuse du désert flottait, un bout de rue du château aussi.
+- **Vérifié** : `tout_verifier.sh` (aucun trou, 178 km de routes parcourus, 0 défaut), 21 courses terminées, physique identique à la V2. PC : 149 à 281 images par seconde à terre, 245 à 323 sous l'eau. Rendu du téléphone sur PC : 255 à 354. Photos de jour et de nuit sur les deux rendus.
+- **À savoir** : les altitudes sont codées de −310 à 1290 m, et non plus −110. `build_world.sh` et `refaire_routes.sh` refusent de tourner sur la V3, car ils effaceraient les nouvelles zones. Rien n'a été essayé sur un vrai iPhone. La version iPhone en ligne n'a pas changé.
+
 ## 28/12/2026 : contrôle complet de la carte (Jules)
 
 - **Pour le joueur** : la Route des Brumes n'est plus sous le lac. L'Avenue du Soleil rejoint la place de l'arbre sans marche. En montagne, les routes sont posées sur le sol : une centaine de faux petits ponts et leurs parapets ont disparu, les bords dans le vide ont un remblai ou un mur de pierre. Les fourches n'ont plus deux routes dessinées l'une sur l'autre. Statues, conteneurs, grues, manège et poteaux qui flottaient sont reposés. Le sol touche le bord des dalles et le pied des bâtiments. Dans le tunnel, les trois vues marchent, sans reflet de ciel ni pluie.

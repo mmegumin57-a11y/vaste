@@ -29,7 +29,7 @@ Une tâche, une personne, une branche, une conversation Claude. Les premières d
 
 | | Zone Jeu | C'est fini quand |
 | --- | --- | --- |
-| J1 | Adversaires plus propres dans les virages serrés (`pilote.gd`) | `courses_essai.sh` : les 17 courses se terminent, avec moins de contacts et de remises en piste |
+| J1 | Adversaires plus propres dans les virages serrés (`pilote.gd`) | `courses_essai.sh` : les 21 courses se terminent, avec moins de contacts et de remises en piste |
 | J2 | Championnat : quatre courses à la suite, un classement, une récompense (`courses.gd`, `menu.gd`) | on peut le commencer, le quitter et le reprendre |
 | J3 | Trois petits défis par jour, payés en monnaie du jeu (`sauve.gd`, `menu.gd`, `hud.gd`) | ils changent chaque jour et restent après une fermeture du jeu |
 | J4 | Des moteurs plus reconnaissables, surtout pour les cinq étoiles (`tools/son`, `sons.gd`) | on devine le véhicule les yeux fermés |
