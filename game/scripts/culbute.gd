@@ -14,6 +14,8 @@ func _init(jo: Joueur, s: Perso, v: Vector3) -> void:
 	for q: Array in [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2], [4, 2], [4, 3], [2, 5], [3, 6], [5, 7], [6, 8], [0, 9], [1, 10], [9, 11], [10, 12]]: L.append([q[0], q[1], (r[q[0]] as Vector3).distance_to(r[q[1]]), 0])
 	for q: Array in [[4, 0, 0.50], [4, 1, 0.50], [9, 2, 0.36], [10, 3, 0.36], [11, 0, 0.34], [12, 1, 0.34], [7, 2, 0.24], [8, 3, 0.24], [9, 10, 0.13], [11, 12, 0.15], [5, 1, 0.24], [6, 0, 0.24], [7, 1, 0.20], [8, 0, 0.20], [7, 0, 0.16], [8, 1, 0.16], [7, 4, 0.20], [8, 4, 0.20], [11, 1, 0.24], [12, 0, 0.24]]: L.append([q[0], q[1], q[2], 1])
 	for q: Array in [[9, 10, 0.60], [11, 12, 0.95], [4, 0, 0.74], [4, 1, 0.74], [9, 2, 0.90], [10, 3, 0.90]]: L.append([q[0], q[1], q[2], 2])
+	var wh := (r[0] as Vector3).distance_to(r[1]); var lc := (r[0] as Vector3).distance_to(r[9]) # une cuisse ne croise pas l'autre et ne s'ouvre pas plus qu'une vraie
+	for q: Array in [[9, 1], [10, 0]]: L.append([q[0], q[1], sqrt(wh * wh + lc * lc - 2.0 * wh * lc * 0.34), 1]); L.append([q[0], q[1], sqrt(wh * wh + lc * lc + 2.0 * wh * lc * 0.75), 2])
 	var c := centre(); var ax := Vector3(v.z, 0, -v.x).limit_length(1.0); var h := 1.0 / Engine.physics_ticks_per_second; A.resize(13); V = P.duplicate()
 	for i in 13: var w := v + ax.cross(P[i] - c) * clampf(v.length() * 0.55, 0.8, 5.0) + Vector3(sin(i * 7.3), 0, cos(i * 4.1)) * 0.35; A[i] = P[i] - w * h
 	gl = 0.97 if World.biome(c.x, c.z) == 3 and c.y > 300.0 else 0.84
@@ -63,5 +65,8 @@ func pose(p: Perso, I: Transform3D, Q: Array[Quaternion]) -> Vector3: ## squelet
 	for i in range(17, Q.size()): Q[i] = Pose.e([0.75, 0.45, 0.05, -0.10, -0.12, -0.12][i - 17] as float, 0.12 * sin(t * 3.0 - i))
 	return hb - qh * ((J[11] + J[14]) * 0.5 - J[0]) - J[0]
 func _base(x: Vector3, up: Vector3) -> Basis: x = (x - up * x.dot(up)).normalized(); return Basis(x, up, x.cross(up))
-func _membre(J: PackedVector3Array, Q: Array[Quaternion], par: Quaternion, a: int, o: Vector3, m: Vector3, b: Vector3) -> void:
-	var q1 := Pose._rot((J[a + 1] - J[a]).normalized(), (m - o).normalized(), Vector3.ZERO, par); Q[a] = par.inverse() * q1; Q[a + 1] = q1.inverse() * Pose._rot((J[a + 2] - J[a + 1]).normalized(), (b - m).normalized(), Vector3.ZERO, q1)
+var tw := {}
+func _membre(J: PackedVector3Array, Q: Array[Quaternion], par: Quaternion, a: int, o: Vector3, m: Vector3, b: Vector3) -> void: ## le coude et le genou sont des charnières : le bras ou la cuisse tourne sur lui-même pour les orienter, dans la limite du possible
+	var q1 := Pose._rot((J[a + 1] - J[a]).normalized(), (m - o).normalized(), Vector3.ZERO, par); var v := q1.inverse() * (b - m).normalized(); var sg := 1.0 if a < 11 else -1.0; var ho := Vector2(v.x, v.z).length()
+	var ph := atan2(-sg * v.x, -sg * v.z); var lim := 1.5 if a < 11 else 0.7; var pc := clampf(ph, -lim, lim) * smoothstep(0.08, 0.40, ho); pc = lerpf(float(tw.get(a, pc)), pc, 0.25); tw[a] = pc
+	Q[a] = par.inverse() * q1 * Quaternion(Vector3.UP, pc); Q[a + 1] = Quaternion(Vector3.RIGHT, sg * clampf(atan2(maxf(ho * cos(ph - pc), 0.0), -v.y), 0.03, 2.6))

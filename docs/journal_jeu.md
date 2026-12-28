@@ -305,3 +305,11 @@ Réglages, Partie, « Mode admin » : prête les 43 véhicules. Le couper ne ret
 - **Technique** : `escalade.gd` cherche le rebord avec des rayons et pose les mains et les pieds dessus. Les véhicules ne s'escaladent pas ainsi (leur forme solide est plus basse que la carrosserie) ; on peut toujours sauter dessus.
 - **Vérifié** : parcours d'obstacles de 0,7 à 2,5 m, passage de 72 cm, montée et descente d'une échelle, vue conducteur, sortie de l'eau, six pentes, anciens essais de marche, chutes et neige, rendus PC et téléphone. Coût des échelles en ville sur PC : dans la marge d'erreur, qui est d'environ 1 ms sur 14 ms.
 - **Reste** : une partie des échelles seulement a été montée. Bouton tactile et manette pas essayés, vrai iPhone non plus.
+
+## 29/12/2026 : des gestes humains (Livio)
+
+- **Pour le joueur** : tous les mouvements de Rato à pied sont refaits à partir de vraies personnes : marche, course, sprint, saut, roulade, accroupi, quatre pattes, brasse, crawl, plongée, murs, murets, échelles, se relever sur le ventre ou sur le dos. En haut d'une échelle, il enjambe le muret du toit une jambe après l'autre.
+- **Chutes** : les coudes et les genoux ne se plient plus à l'envers.
+- **Technique** : tout est expliqué dans `docs/GESTES.md` (sources, licences, contrôle automatique). La glissade debout sur la neige reste calculée : aucun relevé libre ne la contient.
+- **Vérifié** : contrôle image par image (articulations, membres dans le décor, à-coups) et à l'œil. Marche, nage et bateau : aucun défaut. Il reste quelques images limites en haut des murs, dans les sauts de muret, la roulade et au sol après une grosse chute. Anciens essais de marche, chutes et neige refaits. Rendu téléphone vu pour la marche, le sprint et l'échelle. Coût : 0,16 à 0,23 ms par image sur ce PC.
+- **Reste** : bouton tactile, manette et vrai iPhone pas essayés.

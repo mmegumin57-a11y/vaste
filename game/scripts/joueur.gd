@@ -1,6 +1,6 @@
 class_name Joueur extends CharacterBody3D
 ## Rato à pied : marche, course, saut, roulade, chute, position basse, nage et plongée. Les murs et les échelles sont dans escalade.gd, l'animation est dans allure.gd, le corps qui tombe dans culbute.gd.
-const T_ROULE := 0.74
+const T_ROULE := 0.88
 const DUR := 18.5 # vitesse de chute qui le fait s'étaler (environ 9 m)
 const ROULE := 9.8 # vitesse de chute qui le fait rouler s'il court (environ 2,5 m)
 var jeu: Node
@@ -88,7 +88,7 @@ func _m_physics_process(dt: float) -> void:
 	if not visible: return
 	t_rep = maxf(t_rep - dt, 0.0); var B := Basis(Vector3.UP, jeu.cam.yaw)
 	if al.etat == "chute": _chute(dt, B); return
-	if al.etat == "leve": velocity = Vector3(0, -2.0, 0); floor_snap_length = 0.42; move_and_slide(); vue = lerpf(vue, 1.62, 1.0 - exp(-dt * 3.0)); return
+	if al.etat == "leve": velocity = al.v_leve + Vector3(0, -2.0, 0); floor_snap_length = 0.42; move_and_slide(); vue = lerpf(vue, 1.62, 1.0 - exp(-dt * 3.0)); return
 	vue = lerpf(vue, 1.05 if t_roule > 0.0 else [1.62, 1.18, 0.66][basse], 1.0 - exp(-dt * 7.0))
 	var m := Cmd.mouvement() if libre else Vector2.ZERO; var d := B * Vector3(m.x, 0, -m.y); var q := global_position
 	if guide.is_finite(): d = Vector3(guide.x - q.x, 0, guide.z - q.z); var lg := d.length(); m = Vector2(0, clampf(lg * 0.75, 0.22, 0.95) if guide_pres else 0.95); d = d / maxf(lg, 0.01) * m.y
@@ -112,7 +112,7 @@ func _terre(dt: float, m: Vector2, d: Vector3, vite: bool, mouille: bool, q: Vec
 	floor_snap_length = 0.42; var sol := is_on_floor(); var g := m.length(); var h := Vector3(velocity.x, 0, velocity.z); var s := h.length(); t_bute = maxf(t_bute - dt, 0.0); if t_bute > 0.0: g = 0.0
 	var vm := 0.0 if g < 0.08 else (7.8 if vite else (lerpf(0.9, 2.2, g / 0.55) if g < 0.55 else lerpf(2.2, 4.5, minf((g - 0.55) / 0.35, 1.0)))); if mouille: vm *= 0.6
 	_bas(dt, s); if al.etat == "chute": return
-	if basse > 0 and vm > 0.0: vm = [0.0, 1.55, 0.95][basse] * clampf(g * 1.3, 0.4, 1.0) * (1.25 if vite else 1.0)
+	if basse > 0 and vm > 0.0: vm = [0.0, 1.45, 0.78][basse] * clampf(g * 1.3, 0.4, 1.0) * (1.25 if vite else 1.0)
 	if basse == 1 and vite and g > 0.5 and t_bas < 0.0: baisser(0)
 	var neige := World.biome(q.x, q.z) == 3 and q.y > 300.0 and World.route(q.x, q.z) > 0.8; np = np.lerp(get_floor_normal() if sol else Vector3.UP, 1.0 - exp(-dt * 7.0)).normalized(); if neige: vm *= 0.88
 	var ec := wrapf(atan2(-d.x, -d.z) - cap, -PI, PI) if vm > 0.0 else 0.0; var f := Vector3(-sin(cap), 0, -cos(cap))
