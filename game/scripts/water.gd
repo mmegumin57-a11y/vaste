@@ -52,6 +52,11 @@ func setup_env(e: Environment) -> void:
 	if not mcam: return
 	var n: Environment = e.duplicate(); n.tonemap_mode = Environment.TONE_MAPPER_LINEAR; n.tonemap_exposure = 1.0; n.glow_enabled = false; n.ssao_enabled = false; n.ssil_enabled = false; n.volumetric_fog_enabled = false; n.adjustment_enabled = false; mcam.environment = n
 
+var od := PackedVector4Array(); var oi := 0; var ot := -99.0; var on_ := false
+func onde(p: Vector3, f: float) -> void: ## un anneau part de ce point (x, z, instant, force) et déforme les reflets
+	var n := 24 if World.hq else 10; if od.size() == 0: od.resize(24); for i in 24: od[i] = Vector4(0, 0, -99, 0)
+	od[oi] = Vector4(p.x, p.z, time, f); oi = (oi + 1) % n; ot = time; on_ = true
+	for m: ShaderMaterial in [ocean, lakem]: m.set_shader_parameter("ondes", od); m.set_shader_parameter("n_ondes", n)
 func _lake() -> void:
 	var v := {} # maillage par blocs de 256 m
 	for j in 512: for i in 512:
@@ -104,7 +109,9 @@ func wave(x: float, z: float) -> float: ## hauteur de l'eau en un point (océan 
 	return y
 
 func update(c: Vector3, t: float, main: Camera3D) -> void:
-	time = t; swell = World.swell; World.wt = t; RenderingServer.global_shader_parameter_set("swell", swell)
+	time = t; swell = World.swell
+	if on_ and t - ot > 4.0: on_ = false; ocean.set_shader_parameter("n_ondes", 0); lakem.set_shader_parameter("n_ondes", 0)
+	World.wt = t; RenderingServer.global_shader_parameter_set("swell", swell)
 	if mcam:
 		var lk := Vector2(c.x + 2700, c.z + 330).length() < 1900.0 and c.y > World.LAKE_Y - 0.2; var py := World.LAKE_Y if lk else 0.0; var rt := route > 0.5; if rt: py = route_y
 		vue_p -= get_process_delta_time(); if vue_p < 0.0: vue_p = 0.15; if _eau_visible(main): vue_t = 0.8

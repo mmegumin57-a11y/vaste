@@ -126,7 +126,7 @@ func mettre_au_volant(id: String, p: Vector3, yaw: float) -> Vehicule: ## rempla
 	if is_instance_valid(mien): retirer(mien)
 	mien = creer(id, p, yaw); Sauve.habiller(mien, id); joueur.visible = false; monter(mien); return mien
 func asseoir_pilote(v: Vehicule, n: int) -> void: ## pilote adverse
-	var c := Perso.neuf(Foule.MOD[n % 5], 1 if World.hq else 2, 0); var k: Color = COMBI[n % COMBI.size()]; c.couleurs({1: k, 2: k.darkened(0.25)}); _asseoir(v, c); v.set_meta("pilote", c)
+	var c := Perso.neuf(Foule.MOD[n % 5], 1 if World.hq else 2, 0); var k: Color = COMBI[n % COMBI.size()]; c.couleurs({1: k, 2: k.darkened(0.25)}); _asseoir(v, c); v.set_meta("pilote", c); if v.genre in ["moto", "motovolante"]: pil.append(v)
 const COMBI := [Color(0.42, 0.03, 0.04), Color(0.03, 0.10, 0.34), Color(0.03, 0.03, 0.035), Color(0.55, 0.55, 0.54), Color(0.50, 0.30, 0.02), Color(0.03, 0.24, 0.16)]
 func _asseoir(v: Vehicule, cond_: Perso = null) -> void:
 	if cond_ == null:
@@ -147,6 +147,23 @@ func _mains(v: Vehicule, cond_: Perso = null) -> void: ## mains sur le guidon ou
 			if d.has("pivot"): var pv := v3(d.pivot); q = pv + Basis(Vector3(0, 0.92, 0.40).normalized(), -v.braq * 1.1) * (q - pv)
 			cond.cibles[n] = (q - o) / k
 		if d.has("pied"): var p := v3(d.pied); cond.cibles["piedD" if s > 0.0 else "piedG"] = (Vector3((0.0 if guidon else o.x) + s * p.x, p.y + 0.07, p.z) - o) / k
+	if v.eng == null: _vivre(v, cond)
+func _vivre(v: Vehicule, c: Perso) -> void: ## le corps répond à la machine : virage, freinage, vitesse, pente, bosses
+	var dt := minf(get_process_delta_time(), 0.05); var P: Dictionary = c.param; var B := v.global_basis; var mo := c.anim == "moto"; var s := absf(v.vit); var la := v.dir * minf(s / 9.0, 1.0)
+	if v.genre in ["moto", "motovolante"]: la = clampf(atan2(-B.x.y, maxf(B.y.y, 0.1)) * 1.25 + v.dir * 0.35 * minf(s / 9.0, 1.0), -1.0, 1.0)
+	elif v.genre == "avion": la = clampf(v.dir * 0.8 - B.x.y * 0.5, -1.0, 1.0)
+	elif mo: la *= 0.8
+	P["lat"] = lerpf(P.get("lat", 0.0), la, 1.0 - exp(-dt * (7.0 if mo else 4.0))); if not mo: c.param = P; return
+	var air := v.genre == "moto" and v.air > 0.08; var tape := 0.0; for i in v.comp.size(): tape = maxf(tape, absf(v.comp[i] - float(v.get_meta("cp%d" % i, v.comp[i])))); v.set_meta("cp%d" % i, v.comp[i])
+	var le := 1.0 if air else clampf(tape * 9.0 + (0.45 if v.surface > 0 and s > 6.0 else 0.0), 0.0, 1.0)
+	for q: Array in [["genou", P.lat, 9.0], ["tuck", smoothstep(16.0, 50.0, s) * (0.35 + 0.65 * v.gaz) * (1.0 - v.frein) * (1.0 - 0.5 * absf(float(P.lat))), 3.0], ["frein", v.frein * minf(s / 6.0, 1.0) * float(v.vit > 0.0), 8.0], ["leve", le, 10.0 if le > float(P.get("leve", 0.0)) else 3.5], ["pente", asin(clampf(-B.z.y, -1.0, 1.0)), 5.0]]: P[q[0]] = lerpf(P.get(q[0], 0.0), q[1], 1.0 - exp(-dt * q[2]))
+	c.param = P
+func _pilotes(dt: float) -> void: ## les adversaires à moto bougent aussi, quand ils sont assez près pour qu'on les voie
+	for i in range(pil.size() - 1, -1, -1):
+		var v: Variant = pil[i]
+		if not is_instance_valid(v): pil.remove_at(i); continue
+		if (v as Vehicule).global_position.distance_squared_to(cam.global_position) < 2500.0 and v.has_meta("pilote"): var c: Perso = v.get_meta("pilote"); _mains(v, c); c.maj(dt)
+var pil: Array = []
 func descendre() -> void:
 	var v := veh
 	if v == null: return
@@ -208,6 +225,7 @@ func _process(dt: float) -> void:
 	if veh:
 		Conduite.vibrer(veh, dt); _mains(veh); cond.maj(dt); cond.visible = cam.mode != 2; var nu: bool = main.atmos.nightf > 0.25 or main.atmos.rain > 0.45; var on := nu if phares_m < 0 else phares_m == 1; veh.m.feu = move_toward(veh.m.feu, 1.0 if on else 0.0, dt * 5.0); effets.phares(veh, main.atmos.nightf, dt); Sauve.d.stats.km += veh.linear_velocity.length() * dt * 0.001; Sauve.d.stats.vmax = maxf(Sauve.d.stats.vmax, absf(veh.vit) * 3.6); Sauve.note()
 		if veh.immerge > 2.6 and veh.genre in ["voiture", "quad", "moto", "attelage"]: veh.immerge = 0.0; hud.annonce("Véhicule repêché", "", "ancre", UI.BLEU); replacer()
+	if pil.size() > 0: _pilotes(dt)
 	if sort_t > 0.0: # Rato attend de pouvoir descendre ; accélérer annule
 		sort_t -= dt; if veh == null or veh.eng == null or veh.gaz > 0.3 or veh.monte > 0.3: sort_t = 0.0
 		elif veh.eng.pret(): sort_t = 0.0; descendre()

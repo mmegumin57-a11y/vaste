@@ -56,7 +56,7 @@ func maj(dt: float) -> void: ## une image d'animation
 	if J.size() > 17: # queue : ondule et traîne
 		var dr := 0.5 if anim in ["volant", "assis", "moto"] else 0.0; for i in 6: Q[17 + i] = Quaternion.from_euler(Vector3((0.10 * sin(tt * 1.7 - i * 0.7) - 0.06 * minf(vit, 7.0) * (0.5 if i < 2 else -0.08)) * (1.0 - dr) + (dr * 1.1 if i == 0 else 0.0), 0.16 * sin(tt * 1.3 - i * 0.8) + 0.10 * sin(ph - i * 0.6) * minf(vit * 0.3, 1.0), 0.0))
 	if regard != 0.0: Q[3] = Quaternion(Vector3.UP, regard * 0.4) * Q[3]; Q[4] = Quaternion(Vector3.UP, regard * 0.6) * Q[4]
-	for k: String in cibles: var o: int = {"mainG": 5, "mainD": 8, "piedG": 11, "piedD": 14}[k]; var gauche := k.ends_with("G"); Pose.ik(J, par, Q, t, o, cibles[k], Vector3(-0.55 if gauche else 0.55, -0.8, 0.25) if o < 11 else Vector3(-0.12 if gauche else 0.12, 0.6, -1.0), null)
+	for k: String in cibles: var o: int = {"mainG": 5, "mainD": 8, "piedG": 11, "piedD": 14}[k]; var gauche := k.ends_with("G"); Pose.ik(J, par, Q, t, o, cibles[k], Vector3(-0.55 if gauche else 0.55, -0.8, 0.25) if o < 11 else Vector3((-0.12 if gauche else 0.12) + float(param.get("genou", 0.0)) * (0.75 if (float(param.get("genou", 0.0)) > 0.0) != gauche else 0.10), 0.6, -1.0), null)
 	for i in J.size(): R[i] = R[i].slerp(Q[i], w); sk.set_bone_pose_rotation(i, R[i])
 	T = T.lerp(t, w); sk.set_bone_pose_position(0, J[0] + T)
 var accs := {}

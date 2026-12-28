@@ -93,7 +93,7 @@ func _run() -> void:
 				for i in 4: await _att(0.4); r += " %.0f°" % rad_to_deg(v.derive); mx = maxf(mx, absf(v.derive))
 				if cas == "bascule": v.dir = -1.0; r += " | bascule"; for i in 5: await _att(0.25); r += " %.0f°" % rad_to_deg(v.derive)
 				var vf := v.vit * 3.6; v.dir = 0.0; v.gaz = 0.0; var su := v.surface; var pi := ""; for i in 5: await _att(0.18); pi += " %.0f°" % rad_to_deg(v.derive)
-				print("%-9s %-8s%s | %.0f km/h sol %d>%d, sortie%s" % [id, cas, r, vf, su, v.surface, pi]); _fin(v); await _att(0.1)
+				print("%-9s %-8s%s | %.0f km/h sol %d>%d, sortie%s, chocs %d" % [id, cas, r, vf, su, v.surface, pi, v.get_meta("chocs", 0)]); _fin(v); await _att(0.1)
 	if "accident" in quoi: # accident:mistral,brutus : choc de face dans une voiture arrêtée, puis dans un mur, accélérateur enfoncé
 		for id: String in quoi.get_slice(":", 1).split(","):
 			for cas: Array in [["voiture", 14.0], ["voiture", 28.0], ["mur", 14.0], ["mur", 28.0]]:

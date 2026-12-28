@@ -38,8 +38,8 @@ func phys(dt: float) -> void:
 	tempo += dt; var e := effets(); if e == null or tempo < 0.022: return
 	tempo = 0.0; var bl := v.surface == 3 or neige; var c: Color = Color(0.95, 0.97, 1.0, 0.85) if bl else Effets.TON[clampi(v.surface, 1, 2)]
 	if kt > 0.0 and s > 2.0 and v.surface > 0 or bl and kt > 0.0 and s > 2.0:
-		for i in (5 if World.hq else 2): var k := randi() % 3; if N[k] > 0.0: e.emettre(2 if bl else 1, v.hit[k] + B.z * 0.7, vel * 0.30 + B.x * signf(v.derive + randf_range(-0.3, 0.3)) * s * 0.10 + Vector3.UP * (1.4 + s * 0.09 + 3.0 * v.glisse) + e._a(0.5), 0.3, 1.5 + s * 0.05 + 1.4 * v.glisse, 1.5, Color(c, c.a * clampf(s / 14.0, 0.25, 1.0)), -0.6, 1.5)
-	if v.spool > 0.25 and gp.y - World.height(gp.x, gp.z) < 2.5 and v.surface > 0: var q := v.global_transform * Vector3(randf_range(-1.0, 1.0), 0.15, 3.0); e.emettre(2 if bl else 1, q, vel * 0.5 + B.z * (5.0 + 9.0 * v.spool) + Vector3.UP * randf_range(1.0, 4.5) + e._a(1.0), 0.5, 3.4, 1.6, Color(c, c.a * 0.8 * v.spool), 0.2, 1.4)
+		for i in (3 if World.hq else 2): var k := randi() % 3; if N[k] > 0.0: e.emettre(2 if bl else 1, v.hit[k] + B.z * 0.7, vel * 0.30 + B.x * signf(v.derive + randf_range(-0.3, 0.3)) * s * 0.16 + Vector3.UP * (0.7 + s * 0.045 + 2.0 * v.glisse) + e._a(0.35), 0.16, 0.7 + s * 0.022 + 0.9 * v.glisse, 1.0, Color(c, c.a * clampf(s / 14.0, 0.25, 1.0) * lerpf(0.42, 0.75, v.glisse)), -1.4, 1.5)
+	if v.spool > 0.25 and gp.y - World.height(gp.x, gp.z) < 2.5 and v.surface > 0: var q := v.global_transform * Vector3(randf_range(-1.0, 1.0), 0.15, 3.0); e.emettre(2 if bl else 1, q, vel * 0.5 + B.z * (5.0 + 9.0 * v.spool) + Vector3.UP * randf_range(0.1, 1.3) + e._a(0.8), 0.3, 1.7, 0.8, Color(c, c.a * 0.26 * v.spool), -0.4, 1.4)
 	if nage > 0.0 and s > 2.0: var q := v.global_transform * Vector3(0, 0, 2.0); q.y = World.vague(q.x, q.z) + 0.05; e.emettre(4, q, Vector3.ZERO, 0.8, 3.4, 2.6, Color(1, 1, 1, 0.8), 0.0, 0.0)
 func image(dt: float) -> void:
 	var q := v.m.pieces; var k := 1.0 - exp(-dt * 30.0)
