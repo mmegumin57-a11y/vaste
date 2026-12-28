@@ -47,7 +47,7 @@ def masquer(M, n0): # pièces remplacées par l'habitacle détaillé en vue cond
     for c_ in M.C[n0:]: c_[:, 2] = 1.
 # ---------- 3. assemblage
 def engin(id, o, niv=0):
-    t0 = time.time(); d0 = niv == 0; DET[0] = [1., o.get('det', .25)][niv]; vlib.COINS[0] = o.get('coins', (0, 45, 90)) if d0 else (12, 78); bpy.ops.wm.read_factory_settings(use_empty=True); H, C, GL = Mesh(), Mesh(), Mesh(); e = dict(id=id, H=H, C=C, GL=GL, d0=d0, niv=niv, o=o, po={}, c={}, fiche=json.load(open(J, encoding='utf8')).get(id, {})); e['c'] = K = {k: Coque(k, v[0] if isinstance(v, tuple) else v, niv, *(v[1:] if isinstance(v, tuple) else ())) for k, v in o['coques'].items()}; PP = o.get('poches', lambda e: {})(e); OO = o.get('outils', lambda e: {})(e); JJ = o.get('joints', lambda e: {})(e) if d0 else {}; lv = o.get('levres', {}); nb = []; L = []
+    t0 = time.time(); d0 = niv == 0; DET[0] = [o.get('fin', 1.), o.get('det', .25)][niv]; vlib.COINS[0] = o.get('coins', (0, 45, 90)) if d0 else (12, 78); bpy.ops.wm.read_factory_settings(use_empty=True); H, C, GL = Mesh(), Mesh(), Mesh(); e = dict(id=id, H=H, C=C, GL=GL, d0=d0, niv=niv, o=o, po={}, c={}, fiche=json.load(open(J, encoding='utf8')).get(id, {})); e['c'] = K = {k: Coque(k, v[0] if isinstance(v, tuple) else v, niv, *(v[1:] if isinstance(v, tuple) else ())) for k, v in o['coques'].items()}; PP = o.get('poches', lambda e: {})(e); OO = o.get('outils', lambda e: {})(e); JJ = o.get('joints', lambda e: {})(e) if d0 else {}; lv = o.get('levres', {}); nb = []; L = []
     for k, c in K.items():
         po = PP.get(k, {}); h0 = len(H.V); outils = [p.outil for p in po.values()] + list(OO.get(k, ())) + [rainure(pr, L_, *a) for pr, L_, *a in JJ.get(k, ())]
         if outils: coupe(c.ob, outils); lambeaux(id + ' ' + k, c.ob.data) if d0 else None; creux_ok(id + ' ' + k, c.ob, po, c.fine)
@@ -57,6 +57,7 @@ def engin(id, o, niv=0):
         L.append((c, po, h0))
     n0, c0 = len(H.V), len(C.V); o['details'](e); (ancrer(e, n0, c0) if e['po'] and o.get('ancrer', 1) else None)
     if d0: [controle(dict(e, po=po), c.fine, n0) for c, po, _ in L if po and o.get('controle', 1)]
+    if d0 and e['po']: trous(id, e['po'], H, C)
     ombrer([(H, False), (H, True), (C, False)], o.get('rayons', 36) if d0 else 20); [c_.__setitem__((slice(None), 0), c_[:, 0] * .6) for c_ in H.C if int(c_[0, 3] * 255 / 8) == RUBBER]; O = Mesh().join(H).join(H, True).join(C); D = {'car': O}; g2 = Mesh().join(GL).join(GL, True)
     if o.get('bilan'): print('BILAN', sorted(((sum(len(f) for f, c_ in zip(O.F, O.C) if int(c_[0, 3] * 255 / 8) == m), m) for m in range(32)), reverse=True)[:8])
     if e.get('CG'): g2.join(e['CG'])

@@ -255,7 +255,7 @@ def controle(e, fine, n0): # défauts invisibles de loin : contour de creux pos�
         V_ = np.asarray(V_, float); m = int(C_[0, 3] * 255 / 8)
         if not len(V_) or m not in noms: continue # plus bas : échappements et dérives de diffuseur dépassent un peu, c'est voulu
         h = np.array([(lambda r: (Vector(v) - r[0]).dot(r[1]) if r[0] is not None else 0.)(fine.b.find_nearest(Vector(v))) for v in V_]); i = int(np.argmax(h)); d = np.linalg.norm(B - V_[i], axis=1); j = int(np.argmin(d))
-        if (.030 if K[j] == 'dif' or m in (METAL, HOT) else .004) < h[i] and d[j] < .05 and h.min() < -.008: print('CONTROLE %s creux %s : %s dépasse de %.0f mm vers %s' % (e['id'], K[j], noms[m], h[i] * 1000, V_[i].round(2)))
+        if (.030 if K[j] == 'dif' or m in (METAL, HOT) else .004) < h[i] and d[j] < .05 and h.min() < -.008 and (V_[i] - B[j]) @ e['po'][K[j]].d < -.002: print('CONTROLE %s creux %s : %s dépasse de %.0f mm vers %s' % (e['id'], K[j], noms[m], h[i] * 1000, V_[i].round(2)))
 def voiture(id, o, niv=0):
     t0 = time.time(); d0 = niv == 0; DET[0] = [1., .25][niv]; P = dict(R[id]['p'], **o.get('p', {})); bpy.ops.wm.read_factory_settings(use_empty=True); cg = monter(lambda: cage3(P, o), o.get('tours', 1)); fine = Fine(lisse(cg, 4)); me = lisse(cg, [2, 1][niv]); ob = bpy.data.objects.new('peau', me); bpy.context.scene.collection.objects.link(ob); H, C, GL = Mesh(), Mesh(), Mesh()
     v = coords(me); f, m = tris(me); nn = fine.nor(v); col = np.zeros((len(v), 4)); X4 = (v, nn, None, col, f); g = v[f].mean(1)[:, 2] > -.05; e = dict(id=id, H=H, C=C, GL=GL, p=P, o=o, d0=d0, niv=niv, fiche=json.load(open(J, encoding='utf8'))[id], sd=Proj((v, nn, None, col, f[g]), 2, 1), ft=Proj(X4, 0, 1), bk=Proj(X4, 0, -1), tp=Proj(X4, 1, 1)); sd, tp = e['sd'], e['tp']; demi(ob)
@@ -281,6 +281,25 @@ def voiture(id, o, niv=0):
     nom = 'v_' + id + ('_1' if niv else ''); n = save(nom, feux_lisses(D)); v, _, _, c, f = O.arr(); print('%s %d triangles (peau %d) boîte %s %s %.0f s' % (nom, n, 2 * np_, v.min(0).round(3), v.max(0).round(3), time.time() - t0)); DET[0] = 1.; return n
 def poche(pr, a, b, prof, d=None, mur=RUBBER, fond=GRILLE, serre=.08, n=12, rond=.16, doux=False): # doux : contours en courbe continue ; si le creux est à cheval sur le milieu, sa lèvre ne se pose que du côté droit
     a, b = (spline(a, 40), spline(b, 40)) if doux else (a, b); p = Poche(pr, a, b, prof, d, mur, fond, serre, n, rond); p.s0 = min(q[1] for q in [*a, *b]) < 0 and pr.ax != 2; return p
+def boitier(M, p, prof=None, mat=PLASTIC): # coque mince : boîte rapportée derrière un creux qui traverse les deux parois
+    P = p.P[::2]; m = P.mean(0); q = np.max(p.prof) + .003 if prof is None else prof; E = P + unit(P - m) * .004; T = E + p.d * q; G = np.stack([np.concatenate([L, L[:1]]) for L in (E + p.d * .004, T, np.repeat(T.mean(0)[None], len(T), 0))]); M.grid(G, mat, False); M.grid(G, mat, True)
+def trous(id, po, *Ms): # par un creux, on ne doit jamais voir le jour : un rayon par case doit toucher un fond tourné vers nous
+    V, F, o = [], [], 0
+    for M in Ms:
+        v, f = np.concatenate([np.asarray(x, float).reshape(-1, 3) for x in M.V]), np.concatenate([np.asarray(x, int).reshape(-1, 3) for x in M.F])
+        for g in ((1, 1, 1), (1, 1, -1)): V.append(v * g); F.append(f + o if g[2] > 0 else f[:, ::-1] + o); o += len(v)
+    V, F = np.concatenate(V), np.concatenate(F); T = BVHTree.FromPolygons(V.tolist(), F.tolist())
+    for k, p in po.items():
+        u, w = np.meshgrid(np.linspace(.08, .92, 9), np.linspace(.12, .88, 6)); X = p.pt(u.ravel(), w.ravel(), -.004); q = np.max(p.prof) + .03; n = 0
+        for x in X:
+            c, r = Vector(x), q
+            for _ in range(6): # traverse les faces vues de dos, invisibles dans le jeu
+                h = T.ray_cast(c, Vector(p.d), r)
+                if h[0] is None: n += 1; break
+                a, b, d = V[F[h[2]]]
+                if np.cross(b - a, d - a) @ p.d < 0: break
+                r -= h[3] + 1e-4; c = h[0] + Vector(p.d) * 1e-4
+        if n: print('CONTROLE %s creux %s : %d cases sur %d sans fond' % (id, k, n, len(X)))
 # ---------- 4. jantes
 def jante(nom, rayons, r=.355, w=.32, rim=.284, k=64, bord=GLOSS, filet=CHROME, moyeu=GLOSS, ecrou=6, face=.93, voile=.62, flanc=None, relief=0.): # pneu, rebord, tonneau et disque communs ; rayons(M, f, rim) dessine le reste. Écrit aussi la version légère _1
     for nv_ in (1, 0):
