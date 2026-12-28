@@ -2,6 +2,18 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : véhicules V3, groupe 7 (les sept motos)
+
+- **Pour le joueur** : Zéphyr : aiguille volante, quatre réacteurs avec vraies hélices, deux dérives à bout lumineux. Lumen : un seul arc d'une roue à l'autre, roues sans moyeu, ruban de lumière continu. Faucon : flancs en lame ouverts sur le moteur, bec à deux fentes de lumière, ailerons. Spectre : électrique, batterie à ailettes apparente, moteur cerclé de lumière. Criquet : cross haute sur pattes, protège-mains, pneus à crampons. Vagabonde : rétro, deux cylindres, selle surpiquée, soufflets, rayons chromés. Libellule : scooter à tablier galbé, joues rondes, porte-bagages.
+- **La fourche tourne** avec tout ce qu'elle porte (garde-boue, phare, compteurs), sur les cinq motos qui en ont une.
+- **Inchangé** : roues, collisions, caractéristiques, place du pilote. Dans `vehicules.json`, seuls les noms des jantes changent.
+- **Vérifié sur PC et en rendu téléphone** : jour, nuit, autre couleur, abîmée, vue conducteur, 12 vues en blanc mat. `verif.sh` bon ; courses `cala` et `nuit` finies avec la Faucon, `lianes` avec le Criquet, `canyon` avec le Zéphyr ; physique de route et de vol bonne. Pas essayé sur un vrai iPhone.
+- **Images par seconde**, anciens et nouveaux modèles alternés, cinq motos à l'écran : 7,1 ms par image contre 7,2 et 6,7 contre 6,6 sur PC ; 3,1 contre 3,1 et 3,0 contre 3,0 en rendu téléphone.
+- **Poids, roues comprises** : de près, de +3 % (Spectre) à +20 % (Criquet, Vagabonde, la limite) ; version légère, de 0 (Zéphyr) à -57 % (Lumen).
+- **Trouvé à la relecture, et corrigé** : flanc de la Faucon retourné par une découpe ratée, réacteurs du Zéphyr à l'envers, pointes de la Lumen traversées par les pneus, compteurs de la Spectre et de la Lumen cachés par la coque, bord déchiré du garde-boue de la Libellule, pot du Criquet dans la plaque.
+- **Atelier** : l'orientation des faces et les découpes sont maintenant contrôlées par le volume (`orienter` et `coupe`, dans `aurion.py`).
+- **Encore imparfait** : ressorts anguleux de très près ; feux arrière de la Faucon très fins ; tableau de bord de la Spectre collé à la bulle.
+
 ## 28/12/2026 : véhicules V3, groupe 6 (Scarabée, Mule, Puce)
 
 - **Pour le joueur** : Scarabée : vrai buggy de sable, cage en tubes, capot court, phares grillagés, rampe de quatre feux, longues suspensions à ressorts rouges, moteur à plat apparent, fanion. Mule : quad de ferme, deux grandes coques qui couvrent les roues, pare-buffle, treuil, porte-bagages avec corde et caisse, repose-pieds crantés. Puce : kart de course, châssis rouge apparent, baquet, numéro 7, radiateur, pot de détente, pontons.
