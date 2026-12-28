@@ -118,9 +118,18 @@ func monter(v: Vehicule) -> void:
 	if not v in main.sol.foyers: main.sol.foyers.append(v)
 	effets.suivre(v); _asseoir(v); cam.suivre(v); v.aide = Sauve.d.reglages.aide; var f := v.c; hud.annonce(f.nom, f.marque, ICO.get(v.genre, "voiture"), UI.RARE[int(f.etoiles)] if f.etoiles > 3 else Color(0.30, 0.34, 0.40), 2.2)
 	if Sons.I: Sons.I.jouer("porte")
-func _senti(q: float, _p: Vector3, v: Vehicule) -> void: _choc_ressenti(v, q * Conduite.CAM_CHOC)
+func _senti(q: float, _p: Vector3, v: Vehicule) -> void:
+	_choc_ressenti(v, q * Conduite.CAM_CHOC)
+	if v == veh and courses.etat == "" and q > float(EJECTE.get(v.genre, 1e9)): ejecte(v)
 func _choc_ressenti(v: Vehicule, q: float) -> void: ## un choc ou un atterrissage secoue la caméra et fait vibrer, seulement pour le véhicule conduit
 	if v == veh: cam.secouer(clampf(q, 0.0, 0.75)); Conduite.choc(clampf(q * 1.4, 0.0, 1.0))
+const EJECTE := {"moto": 6.5, "quad": 9.0} # force du choc qui fait tomber Rato
+var vites: Array[Vector3] = [] # vitesses des derniers instants : un choc arrête le véhicule avant qu'on le sache
+func ejecte(v: Vehicule) -> void: ## Rato passe par-dessus le guidon, le véhicule continue sans lui
+	var e := v.linear_velocity; for x in vites: if x.length() > e.length(): e = x
+	var c := cond; if not c.is_inside_tree(): return
+	var X := c.global_transform; var y := cap_de(v); var sv := v.linear_velocity; _quitter(v, X.origin, y); v.linear_velocity = sv; v.main = 0.0; joueur.p.global_transform = X; joueur.p.R = c.R.duplicate(); joueur.p.T = c.T
+	joueur.renverser(e * 0.72 + Vector3.UP * clampf(1.2 + e.length() * 0.10, 1.5, 4.5)); joueur.p.position = Vector3.ZERO; joueur.p.rotation = Vector3(0, y, 0); cam.secouer(0.6)
 func mettre_au_volant(id: String, p: Vector3, yaw: float) -> Vehicule: ## remplace le véhicule du joueur (course, essai) sans changer le véhicule favori
 	if is_instance_valid(veh): var a := veh; veh = null; if a != mien and a.has_meta("auto"): a.joueur = false; if cond.get_parent(): cond.get_parent().remove_child(cond)
 	if is_instance_valid(mien): retirer(mien)
@@ -173,15 +182,17 @@ func descendre() -> void:
 	if v.linear_velocity.length() > 7.0: _message("Ralentis pour descendre"); return
 	var gp := v.global_position
 	if (v.genre in ["avion", "helico"] or v.en_vol) and gp.y - maxf(World.height(gp.x, gp.z), World.water_y(gp.x, gp.z)) > 4.5 and v.au_sol == 0: _message("Pose-toi pour descendre"); return
-	sort_t = 0.0; veh = null; v.joueur = false; v.gaz = 0.0; v.frein = 0.0; v.dir = 0.0; v.main = 1.0; v.monte = 0.0; v.tang = 0.0
-	if cond.get_parent(): cond.get_parent().remove_child(cond)
 	var w: float = v.d.la * 0.5 + (0.55 if v.genre != "marcheur" else 2.6); var s := v3(v.d.siege); var es := v.get_world_3d().direct_space_state; var q := v.global_transform * Vector3(-w, 0.3, s.z)
 	for x: float in [-w, w]:
 		var r := PhysicsRayQueryParameters3D.create(v.global_transform * Vector3(0, 1.1, s.z), v.global_transform * Vector3(x * 1.25, 1.1, s.z), 1)
 		if es.intersect_ray(r).is_empty(): q = v.global_transform * Vector3(x, 0.3, s.z); break
 	if not souterrain(q): q.y = maxf(q.y, World.height(q.x, q.z) + 0.05)
-	joueur.visible = true; joueur.process_mode = Node.PROCESS_MODE_INHERIT; joueur.collision_layer = 4; main.sol.foyers.append(joueur); joueur.placer(q, cap_de(v)); cam.mode = mode_pied; cam.suivre(joueur); effets.phares(null, 0.0, 1.0)
+	_quitter(v, q, cap_de(v))
 	if Sons.I: Sons.I.jouer("porte")
+func _quitter(v: Vehicule, q: Vector3, yaw: float) -> void:
+	sort_t = 0.0; veh = null; v.joueur = false; v.gaz = 0.0; v.frein = 0.0; v.dir = 0.0; v.main = 1.0; v.monte = 0.0; v.tang = 0.0
+	if cond.get_parent(): cond.get_parent().remove_child(cond)
+	joueur.visible = true; joueur.process_mode = Node.PROCESS_MODE_INHERIT; joueur.collision_layer = 4; joueur.forme.disabled = false; main.sol.foyers.append(joueur); joueur.placer(q, yaw); cam.mode = mode_pied; cam.suivre(joueur); effets.phares(null, 0.0, 1.0)
 func replacer() -> void: ## remet sur la route la plus proche
 	if veh and courses.etat in ["", "course"]: veh.reparer()
 	if courses.etat == "course": courses.replacer(); return
@@ -219,6 +230,7 @@ func _input(e: InputEvent) -> void:
 func _physics_process(_dt: float) -> void:
 	if not is_instance_valid(veh): return
 	if libre: Cmd.vehicule(veh)
+	vites.append(veh.linear_velocity); if vites.size() > 10: vites.pop_front()
 	veh.mouille = main.atmos.rain
 func _process(dt: float) -> void:
 	if veh and not is_instance_valid(veh): veh = null
@@ -250,7 +262,7 @@ func _process(dt: float) -> void:
 	if tactile: tactile.maj()
 func _touches() -> void:
 	cam.arriere = Input.is_action_pressed("arriere"); var c: Vehicule = null; var peut_voler: bool = veh != null and veh.c.vol and veh.genre != "motovolante"
-	if veh == null: c = proche(); hud.proposer("E", ("Conduire · " + str(c.c.nom)) if c else "")
+	if veh == null: c = proche() if not joueur.occupe() else null; hud.proposer("E", ("Conduire · " + str(c.c.nom)) if c else "")
 	elif peut_voler and veh.linear_velocity.length() < 60.0: hud.proposer("F", "Décoller" if not veh.en_vol else "Rouler")
 	elif veh and veh.eng and veh.eng.invite() != "": hud.proposer("F", veh.eng.invite())
 	else: hud.proposer("", "")
@@ -265,7 +277,7 @@ func _touches() -> void:
 		elif c: monter(c)
 	if Input.is_action_just_pressed("camera"): cam.mode = (cam.mode + 1) % 3; cam.coupe = true
 	if Input.is_action_just_pressed("phares") and veh: phares_m = 0 if veh.m.feu > 0.5 else 1
-	if Input.is_action_just_pressed("reset"): replacer()
+	if Input.is_action_just_pressed("reset") and not (veh == null and joueur.occupe()): replacer()
 	if Input.is_action_just_pressed("voler"):
 		if peut_voler: veh.voler(not veh.en_vol)
 		elif veh and veh.eng: veh.eng.action()

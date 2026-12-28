@@ -24,7 +24,7 @@ var M: Array[AudioStreamPlayer] = [] # 4 couches en charge puis 3 en retenue
 var mv: Vehicule; var ms := ""; var rg := 0.0; var ch := 0.0; var pg := 0.0; var rap := 1; var nais := 9.0; var frot := 0.0; var pousse := false
 var voix: Array[Voix] = []
 var der := {}
-var tt := 0.0; var tv := 0.0; var te := 0.0; var kp := 0
+var tt := 0.0; var tv := 0.0; var te := 0.0
 var mer := 0.0; var tun := 0.0; var tunc := false; var chute := Vector3.INF; var monde := 0.0
 var mus: Array[AudioStreamPlayer] = []; var mi := 0; var air_ := ""; var tair := 0.0; var auto_ := "mus_horizon"
 var lp: AudioEffectLowPassFilter; var lpm: AudioEffectLowPassFilter; var rv: AudioEffectReverb
@@ -89,8 +89,7 @@ func _m_process(dt: float) -> void:
 	for n: String in B: B[n][2] = 0.0
 	if te < 0.0: te = 0.35; _lieu()
 	var v: Vehicule = jeu.veh if is_instance_valid(jeu.veh) else null; _moteur(v, dt); _route(v, dt); _nature(v)
-	if v == null: _pas()
-	elif jeu.libre and Input.is_action_pressed("klaxon"): _b("corne" if v.genre in ["bateau", "sousmarin"] else ("camion" if v.id in ["bucheron", "atlas", "livreur", "bus", "camion"] else ("klaxon2" if v.c.etoiles >= 4 else "klaxon")), 0.55)
+	if v and jeu.libre and Input.is_action_pressed("klaxon"): _b("corne" if v.genre in ["bateau", "sousmarin"] else ("camion" if v.id in ["bucheron", "atlas", "livreur", "bus", "camion"] else ("klaxon2" if v.c.etoiles >= 4 else "klaxon")), 0.55)
 	if jeu.libre and v and Input.is_action_just_pressed("radio"): station(1)
 	for n: String in B:
 		var b: Array = B[n]; var p: AudioStreamPlayer = b[0]; b[1] = lerpf(b[1], b[2], 1.0 - exp(-dt * (22.0 if n in ["pneu_cri", "vibreur", "klaxon", "klaxon2", "camion", "corne"] else 7.0)))
@@ -191,15 +190,13 @@ func _heures(a: Atmos, c: Vector3, W: PackedFloat32Array, nuit: float) -> void: 
 	if nc > 0 and tt >= tcl:
 		nc -= 1; tcl = tt + 2.1; for p: Vector3 in CLOCHES: var d := p.distance_to(c); if d < 620.0: jouer("cloche", 0.55 * pow(1.0 - d / 620.0, 1.5) * (1.0 - tun)); break
 	if tt > thb: thb = tt + randf_range(14.0, 40.0); if nuit * (W[0] + W[5] + W[4] * 0.6) > 0.5: var an := randf() * TAU; jouer("hibou", 0.7, c + Vector3(cos(an) * 45.0, 8.0, sin(an) * 45.0), randf_range(0.93, 1.06))
-func _pas() -> void:
-	var j := jeu.joueur; if not j.visible or j.nage or j.t_air > 0.1 or not j.p.anim in ["marche", "course"]: return
-	var k := int(j.p.ph / PI); if k == kp: return
-	kp = k; var g := j.global_position; var b := World.biome(g.x, g.z); var y := World.height(g.x, g.z); var n := "herbe"
+func pas(g: Vector3, v: float) -> void: ## un pied touche le sol, à la vitesse v
+	var b := World.biome(g.x, g.z); var y := World.height(g.x, g.z); var n := "herbe"
 	if World.water_y(g.x, g.z) > g.y + 0.08: n = "eau"
 	elif g.y > y + 0.5 or World.route(g.x, g.z) < 0.6 or b == 1: n = "dur"
 	elif b == 2 or b == 6: n = "sable"
 	elif b == 3 and g.y > 300.0: n = "neige"
-	jouer("pas_" + n, 0.42 if j.p.anim == "course" else 0.22, Vector3.INF, randf_range(0.92, 1.08))
+	jouer("pas_" + n, clampf(0.10 + v * 0.055, 0.12, 0.60), Vector3.INF, randf_range(0.92, 1.08))
 func _voix(dt: float) -> void: ## circulation et adversaires les plus proches
 	var c: Vector3 = jeu.cam.global_position; var vc: Vector3 = jeu.main.meteo.vc
 	if tv < 0.0:

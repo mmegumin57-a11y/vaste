@@ -2,6 +2,17 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : Rato marche, court, tombe et se relève (Livio, D1 et D2)
+
+- **Pour le joueur, à pied** : Rato a du poids. Il marche, trotte puis court, freine avant de repartir dans l'autre sens, ralentit en montée et dans la neige. Ses pieds se posent vraiment sur les pentes et les trottoirs. Il saute avec son élan, plie les genoux en retombant et fait une roulade si c'est haut. La queue, les oreilles et la tête suivent. À l'arrêt, il renifle, se gratte, s'étire, regarde autour de lui.
+- **Pour le joueur, les chutes** : une voiture le renverse, un choc à moto ou en quad l'éjecte (pas pendant une course), une grande chute le met au sol. Il se protège la tête, glisse selon le sol, puis se relève à sa façon selon qu'il est sur le dos ou sur le ventre. Jamais de sang.
+- **Pour le joueur, caméra à pied** : plus douce, elle évite les murs et recule un peu au sprint.
+- **Fait** : `allure.gd` (pas, sauts, roulade, relevé, queue, oreilles), `culbute.gd` (corps souple en 13 points avec limites aux articulations), `joueur.gd` réécrit, caméra `_pied` dans `camjeu.gd`, `ejecte` dans `jeu.gd`, bruit de pas lancé par le pied qui se pose (`sons.gd`), oreilles mobiles dans les shaders du personnage.
+- **Vérifié** : `verif.sh`. Pied posé : 0 cm de glissement en marche, trot et course établis, jusqu'à 2,6 cm par image au freinage, au demi-tour et sur un escarpement. Plus de 20 chutes au hasard sur six lieux : il se relève toujours, aucun genou à l'envers de plus de 5 cm. Sur les 12 chutes contrôlées avec le vrai sol, aucun membre dessous. Monter en voiture, descendre, nager, vue à la première personne. Essais de physique des véhicules, 17 courses terminées (avant le dernier réglage du bassin, qui ne touche que Rato à pied). Images regardées sur PC et en rendu téléphone.
+- **Fluidité** en ville : 56 à 73 images/s après, 58 à 68 avant, avec un autre jeu ouvert sur le PC. Les scripts de Rato prennent environ 0,1 ms de plus par image. À remesurer au calme.
+- **Pas vérifié** : un vrai iPhone, la manette, les sons à l'oreille, une traversée complète de la ville et d'une montagne sans coupure.
+- **À savoir** : sur une paroi très raide il glisse longtemps, et met jusqu'à 8 secondes à se relever. `World.height` s'écarte du vrai sol de collision jusqu'à 38 cm en pente raide : pour poser quelque chose précisément, utiliser un rayon.
+
 ## 28/12/2026 : retours de Livio sur les vidéos (dérapage, moto, avion, engins)
 
 - **Pour le joueur** : en dérapage, la voiture tourne vraiment du côté où on braque au lieu de filer tout droit. Rato se déhanche sur la moto, regarde la sortie du virage, se couche à grande vitesse et se lève sur les bosses. L'avion a de l'inertie, serre ses virages quand on tire, y perd de la vitesse et peut décrocher. Le Réacteur se penche à fond dans tous les sens et ses flammes évitent les pieds. Les pattes de l'Échassier ne se croisent plus et l'eau réagit à chacune. La neige du Blizzard ne bouche plus la vue. La caméra de l'Orbe recule quand elle porte une voiture.
