@@ -2,6 +2,14 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : Rato moins robotique, et glissade sur la neige (retour de Livio)
+
+- **Pour le joueur** : au départ, la tête et le buste partent en avant avant les jambes. En course, les épaules tournent à l'opposé du bassin, le buste se penche et se tasse à chaque foulée. En descente, les bras s'écartent pour l'équilibre. S'il court dans une pente enneigée, il glisse : genoux pliés, bras qui cherchent l'équilibre, queue en balancier, traces et poudre. On dirige à gauche et à droite, on freine en tirant vers l'arrière. S'il percute un arbre, il tombe.
+- **Fait** : état `glisse` dans `allure.gd` (`_glisse`, `_torse`, `elan`, `equi`) et `_glisse` dans `joueur.gd`. Partie d'essai : `tools/jeux/rato_glisse.json`.
+- **Vérifié** : glissade, virages, freinage, choc contre un sapin, sauts, roulade, demi-tour, 4 chutes en forte pente ; images PC et rendu téléphone.
+- **Pas vérifié** : fluidité remesurée, vrai iPhone, manette, son de la glissade à l'oreille.
+- **À savoir** : en rendu téléphone, les traces dans la neige sont plus foncées que sur PC.
+
 ## 28/12/2026 : Rato marche, court, tombe et se relève (Livio, D1 et D2)
 
 - **Pour le joueur, à pied** : Rato a du poids. Il marche, trotte puis court, freine avant de repartir dans l'autre sens, ralentit en montée et dans la neige. Ses pieds se posent vraiment sur les pentes et les trottoirs. Il saute avec son élan, plie les genoux en retombant et fait une roulade si c'est haut. La queue, les oreilles et la tête suivent. À l'arrêt, il renifle, se gratte, s'étire, regarde autour de lui.

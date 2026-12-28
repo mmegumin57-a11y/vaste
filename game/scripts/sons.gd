@@ -90,6 +90,7 @@ func _m_process(dt: float) -> void:
 	if te < 0.0: te = 0.35; _lieu()
 	var v: Vehicule = jeu.veh if is_instance_valid(jeu.veh) else null; _moteur(v, dt); _route(v, dt); _nature(v)
 	if v and jeu.libre and Input.is_action_pressed("klaxon"): _b("corne" if v.genre in ["bateau", "sousmarin"] else ("camion" if v.id in ["bucheron", "atlas", "livreur", "bus", "camion"] else ("klaxon2" if v.c.etoiles >= 4 else "klaxon")), 0.55)
+	if v == null and jeu.joueur.visible and jeu.joueur.al.etat == "glisse": var vg: float = jeu.joueur.velocity.length(); _b("pneu_neige", clampf(vg * 0.055 + jeu.joueur.freine * 0.25, 0.0, 0.7), 0.85 + vg * 0.03)
 	if jeu.libre and v and Input.is_action_just_pressed("radio"): station(1)
 	for n: String in B:
 		var b: Array = B[n]; var p: AudioStreamPlayer = b[0]; b[1] = lerpf(b[1], b[2], 1.0 - exp(-dt * (22.0 if n in ["pneu_cri", "vibreur", "klaxon", "klaxon2", "camion", "corne"] else 7.0)))

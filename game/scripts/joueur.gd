@@ -18,11 +18,12 @@ var vue := 1.62 # hauteur regardée par la caméra
 var rq := PhysicsRayQueryParameters3D.new()
 var forme: CollisionShape3D
 var der_v := Vector3.ZERO
+var t_gl := 0.0; var np := Vector3.UP; var freine := 0.0; var gros := 0.0; var qg := Vector3.ZERO # glissade : durée, pente lissée, freinage, poudre soulevée, dernière trace
 func _ready() -> void:
 	collision_layer = 4; collision_mask = 1 | 2; floor_max_angle = 0.98; floor_snap_length = 0.42; safe_margin = 0.02; max_slides = 5
 	var c := CapsuleShape3D.new(); c.radius = 0.27; c.height = 1.56; forme = CollisionShape3D.new(); forme.shape = c; forme.position.y = 0.80; add_child(forme); rq.exclude = [get_rid()]
 	p = Perso.neuf("rato", 0 if World.hq else 1, 14 if World.hq else 0); add_child(p); al = Allure.new(self)
-func placer(q: Vector3, yaw: float) -> void: velocity = Vector3.ZERO; cap = yaw; global_position = q; p.rotation.y = yaw; p.position = Vector3.ZERO; reset_physics_interpolation(); p.reset_physics_interpolation(); chute = 0.0; t_air = 0.0; t_roule = 0.0; t_bute = 0.0; nage = false; al.poser()
+func placer(q: Vector3, yaw: float) -> void: velocity = Vector3.ZERO; cap = yaw; global_position = q; p.rotation.y = yaw; p.position = Vector3.ZERO; reset_physics_interpolation(); p.reset_physics_interpolation(); chute = 0.0; t_air = 0.0; t_roule = 0.0; t_bute = 0.0; freine = 0.0; np = Vector3.UP; nage = false; al.poser()
 func occupe() -> bool: return al.etat in ["chute", "leve"] ## il est par terre : pas encore maître de ses gestes
 func normale() -> Vector3: return get_floor_normal() if is_on_floor() else Vector3.UP
 func pas(q: Vector3, n: Vector3, yaw: float, g: int, s: float) -> void: ## un pied se pose : bruit, trace, poussière
@@ -35,6 +36,7 @@ func renverser(v: Vector3, source: Perso = null) -> void: ## le corps part avec 
 	if al.etat == "chute": return
 	al.culbute(v, source); t_roule = 0.0; t_bute = 0.0; chute = 0.0; t_air = 0.0; collision_layer = 0; forme.disabled = true; velocity = v
 func bousculer(d: Vector3) -> void: ## un choc léger : il perd l'équilibre sans tomber
+	if al.etat == "glisse": renverser(d + velocity * 0.4 + Vector3.UP * 1.5); return
 	if al.bute > 0.3 or al.etat != "sol": return
 	al.bute = 1.0; t_bute = 0.42; velocity.x = d.x; velocity.z = d.z; jeu.cam.secouer(0.22); Sons.son("heurt", 0.35, 1.3)
 func _physics_process(dt: float) -> void: Mes.deb(); _m_physics_process(dt); Mes.fin("joueur phys")
@@ -60,10 +62,13 @@ func _m_physics_process(dt: float) -> void:
 func _terre(dt: float, m: Vector2, d: Vector3, vite: bool, mouille: bool, q: Vector3) -> void:
 	floor_snap_length = 0.42; var sol := is_on_floor(); var g := m.length(); var h := Vector3(velocity.x, 0, velocity.z); var s := h.length(); t_bute = maxf(t_bute - dt, 0.0); if t_bute > 0.0: g = 0.0
 	var vm := 0.0 if g < 0.08 else (7.8 if vite else (lerpf(0.9, 2.2, g / 0.55) if g < 0.55 else lerpf(2.2, 4.5, minf((g - 0.55) / 0.35, 1.0)))); if mouille: vm *= 0.6
-	var neige := World.biome(q.x, q.z) == 3 and q.y > 300.0 and World.route(q.x, q.z) > 0.8; if neige: vm *= 0.88
+	var neige := World.biome(q.x, q.z) == 3 and q.y > 300.0 and World.route(q.x, q.z) > 0.8; np = np.lerp(get_floor_normal() if sol else Vector3.UP, 1.0 - exp(-dt * 7.0)).normalized(); if neige: vm *= 0.88
 	var ec := wrapf(atan2(-d.x, -d.z) - cap, -PI, PI) if vm > 0.0 else 0.0; var f := Vector3(-sin(cap), 0, -cos(cap))
-	if t_roule > 0.0: t_roule -= dt; h = h.move_toward(f * 5.0, dt * 9.0)
+	if al.etat == "glisse" and sol: h = _glisse(dt, d, g, h, neige, q)
+	elif t_roule > 0.0: t_roule -= dt; h = h.move_toward(f * 5.0, dt * 9.0)
 	elif sol:
+		if neige and al.etat == "sol" and t_bute <= 0.0 and t_rep <= 0.0: # la neige en pente ne retient pas celui qui y court
+			var pt := Vector2(np.x, np.z).length() / maxf(np.y, 0.3); var bs := Vector3(np.x, 0, np.z).normalized(); if pt > 0.27 and h.dot(bs) > (2.7 if pt < 0.70 else 1.0): t_gl = 0.0; qg = q; al.glisse()
 		var n := get_floor_normal(); if vm > 0.0: vm *= 1.0 - clampf(-n.dot(f) - 0.28, 0.0, 0.5) * 0.95 # la montée raide ralentit
 		var demi := absf(ec) > 2.0 and s > 2.6 # demi-tour en pleine course : il freine d'abord, puis repart
 		if vm > 0.0: cap += clampf(ec * 11.0, -1.0, 1.0) * minf(absf(ec) / dt, 2.2 if demi else lerpf(12.5, 5.2, clampf(s / 7.8, 0.0, 1.0))) * dt
@@ -78,12 +83,24 @@ func _terre(dt: float, m: Vector2, d: Vector3, vite: bool, mouille: bool, q: Vec
 		if al.etat == "chute": return
 		chute = 0.0; t_air = 0.0
 	else: velocity.y = maxf(velocity.y - 19.0 * dt, -55.0); t_air += dt; chute = maxf(chute, -velocity.y)
-	if not sol and t_air > 0.13 and al.etat == "sol": al.tombe()
+	if not sol and t_air > 0.13 and al.etat in ["sol", "glisse"]: al.tombe()
 	if t_appui > 0.0 and t_sol > 0.0 and t_roule <= 0.0 and t_bute <= 0.0: velocity.y = 6.4; floor_snap_length = 0.0; t_air = 0.2; t_appui = 0.0; t_sol = 0.0; chute = 0.0; al.saute(); Sons.son("pas_herbe", 0.25, 0.85)
 	var av := Vector3(velocity.x, 0, velocity.z); move_and_slide(); var hs := World.height(global_position.x, global_position.z)
 	if global_position.y < hs - 2.5 and not jeu.souterrain(global_position): global_position.y = hs + 0.1; velocity.y = 0.0
-	if av.length() > 6.4 and t_roule <= 0.0: # course en plein dans un mur
-		for i in get_slide_collision_count(): var n := get_slide_collision(i).get_normal(); if absf(n.y) < 0.35 and n.dot(av.normalized()) < -0.80: bousculer(n * 2.2); break
+	if av.length() > (4.5 if al.etat == "glisse" else 6.4) and t_roule <= 0.0: # course en plein dans un mur
+		for i in get_slide_collision_count(): var n := get_slide_collision(i).get_normal(); if absf(n.y) < 0.35 and n.dot(av.normalized()) < (-0.55 if al.etat == "glisse" else -0.80): bousculer(n * 2.2); break
+func _glisse(dt: float, d: Vector3, g: float, h: Vector3, neige: bool, q: Vector3) -> Vector3: ## la pente l'emporte ; on dirige de côté, on freine en tirant vers l'arrière
+	t_gl += dt; var s := h.length(); var f := h / s if s > 0.3 else Vector3(-sin(cap), 0, -cos(cap)); var co := Vector3(-f.z, 0, f.x); var pt := Vector2(np.x, np.z).length() / maxf(np.y, 0.3)
+	freine = lerpf(freine, clampf(-d.dot(f), 0.0, 1.0) if g > 0.1 else 0.0, 1.0 - exp(-dt * 6.0)); var lat := d.dot(co) if g > 0.1 else 0.0
+	h += Vector3(np.x, 0, np.z) * np.y * 11.0 * dt; h += co * lat * (4.0 + 0.45 * s) * dt; s = h.length()
+	if s > 0.01: h = h / s * maxf(s - (1.5 + 0.022 * s * s + 6.5 * freine + (0.0 if neige else 9.0)) * dt, 0.0)
+	h = h.limit_length(15.0); s = h.length(); if s > 0.6: cap = lerp_angle(cap, atan2(-h.x, -h.z), 1.0 - exp(-dt * 8.0))
+	gros += s * dt * (1.0 + 2.0 * absf(lat) + 3.0 * freine)
+	if q.distance_to(qg) > 0.30 and neige: for k in 2: var o := co * (0.13 * (2 * k - 1)); jeu.effets.trace(qg + o, q + o, np, 0.12, 0.95, true)
+	if q.distance_to(qg) > 0.30: qg = q
+	if gros > 0.9: gros = 0.0; jeu.effets.poussiere(q, h * 0.35 + co * -lat * 2.0, 1 + int(freine > 0.3 or absf(lat) > 0.5))
+	if (t_gl > 0.5 and (s < 1.3 or (pt < 0.13 and s < 4.5))) or not neige: al.fin_glisse(s); t_bute = 0.30 if s > 6.0 else 0.0; freine = 0.0
+	return h
 func _reception(q: Vector3, s: float, f: Vector3) -> void: ## il amortit, roule ou s'étale selon la hauteur de chute
 	var c := chute; if c < 1.2: al.touche(c); return
 	if c > DUR: jeu.cam.secouer(0.6); jeu.effets.poussiere(q, Vector3.ZERO, 10); renverser(Vector3(velocity.x * 0.8, minf(c * 0.10, 2.4), velocity.z * 0.8)); return
