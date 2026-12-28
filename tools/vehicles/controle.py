@@ -18,7 +18,7 @@ def morceaux(f, n):
         if (q == p).all(): return p
         p = q
 def mesures(vid, fiche):
-    S = lire('v_' + vid); L = []; V = np.concatenate([s[1] for s in S]); C = np.concatenate([s[3] for s in S]); F = []; o = 0
+    S = lire('v_' + vid) + [(a, b + np.float32(p['p']), c, d, e) for p in fiche.get('pieces', []) for a, b, c, d, e in lire(p['m'])]; L = []; V = np.concatenate([s[1] for s in S]); C = np.concatenate([s[3] for s in S]); F = []; o = 0
     for s in S: F.append(s[4] + o); o += len(s[1])
     F = np.concatenate(F); mt = C[:, 3] // 8; cab = fiche.get('cab', [0, 0, 0, 0]); vit = (V[:, 2] > cab[0] - .75) & (V[:, 2] < cab[2]) & (np.abs(V[:, 0]) < cab[1] + .02) # intérieur et essuie-glaces : pas symétriques, c'est normal
     kd = KDTree(len(V)); [kd.insert(p, i) for i, p in enumerate(V.tolist())]; kd.balance(); W = V[~vit]; ec = np.array([kd.find((-a, b, c))[2] for a, b, c in W.tolist()]) if len(W) else np.zeros(1); mw = mt[~vit]

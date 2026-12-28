@@ -54,6 +54,14 @@ def cage():
     ligne(Sd[6], lambda a, b: float(np.interp((a[0] + b[0]) / 2, [-2.1, -1.8, -1.3, -.3, 1.1, 1.5, 1.9], [1., .9, .78, .70, .72, .78, .70]))); ligne(F[6], .80); ligne(Q[6], 1.)
     ligne([T[i][2] for i in range(n)], lambda a, b: .82 if a[0] > 1.0 else 0.); ligne([T[i][3] for i in range(n)], lambda a, b: .35 if a[0] > 1.0 else 0.)
     return fa, cr
+def orienter(bm): # faces vers l'extérieur ; sur une pièce fermée et mince, Blender peut se tromper : le volume signé tranche
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); vus = set()
+    for f0 in bm.faces:
+        if f0 in vus: continue
+        ile, pile = {f0}, [f0]
+        while pile: [(ile.add(g), pile.append(g)) for a in pile.pop().edges for g in a.link_faces if g not in ile]
+        vus |= ile
+        if all(len(a.link_faces) == 2 for f in ile for a in f.edges) and sum(f.normal.dot(f.calc_center_median()) * f.calc_area() for f in ile) < 0: bmesh.ops.reverse_faces(bm, faces=list(ile))
 def monter(cg=None, tours=5): # cage soudée et symétrique ; les points sont ajustés pour que la surface lissée passe par les lignes voulues
     fa, cr = (cg or cage)(); idx, V = {}, []
     def v(p, s): p = (round(p[0], 5), round(p[1], 5), round(p[2] * s, 5) + 0.); return idx.setdefault(p, len(idx)) if p in idx else (V.append(p), idx.setdefault(p, len(idx)))[1]
@@ -63,7 +71,8 @@ def monter(cg=None, tours=5): # cage soudée et symétrique ; les points sont aj
         for a, b, c in cr: E[tuple(sorted((v(a, s), v(b, s))))] = c
     me = bpy.data.meshes.new('cage'); me.from_pydata(V, [], Fc); me.polygons.foreach_set('material_index', M); [me.materials.append(bpy.data.materials.new('s%d' % k)) for k in range(64)]; bm = bmesh.new(); bm.from_mesh(me); la = bm.edges.layers.float.get('crease_edge') or bm.edges.layers.float.new('crease_edge')
     for e in bm.edges: e[la] = E.get(tuple(sorted((e.verts[0].index, e.verts[1].index))), 0.)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); ob = bpy.data.objects.new('cage', me); bpy.context.scene.collection.objects.link(ob); but = np.array(V)
+    orienter(bm)
+    bm.to_mesh(me); bm.free(); ob = bpy.data.objects.new('cage', me); bpy.context.scene.collection.objects.link(ob); but = np.array(V)
     for _ in range(tours): e = lisse(ob, 2); p = coords(e)[:len(V)]; c = coords(me); c += .75 * (but - p); me.vertices.foreach_set('co', c.ravel().astype(np.float32)); me.update()
     print('cage : %d faces, écart aux lignes %.1f mm' % (len(Fc), 1000 * np.abs(but - coords(lisse(ob, 2))[:len(V)]).max())); return ob
 def coords(me): a = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', a); return a.reshape(-1, 3).astype(float)
@@ -119,7 +128,8 @@ def coupe(ob, outils):
             ob.modifiers.clear(); m = ob.modifiers.new('c', 'BOOLEAN'); m.object = o; m.operation = 'DIFFERENCE'; m.solver = sv
             if hasattr(m, 'material_mode'): m.material_mode = 'INDEX'
             me = evalue(ob); n0 = len(ob.data.polygons)
-            if len(me.polygons) > n0 * .5 and len(me.polygons) != n0: ok = True; break
+            a, b = coords(ob.data), coords(me); sain = len(b) and (b.max(0) < a.max(0) + .003).all() and (b.min(0) > a.min(0) - .003).all() # une découpe ne peut pas agrandir la pièce
+            if len(me.polygons) > n0 * .5 and len(me.polygons) != n0 and (sain or sv == 'MANIFOLD'): ok = True; break
         if not ok: v = coords(o.data); print('CONTROLE découpe manquée : %s vers %s, taille %s' % (o.name, v.mean(0).round(2), np.ptp(v, 0).round(2)))
         ob.modifiers.clear()
         if not ok: continue
@@ -132,7 +142,7 @@ def creux_ok(id, ob, po, fine): # chaque creux est vraiment ouvert, et aucun bou
             q = p.pt(t, .5); r = T.ray_cast(Vector(q - p.d * .02), Vector(p.d), .8); z = float(np.interp(t, np.linspace(0, 1, len(p.prof)), p.prof))
             if q[2] > 0 and (r[0] is None or r[3] - .02 < .35 * z): print('CONTROLE %s creux %s : pas découpé vers %s' % (id, k, q.round(2))); break
 def demi(ob): # garde la moitié droite, fermée
-    bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0), plane_no=(0, 0, -1), clear_outer=True, dist=1e-5); bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free()
+    bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0), plane_no=(0, 0, -1), clear_outer=True, dist=1e-5); bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0); orienter(bm); bm.to_mesh(ob.data); bm.free()
 def verser(ob, H, fine): # peau découpée -> maillage du jeu, normales exactes sur la peau, arêtes franches dans les creux
     bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(abs(v.co.z) < 2e-4 for v in f.verts)], context='FACES_ONLY')
     f_ = [f for f in bm.faces if f.material_index == RUBBER]; bmesh.ops.dissolve_limit(bm, angle_limit=.12, use_dissolve_boundaries=False, verts=list({v for f in f_ for v in f.verts if all(g.material_index == RUBBER for g in v.link_faces)}), edges=[e for e in bm.edges if len(e.link_faces) == 2 and all(g.material_index == RUBBER for g in e.link_faces)])

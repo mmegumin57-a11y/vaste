@@ -1,5 +1,5 @@
 # Boîte à outils de modélisation des véhicules (numpy pur). Repère de travail : x avant, y haut, z droite. Écriture au repère Godot (avant = -Z).
-import numpy as np, os, sys
+import itertools, numpy as np, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'blender'))
 from meshbin import write
 PI = np.pi
@@ -25,6 +25,7 @@ def spline(P, n): # Catmull-Rom passant par les points
     for i in range(1, len(Q) - 2): t = np.linspace(0, 1, 12, endpoint=False)[:, None]; a, b, c, d = Q[i - 1], Q[i], Q[i + 1], Q[i + 2]; o.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
     return resample(np.concatenate(o + [P[-1:]]), n)
 def rot(ax, a): c, s = np.cos(a), np.sin(a); x, y, z = unit(A(ax)); return A([[c + x * x * (1 - c), x * y * (1 - c) - z * s, x * z * (1 - c) + y * s], [y * x * (1 - c) + z * s, c + y * y * (1 - c), y * z * (1 - c) - x * s], [z * x * (1 - c) - y * s, z * y * (1 - c) + x * s, c + z * z * (1 - c)]])
+ECO = [False] # vrai : les petites boîtes arrondies passent à 44 triangles au lieu de 108, bords lissés par les normales (motos)
 class Mesh:
     def __init__(s): s.V, s.N, s.U, s.C, s.F, s.k = [], [], [], [], [], 0
     def add(s, v, n, f, mat, uv=None, ao=1., g=0.):
@@ -46,11 +47,26 @@ class Mesh:
     def rbox(s, c, size, r, mat, R=None, fine=False, ao=1., tp=(1, 1)): # boîte à arêtes arrondies ; tp = rétrécissement en haut (x, z)
         if mat == PLATE: return s.plaque(c, size, R)
         if DET[0] < .5 and tp == (1, 1): return s.box(c, size, mat, R, ao)
+        if ECO[0] and tp == (1, 1) and not fine: return s.biseau(c, size, min(r, min(size) * .49) * .8, mat, R, ao)
         fine = fine and DET[0] > .5
         h = A(size) / 2; r = min(r, h.min() * .98); t = [np.array([-1, -1 + r / k * .3, -1 + r / k, 1 - r / k, 1 - r / k * .3, 1]) * k if fine else np.array([-1, -1 + r / k, 1 - r / k, 1]) * k for k in h]; R = np.eye(3) if R is None else R
         for ax in range(3):
             for sg in (-1, 1):
                 a, b = (ax + 1) % 3, (ax + 2) % 3; X, Y = np.meshgrid(t[a], t[b], indexing='ij'); P = np.zeros(X.shape + (3,)); P[..., a], P[..., b], P[..., ax] = X, Y, sg * h[ax]; core = np.clip(P, -(h - r), h - r); n = unit(P - core); Q = core + n * r; k = (Q[..., 1] / h[1] + 1) / 2; Q[..., 0] *= mix(1, tp[0], k); Q[..., 2] *= mix(1, tp[1], k); s.grid(Q @ R.T + A(c), mat, sg < 0, N=n @ R.T, ao=ao)
+    def biseau(s, c, size, r, mat, R=None, ao=1.): # boîte à bords biseautés : normales de face, donc arrondi à l'œil
+        h = A(size) / 2; R = np.eye(3) if R is None else R; V, N, F, ix = [], [], [], {}
+        for ax in range(3):
+            for sg in (-1, 1):
+                for q in itertools.product((-1, 1), repeat=3):
+                    if q[ax] == sg: ix[ax, q] = len(V); v = A(q) * (h - r); v[ax] = sg * h[ax]; n = np.zeros(3); n[ax] = sg; V.append(v); N.append(n)
+        T = lambda *k: F.append(k if np.dot(np.cross(V[k[1]] - V[k[0]], V[k[2]] - V[k[0]]), V[k[0]] + V[k[1]] + V[k[2]]) > 0 else k[::-1])
+        def sq(a, b, c_, d): T(a, b, c_); T(a, c_, d)
+        for ax in range(3):
+            a, b = (ax + 1) % 3, (ax + 2) % 3; Q = lambda sa, sb, sx: tuple(sa if i == a else sb if i == b else sx for i in range(3))
+            for sg in (-1, 1): sq(*[ix[ax, Q(i, j, sg)] for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+            for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1)): sq(ix[a, Q(i, j, -1)], ix[a, Q(i, j, 1)], ix[b, Q(i, j, 1)], ix[b, Q(i, j, -1)])
+        for q in itertools.product((-1, 1), repeat=3): T(ix[0, q], ix[1, q], ix[2, q])
+        V, N = A(V) if 0 else np.array(V), np.array(N); k = np.argmax(np.abs(N), 1); uv = np.array([[v[(i + 1) % 3], v[(i + 2) % 3]] for v, i in zip(V, k)]); s.add(V @ R.T + A(c), N @ R.T, F, mat, uv, ao)
     def plaque(s, c, size, R=None): # plaque d'immatriculation : UV de 0 à 1 lues depuis l'extérieur, COLOR.g = 1 pour le format carré
         h = A(size) / 2; R = np.eye(3) if R is None else R; g = 1. if size[2] < .3 else 0.
         for sg in (-1, 1):
