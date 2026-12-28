@@ -71,8 +71,8 @@ void fragment() {
 	if (rsol.a > 0.02) { float du = dune(rsol.a, vec3(texture(w_noise, p / 170.0 + 0.4).g, texture(w_noise, p / 57.0).r, texture(w_noise, p / 14.0).g)) * s0.r; s0.r -= du; s0.a += du; } // côte : l'herbe laisse voir le sable
 	vec2 nz = texture(w_noise, p / 41.0).rg - 0.5; float n3 = texture(w_noise, p / 9.0).g - 0.5, n4 = texture(w_noise, p / 270.0).r - 0.5; vec3 dxw = dFdx(wp), dyw = dFdy(wp); vec2 dx = dxw.xz, dy = dyw.xz;
 	vec3 gn = normalize(cross(dyw, dxw)); float slg = 1.0 - abs(gn.y); if (slg > 0.30 && slg > 1.0 - N.y + 0.05) { const float e = PAS; vec3 g2 = normalize(vec3(wh(p - vec2(e, 0.0)) - wh(p + vec2(e, 0.0)), 2.0 * e, wh(p - vec2(0.0, e)) - wh(p + vec2(0.0, e)))); N = normalize(mix(N, g2, 0.85 * smoothstep(0.03, 0.16, N.y - g2.y))); } // pied des parois : pente prise au plus près, sans suivre le bord des triangles
-	float sand = s1.r + s0.a, snow = s1.g, sl = 1.0 - N.y + (nz.x * 0.5 + n3 * 0.35) * 0.14 + (0.5 - ax.g) * 0.10, th = mix(0.29, 0.20, clamp(sand, 0.0, 1.0)); th = mix(th, 0.33, snow); th = mix(th, 0.24, s1.a);
-	float rk = smoothstep(th - 0.035, th + 0.06, sl), far = smoothstep(18.0, 85.0, dist) * 0.55 + smoothstep(120.0, 420.0, dist) * 0.45;
+	float sand = s1.r + s0.a, snow = s1.g, sl = 1.0 - N.y + (nz.x * 0.5 + n3 * 0.35) * 0.14 + (0.5 - ax.g) * 0.10, raide = smoothstep(0.30, 0.44, slg) * smoothstep(18.0, 8.0, wp.y) * smoothstep(-40.0, -20.0, wp.y) /* falaise tombant dans la mer : roche jusqu'à l'eau, pas de sable sur un triangle raide */, th = mix(0.29, 0.20, clamp(sand, 0.0, 1.0)); th = mix(th, 0.33, snow); th = mix(th, 0.24, s1.a);
+	float rk = max(smoothstep(th - 0.035, th + 0.06, sl), raide), far = smoothstep(18.0, 85.0, dist) * 0.55 + smoothstep(120.0, 420.0, dist) * 0.45;
 #ifndef HQ
 	far = smoothstep(20.0, 38.0, dist); // téléphone : une seule échelle de texture à la fois, sauf dans une bande étroite
 #endif
@@ -88,7 +88,7 @@ void fragment() {
 		if (s1.b > SEUIL) { lay(7, p, dx, dy, far, a, n); blend(A, M, W, a, n, s1.b); }
 		if (s1.a > SEUIL) { lay(8, p, dx, dy, far, a, n); blend(A, M, W, a, n, s1.a); }
 		float sd = rd.r * 24.0 - 8.0, rm = 1.0 - smoothstep(-0.9, 0.5, sd + nz.y * 1.2);
-		if (rm > 0.01) { int rid = rd.g > 0.5 ? 7 : 13; lay(rid, p, dx, dy, far, a, n); if (rid == 7) a.rgb *= vec3(0.86, 0.78, 0.68); { vec4 bi = textureLod(w_bio, (p + W_HALF) / 8192.0, 0.0); a.rgb = mix(a.rgb, vec3(0.70, 0.75, 0.83) * (0.80 + 0.35 * a.a), smoothstep(0.15, 0.55, bi.r + nz.x * 0.25) * 0.93); a.rgb = mix(a.rgb, vec3(0.52, 0.375, 0.23) * (0.75 + 0.45 * a.a), smoothstep(0.2, 0.7, bi.g) * 0.7); } blend(A, M, W, a, n, rm * 6.0); }
+		if (rm > 0.01) { int rid = rd.g > 0.5 ? 7 : 13; lay(rid, p, dx, dy, far, a, n); if (rid == 7) a.rgb *= vec3(0.86, 0.78, 0.68); { float pres = rid == 7 ? 1.0 : 1.0 - smoothstep(160.0, 420.0, dist); /* au loin, le relief simplifié peut couvrir la chaussée : il garde alors la couleur du bitume */ vec4 bi = textureLod(w_bio, (p + W_HALF) / 8192.0, 0.0); a.rgb = mix(a.rgb, vec3(0.70, 0.75, 0.83) * (0.80 + 0.35 * a.a), smoothstep(0.15, 0.55, bi.r + nz.x * 0.25) * 0.93 * pres); a.rgb = mix(a.rgb, vec3(0.52, 0.375, 0.23) * (0.75 + 0.45 * a.a), smoothstep(0.2, 0.7, bi.g) * 0.7 * pres); } blend(A, M, W, a, n, rm * 6.0); }
 		nw = vec3(M.x * 2.0 - 1.0, 0.0, 1.0 - M.y * 2.0);
 	}
 	{ float hb = s0.r + s0.g + s0.b; A.rgb *= mix(vec3(1.0), rsol.rgb, hb); }
@@ -116,7 +116,7 @@ void fragment() {
 		float t = clamp(rk + (ra.a - grain) * 1.6 * rk * (1.0 - rk), 0.0, 1.0); t = rk > 0.995 ? 1.0 : smoothstep(0.15, 0.85, t); A.rgb = mix(A.rgb, ra.rgb, t); nw = mix(nw, rn * 1.25, t); ro = mix(ro, rr.x, t); ao = mix(ao, rr.y, t); grain = mix(grain, ra.a, t);
 	}
 	vec3 al = A.rgb * (0.78 + 0.30 * mc.r + 0.16 * n4) * mix(vec3(1.0), vec3(1.05, 1.0, 0.92), mc.g - 0.5);
-	if (wp.y < -1.5) al = mix(al, vec3(0.46, 0.40, 0.29) * (0.72 + 0.45 * grain), smoothstep(-2.0, -8.0, wp.y + nz.x * 4.0) * smoothstep(-75.0, -45.0, wp.y) * (1.0 - 0.7 * rk)); // fond marin : même sable partout, sinon la limite de deux régions dessine un escalier dans l'eau
+	if (wp.y < -1.5) al = mix(al, vec3(0.46, 0.40, 0.29) * (0.72 + 0.45 * grain), smoothstep(-2.0, -8.0, wp.y + nz.x * 4.0) * smoothstep(-75.0, -45.0, wp.y) * (1.0 - 0.7 * rk) * (1.0 - raide)); // fond marin : même sable partout, sinon la limite de deux régions dessine un escalier dans l'eau
 	al *= mix(1.0, 0.80 + 0.32 * ax.r, smoothstep(40.0, 400.0, dist));
 	float sea = ax.a > 0.5 || wp.y < 20.0 ? wp.y : wp.y - 26.0, damp = max(1.0 - smoothstep(0.15, 1.3, sea + nz.x * 1.2), smoothstep(6.0, -2.0, rd.b * 40.0 - 8.0) * 0.75), w = max(damp, wet * (0.55 + 0.45 * ax.g) * (1.0 - snow));
 	float pud = wet * smoothstep(0.62, 0.8, wet * 0.5 + ax.g * 0.45 + nz.x * 0.6 + (0.5 - grain) * 0.35) * smoothstep(0.03, 0.005, 1.0 - N.y) * (1.0 - snow); al *= mix(1.0, 0.56, w); ro = mix(ro, 0.42, w * 0.8); ro = mix(ro, 0.05, pud); nw *= 1.0 - pud * 0.95;

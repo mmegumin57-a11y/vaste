@@ -132,3 +132,4 @@ if mode == 'fin':
     with ThreadPoolExecutor(2) as ex: (C0, _, _), (C1, H1, P1) = ex.map(lambda q: pv.lumiere(q[0], q[1], z0), [(ch2[0], vieux), (ch2[1], J['lueurs'])])
     m = (C0.max(-1) > 0) | (C1.max(-1) > 0); C = np.maximum((I[..., :3] / 255.) ** 2 * 2 - C0, 0) + C1; I[..., :3][m] = np.clip(np.sqrt(C[m] / 2) * 255, 0, 255).astype(np.uint8); h = m & (P1 > 0); I[..., 3][h] = np.clip((H1[h] / P1[h] + 310) / 1600 * 255 + .5, 0, 255).astype(np.uint8); Image.fromarray(I).save(W + 'lampmap.png')
     for s in ('regions.py', 'brume.py'): q = subprocess.run([sys.executable, '-W', 'ignore', 'tools/world/' + s], env={**os.environ, 'MONDE': E.rstrip('/')}, capture_output=True, text=True, encoding='utf8'); print(s, (q.stdout + q.stderr)[-200:].strip()); q.check_returncode()
+    sys.path.insert(0, 'tools/world'); import lampes_douces; lampes_douces.adoucir()
