@@ -2,6 +2,16 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : véhicules V3, groupe 5 (Nomade, Bûcheron, Atlas, Livreur)
+
+- **Pour le joueur** : Nomade : 4x4 à l'ancienne, panneaux plats, phares ronds, toit blanc, galerie chargée, prise d'air haute, roue de secours, jantes en tôle percée. Bûcheron : nez haut, calandre énorme, phares empilés, benne pleine de rondins, coffre à outils, arceau, cinq feux ambre sur le toit. Atlas : grand SUV chic, calandre à pointes de diamant, traits de lumière verticaux, montants arrière noirs, bandeau de feux. Livreur : fourgon à nez court et pare-brise géant, protections noires, deux portes arrière, dessin de colis sur le flanc.
+- **Inchangé** : roues, collisions, caractéristiques, habitacles. Dans `vehicules.json`, seuls les noms des jantes changent.
+- **Vérifié sur PC et en rendu téléphone** : jour, nuit, autre couleur, abîmé, vue conducteur, 12 vues en blanc mat. `verif.sh` bon, courses `cala` et `nuit` finies avec le Bûcheron. Pas essayé sur un vrai iPhone.
+- **Images par seconde**, anciens et nouveaux modèles alternés : 7,5 ms par image contre 7,5 et 6,9 contre 6,9 sur PC ; 2,9 contre 2,8 et 3,0 contre 3,0 en rendu téléphone. Mesure faite avant les dernières retouches, qui ajoutent environ 1 000 triangles par voiture.
+- **Poids, roues comprises** : de près, de -1 % (Bûcheron) à +15 % (Nomade) ; version légère, 41 à 50 % de moins.
+- **Trouvé à la relecture en blanc mat, et corrigé** : filet clair coupé autour des lunettes arrière et coins de joints anguleux (le joint suit maintenant exactement la découpe de la vitre, dans `forge.py`), pied de la prise d'air du Nomade déchiré, charnières du Livreur à moitié enfoncées, baguettes sur le joint de porte. Kairos et Titan refaits avec ces corrections.
+- **Encore imparfait** : petite pointe noire de 2 cm au pied du montant de pare-brise du Livreur ; joint de capot du Bûcheron un peu ondulé ; pare-chocs du Nomade très simples.
+
 ## 28/12/2026 : véhicules V3, groupe 4 (Brutus, Ambre 61, Kairos, Titan)
 
 - **Pour le joueur** : Brutus 427 : nez en surplomb, calandre chromée à quatre phares, prise d'air qui sort du capot, échappements sous les portes, pneus à liseré blanc. Ambre 61 : ailes longues et rondes, bouche ovale, phares au fond de deux ovales, demi pare-chocs, jantes à rayons. Kairos RS4 : hayon droit, quatre longue-portée, double aileron, bavettes, pneus à crampons, numéro 8. Titan 6x6 : calandre à barreaux, une seule aile au-dessus des quatre roues arrière, benne avec roue de secours et bidons, cheminées.
