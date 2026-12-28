@@ -4,7 +4,7 @@ import json, os, sys
 import numpy as np
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); W = 'game/assets/world/'
 R = json.load(open(W + 'roads.json', encoding='utf8')); IX = {r['id']: r for r in R}
-T = np.frombuffer(open(W + 'height_hi.bin', 'rb').read(), np.uint16).reshape(4096, 4096) / 65535 * 1400 - 110
+T = np.frombuffer(open(W + 'height_hi.bin', 'rb').read(), np.uint16).reshape(4096, 4096) / 65535 * 1600 - 310
 LAC = np.frombuffer(open(W + 'lake.bin', 'rb').read(), np.uint8).reshape(512, 512); RIV = np.array(json.load(open(W + 'river.json'))['p'])
 def sol(x, z):
     u, v = np.clip((x + 4096) / 2, 0, 4094.9), np.clip((z + 4096) / 2, 0, 4094.9); i, j = u.astype(int), v.astype(int); u, v = u - i, v - j

@@ -2,7 +2,7 @@
 import json
 import numpy as np
 from PIL import Image, ImageFilter
-M=4096; H=np.fromfile('game/assets/world/height_hi.bin',np.uint16).reshape(M,M).astype(np.float32)/65535*1400-110
+M=4096; H=np.fromfile('game/assets/world/height_hi.bin',np.uint16).reshape(M,M).astype(np.float32)/65535*1600-310
 def ouvre(A,n): # ouverture : enlève tout ce qui est plus étroit que 2n+1 points
     def f(B,op):
         for ax in (0,1):

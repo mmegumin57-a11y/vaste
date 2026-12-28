@@ -14,7 +14,7 @@ def dedans(R, x, z):
         j = i
     return o
 def lire_arbres(): b = open(W + 'trees.bin', 'rb').read(); return np.frombuffer(b, np.uint8, len(b) - 4097 * 4, 4097 * 4).reshape(-1, 12).copy()
-def pos(A): U = A.reshape(-1).view(np.uint16).reshape(-1, 6).astype(float); return U[:, 0] / 8 - 4096, U[:, 1] / 65535 * 1400 - 110, U[:, 2] / 8 - 4096
+def pos(A): U = A.reshape(-1).view(np.uint16).reshape(-1, 6).astype(float); return U[:, 0] / 8 - 4096, U[:, 1] / 65535 * 1600 - 310, U[:, 2] / 8 - 4096
 def ecrire_arbres(A): # range par tuile puis par espèce, puis refait les arbres lointains et l'ombre des feuillages
     x, y, z = pos(A); cx = np.clip((x + 4096).astype(int) >> 7, 0, 63); cz = np.clip((z + 4096).astype(int) >> 7, 0, 63); k = ((cz >> 2) * 16 + (cx >> 2)) * 16 + (cz & 3) * 4 + (cx & 3); o = np.lexsort((np.arange(len(A)), A[:, 6], k)); A = A[o]; k = k[o]; x, y, z = pos(A)
     off = np.r_[0, np.cumsum(np.bincount(k, minlength=4096))].astype(np.uint32); open(W + 'trees.bin', 'wb').write(off.tobytes() + A.tobytes()); P = []
@@ -45,7 +45,7 @@ if __name__ == '__main__':
     A = lire_arbres(); x, y, z = pos(A); ext = A[~dedans(ring, x, z)]; T = json.load(open(B + 'citytrees.json')); N = np.zeros((len(T), 12), np.uint8); U = N.view(np.uint16)
     for i, t in enumerate(T): # les grands axes gardent leurs érables dorés
         g = t[3] in ('oak', 'oakb', 'birch') and t[2] < 7 and (abs(t[1] - 2347) < 34 or abs(t[0] - 680) < 20 or abs(t[1] - 2587) < 20 or abs(t[0] - 930) < 18 or np.hypot(t[0] - 430, t[1] - 2330) < 130); k = abs(np.sin(t[0] * 12.9 + t[1] * 78.2) * 43758.5) % 1
-        n, s = (('maple' if k < .5 else 'mapleb'), t[4] * (1. if t[3] == 'birch' else .92)) if g else (t[3], t[4]); U[i, 0] = int((t[0] + 4096) * 8 + .5); U[i, 1] = int((t[2] - .05 + 110) / 1400 * 65535 + .5); U[i, 2] = int((t[1] + 4096) * 8 + .5); N[i, 6] = SP.index(n); N[i, 7] = max(1, min(255, int(s * 50 + .5))); N[i, 8] = int(k * 255)
+        n, s = (('maple' if k < .5 else 'mapleb'), t[4] * (1. if t[3] == 'birch' else .92)) if g else (t[3], t[4]); U[i, 0] = int((t[0] + 4096) * 8 + .5); U[i, 1] = int((t[2] - .05 + 310) / 1600 * 65535 + .5); U[i, 2] = int((t[1] + 4096) * 8 + .5); N[i, 6] = SP.index(n); N[i, 7] = max(1, min(255, int(s * 50 + .5))); N[i, 8] = int(k * 255)
     nx, _, nz = pos(N); bord = ~dedans(ring, nx, nz) # les arbres de la promenade sont hors de la ceinture : ils ne changent pas
     dc = np.min(np.hypot(ext.view(np.uint16)[:, 0][None, :] / 8 - 4096 - nx[bord][:, None], ext.view(np.uint16)[:, 2][None, :] / 8 - 4096 - nz[bord][:, None]), 1) if bord.any() else np.zeros(0); garde = ~bord; garde[np.nonzero(bord)[0][dc > .3]] = True
     print('arbres : %d gardés, %d en ville (avant %d)' % (len(ext), garde.sum(), len(A) - len(ext))); A = ecrire_arbres(np.concatenate([ext, N[garde]])); x0, z0 = ring.min(0) - 40; x1, z1 = ring.max(0) + 40; print('ombre des feuillages, écart moyen %.1f' % canopee(A, (x0, x1, z0, z1)))
@@ -53,6 +53,6 @@ if __name__ == '__main__':
     deb, nb = len(r), av['ville']; L = np.concatenate([V[:deb], c, V[deb + nb:]]); open(W + 'lamps.bin', 'wb').write(L.astype(np.float32).tobytes()); print('lampes :', len(V), '→', len(L))
     zone = (int((x0 + 4056) // 4), int((x1 + 4136) // 4), int((z0 + 4056) // 4), int((z1 + 4136) // 4)); s = np.s_[zone[2]:zone[3], zone[0]:zone[1]]; I = np.array(Image.open(io.BytesIO(lit(W + 'lampmap.png')))); old = (I[s][..., :3] / 255.) ** 2 * 2
     C0, H0, P0 = lumiere(V, av['lueurs'], zone); C1, H1, P1 = lumiere(L, json.load(open(B + 'glow.json')), zone); enc = lambda C: np.clip(np.sqrt(C / 2) * 255, 0, 255); reste = np.where(np.abs(enc(C0) - I[s][..., :3]) > 4, np.maximum(old - C0, 0), 0); C1 = C1 + reste; print('lumière : écart de la méthode %.2f, lueurs des monuments gardées %d points' % (np.abs(enc(C0) - I[s][..., :3]).mean(), (reste.max(-1) > 0).sum()))
-    a = np.where(P1 > 0, np.clip((H1 / np.maximum(P1, 1e-9) + 110) / 1400 * 255 + .5, 0, 255), 0).astype(np.uint8); J = I.copy(); J[s][..., :3] = enc(C1).astype(np.uint8)
+    a = np.where(P1 > 0, np.clip((H1 / np.maximum(P1, 1e-9) + 310) / 1600 * 255 + .5, 0, 255), 0).astype(np.uint8); J = I.copy(); J[s][..., :3] = enc(C1).astype(np.uint8)
     for _ in range(2): q = np.pad(a, 1); a = np.where(a > 0, a, np.maximum.reduce([q[1:-1, :-2], q[1:-1, 2:], q[:-2, 1:-1], q[2:, 1:-1]]))
     J[s][..., 3] = np.where(a > 0, a, I[s][..., 3]); Image.fromarray(J).save(W + 'lampmap.png')

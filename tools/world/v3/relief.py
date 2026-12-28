@@ -4,8 +4,8 @@ import json, math, os, sys
 import numpy as np
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')); sys.path.insert(0, 'tools/world/v3')
 from bruit import bruit, dedans, dist, edt, fbm, spline, ss
-from sites import CHATEAU, CAPITALE, ILE, PERCHOIRS, SITES, TERRASSES
-M = 4096; H0 = np.fromfile('build/v3/h4096_base.f32', np.float32).reshape(M, M); S0 = np.fromfile('build/v3/base/height_hi.bin', np.uint16).reshape(M, M) / 65535 * 1400 - 110; H = H0.copy().astype(np.float64); BIO = {}; NEUF = np.zeros((M, M), np.uint8); L = []; log = lambda s: print('  ' + s)
+from sites import ABYSSE, CHATEAU, CAPITALE, ILE, PERCHOIRS, SITES, TERRASSES
+M = 4096; H0 = np.fromfile('build/v3/h4096_base.f32', np.float32).reshape(M, M); S0 = np.fromfile('build/v3/base/height_hi.bin', np.uint16).reshape(M, M) / 65535 * 1600 - 310; H = H0.copy().astype(np.float64); BIO = {}; NEUF = np.zeros((M, M), np.uint8); L = []; log = lambda s: print('  ' + s)
 R0 = {r['id']: r for r in json.load(open('build/v3/roads_base.json', encoding='utf8'))}; RF = {r['id']: r for r in json.load(open('build/v3/base/roads.json', encoding='utf8'))}
 OC = np.fromfile('build/v3/occupe.u8', np.uint8).reshape(2048, 2048) > 0; rm = np.zeros((2048, 2048), bool)
 for r in RF.values():
@@ -73,15 +73,26 @@ cx, cz = CAPITALE['c']; s, X, Z = fen(cx - 700, cx + 700, cz - 700, cz + 700); r
 
 # ---------- 5. le domaine skiable
 from sites import SKI
-s, X, Z = fen(-1100, 260, -3200, -1960); av = H[s].copy(); t = np.clip((SKI['x0'] - X) / (SKI['x0'] - SKI['x1']), 0, 1.25); som = SKI['bas'] + (SKI['haut'] - SKI['bas']) * (1 - .24 * ss(0, 420, np.abs(Z - SKI['zs']))); T3 = SKI['bas'] + (som - SKI['bas']) * (t * .52 + .48 * t ** 2.0) + 15 * np.sin(Z / 74 + 1.1 * np.sin(X / 190)) * ss(.12, .4, t) + 16 * fbm(X / 150, Z / 150, 4, 91) * ss(.1, .5, t); b1, b2 = 46 * fbm(X / 130, Z / 130, 3, 92), 46 * fbm(X / 130, Z / 130, 3, 93); k = ss(-3090, -2900, Z + b1) * ss(-2050, -2225, Z + b1) * ss(-1000, -850, X + b2) * ss(165, 30, X + b2) * np.where(Z > -2420, ss(24, 150, agr(DR, s)), 1); H[s] = av * (1 - k) + T3 * k
-vx0, vx1, vz0, vz1 = SKI['village']; e = np.hypot(np.maximum(0, np.maximum(vx0 - X, X - vx1)), np.maximum(0, np.maximum(vz0 - Z, Z - vz1))); k2 = ss(90, 0, e); H[s] = H[s] * (1 - k2) + SKI['bas'] * k2; PI_ = {}
+import montagne
+s, X, Z = fen(-2700, 520, -4096, -1960); av = H[s].copy(); H[s], cir, rp = montagne.massif(X, Z, av, agr(DR, s), SKI)
+for _ in range(2): q = H[s]; q[1:-1, 1:-1] = (4 * q[1:-1, 1:-1] + q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:]) / 8
+vx0, vx1, vz0, vz1 = SKI['village']; e = np.hypot(np.maximum(0, np.maximum(vx0 - X, X - vx1)), np.maximum(0, np.maximum(vz0 - Z, Z - vz1))); k2 = ss(40, 0, e); H[s] = H[s] * (1 - k2) + SKI['bas'] * k2; PI_ = {}
 for nom, d in SKI['pistes'].items():
-    C = np.array(d['p'], float); P = spline(C, 6.); y = np.array([sol(a, b) for a, b in P]); sq = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; f = sq / sq[-1]; y0_, y1_ = y[0], d.get('bas', SKI['bas'] + 1.); lin = y0_ + (y1_ - y0_) * (f * 1.12 - .12 * f ** 2 if False else f); q = np.pad(y, 14, 'edge'); lis = np.convolve(q, np.ones(29) / 29, 'valid'); y = lin * .25 + lis * .75; y[0], y[-1] = y0_, y1_
+    C = np.array(d['p'], float); P = spline(C, 6.); y = np.array([sol(a, b) for a, b in P]); sq = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; f = sq / sq[-1]; y0_, y1_ = y[0], d.get('bas', SKI['y'] + .6); lin = y0_ + (y1_ - y0_) * (f * 1.12 - .12 * f ** 2 if False else f); q = np.pad(y, 14, 'edge'); lis = np.convolve(q, np.ones(29) / 29, 'valid'); y = lin * .25 + lis * .75; y[0], y[-1] = y0_, y1_
     for _ in range(40): y[1:-1] = y[1:-1] * .5 + .25 * (y[:-2] + y[2:])
     y = np.minimum.accumulate(y - .02 * f); P3 = np.stack([P[:, 0], y, P[:, 1]], 1); dd, yy, ab = dist(P3, X, Z, 90, True); w2 = d['l'] / 2; k = ss(w2 + 40, w2 - 2, dd); bosse = d.get('bosses', 0) * np.maximum(0, np.sin(ab / 26)) ** 3 * (dd < w2) * ss(60, 120, ab) * ss(sq[-1] - 40, sq[-1] - 160, ab); H[s] = H[s] * (1 - k) + (yy + bosse) * k; PI_[nom] = dict(d, p=[[round(float(v), 1) for v in p] for p in P3], L=round(float(sq[-1])), pente=round(float((y[0] - y[-1]) / sq[-1] * 100)))
     log('piste %s : %d m, pente moyenne %d %%, dénivelé %d m' % (nom, sq[-1], PI_[nom]['pente'], y[0] - y[-1]))
-json.dump(PI_, open('build/v3/pistes.json', 'w')); NEUF[s] |= (np.abs(H[s] - av) > .05).astype(np.uint8); BIO['ski'] = (s, (np.abs(H[s] - av) > .5) & (X < 110)); c = min(RF['col']['p'], key=lambda q: math.dist((q[0], q[2]), SKI['route'][0])); C = np.array([[c[0], c[2]]] + SKI['route'][1:]); P = profil(spline(C, 5.), .085, (c[1], SKI['bas'] + .3)); route('cimes', 'Route des Cimes', 'road', 9.5, P, v3=1)
+json.dump(PI_, open('build/v3/pistes.json', 'w')); c = min(RF['col']['p'], key=lambda q: math.dist((q[0], q[2]), SKI['route'][0])); C = np.array([[c[0], c[2]]] + SKI['route'][1:]); P = spline(C, 5.); iv = int(np.argmax(P[:, 1] < vz1 - 44)); P = np.vstack([profil(P[:iv + 1], .085, (c[1], SKI['bas'] + .12), 3)[:-1], np.c_[P[iv:, 0], np.full(len(P) - iv, SKI['bas'] + .12), P[iv:, 1]]]); # la rue du village est à plat, au ras des maisons
+LA, EP, sens = montagne.lacets(H[s], X[0, 0], Z[0, 0], SKI, SKI['bas']); FIN = SKI['lacets'].get('fin', [])
+if FIN: e = LA[-1]; q = spline(np.array([LA[-3][[0, 2]], e[[0, 2]]] + [list(v) for v in FIN]), 5.); q = q[np.argmin(np.hypot(q[:, 0] - e[0], q[:, 1] - e[2])) + 1:]; d = np.r_[0, np.cumsum(np.hypot(*np.diff(np.vstack([e[[0, 2]], q]), axis=0).T))][1:]; LA = np.vstack([LA, np.c_[q[:, 0], np.minimum(SKI['y'] + .3, e[1] + .08 * d), q[:, 1]]])
+P = np.vstack([P[:-1], LA]); y = P[:, 1].copy()
+for _ in range(12): y[1:-1] = .5 * y[1:-1] + .25 * (y[:-2] + y[2:])
+P[:, 1] = y; H[s] = montagne.tailler(H[s], X, Z, P[len(P) - len(LA):], 9.5); route('cimes', 'Route des Cimes', 'road', 9.5, P, v3=1); lon = np.hypot(*np.diff(P[:, [0, 2]], axis=0).T).sum(); log('route des Cimes : %.0f m, %d épingles, arrivée %s sens %d' % (lon, len(EP), np.round(LA[-1], 1).tolist(), sens)); SKI['epingles'] = [[round(float(v), 1) for v in e] for e in EP]
+NEUF[s] |= (np.abs(H[s] - av) > .05).astype(np.uint8); BIO['ski'] = (s, (np.abs(H[s] - av) > .5) & (X < 110) & (H[s] > 2)); log('montagne : sommet %.0f m, pente médiane du cirque %.0f %%, neuf %.1f km²' % (H[s].max(), 100 * np.median(np.hypot(*np.gradient(H[s], 2.))[cir & ~rp]), (np.abs(H[s] - av) > .5).sum() * 4e-6))
 
+# ---------- 5 bis. la mer profonde
+import abysse
+s, X, Z = fen(1200, 4096, 2700, 4096); av = H[s].copy(); H[s] = abysse.mer(X, Z, av, ABYSSE); NEUF[s] |= (np.abs(H[s] - av) > .05).astype(np.uint8); log('fosse : %.0f m, %.1f km² sous -100 m' % (H[s].min(), (H[s] < -100).sum() * 4e-6))
 # ---------- 6. petites et grandes structures posées dans la nature : sol aplani
 for q in SITES:
     x, z, r = q['x'], q['z'], q['r']; b = q.get('b', 26); s, X, Z = fen(x - r - b - 4, x + r + b + 4, z - r - b - 4, z + r + b + 4); d = np.hypot(X - x, Z - z); y = q.get('y') or float(np.median(H[s][d < r])) + q.get('dy', 0); q['y'] = round(y, 2); av = H[s].copy(); k = ss(r + b, r, d) * ss(5, 20, agr(DR, s)); H[s] = av * (1 - k) + y * k; NEUF[s] |= (np.abs(H[s] - av) > .05).astype(np.uint8)
@@ -97,7 +108,7 @@ for nom, px, pz, r in PERCHOIRS: # la place la moins raide à moins de 380 m, lo
             if best is None or s < best[0]: best = (s, g8[i], g8[j], float(w.mean()))
     if best is None: print('perchoir sans place', nom, px, pz); continue
     _, x, z, y = best; b = 26 + .55 * best[0]; s, X, Z = fen(x - r - b - 8, x + r + b + 8, z - r - b - 8, z + r + b + 8); q = np.hypot(X - x, Z - z) + 5 * fbm(X / 22, Z / 22, 3, 91); k2 = ss(r + b, r + 4, q) * ss(10, 26, np.minimum(agr(DO, s), agr(DR, s))); a = H[s].copy(); H[s] = a * (1 - k2) + y * k2; NEUF[s] |= (np.abs(H[s] - a) > .05).astype(np.uint8); PER.append((nom, float(x), float(z), r, round(y, 2)))
-log('terrasses : %d' % len(PER)); json.dump(SITES, open('build/v3/sites.json', 'w'), ensure_ascii=False); json.dump(dict(ILE=ILE, CHATEAU=CHATEAU, CAPITALE=CAPITALE, TERRASSES=TERRASSES, SKI=SKI, SITES=SITES, PERCHOIRS=PER), open('build/v3/plan.json', 'w'))
+log('terrasses : %d' % len(PER)); json.dump(SITES, open('build/v3/sites.json', 'w'), ensure_ascii=False); json.dump(dict(ILE=ILE, CHATEAU=CHATEAU, CAPITALE=CAPITALE, TERRASSES=TERRASSES, SKI=SKI, SITES=SITES, PERCHOIRS=PER, ABYSSE=ABYSSE), open('build/v3/plan.json', 'w'))
 # ---------- 7. routes du désert
 from sites import ROUTES
 for q in ROUTES:
@@ -105,5 +116,5 @@ for q in ROUTES:
     for b, k in ((0, 'de'), (-1, 'vers')):
         if k in q: g = RF.get(q[k]) or next(r for r in L if r['id'] == q[k]); e = min(g['p'], key=lambda v: math.dist((v[0], v[2]), (C[b][0], C[b][-1]))); C[b] = [e[0], e[2]]; f[b] = e[1] - .02
     P = spline(np.array(C, float), 5.); P = profil(P, q.get('pente', .10), tuple(f), 6) if 'y' not in q else np.stack([P[:, 0], np.interp(np.linspace(0, 1, len(P)), *zip(*q['y'])), P[:, 1]], 1); route(q['id'], q['nom'], q['t'], q['w'], P, v3=1); y = P[:, 1]; log('%s : %d m, de %.0f à %.0f m' % (q['id'], 5 * len(P), y.min(), y.max()))
-H = np.clip(H, -109, 1285); H.astype(np.float32).tofile('build/v3/w/h4096.f32'); NEUF.tofile('build/v3/neuf.u8'); np.save('build/v3/bio.npy', {k: (np.array([v[0][0].start, v[0][0].stop, v[0][1].start, v[0][1].stop]), v[1]) for k, v in BIO.items()}, allow_pickle=True)
+H = np.clip(H, -309, 1285); H.astype(np.float32).tofile('build/v3/w/h4096.f32'); NEUF.tofile('build/v3/neuf.u8'); np.save('build/v3/bio.npy', {k: (np.array([v[0][0].start, v[0][0].stop, v[0][1].start, v[0][1].stop]), v[1]) for k, v in BIO.items()}, allow_pickle=True)
 json.dump(list(R0.values()), open('build/v3/w/roads.json', 'w', encoding='utf8'), ensure_ascii=False); json.dump(L, open('tools/world/v3/routes.json', 'w', encoding='utf8', newline='\n'), ensure_ascii=False, separators=(',', ':')); print('relief écrit : %.1f km² modifiés' % ((NEUF > 0).sum() * 4e-6))

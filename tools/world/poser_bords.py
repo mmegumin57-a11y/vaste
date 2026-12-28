@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image
 sys.path.insert(0, 'tools/world')
 from verif_pose import STY
-W = 'game/assets/world/'; N = 2048; R = json.load(open(W + 'roads.json', encoding='utf8')); H = np.fromfile(W + 'height_hi.bin', np.uint16).reshape(4096, 4096) / 65535 * 1400 - 110
+W = 'game/assets/world/'; N = 2048; R = json.load(open(W + 'roads.json', encoding='utf8')); H = np.fromfile(W + 'height_hi.bin', np.uint16).reshape(4096, 4096) / 65535 * 1600 - 310
 def bord(L, X, Z): # distance au bord de la route la plus proche
     b = np.full(X.shape, 99.)
     for r in L:

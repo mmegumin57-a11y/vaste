@@ -35,7 +35,7 @@ func height(x: float, z: float) -> float:
 	var fx := clampf((x + HALF) / cell, 0.0, hn - 1.001); var fz := clampf((z + HALF) / cell, 0.0, hn - 1.001)
 	var ix := int(fx); var iz := int(fz); fx -= ix; fz -= iz; var o := (iz * hn + ix) * 2; var r := hn * 2
 	var a := hd.decode_u16(o); var b := hd.decode_u16(o + 2); var c := hd.decode_u16(o + r); var d := hd.decode_u16(o + r + 2)
-	return ((a * (1.0 - fx) + b * fx) * (1.0 - fz) + (c * (1.0 - fx) + d * fx) * fz) * (1400.0 / 65535.0) - 110.0
+	return ((a * (1.0 - fx) + b * fx) * (1.0 - fz) + (c * (1.0 - fx) + d * fx) * fz) * (1600.0 / 65535.0) - 310.0
 
 func normal(x: float, z: float, e := 2.0) -> Vector3:
 	return Vector3(height(x - e, z) - height(x + e, z), 2.0 * e, height(x, z - e) - height(x, z + e)).normalized()

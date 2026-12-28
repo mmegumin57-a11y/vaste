@@ -34,6 +34,7 @@ void vertex() {
 	else if (kind == 5) { m = (s1.r * 0.42 + s1.a * 0.16 + s0.a * 0.14 + s1.b * 0.10) * fl * smoothstep(0.42, 0.66, n1); }
 	else if (kind == 7) { float hy = wh(p); m = rg.a * (s0.r + s0.a) * smoothstep(0.66, 0.84, tn.y) * smoothstep(0.42, 0.66, n1) * 0.8 * smoothstep(1.2, 2.2, hy); if (rg.a < 0.05) { float ri = smoothstep(25.35, 25.75, hy) * smoothstep(27.1, 26.4, hy) * smoothstep(0.40, 0.52, n1); m = max(m, ri); tall = mix(1.0, 1.7, ri); l.xz *= mix(1.0, 0.62, ri); } }
 	else { m = (s1.b * 0.9 + s1.r * 0.18 + s1.a * 0.7 + s0.a * 0.08 + s1.g * 0.05 + 0.03) * smoothstep(0.45, 0.6, tn.y) * smoothstep(0.35, 0.6, n3); }
+	if (wh(p) < -0.4 && (kind != 6 || wh(p) < -60.0)) m = 0.0; // rien de terrestre au fond de la mer
 	r2.x = (float(INSTANCE_ID) + 0.5) / total; if (kind != 0 && kind != 6 && m < 0.05) m = 0.0; m *= dens * smoothstep(0.02, 0.05, rd.r - 0.33) * (kind == 7 && rg.a < 0.05 ? 1.0 : step(0.035, so.b)); float y = wh(p), d = distance(cam_pos, vec3(p.x, y, p.y)); fade = max(clamp((d - range.z) / (range.w - range.z), 0.0, 1.0), 1.0 - clamp((d - range.x) / max(range.y - range.x, 0.01), 0.0, 1.0)); if (range.y < 0.01) fade = clamp((d - range.z) / (range.w - range.z), 0.0, 1.0);
 	m = min(m, 1.0) * (range.w > 60.0 ? 1.0 - 0.5 * smoothstep(0.52, 0.72, d / range.w) : 1.0); if (r2.x > m || fade >= 0.999) { VERTEX = vec3(0.0, -9000.0, 0.0); }
 	else {

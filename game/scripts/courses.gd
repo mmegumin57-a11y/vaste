@@ -20,7 +20,7 @@ const C := {
 	"nacre": {"nom": "Grand Prix de Nacre", "lieu": "Circuit de l’Île de Nacre", "cat": "f1", "tours": 2, "n": 7, "h": 18.15, "m": "clair", "prix": 12000, "ico": "trophee", "txt": "Cinq kilomètres deux cents entre la marina et l’hôtel de lumière. Départ au soleil, arrivée aux projecteurs."},
 	"nacre_nuit": {"nom": "Nocturne de Nacre", "lieu": "Circuit de l’Île de Nacre", "cat": "super", "tours": 1, "n": 7, "h": 21.4, "m": "clair", "prix": 9000, "ico": "lune", "txt": "Seize virages sous les mâts d’éclairage. La piste brille plus que la mer."},
 	"pyramides": {"nom": "Vallée des Pyramides", "lieu": "Plateau des Pyramides", "cat": "sport", "tours": 0, "n": 5, "h": 17.3, "m": "clair", "prix": 4500, "ico": "vitesse", "txt": "Une ligne droite entre le Sphinx et le temple, puis la remontée vers les dunes."},
-	"schuss": {"nom": "Schuss de Cimeblanche", "lieu": "Domaine de Cimeblanche", "cat": "cross", "tours": 0, "n": 4, "h": 10.6, "m": "clair", "prix": 5000, "ico": "neige", "txt": "La piste bleue, en quad, de la gare d’arrivée au village. Il n’y a pas de frein à main sur la neige."},
+	"schuss": {"nom": "Schuss de Cimeblanche", "lieu": "Domaine de Cimeblanche", "cat": "cross", "tours": 0, "n": 4, "h": 10.6, "m": "clair", "prix": 5000, "ico": "neige", "txt": "La piste bleue, en quad, du haut du cirque au front de neige de la station. Il n’y a pas de frein à main sur la neige."},
 	"duel": {"nom": "Duel de la piste", "lieu": "Aérodrome", "cat": "duel", "tours": 0, "n": 3, "h": 13.0, "m": "clair", "prix": 2500, "ico": "chrono", "txt": "Huit cents mètres, départ arrêté. Le premier qui respire a perdu."},
 }
 const CAT := {

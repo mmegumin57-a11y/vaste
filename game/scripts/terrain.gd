@@ -51,7 +51,7 @@ func _lots(c: Vector3) -> void:
 		if R.intersects(bouches[0]) or R.intersects(bouches[1]): tr.append_array(t)
 		elif lv < 2: b.append_array(t)
 		else: l.append_array(t)
-	Vue.remplir(lots[2], tr, 12, AABB(Vector3(-4096, -200, -4096), Vector3(8192, 1700, 8192))); Vue.remplir(lots[0], b, 12, AABB(c - Vector3(700, 1600, 700), Vector3(1400, 3200, 1400))); Vue.remplir(lots[1], l, 12, AABB(Vector3(-4096, -200, -4096), Vector3(8192, 1700, 8192)))
+	Vue.remplir(lots[2], tr, 12, AABB(Vector3(-4096, -400, -4096), Vector3(8192, 1900, 8192))); Vue.remplir(lots[0], b, 12, AABB(c - Vector3(700, 1600, 700), Vector3(1400, 3200, 1400))); Vue.remplir(lots[1], l, 12, AABB(Vector3(-4096, -400, -4096), Vector3(8192, 1900, 8192)))
 func update(c: Vector3, force := false) -> void:
 	var bouge := force or c.distance_squared_to(last) >= 36.0
 	if bouge: last = c; cam = c; want.clear(); _sel(7, 0, 0)

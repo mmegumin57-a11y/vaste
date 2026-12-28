@@ -180,7 +180,7 @@ func _eau(dt: float) -> void:
 	if turbo and nitro > 0.02 and gaz > 0.2: pousse = true; nitro = maxf(nitro - dt * 0.2, 0.0)
 	var F := gaz - frein * 0.45; regime = clampf(0.25 + 0.75 * absf(F) * clampf(0.4 + vs / vtop, 0.0, 1.0), 0.0, 1.0); derive = atan2(v.dot(B.x), maxf(absf(vit), 3.0)) if vs > 3.0 else 0.0
 	if genre == "sousmarin":
-		var we := World.water_y(gp.x, gp.z); var pr := we - gp.y; immerge = clampf(pr / 1.2, 0.0, 1.0); var vy := monte * 5.5; if pr < 0.6 and monte > -0.1: vy = (we - 0.55 + (World.vague(gp.x, gp.z) - we) - gp.y) * 2.0
+		var we := World.water_y(gp.x, gp.z); var pr := we - gp.y; immerge = clampf(pr / 1.2, 0.0, 1.0); var vy := monte * lerpf(5.5, 11.0, smoothstep(12.0, 45.0, pr)); if pr < 0.6 and monte > -0.1: vy = (we - 0.55 + (World.vague(gp.x, gp.z) - we) - gp.y) * 2.0
 		if pr > -0.3: apply_central_force(Vector3.UP * mass * (9.81 + clampf(vy - v.y, -4.0, 4.0) * 2.2) + -B.z * F * mass * 5.0 - B.x * v.dot(B.x) * mass * 1.8 - -B.z * vit * absf(vit) * mass * 5.0 / (vtop * vtop)); _couple(up, (-braq * 0.9 - w.dot(up)) * 4.0)
 		var tu := Vector3.UP.rotated(B.x, clampf(v.y * 0.06, -0.35, 0.35)); var ax := up.cross(tu); _couple(ax.normalized() if ax.length() > 0.001 else up, ax.length() * 14.0); _couple(B.x, -w.dot(B.x) * 5.0); _couple(B.z, -w.dot(B.z) * 5.0); return
 	if genre == "aeroglisseur":

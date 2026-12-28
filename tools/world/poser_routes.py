@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 import poser_ville as pv # aussi : dossier de travail à la racine du projet
 Image.MAX_IMAGE_PIXELS = None; W = 'game/assets/world/'; E = 'build/monde_essai/'; M = 4096
-def relief(): return np.fromfile(W + 'height_hi.bin', np.uint16).reshape(M, M) / 65535 * 1400 - 110
+def relief(): return np.fromfile(W + 'height_hi.bin', np.uint16).reshape(M, M) / 65535 * 1600 - 310
 def ecart(S): # nouveau sol - sol livré : nouvelle assise des routes + ce que les monuments et la ville y avaient ajouté
     a, b = (np.fromfile(E + f, np.float32).reshape(M, M).astype(float) for f in ('hfinal0_v1.f32', 'w/hfinal0.f32')); g = np.arange(M) * 2. - 4096; X, Z = np.meshgrid(g, g); e = S - a; A, B = ({r['id']: r for r in json.load(open(f, encoding='utf8'))} for f in (W + 'roads.json', E + 'o/roads.json')); pres = np.zeros((M, M), bool); garde = (np.abs(X - 760) < 268) & (Z < -1829) & (Z > -2350) | (np.hypot(X + 2760, Z + 260) < 100)
     def cercle(c, x, z, r): i0, i1, j0, j1 = int((x - r + 4096) / 2), int((x + r + 4096) / 2) + 2, int((z - r + 4096) / 2), int((z + r + 4096) / 2) + 2; c[j0:j1, i0:i1] |= np.hypot(X[j0:j1, i0:i1] - x, Z[j0:j1, i0:i1] - z) < r
@@ -20,8 +20,8 @@ def ecart(S): # nouveau sol - sol livré : nouvelle assise des routes + ce que l
 def lire(d, x, z):
     u, v = (np.asarray(x) + 4096) / 2, (np.asarray(z) + 4096) / 2; i, j = np.clip(u.astype(int), 0, M - 2), np.clip(v.astype(int), 0, M - 2); s, t = u - i, v - j; return (d[j, i] * (1 - s) + d[j, i + 1] * s) * (1 - t) + (d[j + 1, i] * (1 - s) + d[j + 1, i + 1] * s) * t
 def ecrire_sol(H, d): # relief, normales, minmax, plantes
-    G = H + d; U = np.fromfile(W + 'height_hi.bin', np.uint16).reshape(M, M); m = d != 0; U[m] = np.clip(np.round((G[m] + 110) / 1400 * 65535), 0, 65535).astype(np.uint16); U.tofile(W + 'height_hi.bin'); U[::2, ::2].astype(np.uint16).tofile(W + 'height_lo.bin') if (np.fromfile(W + 'height_lo.bin', np.uint16).reshape(2048, 2048) == np.where(m, 0, U)[::2, ::2])[~m[::2, ::2]].all() else sys.exit('height_lo ne suit pas height_hi')
-    G = U / 65535 * 1400 - 110; g = m | np.roll(m, 1, 0) | np.roll(m, -1, 0) | np.roll(m, 1, 1) | np.roll(m, -1, 1); dx, dz = np.gradient(G, 2., axis=1), np.gradient(G, 2., axis=0); l = 1 / np.sqrt(dx * dx + dz * dz + 1); N = np.array(Image.open(W + 'normal.png').convert('RGB')); N[g, 0] = np.round(127.5 - 127.5 * (dx * l)[g]); N[g, 1] = np.round(127.5 - 127.5 * (dz * l)[g]); Image.fromarray(N).save(W + 'normal.png')
+    G = H + d; U = np.fromfile(W + 'height_hi.bin', np.uint16).reshape(M, M); m = d != 0; U[m] = np.clip(np.round((G[m] + 310) / 1600 * 65535), 0, 65535).astype(np.uint16); U.tofile(W + 'height_hi.bin'); U[::2, ::2].astype(np.uint16).tofile(W + 'height_lo.bin') if (np.fromfile(W + 'height_lo.bin', np.uint16).reshape(2048, 2048) == np.where(m, 0, U)[::2, ::2])[~m[::2, ::2]].all() else sys.exit('height_lo ne suit pas height_hi')
+    G = U / 65535 * 1600 - 310; g = m | np.roll(m, 1, 0) | np.roll(m, -1, 0) | np.roll(m, 1, 1) | np.roll(m, -1, 1); dx, dz = np.gradient(G, 2., axis=1), np.gradient(G, 2., axis=0); l = 1 / np.sqrt(dx * dx + dz * dz + 1); N = np.array(Image.open(W + 'normal.png').convert('RGB')); N[g, 0] = np.round(127.5 - 127.5 * (dx * l)[g]); N[g, 1] = np.round(127.5 - 127.5 * (dz * l)[g]); Image.fromarray(N).save(W + 'normal.png')
     A = np.fromfile(W + 'minmax.bin', np.float32); q = 128; B = A[:q * q * 2].reshape(q, q, 2).copy(); O = []
     for j, i in {(a // 32 - u, e // 32 - w) for a, e in zip(*np.nonzero(m)) for u in ((0, 1) if a % 32 == 0 else (0,)) for w in ((0, 1) if e % 32 == 0 else (0,))}: v = G[max(j, 0) * 32:j * 32 + 33, max(i, 0) * 32:i * 32 + 33]; B[max(j, 0), max(i, 0)] = min(B[max(j, 0), max(i, 0), 0], v.min()), max(B[max(j, 0), max(i, 0), 1], v.max())
     while True:
@@ -29,7 +29,7 @@ def ecrire_sol(H, d): # relief, normales, minmax, plantes
         if q < 1: break
         X = B.reshape(q, 2, q, 2, 2); B = np.stack([X[..., 0].min((1, 3)), X[..., 1].max((1, 3))], -1)
     O = np.concatenate(O)[:len(A)]; assert len(O) == len(A); O.tofile(W + 'minmax.bin')
-    A = pv.lire_arbres(); x, y, z = pv.pos(A); v = lire(d, x, z); q = np.abs(v) > .02; u = A.reshape(-1).view(np.uint16).reshape(-1, 6); u[q, 1] = np.round((y[q] + v[q] + 110) / 1400 * 65535); A = u.view(np.uint8).reshape(-1, 12); pv.ecrire_arbres(A); print('plantes relevées', int(q.sum()))
+    A = pv.lire_arbres(); x, y, z = pv.pos(A); v = lire(d, x, z); q = np.abs(v) > .02; u = A.reshape(-1).view(np.uint16).reshape(-1, 6); u[q, 1] = np.round((y[q] + v[q] + 310) / 1600 * 65535); A = u.view(np.uint8).reshape(-1, 12); pv.ecrire_arbres(A); print('plantes relevées', int(q.sum()))
 def rampe(z, neuf): # hauteur de l'avenue le long des murs : avant (m1.mjs) et maintenant (infra.mjs)
     z = -z; 
     if not neuf: return 474.4 + 11.6 * np.clip((z - 1866) / 119, 0, 1)

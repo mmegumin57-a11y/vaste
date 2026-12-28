@@ -45,7 +45,7 @@ func _tuile(k: Vector2i) -> void:
 	var n := int(T / World.cell); var h := PackedFloat32Array(); h.resize((n + 1) * (n + 1)); var o := 0
 	for j in n + 1:
 		var jj := mini(k.y * n + j, World.hn - 1) * World.hn
-		for i in n + 1: h[o] = World.hd.decode_u16((jj + mini(k.x * n + i, World.hn - 1)) * 2) * (1400.0 / 65535.0) - 110.0; o += 1
+		for i in n + 1: h[o] = World.hd.decode_u16((jj + mini(k.x * n + i, World.hn - 1)) * 2) * (1600.0 / 65535.0) - 310.0; o += 1
 	for q: Array in trous: # bouches de tunnel
 		if absf(q[0] - x0 - 64.0) > 150.0 or absf(q[1] - z0 - 64.0) > 150.0: continue
 		var a := Vector2(q[2], q[3]); o = 0
@@ -71,7 +71,7 @@ func _arbres(k: Vector2i, b: StaticBody3D) -> void:
 	var i0 := veg.off[veg._key(k.x, k.y)]; var i1 := veg.off[veg._key(k.x, k.y) + 1]; var r := veg.rec
 	for i in range(i0, i1):
 		var q := i * 12; var sp := int(r[q + 6]); var s := r[q + 7] / 50.0; if sp >= 19: continue
-		var p := Vector3(r.decode_u16(q) / 8.0 - 4096.0, r.decode_u16(q + 2) / 65535.0 * 1400.0 - 110.0, r.decode_u16(q + 4) / 8.0 - 4096.0) - b.position; var ray := 0.28 * s; if sp == 5: ray = 0.95 * s
+		var p := Vector3(r.decode_u16(q) / 8.0 - 4096.0, r.decode_u16(q + 2) / 65535.0 * 1600.0 - 310.0, r.decode_u16(q + 4) / 8.0 - 4096.0) - b.position; var ray := 0.28 * s; if sp == 5: ray = 0.95 * s
 		elif sp >= 16: ray = 0.9 * s
 		ray = snappedf(clampf(ray, 0.1, 2.4), 0.1); if not cyl.has(ray): var n := CylinderShape3D.new(); n.radius = ray; n.height = 5.0 if sp < 16 else ray * 1.6; cyl[ray] = n
 		var c := CollisionShape3D.new(); c.shape = cyl[ray]; c.position = p + Vector3(0, 2.0 if sp < 16 else ray * 0.3, 0)

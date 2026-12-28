@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { HALF, WORLD, clamp, lerp, sstep, samp, noise, fbm, writePNG, Pool, shared, serveKernels, isMainThread } from './lib.mjs';
 import { LAKE_Y } from './terrain.mjs';
 const dos = (v, d) => new URL('../../' + (process.env[v] || d) + '/', import.meta.url), root = dos('MONDE', 'build/world'), out = dos('SORTIE', 'game/assets/world'), N = 2048, M = 4096, C = 4;
-export const H_MIN = -110, H_RANGE = 1400;
+export const H_MIN = -310, H_RANGE = 1600;
 const kernels = {
   splat(b, a, e) {
     const F = new Float32Array(b.F), BW = new Uint8Array(b.BW), RD = new Float32Array(b.RD), VD = new Float32Array(b.VD), CO = new Float32Array(b.CO), B1 = new Float32Array(b.B1), B2 = new Float32Array(b.B2), S0 = new Uint8Array(b.S0), S1 = new Uint8Array(b.S1), AX = new Uint8Array(b.AX), MC = new Uint8Array(b.MC), CM = new Uint8Array(b.CM), w = new Float64Array(8);

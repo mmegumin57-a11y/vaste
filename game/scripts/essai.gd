@@ -6,7 +6,10 @@ var T := 0.0
 var pil: Array[Dictionary] = []
 func _ready() -> void: _run.call_deferred()
 func _v(id: String, p: Vector3, yaw: float, v0 := 0.0) -> Vehicule:
-	var v := Vehicule.neuf(id); main.add_child(v); main.sol.foyers.append(v); main.sol.force(p); v.poser(p, yaw); v.joueur = true; v.linear_velocity = -v.global_basis.z * v0; v.choc.connect(func(f: float, _q: Vector3) -> void: v.set_meta("chocs", v.get_meta("chocs", 0) + 1); v.set_meta("cmax", maxf(v.get_meta("cmax", 0.0), f))); return v
+	var v := Vehicule.neuf(id); main.add_child(v); main.sol.foyers.append(v); main.sol.force(p); v.poser(p, yaw); v.joueur = true; v.linear_velocity = -v.global_basis.z * v0; v.choc.connect(func(f: float, q: Vector3) -> void: _dit_choc(id, v, f, q); v.set_meta("chocs", v.get_meta("chocs", 0) + 1); v.set_meta("cmax", maxf(v.get_meta("cmax", 0.0), f))); return v
+func _dit_choc(id: String, v: Vehicule, f: float, q: Vector3) -> void: ## où et contre quoi : les trois premiers chocs de chaque véhicule
+	if v.get_meta("chocs", 0) >= 3: return
+	var L := v.get_colliding_bodies().map(func(o: Node) -> String: return "%s/%s" % [o.get_parent().name, o.name]); print("  choc %s force %.0f en (%.1f, %.1f, %.1f), sol %.1f : %s" % [id, f, q.x, q.y, q.z, World.height(q.x, q.z), L])
 func _att(s: float) -> void: for i in int(s * 120.0): await get_tree().physics_frame
 func _fin(v: Vehicule) -> void: main.sol.foyers.erase(v); v.queue_free()
 func _run() -> void:

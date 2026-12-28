@@ -13,14 +13,14 @@ def vmsh(b):
     r = [b[:8]]; ns = struct.unpack_from('<I', b, 4)[0]; o = 8
     for _ in range(ns):
         nv, ni, fl = struct.unpack_from('<III', b, o + 32); r.append(b[o:o + 44]); o += 44
-        r += [arr(b, o, nv * 3, 2 ** -13), arr(b, o + nv * 12, nv * 3, 2. ** -(5 if id_ == 4 else fin[1])), arr(b, o + nv * 24, nv * 2, 2 ** -13)]; o += nv * 32
+        r += [arr(b, o, nv * 3, 2 ** -13), arr(b, o + nv * 12, nv * 3, 2 ** -7), arr(b, o + nv * 24, nv * 2, 2 ** -13)]; o += nv * 32
         if fl & 1: r.append(arr(b, o, nv * 2, 2 ** -13)); o += nv * 8
         k = nv * 4 + ni * 4; r.append(b[o:o + k]); o += k
     r.append(b[o:]); return b''.join(r)
 def vprs(b):
     nj = struct.unpack_from('<I', b, 4)[0]; o = 8 + nj * 16 + 4; ns = struct.unpack_from('<I', b, o - 4)[0]; r = [b[:o]]
     for _ in range(ns):
-        nv, ni = struct.unpack_from('<II', b, o + 32); r.append(b[o:o + 40]); o += 40; r += [arr(b, o, nv * 3, 2 ** -14), arr(b, o + nv * 12, nv * 3, 2. ** -(5 if id_ == 4 else fin[1]))]; o += nv * 24; k = nv * 12 + ni * 4; r.append(b[o:o + k]); o += k
+        nv, ni = struct.unpack_from('<II', b, o + 32); r.append(b[o:o + 40]); o += 40; r += [arr(b, o, nv * 3, 2 ** -14), arr(b, o + nv * 12, nv * 3, 2 ** -7)]; o += nv * 24; k = nv * 12 + ni * 4; r.append(b[o:o + k]); o += k
     r.append(b[o:]); return b''.join(r)
 def vpak(b, fin=(9, 7, 10)): # précision gardée : positions, normales, dessin (2^-n) ; les secteurs lointains du téléphone se contentent de 3 cm
     B = bytearray(b)

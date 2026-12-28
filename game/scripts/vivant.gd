@@ -15,6 +15,7 @@ var roue: Node3D
 var soleil: MeshInstance3D
 var lave: OmniLight3D
 var v3: Node3D
+var ab: Node3D
 
 func _v(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 func _part(n: String, pos: Vector3, vis := 0.0) -> MeshInstance3D:
@@ -35,7 +36,7 @@ func setup(b: Bati) -> void:
 	dir = _part("dirigeable", Vector3(430, 400, 2350)); dir.scale = Vector3.ONE * 1.15
 	for i in 3: avions.append(_part("avion", Vector3(0, 900, 0)))
 	var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/soleil.gdshader"); sm.set_shader_parameter("leaf_a", Donnees.tex("res://assets/textures/soleil_a.png")); sm.set_shader_parameter("bark_a", Donnees.tex("res://assets/textures/bark_a.png")); sm.set_shader_parameter("bark_n", Donnees.tex("res://assets/textures/bark_n.png")); soleil = MeshInstance3D.new(); soleil.mesh = Vmsh.load_mesh("soleil"); soleil.material_override = sm; soleil.position = _v(J.soleil); soleil.extra_cull_margin = 20.0; add_child(soleil)
-	v3 = preload("res://scripts/vivant_v3.gd").new(); add_child(v3); v3.setup(b, J)
+	v3 = preload("res://scripts/vivant_v3.gd").new(); add_child(v3); v3.setup(b, J); ab = preload("res://scripts/abysse.gd").new(); add_child(ab)
 	_tribune(); _phare(); _volcan(); _faune(); _feuilles()
 func _tribune() -> void: ## spectateurs du circuit, par travées de 22 m
 	var A: Array = J.get("tribune", []); var g := {}; var rd := RandomNumberGenerator.new(); rd.seed = 9
@@ -82,6 +83,7 @@ func _faune() -> void:
 		var sx: Array = [J.epave, J.cite, [2874, 0, 3228]][i % 3]; var pres := i < 45; var x := r.randf_range(2380, 3380) if not pres else float(sx[0]) + r.randf_range(-70, 70); var z := r.randf_range(2620, 3450) if not pres else float(sx[2]) + r.randf_range(-70, 70); var h := World.height(x, z)
 		if h > -3.0 or h < -16.0: continue
 		var gros := i % 13 == 5; _groupe(fm, mf, [Vector3(x, lerpf(h + 0.9, -1.4, r.randf()), z), 3 if gros else (44 if i % 4 == 0 else 22), r.randf_range(9.0, 15.0) if gros else r.randf_range(2.0, 6.5), 0.12 if gros else r.randf_range(0.22, 0.5), r.randf_range(2.0, 3.1) if gros else r.randf_range(0.22, 0.75), Color(0.13, 0.17, 0.20) if gros else fc[i % 5]], r, 95.0)
+	ab.setup(J, self, fm, mf)
 func _groupe(mesh: Mesh, m: Material, b: Array, r: RandomNumberGenerator, vis := 1300.0) -> void:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.use_colors = true; mm.mesh = mesh; mm.instance_count = b[1]; var sg := 1.0 if r.randf() < 0.5 else -1.0
 	for i: int in b[1]: mm.set_instance_transform(i, Transform3D(Basis(), Vector3(r.randf_range(-1, 1), r.randf_range(-1, 1), r.randf_range(-1, 1)) * Vector3(b[2] * 0.35, b[2] * 0.22, b[2] * 0.35))); mm.set_instance_custom_data(i, Color(b[2] * r.randf_range(0.55, 1.2), r.randf(), b[3] * r.randf_range(0.8, 1.2) * sg, b[4] * r.randf_range(0.8, 1.2))); mm.set_instance_color(i, b[5])
@@ -95,7 +97,7 @@ func _sur(d: float) -> Vector3: # point du câble à la fraction d
 	var f := clampf(d, 0.0, 0.9999) * (tp.size() - 1); var i := int(f); return tp[i].lerp(tp[i + 1], f - i)
 func update(t: float, night: float) -> void:
 	var cam := get_viewport().get_camera_3d()
-	if cam: v3.update(t, cam.global_position)
+	if cam: v3.update(t, cam.global_position); ab.update(cam.global_position)
 	for r: Array in rot: r[0].basis = r[1] * Basis(r[2], fmod(t * r[3], TAU))
 	var a := t * 0.045; roue.basis = Basis(Vector3.RIGHT, a)
 	for i in nac.size(): var q := a + i * TAU / 20.0; nac[i].position = hub + Vector3(0, cos(q) * 35.0, sin(q) * 35.0)

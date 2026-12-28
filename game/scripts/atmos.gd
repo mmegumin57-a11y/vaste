@@ -15,6 +15,8 @@ var sd := Vector3.UP
 var nightf := 0.0
 var wofs := Vector2(1200, 700)
 var time := 0.0
+var am_fond := Vector3.ZERO # lueur du grand fond (téléphone)
+var large := 0.0 # 1 : eau claire du large (voir Abysse)
 var under := 0.0 # 1 : caméra sous la surface (voir Fond)
 var niveau := 0.0
 var ciel_amb := Vector3.ZERO; var expo := 1.0; var oeil := 1.0; var _cano := PackedByteArray(); var _oeil_p := Vector3.INF
@@ -101,8 +103,9 @@ func apply(cp: Vector3) -> void:
 	_ciel("aurora", nightf * smoothstep(-1200.0, -2400.0, cp.z) * smoothstep(1500.0, -300.0, cp.x) * (1.0 - ov))
 	env.fog_density = (0.000032 + 0.000038 * haze + rain * 0.00075) * fogk * lerpf(1.0, 0.72, smoothstep(60.0, 500.0, cp.y)); env.fog_height = 60.0; env.fog_height_density = 0.0
 	env.tonemap_exposure = lerpf(lerpf(1.0, 1.70, smoothstep(0.30, 0.0, sd.y)), 4.6, smoothstep(0.02, -0.11, sd.y)) * lerpf(1.0, 1.35, ov) * expo * oeil
-	if under > 0.5: var pf := maxf(niveau - cp.y, 0.0) + 2.5; sun.light_color = Color(sun.light_color.r * exp(-pf * 0.11), sun.light_color.g * exp(-pf * 0.022), sun.light_color.b * exp(-pf * 0.014)); env.ambient_light_color = Color(env.ambient_light_color.r * 0.45, env.ambient_light_color.g, minf(env.ambient_light_color.b * 1.15, 1.0)); env.tonemap_exposure *= 1.45; env.fog_density = 0.0
-	if not World.hq: env.tonemap_exposure /= PLAGE; _ciel("expo", env.tonemap_exposure); RenderingServer.global_shader_parameter_set("expo_ecran", env.tonemap_exposure); var ac := env.ambient_light_color.srgb_to_linear(); RenderingServer.global_shader_parameter_set("amb_tel", Vector3(ac.r, ac.g, ac.b) + amb * Vector3(0.30, 0.25, 0.175)) # éclairement ambiant mesuré sur une carte grise (tools/jeux/amb.json)
+	if under > 0.5: var pf := maxf(niveau - cp.y, 0.0) + 2.5; sun.light_color = Color(sun.light_color.r * exp(-pf * lerpf(0.11, 0.060, large)), sun.light_color.g * exp(-pf * lerpf(0.022, 0.0125, large)), sun.light_color.b * exp(-pf * lerpf(0.014, 0.0078, large))); env.ambient_light_energy *= exp(-maxf(pf - 20.0, 0.0) * 0.0085); env.ambient_light_color = Color(env.ambient_light_color.r * 0.45, env.ambient_light_color.g, minf(env.ambient_light_color.b * 1.15, 1.0)); env.tonemap_exposure = lerpf(env.tonemap_exposure * 1.45, 4.2, large * smoothstep(45.0, 150.0, pf)); env.fog_density = 0.0; am_fond = Vector3(0.016, 0.040, 0.058) * large * smoothstep(60.0, 200.0, pf) # au fond, l’œil s’habitue au noir
+	else: am_fond = Vector3.ZERO
+	if not World.hq: env.tonemap_exposure /= PLAGE; _ciel("expo", env.tonemap_exposure); RenderingServer.global_shader_parameter_set("expo_ecran", env.tonemap_exposure); var ac := env.ambient_light_color.srgb_to_linear(); RenderingServer.global_shader_parameter_set("amb_tel", Vector3(ac.r, ac.g, ac.b) + am_fond + amb * Vector3(0.30, 0.25, 0.175)) # éclairement ambiant mesuré sur une carte grise (tools/jeux/amb.json)
 	if World.hq: env.volumetric_fog_density = 0.0005 + 0.0016 * smoothstep(0.35, 0.0, absf(sd.y)) + rain * 0.004
 	_horizons(cp, hz); var hz_c := (_h[1] * 0.6 + _h[2] * 0.4 + Vector3(0.0085, 0.013, 0.026) * nightf).lerp(amb * 0.80, ov * 0.9) * (1.0 - storm * 0.35); var lum := hz_c.dot(Vector3(0.25, 0.60, 0.15)); hz_c = hz_c.lerp(teinte * lum, teintek); hor = hz_c
 	var hm := maxf(maxf(hz_c.x, hz_c.y), maxf(hz_c.z, 1e-5)); env.fog_light_color = Color(hz_c.x / hm, hz_c.y / hm, hz_c.z / hm).linear_to_srgb(); env.fog_light_energy = hm; env.fog_sun_scatter = clampf((_h[0] - _h[1]).dot(Vector3(0.25, 0.60, 0.15)) / maxf(col.dot(Vector3(0.25, 0.60, 0.15)), 0.01), 0.0, 0.5) * (1.0 - ov) * (1.0 - teintek) if use_sun else 0.02

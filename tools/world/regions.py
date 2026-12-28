@@ -21,7 +21,7 @@ P = np.stack([flou((bio == b).astype(float), 5) for b in range(9)], -1); P = np.
 def carte(c, k): V = np.array([[*t[c], 2 * t[k]] for t in T]) * 127.5; return np.clip(np.rint(P @ V), 0, 255).astype('u1')
 open(W + 'regions.bin', 'wb').write(carte(1, 2).tobytes() + carte(3, 4).tobytes()); print('regions.bin', 512 * 512 * 8)
 # Où chercher les oyats des dunes et les roseaux du lac (bits 14 et 15 de cover.bin, les autres plantes ne changent pas)
-h = np.fromfile(W + 'height_lo.bin', '<u2').reshape(512, 4, 512, 4) / 65535 * 1400 - 110; lac = np.fromfile(W + 'lake.bin', 'u1').reshape(512, 512) > 0
+h = np.fromfile(W + 'height_lo.bin', '<u2').reshape(512, 4, 512, 4) / 65535 * 1600 - 310; lac = np.fromfile(W + 'lake.bin', 'u1').reshape(512, 512) > 0
 for ax in (0, 1): lac = lac | np.roll(lac, 1, ax) | np.roll(lac, -1, ax)
 rive = lac & (h.min((1, 3)) < 27.2) & (h.max((1, 3)) > 25.3); dune = (P[..., 6] > .06) & (h.max((1, 3)) > 1); c = np.fromfile(W + 'cover.bin', '<u2').reshape(512, 512) & 0x3fff
 (c | (np.where(rive, 3, np.where(dune, 3, 0)) << 14).astype('<u2')).astype('<u2').tofile(W + 'cover.bin'); print('rives', rive.sum(), 'dunes', dune.sum())

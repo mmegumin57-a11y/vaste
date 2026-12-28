@@ -5,7 +5,7 @@ import numpy as np
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 W = 'game/assets/world/'
 R = {r['id']: r for r in json.load(open(W + 'roads.json', encoding='utf8'))}; V = json.load(open(W + 'ville.json', encoding='utf8')); M = json.load(open(W + 'monuments.json', encoding='utf8'))
-H = np.fromfile(W + 'height_lo.bin', '<u2').reshape(2048, 2048).astype(np.float64) / 65535 * 1400 - 110
+H = np.fromfile(W + 'height_lo.bin', '<u2').reshape(2048, 2048).astype(np.float64) / 65535 * 1600 - 310
 LAC = np.kron(np.fromfile(W + 'lake.bin', 'u1').reshape(512, 512), np.ones((4, 4), 'u1'))
 def haut(x, z):
     u = np.clip((np.asarray(x) + 4096) / 4, 0, 2046.999); v = np.clip((np.asarray(z) + 4096) / 4, 0, 2046.999); i = u.astype(int); j = v.astype(int); a = u - i; b = v - j
@@ -148,7 +148,7 @@ ajoute('ciel', rom([(-1700, 135, -60), (-2030, 120, 150), (-2330, 145, 210), (-2
 # --- V3
 na = route('nacre'); na = na[:-1] if math.dist(na[0][:3], na[-1][:3]) < 2 else na; ajoute('nacre', na, True); ajoute('nacre_nuit', na, True)
 ajoute('pyramides', route('pyramides')[:-36], False, 16, 14) # le bout de la route sert à freiner
-PI_ = json.load(open('build/v3/pistes.json'))['bleue']; ajoute('schuss', [[q[0], q[1] + .1, q[2], PI_['l'] / 2 - 8] for q in PI_['p']][3:-2], False, 8, 9)
+PI_ = json.load(open('build/v3/pistes.json'))['bleue']; ajoute('schuss', [[q[0], q[1] + .1, q[2], PI_['l'] / 2 - 8] for q in PI_['p']][3:-2], False, 14, 9)
 a = np.array(M['piste']['a']); b = np.array(M['piste']['b']); u = (b - a) / np.linalg.norm(b - a); ajoute('duel', [[*(a + u * 20), 9], [*(b - u * 10), 9]], False, 12, 82)
 O = {}; ims = {}
 SEG = [(np.array([q[:3] for q in r['p']], float), r['w'] / 2) for r in R.values()]
