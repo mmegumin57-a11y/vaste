@@ -84,4 +84,38 @@ def rivi_details(e):
     a = [tp.at([[x_, .62]])[0][0] for x_ in (-3.15, -3.62)]; H.tube(spline([a[0] - [0, .01, 0], a[0] + [-.03, .055, 0], a[1] + [.03, .055, 0], a[1] - [0, .01, 0]], 9 if d0 else 5), .010, 7, CHROME); b = tp.at([[-3.80, 0]])[0][0]; C.lathe([(-.01, .030), (.02, .026), (.05, .016)], b, (-.18, 1, 0), 12, CHROME); m = b + A(-.155, .86, 0); C.tube([b, m], [.012, .008], 8, WOOD); C.ball(m, .017, CHROME, 8)
     u = np.linspace(0, 1, 7 if d0 else 3); F_ = np.stack([np.stack([m[0] + .012 + .02 * v - .40 * u, m[1] - .05 - .25 * v - .045 * u, .030 * np.sin(u * 7 + v) * u], 1) for v in (0, .5, 1)], 0); C.grid(F_, ACCENT, False); C.grid(F_, ACCENT, True); C.bar(spline([(-3.70, -.36, 0), (-3.86, -.50, 0), (-3.92, -.66, 0)], 5), [.10, .22, .24, .22, .14], .022, METAL, (0, 0, 1), .5); C.tube([(-2.9, -.36, 0), (-3.62, -.52, 0)], .018, 8, METAL); C.lathe([(-.03, .03), (.03, .035), (.06, .012), (.065, .0005)], (-3.64, -.525, 0), (-1, -.2, 0), 10, CHROME); [C.bar([A(-3.655, -.527, 0) + A(0, np.cos(a_), np.sin(a_)) * .03, A(-3.675, -.53, 0) + A(0, np.cos(a_), np.sin(a_)) * .14], [.05, .075], .008, CHROME, (1, .6 * np.sin(a_), -.6 * np.cos(a_)), .4) for a_ in np.arange(3) * 2.094]
 V['riviera'] = (dict(coques=rivi_coques(), outils=rivi_outils, details=rivi_details, joints=lambda e: dict(co=[(e['c']['co'].tp, [(-1.55, -.05), (-1.55, .60), (-2.92, .57), (-2.92, -.05)])])), [])
+# ---------- Lame 40 : catamaran de course ; deux coques en lame de couteau à redans, aile portante au milieu, deux verrières d'avion de chasse, quatre moteurs
+LX = [-5.20, -4.40, -2.66, -2.60, -1.02, -.96, .50, 2.00, 3.30, 4.40, 5.15, 5.60]
+def lame_sp():
+    F = lambda *v: np.array(v); yt = F(.62, .65, .74, .742, .80, .802, .86, .92, .965, .99, 1.0, .985); w = F(.41, .44, .46, .46, .465, .465, .455, .405, .31, .19, .09, .018); yc = F(.02, .01, .02, .075, .04, .095, .13, .25, .43, .63, .79, .90); yk = F(-.40, -.41, -.42, -.32, -.40, -.31, -.29, -.15, .10, .42, .69, .865); z = 1.05
+    return [[(x, a + .015, z - b * .45), (x, a + .005, z + b * .50), (x, a - .05, z + b * .93), (x, mix(a, c, .5), z + b), (x, c, z + b * .80), (x, k, z - .02), (x, c - .02, z - b * .80), (x, mix(a, c, .5), z - b * .92), (x, a - .05, z - b * .90)] for x, a, b, c, k in zip(LX, yt, w, yc, yk)]
+LCA = [anneau(*q, n=8, zc=.52) for q in ((2.10, .985, .03, .05, .10, 2.4), (1.62, 1.00, .17, .10, .25, 2.4), (1.02, 1.035, .43, .15, .345, 2.5), (.35, 1.05, .62, .16, .385, 2.5), (-.35, 1.05, .665, .16, .385, 2.5), (-1.02, 1.035, .575, .16, .355, 2.4), (-1.90, .99, .37, .16, .27, 2.3), (-2.80, .92, .17, .14, .17, 2.3), (-3.45, .86, .05, .08, .08, 2.2))]
+def lame_coques():
+    po = [[(x - d, y + .10, 0.), (x - d * .75, y + .09, .45), (x - d * .1, y + .03, .88), (x - d * .1, y - t, .88), (x - d * .75, y - t + .02, .45), (x - d, y - t + .03, 0.)] for x, y, t, d in ((-5.20, .60, .22, 0), (-4.3, .645, .30, 0), (-2.0, .755, .35, 0), (0., .845, .37, 0), (1.9, .915, .35, .15), (3.0, .955, .24, .50), (3.65, .965, .10, .80), (3.82, .955, .03, .86))]
+    return dict(sp=(coque(lame_sp(), PAINT, ferme=True, plis={2: .7, 4: .95, 5: .95, 6: .8}, plisx={0: 1., 2: .9, 3: .9, 4: .9, 5: .9}, matiere=lambda i, j: PAINT2 if j in (3, 4, 5) else None), 2, 1), po=(coque(po, PAINT, plis={2: .5, 3: .5}, plisx={0: 1.}, matiere=lambda i, j: PLASTIC if j >= 3 else None), 2, 1), ca=(coque(LCA, PAINT, ferme=True, matiere=lambda i, j: GLASS if 1 <= i <= 4 and j in (0, 1, 6, 7) else None), 2, 1))
+def lame_details(e):
+    H, C, d0, K = e['H'], e['C'], e['d0'], e['c']; sp, po, ca = K['sp'], K['po'], K['ca']; n = 26 if d0 else 9
+    # cadre des verrières : ceinture, arceau du milieu, nervure de fuite
+    a = A([LCA[i][2] for i in range(1, 6)]); b = A([LCA[i][6] for i in range(1, 6)]); B = np.concatenate([spline(a, n), spline(A([LCA[5][j] for j in (2, 1, 0, 7, 6)]), n // 2)[1:], spline(b[::-1], n)[1:], spline(A([LCA[1][j] for j in (6, 7, 0, 1, 2)]), n // 3)[1:]]); P, N = colle(ca, B); H.bar(P + N * .003, .036, .014, CARBON, N, .5, False)
+    for i in ((2, 3) if d0 else (3,)): P, N = colle(ca, spline(A([LCA[i][j] for j in (2, 1, 0, 7, 6)]), n // 2)); H.bar(P + N * .002, .026, .012, CARBON, N, .5, False)
+    P, N = colle(ca, A([(-1.05, 1.62, .52), (-1.9, 1.38, .52), (-2.8, 1.10, .52), (-3.4, .93, .52)])); H.bar(spline(P + N * .012, 9 if d0 else 4), .020, .040, PAINT2, (0, 1, 0), .5)
+    for s in ((-1, 1) if d0 else ()): P, N = colle(ca, A([(-1.30, 1.22, .52 + s * .33), (-1.62, 1.18, .52 + s * .30)])); [H.bar(P + N * .004 + [-.07 * i, -.012 * i, -.012 * i * s], .020, .012, RUBBER, N, .4) for i in range(3)]
+    # bande centrale, trappe avant, numéros
+    tp = po.tp; q = np.linspace(2.75, -5.10, 14 if d0 else 6); tp.strip(C, np.c_[q, 0 * q - .17], np.c_[q, 0 * q + .17], PAINT2, .007, 4); [tp.strip(H, np.c_[q, 0 * q + .205], np.c_[q, 0 * q + .230], ACCENT, .007, 1)]
+    numero(C, sp.sd, 1.75, .725, .21, '40', PAINT2, .040, .007); plat = type('Plat', (), dict(at=lambda _, q: (np.c_[q[:, 0], q[:, 1], np.full(len(q), 1.068)], np.tile([0., 0, 1], (len(q), 1)))))(); numero(C, plat, -4.80, 1.22, .34, '40', WHITE, .055, 0.) if d0 else None
+    suit(H, sp.sd, [(4.15, .815), (3.8, .775), (3.3, .725), (2.0, .612), (.5, .522), (-1.0, .475), (-2.6, .437), (-5.1, .345)], [.012, .030, .034, .034, .034, .034], .012, ACCENT, .003, 44, .3)
+    # quille d'éperon, tôles d'usure, œils de remorquage
+    P, N = colle(sp, A([(5.62, .95, 1.05), (5.45, .80, 1.03), (5.2, .70, 1.03), (4.7, .53, 1.03)])); H.bar(P, [.030, .040, .036, .012], .018, METAL, (1, -.8, 0), .5)
+    [H.lathe([(-.02, .012), (.006, .036), (.012, .036), (.014, .020)], sp.sd.at([[x_, y_]])[0][0], (0, 0, 1), 12, METAL, sharp=(2,)) for x_, y_ in (((4.75, .82), (-4.9, .40)) if d0 else ())]
+    for x_ in ((3.6, .9, -4.6) if d0 else (.9,)): taquet(H, sp.tp.at([[x_, 1.06]])[0][0], mat=METAL)
+    # prises d'air derrière les pilotes et ouïes de pont
+    for x_ in (-3.05, -3.25, -3.45, -3.65) if d0 else (-3.3,): suit(H, tp, [(x_, .56), (x_ - .06, .84)], .050, .016, PLASTIC, .004, 3, .5, False)
+    C.rbox(tp.at([[-.2, 0]])[0][0] + [0, .010, 0], (.70, .018, .26), .008, CARBON); [C.lathe([(0, .020), (.006, .019), (.008, .0005)], tp.at([[x_, 0]])[0][0] + [0, .018, 0], (0, 1, 0), 10, METAL) for x_ in (-.48, .08)]; C.tube([(-1.75, .86, 0), (-1.85, 1.55, 0)], [.010, .004], 6, PLASTIC); C.lathe([(-.01, .05), (.02, .046), (.045, .03), (.055, .0005)], tp.at([[-1.35, 0]])[0][0], (0, 1, 0), 14 if d0 else 7, WHITE)
+    # aileron : dérives, plan principal, volet
+    panneau(H, [(-4.05, .63), (-5.02, .55), (-5.22, 1.10), (-5.24, 1.66), (-4.62, 1.71), (-4.48, 1.40), (-4.32, 1.00)], yx(lambda q: 1.02 + .03 * np.clip((q[:, 1] - .7), 0, 1)), (0, 0, 1), .034, PAINT2, .09); [profil(H, [(x_, y_, .0, c_, a_, .13), (x_, y_, .5, c_, a_, .13), (x_, y_, 1.03, c_, a_, .13)], m_, 13, 4, 1., False) for x_, y_, c_, a_, m_ in ((-4.62, 1.58, .42, 5, PAINT), (-5.02, 1.625, .17, 24, PAINT2))]
+    H.rbox((-5.205, .47, 1.05), (.020, .050, .40), .008, TAIL); H.rbox((-5.205, .565, 1.36), (.022, .034, .07), .008, TURN) if d0 else None
+    [horsbord_(C, (-5.45, .72, z), d0, PAINT2, WHITE) for z in (-1.05, -.35, .35, 1.05)]; C.tube([(-5.36, .90, -1.05), (-5.36, .90, 1.05)], .016, 8, CHROME)
+    # deux feux étroits au bout de chaque lame
+    P, N = sp.sd.at([(4.30, .845), (4.62, .875), (4.92, .905)]); H.bar(P + N * .003, [.034, .040, .012], .010, LAMP, N, .4)
+V['lame'] = (dict(coques=lame_coques(), details=lame_details, coins=(12, 78), joints=lambda e: dict(po=[(e['c']['po'].tp, [(2.60, .30), (2.55, .66), (1.98, .74), (1.95, .30), (2.60, .30)])])), [])
 if __name__ == '__main__': lancer(V)
