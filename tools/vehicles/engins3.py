@@ -63,4 +63,26 @@ def r_f01(M, f, rim): # dix branches fines, voile extérieur en carbone, liseré
 def pneu_marque(nom, f, **k): return jante(nom, lambda M, g, rim: (f(M, g, rim), M.lathe([(k['w'] / 2 * .9835, rim + (k['r'] - rim) * .62), (k['w'] / 2 * .991, rim + (k['r'] - rim) * .54), (k['w'] / 2 * .9925, rim + (k['r'] - rim) * .44)], (0, 0, 0), (0, 0, 1), 50 if M.fin else 26, ACCENT)), **k)
 V['monoplace'] = (dict(coques=f01_coques(), poches=f01_poches, outils=f01_outils, details=f01_details, ancrer=0, cache=dict(nez=lambda g, n: g[:, 0] < -.44, pont=lambda g, n: (n[:, 2] < -.8) & (g[:, 0] > -.75), cap=lambda g, n: (g[:, 1] < .40) & (g[:, 0] > -.9) & (g[:, 2] < .17)), coins=(12, 78), levres=dict(bo=(.007, CARBON), ou=(.004, PAINT), en=(.007, CARBON), lo=(.004, PAINT)), joints=lambda e: dict(nez=[(e['c']['nez'].tp, [(2.30, -.05), (2.30, .11)]), (e['c']['nez'].sd, [(2.30, .40), (2.30, .24)]), (e['c']['nez'].tp, [(1.02, -.05), (.98, .10), (1.02, .21)])], cap=[(e['c']['cap'].sd, [(-.62, .84), (-.66, .60), (-.62, .46)])])),
     [('r_f01a', r_f01, dict(r=.335, w=.30, rim=.232, bord=GLOSS, filet=None, ecrou=6, k=50, flanc=(0, 1, 2, 4, 5, 7, 8, 10, 12)), pneu_marque), ('r_f01r', r_f01, dict(r=.345, w=.39, rim=.232, bord=GLOSS, filet=None, ecrou=6, k=50, flanc=(0, 1, 2, 4, 5, 7, 8, 10, 12)), pneu_marque)])
+# ---------- pièces communes des petits engins
+def ressort(M, a, b, R, r, n, mat): # ressort en fil enroulé entre deux points
+    a, b = A(a), A(b); d = unit(b - a); x = unit(np.cross(d, [0, 0, 1.] if abs(d[2]) < .9 else [1., 0, 0])); y = np.cross(d, x); t = np.linspace(0, 1, n * (6 if DET[0] > .5 else 4) + 1)[:, None]; w = t * n * 2 * PI; M.tube(a + (b - a) * t + R * (np.cos(w) * x + np.sin(w) * y), r, 5, mat, False)
+def combine(M, a, b, d0, R=.044, mat=ACCENT, corps=METAL, n=6, res=None): # combiné ressort et amortisseur, a en haut ; res : réservoir séparé, décalé de ce vecteur
+    a, b = A(a), A(b); d = unit(b - a); L = np.linalg.norm(b - a); p = lambda t: a + (b - a) * t
+    M.tube([p(.03), p(.60)], R * .56, 12 if d0 else 6, corps); M.tube([p(.55), p(.97)], R * .26, 8 if d0 else 5, CHROME); [M.lathe([(-.008, R * .5), (-.008, R * 1.22), (.006, R * 1.22), (.010, R * .9), (.010, R * .3)], p(t), d * s, 16 if d0 else 8, corps, sharp=(1, 2)) for t, s in ((.12, 1), (.90, -1))]
+    if d0: ressort(M, p(.14), p(.885), R, R * .15, n, mat)
+    else: M.tube([p(.14), p(.885)], R * 1.05, 7, mat)
+    for q in (a, b): M.lathe([(-.022, R * .1), (-.022, R * .42), (.022, R * .42), (.022, R * .1)], q, (0, 0, 1), 11 if d0 else 6, PLASTIC, sharp=(1, 2))
+    if res is not None and d0: q = p(.16) + A(res); M.tube([q - d * .06, q + d * .09], R * .46, 12, corps); M.tube([p(.06), mix(p(.06), q - d * .07, .6) - d * .02, q - d * .05], .007, 6, RUBBER)
+def triangle(M, a1, a2, b, r=.017, mat=PLASTIC, d0=True): # bras de suspension : deux tubes, rotule au bout, silentblocs côté châssis
+    b = A(b); [M.tube([a, b], r, 8 if d0 else 5, mat) for a in (A(a1), A(a2))]
+    if d0: M.lathe([(-.030, .010), (-.026, .024), (.016, .026), (.026, .0004)], b, (0, 1, 0), 10, METAL); [M.tube([A(a) - [.026, 0, 0], A(a) + [.026, 0, 0]], r * 1.45, 7, RUBBER) for a in (a1, a2)]; M.bar([mix(A(a1), b, .55), mix(A(a2), b, .55)], .034, .008, mat, (0, 1, 0), .3)
+def porte_moyeu(M, x, y, z, zr, d0, h=.20): M.rbox((x, y, z), (.060, h, .040), .014, METAL); M.lathe([(-.01, .046), (.0, .050), (zr - z - .02, .042), (zr - z, .036)], (x, y, z), (0, 0, 1), 16 if d0 else 8, METAL, sharp=(1,))
+def ailette_cyl(M, a, b, r0, r1, n, mat=METAL, d0=True): # cylindre à ailettes entre deux points
+    a, b = A(a), A(b); d = unit(b - a); L = np.linalg.norm(b - a); e = L / n; P = []
+    for i in range(n if d0 else 1): P += [(i * e, r0), (i * e + e * .32, r0), (i * e + e * .34, r1), (i * e + e * .90, r1)] if d0 else [(0, r0 * .9), (0, mix(r0, r1, .7)), (L, mix(r0, r1, .7)), (L, r0 * .9)]
+    M.lathe(P, a, d, 16 if d0 else 8, mat, sharp=tuple(range(1, len(P) - 1)))
+def pot_(M, P, r, d0, mat=METAL, bout=GLOSS): # silencieux : tonneau, embouts, sortie creuse
+    P = A(P); d = unit(P[-1] - P[0]); L = np.linalg.norm(P[-1] - P[0]); M.lathe([(0, r * .45), (.012, r * .92), (.030, r), (L - .030, r), (L - .010, r * .92), (L, r * .55), (L + .030, r * .52), (L + .032, r * .44), (L - .02, r * .42), (L - .02, .0005)], P[0], d, 26 if d0 else 9, mat, sharp=(5, 7)); [M.lathe([(s - .008, r * 1.01), (s - .006, r * 1.04), (s + .006, r * 1.04), (s + .008, r * 1.01)], P[0], d, 26, bout) for s in ((.055, L - .055) if d0 else ())]
+def chiffre(M, f, n, h, mat, w=.020, t=.004, up=(1, 0, 0)): # chiffre en bâtons : f(u, v) -> point, u et v de -0,5 à 0,5
+    S = {'7': [[(-.5, .5), (.5, .5), (-.1, -.5)]], '3': [[(-.5, .5), (.45, .5), (-.02, .08), (.42, -.02), (.42, -.42), (.1, -.5), (-.5, -.42)]], '1': [[(-.3, .25), (.1, .5), (.1, -.5)]]}[n]; [M.bar([f(u * h * .55, v * h) for u, v in L], w, t, mat, up, .3) for L in S]
 if __name__ == '__main__': lancer(V)
