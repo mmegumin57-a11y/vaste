@@ -23,6 +23,8 @@ vec2 vuv(vec3 d, vec2 dn) { d = normalize(vec3(d.x - dn.x * d.y, d.y, d.z - dn.y
 uniform vec3 absorb = vec3(0.40, 0.085, 0.062);
 uniform vec3 scat = vec3(0.0028, 0.0140, 0.0215);
 uniform float flow = 0.0;
+uniform int n_ondes = 0; // anneaux laissés par ce qui entre dans l'eau : x, z, instant, force
+uniform vec4 ondes[24];
 global uniform vec4 sky_h; // horizon
 global uniform vec4 sky_z; // zénith
 global uniform float swell;
@@ -55,6 +57,7 @@ void fragment() {
 	float k1 = smoothstep(220.0, 20.0, dist), k2 = smoothstep(1500.0, 120.0, dist), rough_w = mix(0.55, 1.0, clamp(amp * swell, 0.0, 1.4));
 	vec2 d1 = texture(wtex, p / 6.7 + vec2(0.031, 0.017) * t - fl * t * 0.5).rg - 0.5, d2 = texture(wtex, p.yx / 17.3 + vec2(-0.013, 0.021) * t - fl.yx * t * 0.24).gr - 0.5, d3 = texture(wtex, p / 71.0 + vec2(0.006, -0.004) * t).rg - 0.5; { float k3 = smoothstep(500.0, 2000.0, dist); vec2 pr = mat2(vec2(0.82, 0.57), vec2(-0.57, 0.82)) * p; d3 = mix(d3, (texture(wtex, pr / 437.0 + vec2(0.0011, 0.0007) * t).rg - 0.5) * 0.55 + (texture(wtex, pr.yx / 1370.0).rg - 0.5) * 0.35, k3); }
 	sl += (d1 * 0.52 * k1 + d2 * 0.42 * k2 + d3 * 0.24) * rough_w * (0.75 + 0.5 * texture(w_noise, p / 390.0 + t * 0.001).r); sl += (texture(wtex, p / 1.1 + t * vec2(0.4, -0.7)).rg - 0.5) * 0.35 * wet * k1;
+	float crete = 0.0; if (n_ondes > 0 && dist < 140.0) for (int i = 0; i < n_ondes; i++) { vec4 o = ondes[i]; float a = t - o.z; if (a < 0.0 || a > 4.0) continue; vec2 dv2 = p - o.xy; float l = length(dv2), x = l - 0.25 - 1.9 * a; if (abs(x) > 1.6) continue; float e = exp(-x * x * 2.2) * exp(-a * 0.75) * o.w * smoothstep(4.0, 3.0, a); sl += dv2 / max(l, 0.05) * cos(x * 6.5) * e * 0.62; crete += e * smoothstep(0.55, 1.0, cos(x * 6.5 - 0.9)) * 0.16 * smoothstep(1.1, 0.1, a) * smoothstep(0.35, 0.75, texture(wtex, p / 2.3 + t * 0.03).b); }
 	sl *= mix(1.0, 0.30, smoothstep(900.0, 5000.0, dist)); vec3 N = normalize(vec3(-sl.x, 1.0, -sl.y)); if (below) N = -N; float nv = clamp(dot(N, V), 0.0, 1.0), vz = -VERTEX.z, sc = length(VERTEX) / max(vz, 0.01);
 	vec2 of = sl * vec2(1.0, -1.0) * 0.055 / (1.0 + dist * 0.012), ruv = clamp(SCREEN_UV + of, vec2(0.002), vec2(0.998)); float zd = prof(ruv, INV_PROJECTION_MATRIX); if (zd < vz) { ruv = SCREEN_UV; zd = prof(ruv, INV_PROJECTION_MATRIX); } float th = max(zd - vz, 0.0) * sc; if (flow < 0.5) th = mix(max(th, 170.0), th, smoothstep(0.0, 460.0, 4096.0 - max(abs(p.x), abs(p.y)))); /* le fond s'arrête au bord du monde : l'eau devient profonde avant, sans ligne droite */ float dv = min(th * max(V.y, 0.06), max(dph, 0.0) + 0.2);
 	float sh = cloud_shadow(wp); vec3 inl = sun_col * max(sun_dir.y, 0.0) * sh * 0.85 + sky_amb * 1.1;
@@ -70,7 +73,7 @@ void fragment() {
 	float fo = 0.0;
 	if (flow < 0.5) { float f1 = texture(wtex, p / 4.3 + vec2(0.012, 0.008) * t).b, f2 = texture(wtex, p.yx / 9.7 - vec2(0.006, 0.01) * t).b, fx = f1 * 0.65 + f2 * 0.55; float ph = sin(dph * 2.1 - t * 0.85 + texture(w_noise, p / 60.0).r * 9.0), sw = smoothstep(0.62, 1.0, ph) * smoothstep(2.0, 0.3, dph) * smoothstep(0.35, 0.65, texture(w_noise, p / 23.0 + t * 0.004).g) * amp; float edge = smoothstep(0.9, 0.0, min(dv, dph + 0.15)) * mix(0.35, 1.0, min(1.0, amp)); { float de = smoothstep(-3.0, -0.6, dph); edge *= de; sw *= de; } /* sous le relief : pas d'écume, sinon des triangles blancs au pied des falaises */ fo = smoothstep(0.42, 0.95, fx * 0.75 + max(edge, sw * 0.85) * 0.62) * max(edge, sw); fo += smoothstep(0.80, 1.22, (wp.y - level) * 0.75 / max(swell, 0.4) + fx * 0.55) * 0.6 * smoothstep(0.8, 1.6, swell * amp + 0.35) * k2; }
 	else { float f1 = texture(wtex, p / 3.1 - fl * t * 0.8).b, f2 = texture(wtex, p.yx / 5.7 - fl.yx * t * 0.55).b; fo = smoothstep(0.55 - UV.y * 0.45, 1.0, f1 * 0.7 + f2 * 0.6) * (0.25 + UV.y); fo += smoothstep(0.35, 0.0, dv) * 0.4 * f1; }
-	fo = clamp(fo, 0.0, 1.0);
+	fo = clamp(fo + crete, 0.0, 1.0);
 	if (below) { fr = nv < 0.66 ? 1.0 : pow(1.0 - (nv - 0.66) / 0.34, 4.0); { vec3 rd = reflect(-V, N); bool lac = level > 1.0; vec3 ha = lac ? vec3(0.036, 0.150, 0.140) : vec3(0.016, 0.205, 0.300), ba = lac ? vec3(0.008, 0.040, 0.050) : vec3(0.002, 0.040, 0.100); float kk = clamp(exp(min(rd.y, 0.0) * 1.33), 0.0, 1.0), jo = sun_col.g * max(sun_dir.y, 0.0) * sh * 0.34 + sky_amb.g * 0.95 + 0.010 * night; re = mix(ba, ha, kk) * (0.55 + 0.75 * kk) * 0.80 * jo; } under = cscr(textureLod(scr, SCREEN_UV + of * 2.0, 0.0).rgb, expo_ecran); }
 	vec3 em = mix(under, re, clamp(fr, 0.0, 1.0)) * (1.0 - fo), ec = vec3(0.82, 0.86, 0.88) * fo; em += ec * sky_amb * 1.05; { float lo = below ? 0.0 : smoothstep(2600.0, 11000.0, dist); em = mix(em, sky_h.rgb, lo * 0.92); } EMISSION = cecr(em); ALBEDO = cecr(ec); base_ = em; ROUGHNESS = mix(0.075, 0.24, smoothstep(30.0, 1400.0, dist)) * (0.8 + 0.4 * rough_w); SPECULAR = 0.25 * (1.0 - fo); NORMAL = normalize((VIEW_MATRIX * vec4(N, 0.0)).xyz); ALPHA = below ? 1.0 : smoothstep(0.0, 0.10, th + fo * 0.02);
 }

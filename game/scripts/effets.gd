@@ -84,9 +84,10 @@ func _vehicule(suivi: Array, dt: float) -> void:
 				if s > 6.0 and rng.randf() < 0.8 * k: emettre(3, fl + Vector3.UP * 0.1, vel * 0.55 + B.x * sg * rng.randf_range(1.5, 4.5) * k + Vector3.UP * rng.randf_range(1.0, 3.2) * k, 0.16, rng.randf_range(0.6, 1.5), rng.randf_range(0.5, 1.0), Color(0.88, 0.95, 1.0, 0.55), -4.5, 0.9)
 			if v.c.son in ["jetski", "offshore"] and v.gaz > 0.4: emettre(3, ar + Vector3.UP * 0.2, vel * 0.3 + B.z * 4.0 + Vector3.UP * rng.randf_range(3.0, 6.5), 0.2, 1.3, 1.0, Color(0.9, 0.96, 1.0, 0.6), -5.5, 0.6)
 	else:
+		if tic and v.genre == "avion" and v.joueur and v.charge_g > 2.5 and s > 35.0: for sg: float in [-1.0, 1.0]: emettre(0, v.global_transform * Vector3(sg * float(v.d.la) * 0.49, float(v.d.h) * 0.45, 0.5), vel * 0.02, 0.10, 0.45, 1.3, Color(0.95, 0.97, 1.0, 0.55 * clampf((v.charge_g - 2.5) * 0.7, 0.0, 1.0)), 0.0, 1.0)
 		if tic: # souffle au ras du sol
 			var q := v.global_position; var so := maxf(World.height(q.x, q.z), World.water_y(q.x, q.z)); var h := q.y - so; var ea := World.water_y(q.x, q.z) > World.height(q.x, q.z)
-			if h < 16.0 and v.spool > 0.35 and v.genre in ["helico", "motovolante", "voiture", "moto"]:
+			if h < 16.0 and v.spool > 0.35 and v.genre in ["helico", "motovolante", "voiture", "moto", "jetpack"]:
 				var a := rng.randf() * TAU; var dr := Vector3(cos(a), 0, sin(a)); var c: Color = Color(0.86, 0.93, 1.0, 0.45) if ea else TON[2 if World.biome(q.x, q.z) in [2, 6] else (3 if World.biome(q.x, q.z) == 3 else 1)]; emettre(3 if ea else 1, Vector3(q.x, so + 0.15, q.z) + dr * rng.randf_range(0.8, 3.5), dr * rng.randf_range(4.0, 9.0) + vel * 0.3, 0.4, 2.2, 1.0, Color(c, c.a * clampf(1.0 - h / 16.0, 0.0, 1.0) * 0.8), 0.2, 1.2)
 				if ea and h < 6.0: emettre(4, Vector3(q.x, World.vague(q.x, q.z) + 0.05, q.z) + dr * 1.5, dr * 2.5, 0.6, 2.6, 1.6, Color(1, 1, 1, 0.5), 0.0, 1.0)
 	if tic and v.pousse:

@@ -35,6 +35,7 @@ func hall() -> Garage: ## construit au premier passage
 	return garage
 var traversent: Array = [] # piétons sur la chaussée : [position, vitesse]
 func _ready() -> void:
+	Engin.jeu = self
 	Cmd.init(); Reseau.init(); Sauve.init(); cam = main.cam; cam.fixe = false; Cmd.tactile = "--tel" in OS.get_cmdline_user_args() or DisplayServer.is_touchscreen_available() and (OS.has_feature("web") or OS.has_feature("mobile")); if Cmd.tactile: get_window().content_scale_size = Vector2i(960, 540)
 	Cmd.inverse = Sauve.d.reglages.inverse; main.atmos.tod = Sauve.d.heure; main.meteo.fixe = false
 	Mes.etape("jeu : début")
@@ -106,7 +107,8 @@ func livrer(id: String, p := Vector3.INF, yaw := 0.0) -> Vehicule: ## fait venir
 	mien = creer(id, q, yaw); Sauve.habiller(mien, id); Sauve.d.actif = id; Sauve.note()
 	if dedans: monter(mien); mien.linear_velocity = Basis(Vector3.UP, yaw) * Vector3(0, 0, -minf(vl, mien.vtop))
 	return mien
-const ICO := {"moto": "moto", "motovolante": "moto", "quad": "moto", "bateau": "bateau", "sousmarin": "ancre", "aeroglisseur": "bateau", "avion": "avion", "helico": "helico"}
+const ICO := {"moto": "moto", "motovolante": "moto", "quad": "moto", "bateau": "bateau", "sousmarin": "ancre", "aeroglisseur": "bateau", "avion": "avion", "helico": "helico", "jetpack": "helico", "soucoupe": "helico", "attelage": "moto", "traineau": "neige"}
+var sort_t := 0.0
 func monter(v: Vehicule) -> void:
 	if is_instance_valid(veh): veh.joueur = false
 	if not v.has_meta("senti"): v.set_meta("senti", true); v.choc.connect(_senti.bind(v)); v.atterri.connect(func(q: float) -> void: _choc_ressenti(v, q * 0.8))
@@ -124,7 +126,7 @@ func mettre_au_volant(id: String, p: Vector3, yaw: float) -> Vehicule: ## rempla
 	if is_instance_valid(mien): retirer(mien)
 	mien = creer(id, p, yaw); Sauve.habiller(mien, id); joueur.visible = false; monter(mien); return mien
 func asseoir_pilote(v: Vehicule, n: int) -> void: ## pilote adverse
-	var c := Perso.neuf(Foule.MOD[n % 5], 1 if World.hq else 2, 0); var k: Color = COMBI[n % COMBI.size()]; c.couleurs({1: k, 2: k.darkened(0.25)}); _asseoir(v, c); v.set_meta("pilote", c)
+	var c := Perso.neuf(Foule.MOD[n % 5], 1 if World.hq else 2, 0); var k: Color = COMBI[n % COMBI.size()]; c.couleurs({1: k, 2: k.darkened(0.25)}); _asseoir(v, c); v.set_meta("pilote", c); if v.genre in ["moto", "motovolante"]: pil.append(v)
 const COMBI := [Color(0.42, 0.03, 0.04), Color(0.03, 0.10, 0.34), Color(0.03, 0.03, 0.035), Color(0.55, 0.55, 0.54), Color(0.50, 0.30, 0.02), Color(0.03, 0.24, 0.16)]
 func _asseoir(v: Vehicule, cond_: Perso = null) -> void:
 	if cond_ == null:
@@ -132,8 +134,10 @@ func _asseoir(v: Vehicule, cond_: Perso = null) -> void:
 		cond_ = cond
 	var cond := cond_
 	if cond.get_parent(): cond.get_parent().remove_child(cond)
-	v.m.corps.add_child(cond); var g := v.genre; var mo: bool = g in ["moto", "quad", "motovolante"] or v.c.son == "jetski"; cond.anim = "moto" if mo else "volant"; var s := v3(v.d.siege); cond.scale = Vector3.ONE * (1.0 if mo or g in ["helico", "bateau"] else 0.92); cond.position = s - Vector3(0, cond.J[0].y * cond.scale.y - (0.10 if mo else 0.06), 0); cond.rotation = Vector3.ZERO; cond.vit = 0.0; cond.cibles = {}; _mains(v, cond); cond.maj(9.0)
+	v.m.corps.add_child(cond); if v.eng: v.eng.rato = cond; v.eng.asseoir(cond); cond.maj(9.0); return
+	var g := v.genre; var mo: bool = g in ["moto", "quad", "motovolante"] or v.c.son == "jetski"; cond.anim = "moto" if mo else "volant"; var s := v3(v.d.siege); cond.scale = Vector3.ONE * (1.0 if mo or g in ["helico", "bateau"] else 0.92); cond.position = s - Vector3(0, cond.J[0].y * cond.scale.y - (0.10 if mo else 0.06), 0); cond.rotation = Vector3.ZERO; cond.vit = 0.0; cond.cibles = {}; _mains(v, cond); cond.maj(9.0)
 func _mains(v: Vehicule, cond_: Perso = null) -> void: ## mains sur le guidon ou le volant, pieds sur les repose-pieds
+	if v.eng: v.eng.tenir(cond_ if cond_ else self.cond, get_process_delta_time()); return
 	var cond: Perso = cond_ if cond_ else self.cond; var d := v.d; var o := cond.position; var k := cond.scale.x; var guidon: bool = v.genre in ["moto", "quad", "motovolante"]
 	for s: float in [-1.0, 1.0]:
 		var n := "mainD" if s > 0.0 else "mainG"
@@ -143,15 +147,35 @@ func _mains(v: Vehicule, cond_: Perso = null) -> void: ## mains sur le guidon ou
 			if d.has("pivot"): var pv := v3(d.pivot); q = pv + Basis(Vector3(0, 0.92, 0.40).normalized(), -v.braq * 1.1) * (q - pv)
 			cond.cibles[n] = (q - o) / k
 		if d.has("pied"): var p := v3(d.pied); cond.cibles["piedD" if s > 0.0 else "piedG"] = (Vector3((0.0 if guidon else o.x) + s * p.x, p.y + 0.07, p.z) - o) / k
+	if v.eng == null: _vivre(v, cond)
+func _vivre(v: Vehicule, c: Perso) -> void: ## le corps répond à la machine : virage, freinage, vitesse, pente, bosses
+	var dt := minf(get_process_delta_time(), 0.05); var P: Dictionary = c.param; var B := v.global_basis; var mo := c.anim == "moto"; var s := absf(v.vit); var la := v.dir * minf(s / 9.0, 1.0)
+	if v.genre in ["moto", "motovolante"]: la = clampf(atan2(-B.x.y, maxf(B.y.y, 0.1)) * 1.25 + v.dir * 0.35 * minf(s / 9.0, 1.0), -1.0, 1.0)
+	elif v.genre == "avion": la = clampf(v.dir * 0.8 - B.x.y * 0.5, -1.0, 1.0)
+	elif mo: la *= 0.8
+	P["lat"] = lerpf(P.get("lat", 0.0), la, 1.0 - exp(-dt * (7.0 if mo else 4.0))); if not mo: c.param = P; return
+	var air := v.genre == "moto" and v.air > 0.08; var tape := 0.0; for i in v.comp.size(): tape = maxf(tape, absf(v.comp[i] - float(v.get_meta("cp%d" % i, v.comp[i])))); v.set_meta("cp%d" % i, v.comp[i])
+	var le := 1.0 if air else clampf(tape * 9.0 + (0.45 if v.surface > 0 and s > 6.0 else 0.0), 0.0, 1.0)
+	for q: Array in [["genou", P.lat, 9.0], ["tuck", smoothstep(16.0, 50.0, s) * (0.35 + 0.65 * v.gaz) * (1.0 - v.frein) * (1.0 - 0.5 * absf(float(P.lat))), 3.0], ["frein", v.frein * minf(s / 6.0, 1.0) * float(v.vit > 0.0), 8.0], ["leve", le, 10.0 if le > float(P.get("leve", 0.0)) else 3.5], ["pente", asin(clampf(-B.z.y, -1.0, 1.0)), 5.0]]: P[q[0]] = lerpf(P.get(q[0], 0.0), q[1], 1.0 - exp(-dt * q[2]))
+	c.param = P
+func _pilotes(dt: float) -> void: ## les adversaires à moto bougent aussi, quand ils sont assez près pour qu'on les voie
+	for i in range(pil.size() - 1, -1, -1):
+		var v: Variant = pil[i]
+		if not is_instance_valid(v): pil.remove_at(i); continue
+		if (v as Vehicule).global_position.distance_squared_to(cam.global_position) < 2500.0 and v.has_meta("pilote"): var c: Perso = v.get_meta("pilote"); _mains(v, c); c.maj(dt)
+var pil: Array = []
 func descendre() -> void:
 	var v := veh
 	if v == null: return
+	if v.eng: # l'engin s'accroupit, se pose ou s'arrête d'abord
+		var q := v.eng.sortie(); if q == "attends": sort_t = 5.0; return
+		if q != "": _message(q); return
 	if v.linear_velocity.length() > 7.0: _message("Ralentis pour descendre"); return
 	var gp := v.global_position
 	if (v.genre in ["avion", "helico"] or v.en_vol) and gp.y - maxf(World.height(gp.x, gp.z), World.water_y(gp.x, gp.z)) > 4.5 and v.au_sol == 0: _message("Pose-toi pour descendre"); return
-	veh = null; v.joueur = false; v.gaz = 0.0; v.frein = 0.0; v.dir = 0.0; v.main = 1.0; v.monte = 0.0; v.tang = 0.0
+	sort_t = 0.0; veh = null; v.joueur = false; v.gaz = 0.0; v.frein = 0.0; v.dir = 0.0; v.main = 1.0; v.monte = 0.0; v.tang = 0.0
 	if cond.get_parent(): cond.get_parent().remove_child(cond)
-	var w: float = v.d.la * 0.5 + 0.55; var s := v3(v.d.siege); var es := v.get_world_3d().direct_space_state; var q := v.global_transform * Vector3(-w, 0.3, s.z)
+	var w: float = v.d.la * 0.5 + (0.55 if v.genre != "marcheur" else 2.6); var s := v3(v.d.siege); var es := v.get_world_3d().direct_space_state; var q := v.global_transform * Vector3(-w, 0.3, s.z)
 	for x: float in [-w, w]:
 		var r := PhysicsRayQueryParameters3D.create(v.global_transform * Vector3(0, 1.1, s.z), v.global_transform * Vector3(x * 1.25, 1.1, s.z), 1)
 		if es.intersect_ray(r).is_empty(): q = v.global_transform * Vector3(x, 0.3, s.z); break
@@ -200,8 +224,12 @@ func _process(dt: float) -> void:
 	if veh and not is_instance_valid(veh): veh = null
 	if veh:
 		Conduite.vibrer(veh, dt); _mains(veh); cond.maj(dt); cond.visible = cam.mode != 2; var nu: bool = main.atmos.nightf > 0.25 or main.atmos.rain > 0.45 or (veh.genre == "sousmarin" and veh.global_position.y < -16.0); var on := nu if phares_m < 0 else phares_m == 1; veh.m.feu = move_toward(veh.m.feu, 1.0 if on else 0.0, dt * 5.0); effets.phares(veh, maxf(main.atmos.nightf, smoothstep(-14.0, -60.0, veh.global_position.y)), dt); Sauve.d.stats.km += veh.linear_velocity.length() * dt * 0.001; Sauve.d.stats.vmax = maxf(Sauve.d.stats.vmax, absf(veh.vit) * 3.6); Sauve.note()
-		if veh.immerge > 2.6 and veh.genre in ["voiture", "quad", "moto"]: veh.immerge = 0.0; hud.annonce("Véhicule repêché", "", "ancre", UI.BLEU); replacer()
+		if veh.immerge > 2.6 and veh.genre in ["voiture", "quad", "moto", "attelage"]: veh.immerge = 0.0; hud.annonce("Véhicule repêché", "", "ancre", UI.BLEU); replacer()
 	elif joueur.nage or effets.ph.visible: effets.torche(joueur.global_position + Vector3.UP * 0.9, -cam.global_basis.z, joueur.nage and joueur.global_position.y < -14.0, dt)
+	if pil.size() > 0: _pilotes(dt)
+	if sort_t > 0.0: # Rato attend de pouvoir descendre ; accélérer annule
+		sort_t -= dt; if veh == null or veh.eng == null or veh.gaz > 0.3 or veh.monte > 0.3: sort_t = 0.0
+		elif veh.eng.pret(): sort_t = 0.0; descendre()
 	if libre: _touches()
 	else: cam.arriere = false
 	Mes.deb()
@@ -225,6 +253,7 @@ func _touches() -> void:
 	cam.arriere = Input.is_action_pressed("arriere"); var c: Vehicule = null; var peut_voler: bool = veh != null and veh.c.vol and veh.genre != "motovolante"
 	if veh == null: c = proche(); hud.proposer("E", ("Conduire · " + str(c.c.nom)) if c else "")
 	elif peut_voler and veh.linear_velocity.length() < 60.0: hud.proposer("F", "Décoller" if not veh.en_vol else "Rouler")
+	elif veh and veh.eng and veh.eng.invite() != "": hud.proposer("F", veh.eng.invite())
 	else: hud.proposer("", "")
 	var lieu := _activite(peut_voler)
 	if Engine.get_process_frames() - menu.ferme_f < 3: return # la touche qui vient de fermer un menu ne doit pas en rouvrir un
@@ -238,7 +267,9 @@ func _touches() -> void:
 	if Input.is_action_just_pressed("camera"): cam.mode = (cam.mode + 1) % 3; cam.coupe = true
 	if Input.is_action_just_pressed("phares") and veh: phares_m = 0 if veh.m.feu > 0.5 else 1
 	if Input.is_action_just_pressed("reset"): replacer()
-	if Input.is_action_just_pressed("voler") and peut_voler: veh.voler(not veh.en_vol)
+	if Input.is_action_just_pressed("voler"):
+		if peut_voler: veh.voler(not veh.en_vol)
+		elif veh and veh.eng: veh.eng.action()
 func _activite(peut_voler: bool) -> String: ## départ de course ou porte du garage à portée : renvoie son nom
 	if courses.etat != "" or occupe: return ""
 	var p := pos(); var g: Array = Lieux.mon().garage.door; var d := Vector2(p.x - float(g[0]), p.z - float(g[2])).length(); var lent := veh == null or veh.linear_velocity.length() < 22.0

@@ -1,5 +1,5 @@
 # Bruitages et ambiances. python tools/son/effets.py
-from base import *; from concurrent.futures import ProcessPoolExecutor
+import sys; from base import *; from concurrent.futures import ProcessPoolExecutor
 def rng_(n): return np.random.default_rng(sum(ord(c)*(i+7) for i,c in enumerate(n)))
 def boucle(nom,x,rms=.14): ecrire(nom,niveau(x,rms),True)
 def coup(nom,x,pic=.9): n=min(400,len(x)//8); x=x.copy(); x[-n:]*=np.linspace(1,0,n); ecrire(nom,norm(x,pic))
@@ -122,7 +122,13 @@ def souffles():
     coup('passage',x*np.where(t<.20,np.exp((t-.20)/.055),np.exp(-(t-.20)/.15)),.8)
     t=T(.5); coup('etoile',sum(np.sin(PI2*f*t)*np.exp(-t/dd)*g for f,dd,g in ((1568,.12,.7),(2349,.09,.4),(3136,.07,.25),(4699,.04,.12)))+np.sin(PI2*(120*t+1.2*(1-np.exp(-t*60))))*np.exp(-t/.05)*.8,.6)
     r=rng_('comete'); d=2.2; t=T(d); L=len(t); u=t/d; x=b_(L,lambda f:bp(f,900,.5),r)*u**2.2+b_(L,lambda f:bp(f,3600,.6),r)*u**4*1.1+sum(np.sin(PI2*np.cumsum(f*(1+.5*u*u))/SR)*u**2*.12 for f in (880,1318,1760)); coup('comete',reverb(x*np.where(u>.97,(1-u)/.03,1),1.6,.3,rng=r)[:int(3.0*SR)],.7)
+def engins(): # python tools/son/effets.py engins : pas du marcheur, allumage des réacteurs, rayon de la soucoupe
+    r=rng_('pas_lourd'); d=1.3; t=T(d); L=len(t); x=np.sin(PI2*np.cumsum(34+58*np.exp(-t/.035))/SR)*np.exp(-t/.20)*1.5+b_(L,lambda f:bp(f,240,.5),r)*np.exp(-t/.07)*.8+modes(d,(212,347,561,905,1420),(.22,.18,.13,.09,.06),(.30,.26,.20,.12,.07),r)+grains(L,900,lambda f:bp(f,1300,.6),r)*np.exp(-t/.16)*2.2
+    u=np.maximum(t-.30,0); x=x+b_(L,lambda f:bp(f,2600,.7),r)*np.minimum(u/.05,1)*np.exp(-u/.22)*.13; coup('pas_lourd',reverb(np.tanh(x*.9),.7,.16,rng=r)[:int(1.5*SR)],.92)
+    r=rng_('allumage'); d=1.5; t=T(d); L=len(t); w=np.minimum(t/.10,1)*np.exp(-np.maximum(t-.10,0)/.42); x=(b_(L,lambda f:bp(f,210,.45),r)*1.1+b_(L,lambda f:bp(f,1100,.5),r)*.6)*w+np.sin(PI2*np.cumsum(60+50*np.exp(-t/.12))/SR)*np.exp(-t/.22)*.9+np.sin(PI2*np.cumsum(500+1700*(1-np.exp(-t/.5)))/SR)*w*.10; coup('allumage',np.tanh(x*.8),.85)
+    r=rng_('rayon'); d=1.8; t=T(d); L=len(t); w=np.minimum(t/.25,1)*np.exp(-np.maximum(t-.5,0)/.5); x=sum(a*np.sin(PI2*np.cumsum(f*(1+.5*(1-np.exp(-t/.35)))*(1+.012*np.sin(PI2*7*t+k)))/SR) for k,(f,a) in enumerate(((110,.9),(166,.6),(331,.4),(497,.25),(993,.12))))*w+b_(L,lambda f:bp(f,2400,1.2),r)*w*.10; coup('rayon',reverb(x,1.2,.28,rng=r)[:int(2.2*SR)],.7)
 if __name__=='__main__':
+    if len(sys.argv)>1: [globals()[k]() for k in sys.argv[1:]]; raise SystemExit
     with ProcessPoolExecutor(8) as p:
-        for q in [p.submit(f) for f in (pneus,vents,chocs,mecanique,pas,meteo,nature,foule,interface,souffles)]: q.result()
+        for q in [p.submit(f) for f in (pneus,vents,chocs,mecanique,pas,meteo,nature,foule,interface,souffles,engins)]: q.result()
     import glob; F=[f for f in glob.glob(OUT+'*.wav') if 'mot_' not in f]; print(len(F),'sons',sum(os.path.getsize(f) for f in F)//1024,'Ko bruts')

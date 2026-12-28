@@ -29,6 +29,7 @@ void fragment() {
 	else if (t == 5) { a = smoothstep(1.0, 0.2, abs(q.x)) * smoothstep(1.0, 0.5, abs(q.y)) * (1.0 - k * k); c *= mix(9.0, 2.0, k); }
 	else if (t == 6) { float n = texture(w_noise, UV * 0.5 + vec2(ty.y * 5.0, k * 0.4)).r; a = smoothstep(1.0, 0.1, r + n * 0.6) * smoothstep(1.0, 0.7, r) * (1.0 - k) * co.a; c = mix(c * 7.0, vec3(1.0, 0.25, 0.04) * 1.6, k); }
 	else { a = 1.0 - smoothstep(0.85, 1.0, k); c *= L * (0.7 + 0.6 * float(FRONT_FACING)); }
+	if (t == 2) a *= smoothstep(1.2, 6.5, -VERTEX.z); // la neige soulevée ne bouche pas la vue
 #ifdef HQ
 	if (t < 4 || t == 6) { float d = textureLod(prof, SCREEN_UV, 0.0).r; vec4 vp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d, 1.0); a *= clamp((VERTEX.z - vp.z / vp.w) * 2.2, 0.0, 1.0); }
 	if (t < 4) a *= smoothstep(0.4, 1.8, -VERTEX.z);

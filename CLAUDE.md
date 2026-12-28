@@ -1,6 +1,6 @@
 # Vaste — guide pour Claude
 
-Jeu de conduite en monde ouvert (8 km × 8 km, 9 régions, 43 véhicules, 21 courses), fait avec Godot 4.8 en GDScript. Tout est généré par du code : monde, véhicules, personnages, textures, sons. Il tourne sur PC et dans Safari sur iPhone.
+Jeu de conduite en monde ouvert (8 km × 8 km, 9 régions, 48 véhicules, 21 courses), fait avec Godot 4.8 en GDScript. Tout est généré par du code : monde, véhicules, personnages, textures, sons. Il tourne sur PC et dans Safari sur iPhone.
 
 Réponds en français, avec des mots simples : la plupart des personnes de l'équipe ne sont pas développeuses.
 
