@@ -52,7 +52,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Circulation, piétons, public | `trafic.gd`, `foule.gd`, `public.gd`, `pilote.gd` |
 | Courses | `courses.gd`, `course_hud.gd`, `decor.gd`, `balises.gd` |
 | Menus et progression | `menu.gd`, `garage.gd`, `gacha.gd`, `sauve.gd`, `ui.gd`, `hud.gd`, `carte_vue.gd` |
-| Commandes, caméra, personnage | `cmd.gd`, `tactile.gd`, `camjeu.gd`, `joueur.gd`, `perso.gd`, `os_rato.gd` (doigts, visage, épaules de Rato), `pose.gd` |
+| Commandes, caméra, personnage | `cmd.gd`, `tactile.gd`, `camjeu.gd`, `joueur.gd`, `embarque.gd` (monter, descendre, sauter d'un véhicule), `perso.gd`, `os_rato.gd` (doigts, visage, épaules de Rato), `pose.gd` |
 | Sons | `sons.gd` |
 | Essais | `scenario.gd`, `essai.gd`, `film.gd`, `shots.gd`, `studio.gd`, `mes.gd` |
 
@@ -74,6 +74,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Photographier des endroits de la carte | `python tools/vues.py nom x,y,z,distance` (`GL=1` : rendu du téléphone) |
 | Véhicules | `cd tools/vehicles && python garage_cars.py && python cockpit.py` |
 | Pièces de l’atelier et moteurs (après un changement de voiture) | `cd tools/vehicles && python atelier.py` ; jantes : `jantes_atelier.py` dans Blender |
+| Portes, verrières et trappes qui s’ouvrent (après un changement de carrosserie) | `cd tools/vehicles && PYTHONUTF8=1 python portes.py`, puis `python tools/alleger.py geo` |
 | Garage (pièce, lumière, logo) | `python tools/blender/atelier_images.py`, puis `atelier_decor.py -- cuire` dans Blender |
 | Voitures de circulation | `tools/vehicles/peaux.py`, puis `lointain.py` |
 | Passants | `tools/persos/perso.py` |

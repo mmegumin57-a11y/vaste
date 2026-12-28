@@ -15,6 +15,7 @@ var force_saut := 0.0
 var t_appui := 0.0; var t_sol := 0.0 # saut demandé et sol quitté il y a peu : un appui un peu tôt ou un peu tard compte quand même
 var t_roule := 0.0; var t_bute := 0.0; var t_rep := 0.0 # roulade en cours, trébuchement, délai avant une nouvelle chute
 var vue := 1.62 # hauteur regardée par la caméra
+var guide := Vector3.INF; var guide_pres := false; var guide_cap := NAN # point à rejoindre tout seul (embarque.gd)
 var rq := PhysicsRayQueryParameters3D.new()
 var forme: CollisionShape3D
 var der_v := Vector3.ZERO
@@ -46,7 +47,9 @@ func _m_physics_process(dt: float) -> void:
 	if al.etat == "chute": _chute(dt, B); return
 	if al.etat == "leve": velocity = Vector3(0, -2.0, 0); floor_snap_length = 0.42; move_and_slide(); vue = lerpf(vue, 1.62, 1.0 - exp(-dt * 3.0)); return
 	vue = lerpf(vue, 1.05 if t_roule > 0.0 else 1.62, 1.0 - exp(-dt * 7.0))
-	var m := Cmd.mouvement() if libre else Vector2.ZERO; var d := B * Vector3(m.x, 0, -m.y); var q := global_position; var we := World.water_y(q.x, q.z); var eau := World.height(q.x, q.z) < we - 0.3; var sf := World.vague(q.x, q.z) if eau else -999.0; var pr := sf - q.y
+	var m := Cmd.mouvement() if libre else Vector2.ZERO; var d := B * Vector3(m.x, 0, -m.y); var q := global_position
+	if guide.is_finite(): d = Vector3(guide.x - q.x, 0, guide.z - q.z); var lg := d.length(); m = Vector2(0, clampf(lg * 0.75, 0.22, 0.95) if guide_pres else 0.95); d = d / maxf(lg, 0.01) * m.y
+	var we := World.water_y(q.x, q.z); var eau := World.height(q.x, q.z) < we - 0.3; var sf := World.vague(q.x, q.z) if eau else -999.0; var pr := sf - q.y
 	var vite: bool = libre and (Input.is_action_pressed("sprint") or Cmd.tact.turbo > 0.5); var av := nage; nage = eau and pr > (1.05 if nage else 1.28) and sf - World.height(q.x, q.z) > 1.15 and (not is_on_floor() or pr > 1.7)
 	if nage:
 		var vy := (sf - 1.22 - q.y) * 3.0 if pr < 2.2 else 0.0; if libre and (Input.is_action_pressed("descendre") or Cmd.tact.monte < -0.3): vy = -2.6
