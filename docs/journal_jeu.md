@@ -2,6 +2,17 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : vrai garage, nouvel atelier et caméra par pièce (Livio)
+
+- **Pour le joueur, garage** : une vraie pièce remplace le hall vide : rideau métallique peint au nom du garage, porte ouverte sur le paysage selon l'heure, pont élévateur avec une autre voiture du joueur, établi, outils, pneus, moteur en réparation, éclairage en hexagones qui se reflète sur la carrosserie, logo du garage au sol. Les très longs véhicules (avions, bus, Condor) font retirer le pont et les objets autour.
+- **Pour le joueur, atelier** : menu fin à gauche (cinq onglets, une liste courte, une famille de pièces à la fois, prix, « Acquis », coche sur la pièce posée), couleurs et styles en bas, petite fiche avec ce que la pièce essayée change, en vert ou en rouge. Les améliorations du moteur s'essaient aussi avant l'achat. Échap ou la flèche revient à la liste, puis à l'accueil.
+- **Pour le joueur, caméra** : elle va voir la pièce choisie (aileron, roue au ras du sol, échappement, capot ouvert…) et reste dessus quand on tourne la voiture. Onglet Néon : la lumière baisse.
+- **Corrigé** : la bannière d'annonce passait derrière le compteur de crédits sur petit écran.
+- **Fait** : `tools/blender/atelier_images.py` (logo, affiches, écrans) puis `atelier_decor.py -- cuire` (Blender, environ 4 minutes : pièce, lumière et reflets précalculés dans `game/assets/decor`). `-- vue` donne un aperçu. Matière dans `atelier.gdshader`, reflets dans `atelier_ciel.gdshader`, cadrages dans `_vue_piece` (`garage.gd`), interface dans `_p_atelier` (`menu.gd`).
+- **Vérifié** : `verif.sh`, achats, refus et relecture de la sauvegarde par vrais clics (`at_achat`), chaque famille de pièces, dix véhicules de toutes tailles, toutes les pages du garage, invocation, jour, soir et nuit, PC et rendu téléphone, essais de physique `route bosse glisse`.
+- **Fluidité du garage** : temps de la carte graphique égal ou plus bas (PC 2,8 ms contre 3,1 à l'accueil ; rendu téléphone 1,0 contre 1,0 à 1,1).
+- **Pas vérifié** : un vrai iPhone, une manette.
+
 ## 28/12/2026 : dérapages, tôle froissée et atelier (Livio)
 
 - **Pour le joueur, dérapages** : on peut partir en glisse au frein à main, en freinant dans le virage, en levant le pied ou en balançant la voiture d'un côté puis de l'autre. Contre-braquer à fond sur les gaz fait basculer la voiture dans l'autre sens. Un score s'affiche, multiplié à chaque changement de côté, perdu en cas de choc, et rapporte quelques crédits. Une petite traction comme la Mistral ne glisse qu'au frein à main.
