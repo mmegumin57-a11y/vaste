@@ -69,7 +69,10 @@ func fondu(a: float, dt := 0.25) -> void: var w := create_tween(); w.tween_prope
 func annonce(titre: String, detail := "", ico := "info", c := UI.BLEU, dur := 3.6) -> void: ## bannière en haut de l'écran
 	while pile.get_child_count() > 2: var o := pile.get_child(0); pile.remove_child(o); o.queue_free()
 	var p := UI.verre(26, 16, 11); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; var r := PanelContainer.new(); r.add_theme_stylebox_override("panel", UI.marges(UI.boite(c, 11), 8, 8)); r.add_child(UI.icone(ico, 26)); r.size_flags_vertical = Control.SIZE_SHRINK_CENTER; var col := UI.colonne(0, [UI.texte(titre, 21, 700)]); col.alignment = BoxContainer.ALIGNMENT_CENTER; if detail != "": col.add_child(UI.texte(detail, 17, 500, UI.GRIS))
-	p.add_child(UI.ligne(14, [r, col, UI.vide(6)])); pile.add_child(p); p.modulate.a = 0.0; var w := p.create_tween(); w.tween_property(p, "modulate:a", 1.0, 0.25); w.tween_interval(dur); w.tween_property(p, "modulate:a", 0.0, 0.4); w.tween_callback(p.queue_free)
+	p.add_child(UI.ligne(14, [r, col, UI.vide(6)])); pile.add_child(p); p.modulate.a = 0.0; var w := p.create_tween(); w.tween_property(p, "modulate:a", 1.0, 0.25); w.tween_interval(dur); w.tween_property(p, "modulate:a", 0.0, 0.4); w.tween_callback(p.queue_free); _ecarter()
+func _ecarter() -> void: ## la bannière passe sous le compteur de crédits quand les deux se toucheraient (petits écrans)
+	await get_tree().process_frame; var l := 0.0; for c: Control in pile.get_children(): l = maxf(l, c.get_combined_minimum_size().x)
+	var g := pill.get_global_rect(); pile.offset_top = 22.0 if not pill.is_visible_in_tree() or racine.size.x * 0.5 + l * 0.5 + 14.0 < g.position.x else g.end.y + 10.0
 func proposer(k: String, s: String) -> void:
 	if s == "": aide.visible = false; return
 	aide.visible = not t_course; if Cmd.tactile and jeu.tactile: jeu.tactile.k_aide = k

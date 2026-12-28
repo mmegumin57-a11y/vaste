@@ -71,6 +71,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Photographier des endroits de la carte | `python tools/vues.py nom x,y,z,distance` (`GL=1` : rendu du téléphone) |
 | Véhicules | `cd tools/vehicles && python garage_cars.py && python cockpit.py` |
 | Pièces de l’atelier et moteurs (après un changement de voiture) | `cd tools/vehicles && python atelier.py` ; jantes : `jantes_atelier.py` dans Blender |
+| Garage (pièce, lumière, logo) | `python tools/blender/atelier_images.py`, puis `atelier_decor.py -- cuire` dans Blender |
 | Voitures de circulation | `tools/vehicles/peaux.py`, puis `lointain.py` |
 | Personnages | `tools/persos/perso.py` |
 | Sons | `cd tools/son && python moteurs.py && python effets.py && python musique.py` |

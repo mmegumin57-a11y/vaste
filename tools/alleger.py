@@ -61,7 +61,7 @@ def geo():
     for a, b, s in R: e = a.rsplit('.', 1)[1] if s < 5e6 or not a.endswith('.vpak') else os.path.basename(a); q = S.setdefault(e, [0, 0]); q[0] += s; q[1] += os.path.getsize(b)
     for e, (a, b) in sorted(S.items(), key=lambda q: -q[1][1]): print('  %-16s %7.1f Mo → %6.1f Mo' % (e, a / 1e6, b / 1e6))
     print('  total %.1f → %.1f Mo, %.0f s' % (sum(q[0] for q in S.values()) / 1e6, sum(q[1] for q in S.values()) / 1e6, time.time() - t)); shutil.rmtree(T, ignore_errors=True)
-DEMI = ['textures/ground_albedo', 'textures/ground_normal', 'textures/impostor_a', 'textures/impostor_n', 'textures/route_a', 'textures/route_n', 'world/normal', 'world/splat0', 'world/splat1', 'world/soil', 'world/macro', 'models/gens_p', 'models/gens_n']
+DEMI = ['textures/ground_albedo', 'textures/ground_normal', 'textures/impostor_a', 'textures/impostor_n', 'textures/route_a', 'textures/route_n', 'world/normal', 'world/splat0', 'world/splat1', 'world/soil', 'world/macro', 'models/gens_p', 'models/gens_n', 'decor/images', 'decor/plateau']
 PLEIN = ['world/lampmap'] # même taille mais compressée
 def tex():
     os.makedirs(A + 'm', exist_ok=True)

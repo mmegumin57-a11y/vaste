@@ -6,6 +6,7 @@ Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour 
 
 - **Pour le joueur** : la nouvelle carte avec les véhicules refaits, les dérapages, les accidents et l'atelier de Livio.
 - **Fait** : `origin/main` (étiquette `v2.1`) réuni à la V3 dans la branche `v3-livio`. Deux conflits, `hud.gd` et `menu.gd` : les ajouts des deux côtés sont gardés (profondeur du sous-marin et jauge de nitro, nouveaux lieux et texte de la nitro).
+- **Ajouté ensuite, le même jour** : le garage modélisé et le nouvel atelier de Livio (demande de fusion 16). Un conflit, dans `export_presets.cfg` : les deux listes de fichiers exclus sont réunies. Courses, physique, tours de routes, pages du garage et achats refaits après cet ajout, sur les deux rendus.
 - **Vérifié** : 21 courses terminées, `tout_verifier.sh` (178 km de routes, 0 défaut, avec les nouveaux réglages de la Mistral), essais `route route2 route3 air eau bosse glisse accident frein_main carac`, glisse sur la neige, choc en ville, atelier et achats, PC et rendu du téléphone. Fluidité identique à la V3 seule, deux passages alternés : 166 à 257 images par seconde sur PC. Rendu du téléphone sur PC : 253 à 292.
 - **À savoir** : les temps de course sont un peu plus longs, car Livio a réduit les accélérations. Sur téléphone, il n'y a pas de bouton pour réparer hors course : il faut passer par le garage. Pas essayé sur un vrai iPhone.
 
