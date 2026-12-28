@@ -53,16 +53,19 @@ func couleurs(c: Dictionary) -> void: ## {matière: Color}
 	col = BASE.duplicate(); if os: col.merge(RATO, true)
 	col.merge(c, true); var v := PackedVector3Array(); for i in 16: var q: Color = col[i]; v.append(Vector3(q.r, q.g, q.b))
 	mat.set_shader_parameter("teintes", v); for m in poils: (m.material_override as ShaderMaterial).set_shader_parameter("teintes", v)
+var plus := {}; var plus_t := Vector3.ZERO; var vif := 12.0; var lache := {"mainG": 0.0, "mainD": 0.0} # ajouts d'auvolant.gd : {os: rotation}, décalage des hanches ; vitesse de réponse
 func maj(dt: float) -> void: ## une image d'animation
 	tt += dt; var pas := 1.45 if anim == "marche" else (2.7 if anim == "course" else 0.0)
 	if pas > 0.0: ph += dt * vit / pas * TAU
 	else: ph += dt * ({"attente": 1.5, "nage": 4.0}.get(anim, 1.6) as float)
-	var P := Pose.calc(J, anim, ph, param.merged({"t": sin(tt * 2.0), "tt": tt})); var Q: Array[Quaternion] = P[0]; var t: Vector3 = P[1]; var w := 1.0 - exp(-dt * 12.0) if dt < 0.5 else 1.0
+	var P := Pose.calc(J, anim, ph, param.merged({"t": sin(tt * 2.0), "tt": tt})); var Q: Array[Quaternion] = P[0]; var t: Vector3 = P[1]; var w := 1.0 - exp(-dt * vif) if dt < 0.5 else 1.0
 	if J.size() > 17: # queue : ondule et traîne
-		var qu: String = queue if queue != "" else {"volant": "genoux", "assis": "genoux", "banc": "genoux", "moto": "levee"}.get(anim, "")
+		var qu: String = queue if queue != "" else {"volant": "pedales" if cibles.has("piedG") else "genoux", "assis": "genoux", "banc": "genoux", "moto": "levee"}.get(anim, "")
 		if qu != "": _queue_tenue(Q, qu)
 		else: for i in 6: Q[17 + i] = Quaternion.from_euler(Vector3(0.10 * sin(tt * 1.7 - i * 0.7) - 0.06 * minf(vit, 7.0) * (0.5 if i < 2 else -0.08), 0.16 * sin(tt * 1.3 - i * 0.8) + 0.10 * sin(ph - i * 0.6) * minf(vit * 0.3, 1.0), 0.0))
 	if regard != 0.0: Q[3] = Quaternion(Vector3.UP, regard * 0.4) * Q[3]; Q[4] = Quaternion(Vector3.UP, regard * 0.6) * Q[4]
+	for k: int in plus: Q[k] = (plus[k] as Quaternion) * Q[k]
+	t += plus_t
 	if os: _atteindre(Q, t)
 	for k: String in cibles:
 		var o: int = {"mainG": 5, "mainD": 8, "piedG": 11, "piedD": 14}[k]; var gauche := k.ends_with("G"); var ci: Vector3 = cibles[k]
@@ -79,20 +82,21 @@ func _atteindre(Q: Array[Quaternion], t: Vector3) -> void: ## commandes trop loi
 		var m := 0.0
 		for o in [5, 8]:
 			var k := "mainG" if o == 5 else "mainD"
-			if cibles.has(k): var ep := _epaule(Q, t, o); m = maxf(m, _paume(cibles[k], ep, o == 5).distance_to(ep) - lb)
+			if cibles.has(k): var ep := _epaule(Q, t, o); m = maxf(m, _paume(cibles[k], ep, o == 5).distance_to(ep) - lb - float(lache[k]) * 0.8)
 		if m <= 0.001 or pl > 0.6: break
 		var a := minf(m * 2.6, 0.6 - pl); pl += a; Q[1] = Q[1] * Quaternion(Vector3.RIGHT, -a * 0.6); Q[2] = Q[2] * Quaternion(Vector3.RIGHT, -a * 0.4)
 	Q[3] = Q[3] * Quaternion(Vector3.RIGHT, pl * 0.45); Q[4] = Q[4] * Quaternion(Vector3.RIGHT, pl * 0.5)
 var queue := "" # position imposée de la queue ; "" : selon l'animation
 const QUEUE := { # direction de chaque segment, dans le repère du personnage : rien ne traverse le siège ni la machine
 	"genoux": [Vector3(0.16, 0.03, 0.04), Vector3(0.045, 0.055, -0.19), Vector3(-0.145, -0.02, -0.135), Vector3(-0.195, -0.01, -0.04), Vector3(0.035, -0.025, -0.17), Vector3(0.27, -0.06, 0.08)], # enroulée autour de la hanche, posée sur les cuisses
+	"pedales": [Vector3(0.157, 0.062, 0.04), Vector3(0.05, 0.090, -0.17), Vector3(-0.15, 0.0, -0.125), Vector3(-0.195, 0.0, -0.04), Vector3(0.035, 0.015, -0.17), Vector3(0.27, -0.01, 0.06)], # la même, plus haute : les cuisses montent quand les pieds sont sur les pédales
 	"levee": [Vector3(0, 0.84, 0.54), Vector3(0, 0.66, 0.75), Vector3(0, 0.40, 0.92), Vector3(0, 0.14, 0.99), Vector3(0, -0.08, 1.0), Vector3(0, -0.12, 1.0)], # au-dessus de la selle, flotte derrière
 	"basse": [Vector3(0, -1.0, 0.02), Vector3(0, -1.0, -0.06), Vector3(0, -1.0, 0.0), Vector3(0, -0.72, 0.62), Vector3(0, 0.05, 1.0), Vector3(0, 0.35, 0.9)]} # sous le réacteur dorsal, loin des tuyères
 func _queue_tenue(Q: Array[Quaternion], n: String) -> void:
-	var G := Q[0]; var D: Array = QUEUE[n]; var vi := 0.02 if n == "genoux" else 0.09; var la := float(param.get("lat", 0.0))
+	var G := Q[0]; var D: Array = QUEUE[n]; var vi := 0.02 if n in ["genoux", "pedales"] else 0.09; var la := float(param.get("lat", 0.0))
 	for i in 6:
 		var u := (J[18 + i] - J[17 + i]).normalized() if i < 5 else Vector3(0, 0.42, 0.90).normalized(); var d: Vector3 = (D[i] as Vector3).normalized()
-		d = (d + Vector3(sin(tt * 1.6 - i * 0.8) * vi + (0.0 if n == "genoux" else -la * 0.10 * i), cos(tt * 2.1 - i * 0.9) * vi * 0.5, 0.0) * minf(i * 0.4, 1.0)).normalized(); var r := Quaternion(G * u, d) * G; Q[17 + i] = (G.inverse() * r).normalized(); G = r
+		d = (d + Vector3(sin(tt * 1.6 - i * 0.8) * vi + (0.0 if n in ["genoux", "pedales"] else -la * 0.10 * i), cos(tt * 2.1 - i * 0.9) * vi * 0.5, 0.0) * minf(i * 0.4, 1.0)).normalized(); var r := Quaternion(G * u, d) * G; Q[17 + i] = (G.inverse() * r).normalized(); G = r
 func poser(Q: Array[Quaternion], t: Vector3) -> void: ## pose toute faite, sans lissage (allure.gd)
 	for i in J.size(): R[i] = Q[i]; sk.set_bone_pose_rotation(i, Q[i])
 	T = t; sk.set_bone_pose_position(0, J[0] + t)

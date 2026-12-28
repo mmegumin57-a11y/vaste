@@ -52,7 +52,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Circulation, piétons, public | `trafic.gd`, `foule.gd`, `public.gd`, `pilote.gd` |
 | Courses | `courses.gd`, `course_hud.gd`, `decor.gd`, `balises.gd` |
 | Menus et progression | `menu.gd`, `garage.gd`, `gacha.gd`, `sauve.gd`, `ui.gd`, `hud.gd`, `carte_vue.gd` |
-| Commandes, caméra, personnage | `cmd.gd`, `tactile.gd`, `camjeu.gd`, `joueur.gd`, `embarque.gd` (monter, descendre, sauter d'un véhicule), `perso.gd`, `os_rato.gd` (doigts, visage, épaules de Rato), `pose.gd` |
+| Commandes, caméra, personnage | `cmd.gd`, `tactile.gd`, `camjeu.gd`, `joueur.gd`, `embarque.gd` (monter, descendre, sauter d'un véhicule), `auvolant.gd` (Rato aux commandes : regard, mains, corps, réactions), `perso.gd`, `os_rato.gd` (doigts, visage, épaules de Rato), `pose.gd` |
 | Sons | `sons.gd` |
 | Essais | `scenario.gd`, `essai.gd`, `film.gd`, `shots.gd`, `studio.gd`, `mes.gd` |
 
