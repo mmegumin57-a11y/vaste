@@ -2,6 +2,18 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : véhicules V3, groupe 10 (taxi, patrouille, bus, camion)
+
+- **Pour le joueur** : Taxi : la nouvelle Solane avec un lumineux « TAXI » lisible des deux côtés, damier le long des portes, protections noires, enjoliveurs. Patrouille : rampe bleue, pare-buffle, portes claires marquées PATROUILLE, numéro 47 sur le toit, jantes noires, deux antennes. Bus : face vitrée arrondie, girouette lumineuse, portes doubles à droite, bandeau de vitres, livrée en vague qui contourne les roues, moteur à persiennes, vraies jantes. Camion : cabine à grande calandre et visière, déflecteur galbé, caisse nervurée à bandes inclinées, rideau et hayon, réservoir, coffre, échappement vertical.
+- **Vue conducteur du bus et du camion** : avant, une vitre noire bouchait la route. Elle est dégagée, avec une planche de bord et un volant simples.
+- **Rampe bleue** : une ligne dans `modele.gd` (couleur du néon pour la patrouille seulement). Elle reste fixe, elle ne clignote pas : le réglage `gyro` du shader existe, mais rien ne l'allume dans le jeu.
+- **Inchangé** : roues, collisions, caractéristiques, place du conducteur. Dans `vehicules.json`, seuls les noms des jantes changent. Recettes : `voitures3.py` (taxi, patrouille) et `trafic3.py` (bus, camion).
+- **Vues de loin** (`t_`, `u2_`, couleurs) refaites, même poids. `lointain.py` retire maintenant les nervures et les baguettes des longs véhicules : elles déformaient la cabine du camion.
+- **Vérifié sur PC et en rendu téléphone** : jour, nuit, autre couleur, abîmé, vue conducteur, 12 vues en blanc mat. `verif.sh` bon ; course `cala` finie avec la patrouille et `nuit` avec le camion ; `essai.sh carac` normal pour les quatre. Pas essayé sur un vrai iPhone.
+- **Images par seconde**, anciens et nouveaux modèles alternés, quatre à l'écran : aucune différence mesurable (8,0 et 7,6 ms par image sur PC, 3,0 ms en rendu téléphone, à 0,1 ms près).
+- **Poids, roues comprises** : de près, -5 % (Taxi), -1 % (Patrouille), +20 % (Bus et Camion, la limite : ils partaient de simples boîtes) ; version légère, -49 à -68 %.
+- **Encore imparfait** : pas d'intérieur visible derrière les vitres teintées du bus et du camion ; petites facettes sur l'arrondi avant du toit du bus.
+
 ## 28/12/2026 : véhicules V3, groupe 9 (les six appareils volants)
 
 - **Pour le joueur** : Foudre F-9 : chasseur à double aile en triangle, entrées d'air en biseau, tuyères en dents de scie, F-9 sur le nez et 9 sur les dérives. Condor : nez vitré presque droit, caisse haute, deux turbines ouvertes avec leurs aubes, treuil, porte sur rails, flotteurs latéraux qui portent les roues. Martinet 300 : gros capot rond ouvert sur sept cylindres, rayons de soleil sur l'aile, dérive haubanée. Colibri : bulle en goutte, poutre très fine, patins galbés, arceau de queue. Alizé : petit nez rond, cabine vitrée jusqu'à l'arrière, aile effilée. Cormoran : hydravion de brousse, moteur en étoile, cabine carrée, double hauban, flotteurs à marche, échelle.
