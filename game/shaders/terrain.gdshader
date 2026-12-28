@@ -45,7 +45,7 @@ void tex2(int id, vec2 uv, vec2 dx, vec2 dy, out vec4 a, out vec4 n) {
 }
 void lay(int id, vec2 p, vec2 dx, vec2 dy, float far, out vec4 a, out vec4 n) {
 	float t = TILE[id];
-	if (far < 0.99) tex2(id, p / t, dx / t, dy / t, a, n);
+	if (far <= 0.99) tex2(id, p / t, dx / t, dy / t, a, n); // « <= » : à 0.99 pile, a et n restaient sans valeur et le pixel devenait un éclair blanc
 	if (far > 0.01) { float q = t * 6.3; vec2 m = p.yx / q; vec4 a2 = clin4(textureGrad(g_alb, vec3(m, float(id)), dx.yx / q, dy.yx / q)), n2 = textureGrad(g_nrm, vec3(m, float(id)), dx.yx / q, dy.yx / q); if (far > 0.99) { a = a2; n = n2; } else { a = mix(a, a2, far); n = mix(n, n2, far); } }
 }
 void blend(inout vec4 A, inout vec4 N, inout float W, vec4 a, vec4 n, float w) { float t = w / max(W + w, 0.0001), x = t + (a.a - A.a) * 2.6 * t * (1.0 - t), b = W <= 0.0 ? 1.0 : smoothstep(0.2, 0.8, x); A = mix(A, a, b); N = mix(N, n, b); W += w; }
@@ -71,9 +71,9 @@ void fragment() {
 	if (rsol.a > 0.02) { float du = dune(rsol.a, vec3(texture(w_noise, p / 170.0 + 0.4).g, texture(w_noise, p / 57.0).r, texture(w_noise, p / 14.0).g)) * s0.r; s0.r -= du; s0.a += du; } // côte : l'herbe laisse voir le sable
 	vec2 nz = texture(w_noise, p / 41.0).rg - 0.5; float n3 = texture(w_noise, p / 9.0).g - 0.5, n4 = texture(w_noise, p / 270.0).r - 0.5; vec3 dxw = dFdx(wp), dyw = dFdy(wp); vec2 dx = dxw.xz, dy = dyw.xz;
 	vec3 gn = normalize(cross(dyw, dxw)); float slg = 1.0 - abs(gn.y); if (slg > 0.30 && slg > 1.0 - N.y + 0.05) { const float e = PAS; vec3 g2 = normalize(vec3(wh(p - vec2(e, 0.0)) - wh(p + vec2(e, 0.0)), 2.0 * e, wh(p - vec2(0.0, e)) - wh(p + vec2(0.0, e)))); N = normalize(mix(N, g2, 0.85 * smoothstep(0.03, 0.16, N.y - g2.y))); } // pied des parois : pente prise au plus près, sans suivre le bord des triangles
-	float raide = 0.0; if (wp.y < 18.0 && wp.y > -40.0) { // falaise tombant dans la mer : la roche de la paroi descend jusque dans l'eau, sans liseré de sable ni dents claires
-		vec2 nl = textureLod(w_normal, w_uv(p, 4096.0), 4.0).rg * 2.0 - 1.0; float ll = dot(nl, nl); raide = max(smoothstep(0.30, 0.44, slg), smoothstep(0.03, 0.08, 1.0 - sqrt(max(0.0, 1.0 - ll)))) * smoothstep(18.0, 8.0, wp.y) * smoothstep(-40.0, -20.0, wp.y) * smoothstep(2.0, 6.0, rd.r * 24.0 - 8.0);
-		if (raide > 0.01) { vec2 h = p - nl / max(sqrt(ll), 0.05) * PIED, uh = w_uv(h, 2048.0), nh = textureLod(w_normal, w_uv(h, 4096.0), 1.0).rg * 2.0 - 1.0; s0 = mix(s0, textureLod(splat0, uh, 0.0), raide); s1 = mix(s1, textureLod(splat1, uh, 0.0), raide); N = normalize(mix(N, vec3(nh.x, sqrt(max(0.004, 1.0 - dot(nh, nh))), nh.y), raide * 0.9));
+	float raide = 0.0; if (wp.y < 40.0 && wp.y > -40.0) { // falaise tombant dans la mer : la roche de la paroi descend jusque dans l'eau, sans liseré de sable ni dents claires
+		vec2 nl = textureLod(w_normal, w_uv(p, 4096.0), 4.0).rg * 2.0 - 1.0; float ll = dot(nl, nl); raide = max(smoothstep(0.30, 0.44, slg), smoothstep(0.03, 0.08, 1.0 - sqrt(max(0.0, 1.0 - ll)))) * smoothstep(40.0, 26.0, wp.y) * smoothstep(-40.0, -20.0, wp.y) * smoothstep(2.0, 6.0, rd.r * 24.0 - 8.0);
+		if (raide > 0.01) { vec2 h = p - nl / max(sqrt(ll), 0.05) * PIED, uh = w_uv(h, 2048.0), nh = textureLod(w_normal, w_uv(h, 4096.0), 1.0).rg * 2.0 - 1.0; s0 = mix(s0, textureLod(splat0, uh, PIED > 30.0 ? 3.0 : 2.0), raide); s1 = mix(s1, textureLod(splat1, uh, PIED > 30.0 ? 3.0 : 2.0), raide); /* moyenne de quelques mètres, sans atteindre la plage : une seule roche pour la paroi */ N = normalize(mix(N, vec3(nh.x, sqrt(max(0.004, 1.0 - dot(nh, nh))), nh.y), raide * 0.9));
 #ifndef HQ
 			N = normalize(mix(N, gn.y < 0.0 ? -gn : gn, raide * smoothstep(0.12, 0.35, slg))); // téléphone : triangles larges, éclairés selon leur vraie pente
 #endif
@@ -101,7 +101,7 @@ void fragment() {
 	{ float hb = s0.r + s0.g + s0.b; A.rgb *= mix(vec3(1.0), rsol.rgb, hb); }
 	float ro = M.z, ao = M.w, grain = A.a;
 	if (rk > 0.005) {
-		vec3 bw = pow(abs(N), vec3(5.0)); bw /= bw.x + bw.y + bw.z;
+		vec3 bw = pow(abs(mix(N, gn.y < 0.0 ? -gn : gn, raide * 0.85)), vec3(5.0)); /* pied de falaise : projection selon la vraie pente, sinon la roche s'étire */ bw /= bw.x + bw.y + bw.z;
 #ifndef HQ
 		bw = max(bw - 0.17, vec3(0.0)); bw /= bw.x + bw.y + bw.z; // téléphone : souvent un seul plan de projection
 #endif

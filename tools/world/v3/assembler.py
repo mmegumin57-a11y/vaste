@@ -40,7 +40,7 @@ if mode == 'sol':
     h = G[::2, ::2]; terre = h > 0; av = S[::2, ::2] > 0; ch = terre != av; dc = edt(ch); co = f32('build/world/coast2048.f32', N).copy(); sg = np.where(terre, edt(~terre), -edt(terre)); k = ss(160, 90, dc) * (np.abs(sg) < 900); co = np.where((dc < 160), co * (1 - k) + sg * k, co); (j0, j1, i0, i1), kk = np.load('build/v3/bio.npy', allow_pickle=True).item()['ile']; F = np.zeros((M, M), bool); F[j0:j1, i0:i1] = kk; F = F[::2, ::2]; x4 = np.arange(N) * 4. - 4096; X4, Z4 = np.meshgrid(x4, x4); vert = F * ss(34, 58, sg) * ss(-.10, .10, fbm(X4 / 210, Z4 / 210, 3, 77) + .05); co = np.maximum(co, vert * 420.); print('pelouses de l’île : %d %%' % (100 * (vert > .5).sum() / F.sum())); co.astype(np.float32).tofile(E + 'coast2048.f32')
     BW = np.fromfile('build/world/bw2048.u8', np.uint8).reshape(N, N, 9).astype(np.float32); D = np.load('build/v3/bio.npy', allow_pickle=True).item(); gros = np.zeros((N, N), bool)
     for nom, bi in (('ile', 6), ('desert', 2), ('ski', 3)):
-        (j0, j1, i0, i1), k = D[nom]; F = np.zeros((M, M), bool); F[j0:j1, i0:i1] = k; F = F[::2, ::2]; w = ss(60, 0, edt(F)) if nom == 'ski' else F.astype(np.float32); t = np.zeros(9); t[bi] = 255; BW = BW * (1 - w[..., None]) + t * w[..., None]; gros |= w > .02
+        (j0, j1, i0, i1), k = D[nom]; F = np.zeros((M, M), bool); F[j0:j1, i0:i1] = k; F = F[::2, ::2]; w = ss({'ski': 60, 'desert': 45}[nom], 0, edt(F)) if nom != 'ile' else F.astype(np.float32); t = np.zeros(9); t[bi] = 255; BW = BW * (1 - w[..., None]) + t * w[..., None]; gros |= w > .02
     BW.round().astype(np.uint8).tofile(E + 'bw2048.u8'); gros.tofile('build/v3/gros.u8')
     for f in ('vdist2048.f32', 'citymask2048.u8', 'canopy2048.u8', 'signs.json'): shutil.copy('build/world/' + f, E + f)
     # paquets : ancien château ôté, décors dont le sol a changé ôtés
@@ -100,9 +100,9 @@ if mode == 'fin':
     for x, z, q in J['sols']: neuf |= np.hypot(X2 - x, Z2 - z) < q
     ba[neuf] = 255; ba.tofile(E + 'bare2048.u8')
     # matières : recalcul complet, gardé seulement là où quelque chose a changé
-    cp = f32('build/v3/rdistf_base.f32', N); rd = f32(E + 'rdistf.f32', N); gros = np.fromfile('build/v3/gros.u8', np.uint8).reshape(N, N) > 0; m = (np.abs(D[::2, ::2]) > .04) | gros | (np.abs(cp - rd) > .05) | neuf | (r < 340); m = edt(m) < 26
+    cp = f32('build/v3/rdistf_base.f32', N); rd = f32(E + 'rdistf.f32', N); gros = np.fromfile('build/v3/gros.u8', np.uint8).reshape(N, N) > 0; m = (np.abs(D[::2, ::2]) > .04) | gros | (np.abs(cp - rd) > .05) | neuf | (r < 340); dm = edt(m); m = dm < 26; fondu = np.clip((110 - dm) / 84, 0, 1)[..., None] # nouvelles matières fondues dans les anciennes sur 80 m : sinon une couture droite se voit dans le sable
     os.makedirs('build/v3/o2', exist_ok=True); print(subprocess.run(['node', 'tools/world/export.mjs'], env={**os.environ, 'MONDE': E.rstrip('/'), 'SORTIE': 'build/v3/o2'}, capture_output=True, text=True, encoding='utf8').stderr[-400:])
-    def png(f): a = np.array(Image.open(B + f)); n = np.array(Image.open('build/v3/o2/' + f)); a[m] = n[m]; Image.fromarray(a).save(W + f)
+    def png(f): a = np.array(Image.open(B + f)); n = np.array(Image.open('build/v3/o2/' + f)); a[m] = n[m]; a = a if f == 'road.png' else np.round(a * (1 - fondu) + n * fondu).astype(np.uint8); Image.fromarray(a).save(W + f)
     with ThreadPoolExecutor(4) as ex: list(ex.map(png, ['splat0.png', 'splat1.png', 'soil.png', 'road.png']))
     sys.path.insert(0, 'tools/world'); import masque_pistes; masque_pistes.corriger()
     m16 = m.reshape(512, 4, 512, 4).any((1, 3)); c = np.fromfile(B + 'cover.bin', np.uint16).reshape(512, 512).copy(); c[m16] = np.fromfile('build/v3/o2/cover.bin', np.uint16).reshape(512, 512)[m16]; c.tofile(W + 'cover.bin')

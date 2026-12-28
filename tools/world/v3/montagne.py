@@ -14,7 +14,10 @@ def massif(X, Z, av, loin, S): # loin : distance aux routes existantes, qu'on ne
     PAR = yc * (.30 * (1 - u) + .70 * (1 - u) ** 1.7) - (70 * ep + 120 * GR ** 1.5 + 42 * PE - 60 - 40 * large) * ram * ss(1.02, .7, u) + 16 * fbm(X / 52, Z / 52, 4, 99) * ss(10, 90, dc) * ss(1, .9, u); PAR = np.where(mer, -dm * .55, PAR)
     SUD = yc - dc * (1.02 + .3 * large) - (78 * GR ** 1.5 + 30 * PE - 30) * ram + 14 * fbm(X / 60, Z / 60, 4, 99) * ss(10, 90, dc); s0 = S['abs_sud']; OUT = SUD + (PAR - SUD) * ss(s0 - 160, s0 + 160, sc); OUT = np.where(sc > sc[dc < 1e8].max() - 420, np.minimum(OUT, yc - .72 * dc + 9 * n1), OUT)
     # versant de la route : pente régulière entre le replat et la vallée
-    dp = dist(PI, X, Z, 1700); fl = ss(-700, -600, X) * ss(-10, -70, X - np.interp(Z, PI[::-1, 1], PI[::-1, 0])) * ss(-3120, -2990, Z); EST = YB + (YS - 1.5 - YB) * (1 - dr / np.maximum(dr + dp, 1)) + 6 * fbm(X / 85, Z / 85, 3, 90) * ss(0, 60, np.minimum(dr, dp)); EST = np.where(fl > 0, EST * fl + (1 - fl) * YB, -999)
+    dp = dist(PI, X, Z, 1700); fl = ss(-700, -600, X) * ss(-10, -70, X - np.interp(Z, PI[::-1, 1], PI[::-1, 0])) * ss(-3120, -2990, Z); EST = YB + (YS - 1.5 - YB) * (1 - dr / np.maximum(dr + dp, 1)) + 6 * fbm(X / 85, Z / 85, 3, 90) * ss(0, 60, np.minimum(dr, dp)); sud = ss(-2520, -2440, Z); VE = np.vstack([PI, [[200, -3300], [-760, -3300], [-760, -2400]]]); dans = dedans(VE, X, Z)
+    fl = fl * (1 - sud) + sud * dans * ss(10, 70, dp) * ss(-760, -640, X) # au sud, le pied tourne : la distance au contour remplace l'interpolation, qui y coupait la pente en un mur droit de 350 m
+    EST += sud * ss(0, 70, np.minimum(dr, dp)) * (30 * fbm(X / 105, Z / 105, 4, 101) - 26 * PE); EST = np.where((fl > 0) | dans & (Z > -2520) & (X > -640), EST * fl + (1 - fl) * YB, -999)
+    EST = np.where(~dans & (Z > -2520), YB - .5 - dp * (.80 + .25 * n1) + 10 * fbm(X / 40, Z / 40, 3, 102) * ss(0, 40, dp), EST); bord = np.hypot(np.maximum(0, X - np.interp(np.minimum(Z, -2690), PI[:4:-1, 1], PI[:4:-1, 0]) + 10), np.maximum(0, -3120 - Z)); EST = np.where((Z <= -2520) & (fl <= 0) & (X > -700), YB - .5 - bord * .8 + 8 * fbm(X / 40, Z / 40, 3, 103) * ss(0, 40, bord), EST) # sous le pied : éboulis jusqu'au terrain naturel
     px, pz, ph, pr = S['pic']; q = np.hypot(X - px, (Z - pz) * .8) + 26 * n1 + 14 * fbm(X / 40, Z / 40, 3, 87); PIC = ph - 1.05 * q - .0042 * np.maximum(0, q - .7 * pr) ** 2 - (60 * GR ** 1.5 + 34 * PE - 34) * ss(20, 130, q); IN, OUT = np.maximum(IN, PIC), np.maximum(OUT, PIC) # le pic, pyramide rocheuse au-dessus de l'arrivée du télésiège
     N = np.where(cir, np.where(rp, YS, IN), np.maximum(np.maximum(av, OUT), EST)); k = np.where(Z > -2600, ss(16, 140, loin), 1) * ss(330, 180, X); return av * (1 - k) + N * k, cir, rp
 def lacets(H, x0, z0, S, y0): # chaque lacet suit la courbe de niveau qui monte à la pente voulue, puis tourne en épingle
@@ -38,10 +41,18 @@ def lacets(H, x0, z0, S, y0): # chaque lacet suit la courbe de niveau qui monte 
         for a in np.linspace(0, np.pi, 9)[1:]: P.append((x - r + r * np.cos(a), y + .055 * r * a, z + sens * r * np.sin(a)))
         x -= 2 * r; y += .055 * r * np.pi; sens = -sens
     return np.array(P), ep, sens
-def sans_lames(H, X, Z, P, n=6): # au bord de la route, plus de pointe de roche mince laissée entre deux entailles : tout ce qui fait moins de 26 m de large est raboté
+def flou(A, s): # flou gaussien simple, bords répétés
+    r = int(3 * s + .5); k = np.exp(-.5 * (np.arange(-r, r + 1) / s) ** 2); k /= k.sum()
+    for ax in (0, 1): B = np.pad(A, [(r, r) if a == ax else (0, 0) for a in (0, 1)], mode='edge'); A = sum(w * np.take(B, np.arange(A.shape[ax]) + q, axis=ax) for q, w in enumerate(k))
+    return A
+def sans_lames(H, X, Z, P, n=2): # au bord de la route, plus de pointe de roche mince laissée entre deux entailles : ce qui fait moins de 26 m de large est raboté. Forme ronde (octogone) et raccord flou : un carré laisse des coupes droites dans la pente
     def f(B, op):
-        for ax in (0, 1): B = op.reduce([np.roll(B, k, ax) for k in range(-n, n + 1)])
+        for a, b in ((1, 0), (0, 1), (1, 1), (1, -1)): B = op.reduce([np.roll(np.roll(B, a * k, 0), b * k, 1) for k in range(-n, n + 1)])
         return B
-    O = f(f(H, np.minimum), np.maximum); d = dist(P, X, Z, 110); e = H - O; k = np.clip((d - 60) / 45, 0, 1); return np.where(e > 1.5, O + 1.5 + (e - 1.5) * k, H)
-def tailler(H, X, Z, P, w): # plate-forme et talus à 45° le long de la route
-    d, y, _ = dist(P, X, Z, 90, True); g = np.maximum(0, d - w / 2 - 3.2); return np.where(d < 88, np.clip(H, y - .08 - g * .95, y - .08 + g * 1.1), H)
+    H = np.asarray(H, float); O = f(f(H, np.minimum), np.maximum); d = dist(P, X, Z, 110); e = H - O; trop = np.clip((e - 5) / 6, 0, 1) * np.clip((105 - d) / 45, 0, 1)
+    w = np.clip(flou(f(trop, np.maximum), 2.5), 0, 1) * np.clip((d - 9) / 8, 0, 1); return H * (1 - w) + flou(np.minimum(H, O + 2), 2.2) * w
+def tailler(H, X, Z, P, w): # plate-forme le long de la route, puis talus rocheux : 45° au départ, qui s'ouvre en courbe jusqu'à rejoindre la montagne (pas de coupe nette), avec le grain de la roche d'origine
+    d, y, _ = dist(P, X, Z, 100, True); g = np.maximum(0, d - w / 2 - 3.2); k = np.clip((g - 3) / 22, 0, 1); H = np.asarray(H, float)
+    grain = np.clip(H - flou(H, 6.), -14, 14) * .55 + 16 * fbm(X / 75, Z / 75, 3, 13) + 17 * (.5 - np.abs(fbm(X / 42, Z / 42, 4, 11))) + 5 * fbm(X / 11, Z / 11, 2, 12); g = np.maximum(0, g + k * (15 * (.5 - 2 * np.abs(fbm(X / 48, Z / 48, 4, 14))) + 4 * fbm(X / 12, Z / 12, 2, 15))); ouv = np.maximum(0, g - 26) ** 2 * .045; bas, haut = y - .08 - g * .95 - ouv + grain * k, y - .08 + g * g / (g + 7) * 1.1 + ouv + grain * k
+    R = np.where(d < 98, np.clip(H, bas, haut), H); c = np.clip(np.abs(R - H) / 6, 0, 1) * np.clip((g - 24) / 14, 0, 1) * (d < 98) # paroi : arêtes et vires où la neige tient
+    return R + c * 3.7 * np.sin(R * 6.2832 / 25 + 5 * fbm(X / 70, Z / 70, 3, 16))
