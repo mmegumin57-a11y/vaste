@@ -3,6 +3,7 @@
 import sys, os, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from aurion import *
+from mathutils import Vector
 MOD = os.path.dirname(J)
 lin = lambda L, x: np.interp(x, *np.array(sorted(L)).T)
 def pc(L, x): return pch(sorted(L), np.atleast_1d(np.asarray(x, float)))
@@ -61,16 +62,23 @@ def rond(cx, cy, r, t0, t1, n, pans=0): # passage de roue, rond ou à pans coup�
     if pans: s = 2 * PI / pans; u = (t + PI / 2 + s / 2) % s - s / 2; k = 1 / np.cos(u); k = 1 + (np.minimum(k, 1.10) - 1) * .6
     return np.stack([cx + r * k * np.cos(t), cy + r * k * np.sin(t)], 1)
 def optique(H, F_, t, k, mat=LAMP): # lentille réglée au fond d'un creux : F_(t, w, profondeur)
-    P = np.stack([F_(t, w, k) for w in (.22, .5, .78)], 1); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, 1], axis=0), axis=1))]; nr = unit(np.cross(np.gradient(P, axis=0), np.gradient(P, axis=1))); d = F_(t[:1], .5, 0.)[0] - F_(t[:1], .5, .1)[0]; s = nr[len(t) // 2, 1] @ d < 0; H.grid(P, mat, s, N=-nr if s else nr, uv=np.stack(np.broadcast_arrays(L[:, None], np.array([[0, .5, 1.]])), -1), g=np.linalg.norm(P[:, 0] - P[:, 2], axis=1)[:, None] * np.ones((1, 3)))
+    u_ = np.linspace(0, 1, len(t)); o_ = .28 * np.interp(np.minimum(u_, 1 - u_), [0, .22], [.12, 1]); P = np.stack([F_(t, .5 + w * o_, k) for w in (-1, 0, 1)], 1); # bouts effilés
+    L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, 1], axis=0), axis=1))]; nr = unit(np.cross(np.gradient(P, axis=0), np.gradient(P, axis=1))); d = F_(t[:1], .5, 0.)[0] - F_(t[:1], .5, .1)[0]; s = nr[len(t) // 2, 1] @ d < 0; H.grid(P, mat, s, N=-nr if s else nr, uv=np.stack(np.broadcast_arrays(L[:, None], np.array([[0, .5, 1.]])), -1), g=np.linalg.norm(P[:, 0] - P[:, 2], axis=1)[:, None] * np.ones((1, 3)))
 def projecteur(H, c, ax, r, d0=True): # optique ronde : fût chromé, lentille bombée
     H.lathe([(-.030, r), (.008, r * 1.02), (.013, r * .98), (.012, r * .90), (-.004, r * .84)], c, ax, 26 if d0 else 10, CHROME, sharp=(2,)); H.lathe([(-.004, r * .85), (.006, r * .62), (.012, r * .34), (.014, .0005)], c, ax, 24 if d0 else 8, LAMP, g=r * 1.7); H.U[-1][:, 1] = .5 + .40 * H.U[-1][:, 1] / (r * .85); H.U[-1][:, 0] = r * 1.7 * .61
 def tube_ech(H, c, r=.041, pans=0, mat=CHROME, d0=True): # sortie d'échappement creuse
-    k = pans or (26 if d0 else 12); H.lathe([(.055, r * .90), (-.018, r), (-.026, r * .96), (-.024, r * .86), (.05, r * .82)], c, (1, 0, 0), k, mat, sharp=(1, 3)); H.lathe([(.045, .0005), (.045, r * .84)], c, (1, 0, 0), pans or 14, RUBBER, ao=.2); H.lathe([(-.022, r * .88), (.044, r * .84)], c, (1, 0, 0), k, HOT, ao=.4); H.F[-1] = np.concatenate([H.F[-1], H.F[-1][:, ::-1]])
+    k = pans or (26 if d0 else 12); H.lathe([(.05, r * .82), (-.024, r * .86), (-.026, r * .96), (-.018, r), (.055, r * .90)], c, (1, 0, 0), k, mat, sharp=(1, 3)); H.lathe([(.045, .0005), (.045, r * .84)], c, (1, 0, 0), pans or 14, RUBBER, ao=.2); H.lathe([(-.022, r * .88), (.044, r * .84)], c, (1, 0, 0), k, HOT, ao=.4); H.F[-1] = np.concatenate([H.F[-1], H.F[-1][:, ::-1]])
 def ailettes(e, y0, y1, zs, mat=PLASTIC, long=.28): # dérives du diffuseur, logées dans leur creux
     for z in zs: x = e['bk'].at(A((y0 + y1) / 2, z))[0][0]; e['H'].bar([(x + long, mix(y0, y1, .62), z * .95), (x + .10, (y0 + y1) / 2, z), (x + .006, (y0 + y1) / 2, z * 1.01)], [(y1 - y0) * .5, (y1 - y0) * 1.04, (y1 - y0) * .96], .009, mat, (0, 0, 1), .3)
-def plaque3(e, y, out=.030): c = e['bk'].at(A(y, 0.))[0]; e['C'].rbox(c + A(.012 - out, 0, 0), (.012, .115, .46), .006, PLATE); e['C'].rbox(c + A(.020 - out, 0, 0), (.014, .135, .485), .006, GLOSS)
+def plaque3(e, y, out=.030): c = e['bk'].at(A(y, 0.))[0]; e['C'].rbox(c + A(.0165 - out, 0, 0), (.012, .115, .46), .006, PLATE); e['C'].rbox(c + A(.020 - out, 0, 0), (.014, .135, .485), .006, GLOSS)
 def retro(H, m, mat=PAINT, pied=CARBON, k=1., haut=1.): # rétroviseur fuselé, à la place attendue par la vue conducteur
     m = A(m); H.bar([m + [.055, -.105, -.265], m + [.045, -.060, -.13], m + [.02, -.030, -.03]], [.050, .040, .055], .012, pied, (0, 1, 0), .45); h = Mesh(); q = [(-.062, 0, .050, .046, .094), (-.050, 0, .053, .048, .098), (.0, .001, .052, .045, .096), (.045 * k, .002, .040, .034, .080), (.075 * k, .002, .018, .016, .045), (.082 * k, .002, .002, .002, .006)]; loft(h, [(a, b, c * haut, d * haut, f_, 3.) for a, b, c, d, f_ in q], mat, 14, 20); loft(h, [(-.066, 0, .046 * haut, .042 * haut, .088, 3.), (-.050, 0, .046 * haut, .042 * haut, .088, 3.)], GLOSS, 6, 20); h.box((-.0665, .001, 0), (.003, .074 * haut, .156), CHROME); H.join(h, False, rot((0, 1, 0), .10), m)
+def feux_lisses(D): # filets rouges : marqués (largeur = 1) pour que le shader ne dessine pas les petits carrés des gros blocs de feux
+    for m in (D.values() if isinstance(D, dict) else [D]):
+        for i, c in enumerate(m.C):
+            k = (c[:, 3] * 255 / 8).astype(int) == TAIL
+            if k.any(): c = c.copy(); c[k, 1] = 1.; m.C[i] = c
+    return D
 def lire3(n): # modèle du jeu, au repère de travail
     import struct
     b = open(os.path.join(MOD, n + '.vmsh'), 'rb').read(); ns = struct.unpack_from('<I', b, 4)[0]; o = 8; V = []; nt = 0
@@ -96,6 +104,8 @@ def arrondi(L, r=.05, ferme=False, pas=.03): # ligne brisée à coins adoucis : 
         p, q, w = L[i - 1], L[i], L[(i + 1) % n]; u, v = q - p, w - q; lu, lv = np.linalg.norm(u), np.linalg.norm(v); u, v = u / max(lu, 1e-9), v / max(lv, 1e-9); e = min(.5 * lu, .5 * lv) if u @ v > .80 else min(r, .48 * lu, .48 * lv); k = 5 if DET[0] > .5 else 3; t = np.linspace(0, 1, k)[:, None]; o += list((q - u * e) * (1 - t) ** 2 + 2 * q * t * (1 - t) + (q + v * e) * t * t)
     if not ferme: o.append(L[-1])
     o = np.array(o); k = np.r_[True, np.linalg.norm(np.diff(o, axis=0), axis=1) > 1e-5]; o = o[k]; return o[:-1] if ferme and np.linalg.norm(o[0] - o[-1]) < 1e-5 else o
+def dense(L, n): # points ajoutés le long des segments, coins conservés
+    L = np.asarray(L, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; u = np.unique(np.round(np.r_[s, np.linspace(0, s[-1], n)], 6)); k = np.array([x in np.round(s, 6) or np.abs(s - x).min() > .6 * s[-1] / n for x in u]); u = u[k]; return np.stack([np.interp(u, s, L[:, i]) for i in range(L.shape[1])], 1)
 def ruban(M, f, L, d0, d1, h0, h1, mat, ferme=True, ao=1.): # bande de largeur régulière le long d'une ligne du plan des vitres ; f(points) -> position, normale ; h : décollement de chaque bord
     n = max(8, int(np.linalg.norm(np.diff(L, axis=0), axis=1).sum() / (.045 if DET[0] > .5 else .14))); q = np.concatenate([L, L[:1]]) if ferme else L; q = resample(q, n); t = np.gradient(q, axis=0)
     if ferme: t[0] = t[-1] = q[1] - q[-2]
@@ -107,7 +117,7 @@ def vitrage(e): # vitres, toit et montants d'un seul tenant : une surface unique
     from mathutils.geometry import delaunay_2d_cdt as cdt
     H, GL, G, ui, a0, a1, nv, P, d0, o = (e[k] for k in ('H', 'GL', 'G', 'ui', 'a0', 'a1', 'nv', 'p', 'd0', 'o')); gx, wt, rt = P['gx'], P['wt'], P['rt']; ct = P['cp'][1]; LV, sv, vs, fin, w = lignes_vitres(e); toit, cpil, ap = o.get('toit', PAINT), o.get('cpil', PAINT), P.get('apil', PAINT); trim = o.get('trim', P.get('trim', GLOSS)); f = lambda q: G.ev(ui(np.clip(q[:, 0], gx[0], gx[1])), vs(np.clip(q[:, 1], 0, fin - 1e-6)))
     V, E = [], []
-    def ligne(q, ferme): k = len(V); V.extend(map(tuple, q)); E.extend((k + i, k + i + 1) for i in range(len(q) - 1)); E.append((k + len(q) - 1, k)) if ferme else None
+    def ligne(q, ferme): q = np.concatenate([q, q[:1]]) if ferme else q; q = dense(q, int(np.linalg.norm(np.diff(q, axis=0), axis=1).sum() / (.05 if d0 else .16)) + 2); q = q[:-1] if ferme else q; k = len(V); V.extend(map(tuple, q)); E.extend((k + i, k + i + 1) for i in range(len(q) - 1)); E.append((k + len(q) - 1, k)) if ferme else None
     ligne([(gx[0], 0), (gx[1], 0), (gx[1], fin), (gx[0], fin)], True); ligne(LV['lat'], True)
     for k in ('pb', 'lu'): # contours ouverts au milieu de la voiture
         q = LV[k]; q = np.roll(q, -int(np.argmax(q[:, 1])), 0); s_ = q[:, 1] < fin - 1e-4; i = np.nonzero(s_)[0]; q = q[i[0]:i[-1] + 1]; ligne(np.concatenate([[[q[0, 0], fin]], q, [[q[-1, 0], fin]]]), False)
@@ -125,9 +135,11 @@ def vitrage(e): # vitres, toit et montants d'un seul tenant : une surface unique
     for mt in np.unique(m[~ver]): pose_(H, F[~ver & (m == mt)], int(mt), .007)
     if d0: pose_(H, F[~ver], CLOTH, -.012, True, ao=.5); H.C[-1][:, 2] = 1.
     lat, pb, lu = LV['lat'], LV['pb'], LV['lu']; sens = lambda L: 1 if (L[:, 0] * np.roll(L[:, 1], -1) - np.roll(L[:, 0], -1) * L[:, 1]).sum() > 0 else -1; coupe_ = lambda L: (lambda q: q[(q[:, 1] < fin - 1e-4)])(np.roll(L, -int(np.argmax(L[:, 1])), 0))
+    k = min(int(a1) + 1, nv - 1); lx = np.r_[0, np.cumsum(np.linalg.norm(np.diff(G.P[:, k], axis=0), axis=1))]; lx = gx[0] + lx + np.arange(len(lx)) * 1e-7; GX = e['GX']; f0 = f # lunette et pare-brise : largeurs mesurées sur la pente, sinon le cadre s'élargit et se plie là où la vitre est raide
     for L, ferme, mt in ((lat, True, trim), (pb, False, GLOSS), (lu, False, GLOSS)):
+        f = f0 if ferme else (lambda q: f0(np.stack([np.interp(q[:, 0], lx, GX), q[:, 1]], 1))); L = L if ferme else np.stack([np.interp(L[:, 0], GX, lx), L[:, 1]], 1)
         s_ = sens(L); q = L if ferme else coupe_(L); q = q if ferme else np.concatenate([[[q[0, 0], fin - 1e-5]], q, [[q[-1, 0], fin - 1e-5]]]); lg = o.get('largtrim', .013)
-        ruban(H, f, q, s_ * lg, 0, .0078, .0082, mt, ferme); (ruban(H, f, q, 0, -s_ * .003, .0082, -.001, RUBBER, ferme, .6), ruban(H, f, q, -s_ * .001, -s_ * (.020 if L is lat else .034), .0012, .0012, GLOSS, ferme)) if d0 else None
+        ruban(H, f, q, s_ * lg, 0, .0100, .0104, mt, ferme); (ruban(H, f, q, 0, -s_ * .003, .0104, -.001, RUBBER, ferme, .6), ruban(H, f, q, -s_ * .001, -s_ * (.020 if ferme else .034), .0034, .0030, GLOSS, ferme)) if d0 else None
     for b in P.get('bp', ()): y = np.array([[b, .02], [b - .01, w['h0'] - .004]]); ruban(H, f, y, -.032, .032, .0016, .0016, GLOSS, False)
     n = 40 if d0 else 14; Q = np.concatenate([G.ev(len(e['GX']) - 1.001, np.linspace(nv - 1.001, 1, n // 2))[0], G.ev(ui(np.linspace(gx[1] - .02, gx[0] + .02, n)), 0.)[0], G.ev(0., np.linspace(1, nv - 1.001, n // 4))[0]]); Q = resample(Q, n * 2 if d0 else n) # joint continu au pied des vitres
     for _ in range(4 if d0 else 1): Q[1:-1] = .5 * Q[1:-1] + .25 * (Q[2:] + Q[:-2])
@@ -139,7 +151,12 @@ def balais(e): # deux essuie-glaces couchés, posés sur la vitre
     for t0, t1 in ((-.10 * k, .86 * k), (-.92 * k, -.02 * k)):
         T = np.linspace(t0, t1, 11); D = np.linspace(.048, .095, 11); B = np.array([pt(ligne(t), d, .012) for t, d in zip(T, D)]); N = np.array([pt(ligne(t), d, .020) for t, d in zip(T, D)]) - B; C.bar(B, .009, .014, RUBBER, unit(N), .3); C.bar(B + N * 1.0, np.interp(np.linspace(0, 1, 11), [0, .5, 1], [.008, .016, .008]), .006, PLASTIC, unit(N), .45); i = 5; p = pt(ligne(t0 - .02 * k), .020, .010); C.bar(spline([p, mix(p, B[i], .5) + N[i] * 1.6, B[i] + N[i] * 1.4], 7), np.linspace(.020, .011, 7), .009, PLASTIC, unit(N[i]), .45); C.lathe([(-.004, .015), (.010, .014), (.013, .009), (.013, .0004)], p, unit(N[i]), 12, PLASTIC)
 def rainure(pr, L, w=.0055, p=.009, r=.05): # joint de panneau vraiment creusé : outil de découpe qui suit la peau
-    q = arrondi(L, r) if r else np.asarray(L, float); n = max(4, int(np.linalg.norm(np.diff(q, axis=0), axis=1).sum() / .045) + 2); k = np.linalg.norm(np.diff(q, axis=0), axis=1); s = np.r_[0, np.cumsum(k)]; u = np.unique(np.round(np.r_[np.linspace(0, s[-1], n), s], 4)); u = u[np.r_[True, np.diff(u) > .006]]; q = np.stack([np.interp(u, s, q[:, i]) for i in (0, 1)], 1); P, N = pr.at(q); T = unit(np.gradient(P, axis=0)); S_ = unit(np.cross(T, N)); m = len(P); V = np.concatenate([P + S_ * w * .5 + N * .010, P - S_ * w * .5 + N * .010, P - S_ * w * .36 - N * p, P + S_ * w * .36 - N * p]); F = [[a * m + i, a * m + i + 1, (a + 1) % 4 * m + i + 1, (a + 1) % 4 * m + i] for a in range(4) for i in range(m - 1)] + [[0, m, 2 * m, 3 * m], [m - 1, 2 * m - 1, 3 * m - 1, 4 * m - 1]]; return objet(V, F, [RUBBER] * len(F), 'joint')
+    q = arrondi(L, r) if r else np.asarray(L, float); n = max(4, int(np.linalg.norm(np.diff(q, axis=0), axis=1).sum() / .045) + 2); k = np.linalg.norm(np.diff(q, axis=0), axis=1); s = np.r_[0, np.cumsum(k)]; u = np.unique(np.round(np.r_[np.linspace(0, s[-1], n), s], 4)); u = u[np.r_[True, np.diff(u) > .006]]; q = np.stack([np.interp(u, s, q[:, i]) for i in (0, 1)], 1); P, N = pr.at(q)
+    for _ in range(3): # l'outil épouse la peau : sans cela il disparaît sous une arête
+        a = (q[1:] + q[:-1]) / 2; pm, nm = pr.at(a); k = np.nonzero((np.linalg.norm(pm - (P[1:] + P[:-1]) / 2, axis=1) > .0025) & (np.linalg.norm(np.diff(P, axis=0), axis=1) > .010))[0]
+        if not len(k): break
+        P, N, q = np.insert(P, k + 1, pm[k], 0), np.insert(N, k + 1, nm[k], 0), np.insert(q, k + 1, a[k], 0)
+    T = unit(np.gradient(P, axis=0)); S_ = unit(np.cross(T, N)); m = len(P); V = np.concatenate([P + S_ * w * .5 + N * .010, P - S_ * w * .5 + N * .010, P - S_ * w * .36 - N * p, P + S_ * w * .36 - N * p]); F = [[a * m + i, a * m + i + 1, (a + 1) % 4 * m + i + 1, (a + 1) % 4 * m + i] for a in range(4) for i in range(m - 1)] + [[0, m, 2 * m, 3 * m], [m - 1, 2 * m - 1, 3 * m - 1, 4 * m - 1]]; return objet(V, F, [RUBBER] * len(F), 'joint')
 def bas(H, e, x0, x1, y, out=.05, t=.014, mat=CARBON, yb=.035, fuite=.18): # lame de bas de caisse : naît dans la caisse, bouts effilés
     n = 17 if e['d0'] else 6; x = np.linspace(x0, x1, n); z = e['sd'].at(np.stack([x, np.full(n, y + yb)], 1))[0][:, 2]; k = np.clip(np.minimum(np.abs(x - x0), np.abs(x1 - x)) / fuite, 0, 1); k = np.sin(k * PI / 2); o_ = z + out * k; i_ = z - .05; H.bar(np.stack([x, np.full(n, y), (o_ + i_) / 2], 1), o_ - i_, t * (.45 + .55 * k), mat, (0, 1, 0), .5)
 def levre(e, y, w, out=.04, t=.013, mat=CARBON, yb=.03, side='ft', fuite=.22, yc=0.): # lame de bouclier, même principe ; yc : relevé aux extrémités
@@ -153,28 +170,94 @@ def appui(e): # ferme le jour entre le bas des vitres et la portière de la vue 
     yi, zi = np.array(yi), np.array(zi); ok = np.isfinite(yi)
     if not ok.any(): return
     yi, zi = np.interp(x, x[ok], yi[ok]), np.minimum(np.interp(x, x[ok], zi[ok]), b[:, 2] - .012); g = np.stack([b + [0, .006, .004], np.stack([x, np.minimum(yi, b[:, 1]), zi], 1), np.stack([x, np.minimum(yi, b[:, 1]) - .07, zi + .004], 1)], 0); H = e['H']; H.grid(g, RUBBER, np.cross(g[1, 3] - g[0, 3], g[0, 4] - g[0, 3])[1] < 0)
+def ancrer(e, n0, c0=0): # rien ne flotte : une barre détachée s'épaissit jusqu'au fond de son logement, une autre pièce reçoit un support
+    H, C = e['H'], e['C']; P0 = [p for p in e['po'].values()]; B = np.concatenate([p.P for p in P0]); K = np.concatenate([[i] * len(p.P) for i, p in enumerate(P0)]); corps = Mesh(); [corps.add(v, n, f - f.min(), 0) for v, n, f in ((np.asarray(H.V[i]), np.asarray(H.N[i]), np.asarray(H.F[i])) for i in range(n0)) if len(f)]; v, _, _, _, f = corps.arr(); v = np.asarray(v, float); f = np.asarray(f); m_ = v * [1, 1, -1]; sol = BVHTree.FromPolygons(np.concatenate([v, m_]).tolist(), np.concatenate([f, f + len(v)]).tolist()); L = []
+    for M, k0 in ((H, n0), (C, c0)):
+        cle = {}
+        for i in range(k0, len(M.V)): # morceaux d'une même pièce : ils partagent des points
+            if not len(M.F[i]): continue
+            q = {tuple(x) for x in np.round(np.asarray(M.V[i]) / 2e-4).astype(int).tolist()}; g = [k for k in cle if cle[k][0] & q]; n = (q.union(*[cle[k][0] for k in g]), sum([cle[k][1] for k in g], []) + [i]); [cle.pop(k) for k in g]; cle[i] = n
+        for _, I in cle.values():
+            V_ = [np.asarray(M.V[i], float) for i in I]; o = np.cumsum([0] + [len(x) for x in V_]); F_ = np.concatenate([np.asarray(M.F[i]) - np.asarray(M.F[i]).min() + a for i, a in zip(I, o)]); L.append([M, I, np.concatenate(V_), BVHTree.FromPolygons(np.concatenate(V_).tolist(), F_.tolist()), False])
+    for g in L: g[4] = bool(g[3].overlap(sol)) or any(sol.find_nearest(Vector(q))[3] < .004 for q in g[2][::max(1, len(g[2]) // 40)])
+    for _ in range(4): # tenue par une pièce déjà tenue
+        for g in L: g[4] = g[4] or any(h[4] and h is not g and g[3].overlap(h[3]) for h in L)
+    for M, I, V_, _, ok in L:
+        if ok: continue
+        c = V_.mean(0); j = int(np.argmin(np.linalg.norm(B * [1, 1, 1] - np.abs(c * [0, 0, 1]) - c * [1, 1, 0], axis=1))); d = unit(P0[K[j]].d) * [1, 1, np.sign(c[2]) or 1]; mat = int(M.C[I[0]][0, 3] * 255 / 8); barre = all(len(M.V[i]) % 13 == 0 for i in I)
+        if barre:
+            R = [np.asarray(M.V[i], float).reshape(-1, 13, 3) for i in I]; T = np.concatenate([r.mean(1) for r in R]); r_ = [sol.ray_cast(Vector(t), Vector(d), .16) for t in T]; D_ = np.array([np.nan if h[0] is None else h[3] for h in r_])
+            if np.isfinite(D_).any():
+                D_ = np.where(np.isfinite(D_), np.maximum(D_, np.nanmedian(D_)), np.nanmedian(D_)); a = 0
+                for i, r in zip(I, R): p = (r - r.mean(1, keepdims=True)) @ d; s_ = np.maximum(D_[a:a + len(r)] - p.max(1), 0) + .003; a += len(r); M.V[i] = (r + np.where(p > 1e-4, s_[:, None], 0)[..., None] * d).reshape(-1, 3)
+                if all(len(M.V[i]) > 13 for i in I): # bouts laissés ouverts : refermés, la barre épaissie les montre
+                    for i in I:
+                        O = M.V[i].reshape(-1, 13, 3); ao = float(np.asarray(M.C[i])[0, 0])
+                        for a_, b_ in ((0, 1), (-1, -2)): m = np.concatenate([[O[a_].mean(0)], O[a_, :-1]]); T_ = unit(O[a_].mean(0) - O[b_].mean(0)); f = [[0, j + 1, (j + 1) % 12 + 1] for j in range(12)]; M.add(m, np.repeat(T_[None], 13, 0), f if sum(np.cross(m[q[1]] - m[0], m[q[2]] - m[0]) @ T_ for q in f) > 0 else [q[::-1] for q in f], mat, ao=ao)
+                continue
+        if mat == PLATE: continue # posée sur son cadre
+        if mat == GLOSS and all(len(M.V[i]) for i in I): # cadre de plaque, bloc : son dos descend jusqu'à la carrosserie
+            r_ = [sol.ray_cast(Vector(q), Vector(d), .08) for q in V_]
+            if any(h[0] is not None for h in r_):
+                D_ = np.array([h[3] if h[0] is not None else 0. for h in r_]); p = (V_ - c) @ d; D_ = np.where((p > 1e-4) & (D_ > 0), D_ + .004, 0.); D_ = np.where((p > 1e-4) & (D_ == 0), D_.max(), D_); a = 0
+                for i in I: k = len(M.V[i]); M.V[i] = np.asarray(M.V[i], float) + D_[a:a + k, None] * d; a += k
+                continue
+        c = c + d * (((V_ - c) @ d).max() + .001); h = sol.ray_cast(Vector(c), Vector(d), .30)
+        if h[0] is not None: q = np.array(h[0]) + d * .004; t = np.ptp(V_, 0); up = A(0, 1, 0) if abs(d[1]) < .7 else A(1, 0, 0); M.bar([c, mix(c, q, .5), q], min(.5 * t[2], .30) if t[2] > .02 else .02, max(.3 * t[1], .008), GLOSS, up, .2) # patte de fixation
+def lambeaux(id, me): # morceaux de peau oubliés par une découpe
+    n = len(me.vertices); a = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get('vertices', a); a = a.reshape(-1, 2); p = np.arange(n)
+    while True:
+        q = p.copy(); m = p[a].min(1); np.minimum.at(q, a[:, 0], m); np.minimum.at(q, a[:, 1], m); q = q[q]
+        if (q == p).all(): break
+        p = q
+    u, c = np.unique(p, return_counts=True); v = coords(me)
+    for k, z in zip(u, c):
+        if z < n * .2 and z > 2: print('CONTROLE %s lambeau de peau détaché : %d points vers %s' % (id, z, v[p == k].mean(0).round(2)))
+def sous_vitre(G, M, k): # rien de l'habitacle ne traverse le pare-brise ni le toit
+    P = G.P; a, b = P.shape[:2]; i, j = np.meshgrid(np.arange(a - 1), np.arange(b - 1), indexing='ij'); q = (i * b + j).ravel(); T = BVHTree.FromPolygons(P.reshape(-1, 3).tolist(), np.concatenate([np.stack([q, q + b, q + b + 1], 1), np.stack([q, q + b + 1, q + 1], 1)]).tolist()); c = A(P[a // 2, 0, 0], P[:, 0, 1].mean(), 0); pire = 0.
+    for n in range(k, len(M.V)):
+        V = np.array(M.V[n], float)
+        for v in V:
+            w = Vector((v[0], v[1], abs(v[2]))); r = T.find_nearest(w, .30)
+            if r[0] is None: continue
+            u = np.array(r[1]); p = np.array(r[0]); u = u if u @ (p - c) > 0 else -u; h = (np.array(w) - p) @ u; x = (np.clip(p[0], P[:, 0, 0].min(), P[:, 0, 0].max())); base = np.interp(x, P[:, 0, 0], P[:, 0, 1])
+            if h > -.014 and p[1] > base + .004: pire = max(pire, h + .014); z = p - u * .014; v[:] = z[0], z[1], z[2] * (np.sign(v[2]) or 1)
+        M.V[n] = V
+    return pire
+def controle(e, fine, n0): # défauts invisibles de loin : contour de creux posé là où la peau fuit (zigzag), pièces logées qui ressortent à travers la carrosserie
+    H, C = e['H'], e['C']; noms = {v: k for k, v in globals().items() if k in ('PAINT', 'GLOSS', 'CHROME', 'METAL', 'LAMP', 'TAIL', 'TURN', 'NEON', 'CARBON', 'PLASTIC', 'RUBBER')}
+    for k, p in e['po'].items():
+        c = np.abs(p.N[:, p.pr.ax]); P = p.P; u = unit(np.roll(P, -1, 0) - P); q = np.roll(p.o, -1, 0) - p.o; w = unit(q); t3, t2 = np.degrees(np.arccos(np.clip((u * np.roll(u, 1, 0)).sum(1), -1, 1))), np.degrees(np.arccos(np.clip((w * np.roll(w, 1, 0)).sum(1), -1, 1))); L = np.linalg.norm(np.roll(P, -1, 0) - P, axis=1); z = (t3 - t2 > 35) & (np.minimum(L, np.roll(L, 1)) > .004)
+        if c.min() < .22 or z.any(): i = int(np.argmin(c)) if c.min() < .22 else int(np.argmax(z)); print('CONTROLE %s creux %s : peau trop fuyante (%.2f), %d angle(s) en trop, vers %s' % (e['id'], k, c.min(), z.sum(), P[i].round(2)))
+    B = np.concatenate([p.P for p in e['po'].values()]); K = np.concatenate([[k] * len(p.P) for k, p in e['po'].items()])
+    for V_, C_ in zip(H.V[n0:], H.C[n0:]):
+        V_ = np.asarray(V_, float); m = int(C_[0, 3] * 255 / 8)
+        if not len(V_) or m not in noms: continue # plus bas : échappements et dérives de diffuseur dépassent un peu, c'est voulu
+        h = np.array([(lambda r: (Vector(v) - r[0]).dot(r[1]) if r[0] is not None else 0.)(fine.b.find_nearest(Vector(v))) for v in V_]); i = int(np.argmax(h)); d = np.linalg.norm(B - V_[i], axis=1); j = int(np.argmin(d))
+        if (.030 if K[j] == 'dif' or m in (METAL, HOT) else .004) < h[i] and d[j] < .05 and h.min() < -.008: print('CONTROLE %s creux %s : %s dépasse de %.0f mm vers %s' % (e['id'], K[j], noms[m], h[i] * 1000, V_[i].round(2)))
 def voiture(id, o, niv=0):
     t0 = time.time(); d0 = niv == 0; DET[0] = [1., .25][niv]; P = dict(R[id]['p'], **o.get('p', {})); bpy.ops.wm.read_factory_settings(use_empty=True); cg = monter(lambda: cage3(P, o), o.get('tours', 1)); fine = Fine(lisse(cg, 4)); me = lisse(cg, [2, 1][niv]); ob = bpy.data.objects.new('peau', me); bpy.context.scene.collection.objects.link(ob); H, C, GL = Mesh(), Mesh(), Mesh()
     v = coords(me); f, m = tris(me); nn = fine.nor(v); col = np.zeros((len(v), 4)); X4 = (v, nn, None, col, f); g = v[f].mean(1)[:, 2] > -.05; e = dict(id=id, H=H, C=C, GL=GL, p=P, o=o, d0=d0, niv=niv, fiche=json.load(open(J, encoding='utf8'))[id], sd=Proj((v, nn, None, col, f[g]), 2, 1), ft=Proj(X4, 0, 1), bk=Proj(X4, 0, -1), tp=Proj(X4, 1, 1)); sd, tp = e['sd'], e['tp']; demi(ob)
     po = o['poches'](e); e['po'] = po; outils = [p.outil for p in po.values()]; pans = o.get('pans', 0); yw = P['yw']; gx = P['gx']
     for xw, Ra in zip(P['ax'], P['ra']): c = rond(xw, yw, Ra, 0, 2 * PI, 53 if d0 else 29, pans)[:-1]; outils.append(prisme(np.c_[c, np.full(len(c), 1.4)], np.c_[c, np.full(len(c), o.get('zroue', P['tr'] - P['tw'] * .70))], RUBBER, RUBBER))
     G, ui, a0, a1, nv, GX = serre3(P, tp); e.update(G=G, ui=ui, a0=a0, a1=a1, nv=nv, GX=GX); x0, x1 = o.get('cab', (max(gx[0] + .25, P['cp'][0] - .12), gx[1] - .07)); wx = lambda x: np.interp(x, GX, G.P[:, 0, 2]); s = [x0, x0 + .15, *np.linspace(x0 + .35, x1 - .28, 3), x1 - .12, x1]; la, lb = P['ax'][0] - P['ra'][0] - .04, P['ax'][1] + P['ra'][1] + .04; s = sorted({*s, *[q for q in (la - .01, la, lb, lb + .01) if x0 < q < x1]}); z = [min(wx(x) - .085, o.get('zroue', P['tr'] - P['tw'] * .70) - .06 if x >= la or x <= lb else 9) for x in s]; cab = A([(x0, -.1), *zip(s, z), (x1, -.1)]); n = len(cab); outils.append(prisme(np.c_[cab[:, 0], np.full(n, 1.6), cab[:, 1]], np.c_[cab[:, 0], np.full(n, o.get('sol', .20)), cab[:, 1]], CLOTH, CLOTH))
-    i1 = len(GX) - 1.001; b = np.concatenate([G.ev(ui(np.linspace(x0, gx[1] - .05, 12)), 0.)[0], G.ev(i1, np.linspace(1, nv - 1.001, 12))[0]])[:, [0, 2]]; b = b - np.stack([np.where(b[:, 0] > gx[1] - .075, .016, 0), np.full(len(b), .014)], 1); b = np.concatenate([[[x0, -.1]], b, [[b[-1, 0], -.1]]]); y = tp.at(b)[0][:, 1]; outils.insert(-1, prisme(np.c_[b[:, 0], np.full(len(b), 1.6), b[:, 1]], np.c_[b[:, 0], y - .040, b[:, 1]], CLOTH, CLOTH)); outils += [rainure(e[k], L) for k in ('sd', 'tp', 'ft', 'bk') for L in o.get('joints', {}).get(k, ())] if d0 else []; coupe(ob, outils); gros = Fine.__new__(Fine); gros.V, gros.F, gros.N, gros.b = v, f, nn, BVHTree.FromPolygons(v.tolist(), f.tolist()); verser(ob, H, gros); np_ = sum(len(q) for q in H.F)
+    i1 = len(GX) - 1.001; b = np.concatenate([G.ev(ui(np.linspace(x0, gx[1] - .05, 12)), 0.)[0], G.ev(i1, np.linspace(1, nv - 1.001, 12))[0]])[:, [0, 2]]; b = b - np.stack([np.where(b[:, 0] > gx[1] - .075, .016, 0), np.full(len(b), .014)], 1); b = np.concatenate([[[x0, -.1]], b, [[b[-1, 0], -.1]]]); y = tp.at(b)[0][:, 1]; outils.insert(-1, prisme(np.c_[b[:, 0], np.full(len(b), 1.6), b[:, 1]], np.c_[b[:, 0], y - .040, b[:, 1]], CLOTH, CLOTH)); outils += [rainure(e[k], L) for k in ('sd', 'tp', 'ft', 'bk') for L in o.get('joints', {}).get(k, ())] if d0 else []; coupe(ob, outils); lambeaux(id, ob.data) if d0 else None; creux_ok(id, ob, po, fine); gros = Fine.__new__(Fine); gros.V, gros.F, gros.N, gros.b = v, f, nn, BVHTree.FromPolygons(v.tolist(), f.tolist()); verser(ob, H, gros); np_ = sum(len(q) for q in H.F)
     for k, p in po.items(): r, mt = o.get('levres', {}).get(k, (.0060, PAINT)); (p.bord(H, r, mt, p.s0) if r else None)
     for xw, Ra in zip(P['ax'], P['ra']):
-        ar_ = rond(xw, yw, Ra + .001, -.75, PI + .75, 44 if d0 else 20, pans); ar_ = ar_[ar_[:, 1] > lin(P['fl'], ar_[:, 0]) + .010]; Q, N = sd.at(ar_); H.tube(Q - [0, 0, .002], o.get('rarche', .009), 8 if d0 else 5, o.get('march', PAINT)); Q, _ = sd.at(rond(xw, yw, Ra - .010, -.35, PI + .35, 26 if d0 else 12, pans)); H.tube(Q - [0, 0, .012], .010, 5, RUBBER, ao=.3)
-    vitrage(e); appui(e); o['details'](e)
+        ar_ = rond(xw, yw, Ra + .001, -.75, PI + .75, 44 if d0 else 20, pans); ar_ = ar_[ar_[:, 1] > lin(P['fl'], ar_[:, 0]) + .030]; Q, N = sd.at(ar_); H.tube(Q - [0, 0, .002] - N * .006 * (1 - bouts(Q)[:, None]), o.get('rarche', .009) * bouts(Q), 8 if d0 else 5, o.get('march', PAINT)); ar_ = rond(xw, yw, Ra - .010, -.35, PI + .35, 26 if d0 else 12, pans); ar_ = ar_[ar_[:, 1] > lin(P['fl'], ar_[:, 0]) + .035]; Q, _ = sd.at(ar_); H.tube(Q - [0, 0, .012], .010, 5, RUBBER, ao=.3)
+    vitrage(e); appui(e); n0 = len(H.V); c0 = len(C.V); o['details'](e); ancrer(e, n0, c0); controle(e, fine, n0) if d0 else None
     if 'mir' in P: retro(H, P['mir'], *o.get('mir', (PAINT, CARBON)))
     for hx, hy in P.get('handles', ()) if d0 else (): q, n_ = sd.at(A(hx, hy)); H.rbox(q + n_ * .001, (.150, .018, .006), .003, RUBBER, ao=.3); H.rbox(q + n_ * .004 + [0, .010, 0], (.150, .006, .008), .003, P.get('hmat', PAINT))
     for i, (xw, a_) in enumerate(zip(P['ax'], (PI - .55, -.30))): b_ = Mesh(); rd = o.get('disque', .222); b_.lathe([(-.035, rd * .68), (-.035, rd * 1.045), (.040, rd * 1.045), (.048, rd * .97), (.048, rd * .72), (.040, rd * .68)], (0, 0, 0), (0, 0, 1), 60 if d0 else 24, CALIPER, sharp=(1, 2, 3, 4), a0=a_, a1=a_ + .85); H.join(b_, False, None, (xw, yw, P['tr']))
-    X, _, _, _, _, c = body(P, .5); c['yd'] = c['yd'] - o.get('planche', 0.); interior(dict(H=H, C=C, p=P, X=X, c=c))
+    X, _, _, _, _, c = body(P, .5); c['yd'] = c['yd'] - o.get('planche', 0.); n1 = len(H.V), len(C.V); interior(dict(H=H, C=C, p=P, X=X, c=c)); [M.V.__setitem__(i, np.c_[q[:, 0], np.maximum(q[:, 1], lin(P['fl'], q[:, 0]) + .025), q[:, 2]]) for M, k in ((H, n1[0]), (C, n1[1])) for i in range(k, len(M.V)) for q in [np.asarray(M.V[i], float)] if len(q)]; pire = max(sous_vitre(G, H, n1[0]), sous_vitre(G, C, n1[1])) # rien de l'habitacle ne ressort sous le plancher
+    if pire > .06: print('CONTROLE %s habitacle : une pièce traversait la vitre de %.0f mm, ramenée dessous' % (id, pire * 1000))
     if d0 and o.get('balais', 1): balais(e)
     xc = P['gx'][1] + .15
     for V_, C_ in zip(H.V, H.C): # fond des phares : caché en vue conducteur, où le capot est ouvert
         if len(V_) and np.asarray(V_)[:, 0].min() > xc and int(C_[0, 3] * 255 / 8) in (LAMP, NEON, CHROME): C_[:, 2] = 1.
     ombrer([(H, False), (H, True), (C, False)], 36 if d0 else 20); [c_.__setitem__((slice(None), 0), c_[:, 0] * .55) for c_ in H.C if int(c_[0, 3] * 255 / 8) == RUBBER]; O = Mesh().join(H).join(H, True).join(C); D = {'car': O}; g2 = Mesh().join(GL).join(GL, True)
     if g2.V: D['verre'] = g2
-    nom = 'v_' + id + ('_1' if niv else ''); n = save(nom, D); v, _, _, c, f = O.arr(); print('%s %d triangles (peau %d) boîte %s %s %.0f s' % (nom, n, 2 * np_, v.min(0).round(3), v.max(0).round(3), time.time() - t0)); DET[0] = 1.; return n
+    nom = 'v_' + id + ('_1' if niv else ''); n = save(nom, feux_lisses(D)); v, _, _, c, f = O.arr(); print('%s %d triangles (peau %d) boîte %s %s %.0f s' % (nom, n, 2 * np_, v.min(0).round(3), v.max(0).round(3), time.time() - t0)); DET[0] = 1.; return n
 def poche(pr, a, b, prof, d=None, mur=RUBBER, fond=GRILLE, serre=.08, n=12, rond=.16, doux=False): # doux : contours en courbe continue ; si le creux est à cheval sur le milieu, sa lèvre ne se pose que du côté droit
     a, b = (spline(a, 40), spline(b, 40)) if doux else (a, b); p = Poche(pr, a, b, prof, d, mur, fond, serre, n, rond); p.s0 = min(q[1] for q in [*a, *b]) < 0 and pr.ax != 2; return p
 # ---------- 4. jantes
