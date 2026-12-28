@@ -9,9 +9,10 @@ Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour 
 - **Pour le joueur, caméra** : elle va voir la pièce choisie (aileron, roue au ras du sol, échappement, capot ouvert…) et reste dessus quand on tourne la voiture. Onglet Néon : la lumière baisse.
 - **Corrigé** : la bannière d'annonce passait derrière le compteur de crédits sur petit écran.
 - **Fait** : `tools/blender/atelier_images.py` (logo, affiches, écrans) puis `atelier_decor.py -- cuire` (Blender, environ 4 minutes : pièce, lumière et reflets précalculés dans `game/assets/decor`). `-- vue` donne un aperçu. Matière dans `atelier.gdshader`, reflets dans `atelier_ciel.gdshader`, cadrages dans `_vue_piece` (`garage.gd`), interface dans `_p_atelier` (`menu.gd`).
-- **Vérifié** : `verif.sh`, achats, refus et relecture de la sauvegarde par vrais clics (`at_achat`), chaque famille de pièces, dix véhicules de toutes tailles, toutes les pages du garage, invocation, jour, soir et nuit, PC et rendu téléphone, essais de physique `route bosse glisse`.
-- **Fluidité du garage** : temps de la carte graphique égal ou plus bas (PC 2,8 ms contre 3,1 à l'accueil ; rendu téléphone 1,0 contre 1,0 à 1,1).
-- **Pas vérifié** : un vrai iPhone, une manette.
+- **Vérifié** : `verif.sh`, achats, refus et relecture de la sauvegarde par vrais clics (`at_achat`), chaque famille de pièces, dix véhicules de toutes tailles, toutes les pages du garage, invocation, jour, soir et nuit, PC et rendu téléphone, essais de physique `route bosse glisse` (bosses : résultats identiques à `main`), les 17 courses se terminent.
+- **Fluidité du garage**, mesurée contre `main` : temps de la carte graphique égal ou plus bas (PC 2,9 ms contre 3,1 à 3,2 à l'accueil, 1,8 contre 2,0 à 2,1 à l'atelier ; rendu téléphone égal).
+- **Déjà là avant** : dans l'essai `bosse`, le Nomade reste bloqué après 6 m sur une pente de 32°.
+- **Pas vérifié** : un vrai iPhone, une manette, la version web exportée, la fluidité en conduite (dessin du monde non modifié).
 
 ## 28/12/2026 : dérapages, tôle froissée et atelier (Livio)
 
