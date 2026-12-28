@@ -2,6 +2,16 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : véhicules V3, groupe 3 (Tempest, F-01, Néon 86, Comète)
+
+- **Pour le joueur** : Tempest LMP : ailes en pontons séparées de la cabine, phares à trois étages, dérive de requin, aile portée par le dessus. Monoplace F-01 : museau en aiguille, pontons creusés dessous, ailes à étages, suspensions visibles, arceau, jantes sombres et pneus à bande de couleur. Néon 86 : carrure carrée, ailes en caisson, phares rectangulaires, damier de feux, persiennes, aile géante. Comète Rocket : museau rond à cône d'entrée d'air, phares ronds, dérives à feu rouge, vrai moteur-fusée avec réservoir, tuyaux et tuyère nervurée ; la flamme sort maintenant de la tuyère.
+- **Atelier** : `forge2.py` et `engins3.py` fabriquent les engins sans cabine de voiture (plusieurs coques, vraies ailes, panneaux). Ils serviront aux motos, bateaux et avions.
+- **Inchangé** : roues, collisions, caractéristiques, habitacles. Dans `vehicules.json` : noms des jantes, et place de la flamme de la Comète.
+- **Vérifié sur PC et en rendu téléphone** : jour, nuit, blanc, bleu, abîmée, vue conducteur, 12 vues en blanc mat. Contrôle automatique sans défaut sur trois voitures ; sur la Tempest, il reste un petit écart entre les deux sièges, invisible de dehors. `verif.sh` bon, courses `cala` et `nuit` finies avec la Comète. Pas essayé sur un vrai iPhone.
+- **Images par seconde**, anciens et nouveaux modèles alternés : 7,3 ms par image contre 7,4 et 6,8 contre 6,8 sur PC ; 3,0 contre 3,0 et 3,1 contre 3,0 en rendu téléphone.
+- **Poids, roues comprises** : de près, Tempest +6 %, F-01 +20 %, Néon 86 -28 %, Comète +10 % ; version légère, 42 à 52 % de moins.
+- **Encore imparfait** : en vue conducteur de la Tempest, le montant gauche cache une bonne partie de la vue. C'était déjà le cas avant ; l'habitacle n'a pas été touché.
+
 ## 28/12/2026 : véhicules V3, groupe 2 (Vesta, Mistral, Solane, Chronos) et reprise du groupe 1
 
 - **Pour le joueur** : quatre voitures refaites. Vesta R : coupé musclé à toit fuyant, trois griffes de lumière devant et derrière. Mistral : petite familiale ronde, gros yeux, becquet de toit, feux en C. Solane S : berline à trois volumes, calandre à lames horizontales, filets chromés, jantes à quinze rayons. Chronos 88 : coin rétro, deux nacelles de vol, ceinture lumineuse, enjoliveurs pleins ; elle replie toujours ses roues et s'envole.
