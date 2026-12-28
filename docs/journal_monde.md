@@ -2,6 +2,13 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : carte V3 et V2.1 réunies (Jules)
+
+- **Pour le joueur** : la nouvelle carte avec les véhicules refaits, les dérapages, les accidents et l'atelier de Livio.
+- **Fait** : `origin/main` (étiquette `v2.1`) réuni à la V3 dans la branche `v3-livio`. Deux conflits, `hud.gd` et `menu.gd` : les ajouts des deux côtés sont gardés (profondeur du sous-marin et jauge de nitro, nouveaux lieux et texte de la nitro).
+- **Vérifié** : 21 courses terminées, `tout_verifier.sh` (178 km de routes, 0 défaut, avec les nouveaux réglages de la Mistral), essais `route route2 route3 air eau bosse glisse accident frein_main carac`, glisse sur la neige, choc en ville, atelier et achats, PC et rendu du téléphone. Fluidité identique à la V3 seule, deux passages alternés : 166 à 257 images par seconde sur PC. Rendu du téléphone sur PC : 253 à 292.
+- **À savoir** : les temps de course sont un peu plus longs, car Livio a réduit les accélérations. Sur téléphone, il n'y a pas de bouton pour réparer hors course : il faut passer par le garage. Pas essayé sur un vrai iPhone.
+
 ## 28/12/2026 : V3, une carte pleine de vie (Jules)
 
 - **Pour le joueur** : de quoi faire dans chaque région. En montagne, on monte par une route à épingles jusqu'à une vraie station à 720 m, avec village, télécabines, télésièges, pistes balisées et skieurs. Au large, l'océan descend à 300 m : cité engloutie, chutes sous-marines, grotte, épaves, fumeurs noirs, station sous-marine, baleine et serpent géant. Un circuit de 5,28 km à l'échelle 1 occupe une île de la baie sud. Le désert gagne trois pyramides, un sphinx, une citadelle, un ver des sables et un grand canyon. La capitale et le château du lac sont bien plus grands. Hameaux, moulins, ruines, abbayes et temples dans la campagne. Quatre courses de plus, quatre plongées dans le menu Carte.

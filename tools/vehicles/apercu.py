@@ -35,6 +35,7 @@ def charger(vid, scene=None, suf='', dx=0., peinture=None):
     else: col = bpy.data.collections.new(vid + suf)
     if col.name not in [c.name for c in sc.collection.children]: sc.collection.children.link(col)
     V = json.load(open(os.path.join(D, 'vehicules.json'), encoding='utf8'))[vid]; objet(vid, lire('v_' + vid + suf), col, (dx, 0, 0), peinture=peinture)
+    for p in V.get('pieces', []): objet('%s_%s' % (vid, p['n']), lire(p['m'] + suf), col, (p['p'][0] + dx, p['p'][1], p['p'][2]), peinture=peinture)
     for i, w in enumerate(V.get('roues', [])): objet('%s_roue%d' % (vid, i), lire(w['m']), col, (w['p'][0] + dx, w['p'][1], w['p'][2]), w['p'][0] < 0)
     return col
 def studio(sc): # panneaux lumineux et sol gris : montre les arêtes

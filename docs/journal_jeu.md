@@ -2,6 +2,156 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : dérapages, tôle froissée et atelier (Livio)
+
+- **Pour le joueur, dérapages** : on peut partir en glisse au frein à main, en freinant dans le virage, en levant le pied ou en balançant la voiture d'un côté puis de l'autre. Contre-braquer à fond sur les gaz fait basculer la voiture dans l'autre sens. Un score s'affiche, multiplié à chaque changement de côté, perdu en cas de choc, et rapporte quelques crédits. Une petite traction comme la Mistral ne glisse qu'au frein à main.
+- **Pour le joueur, accidents** : la tôle se plie dans le sens du choc, le capot s'ouvre, les pare-chocs pendent puis s'arrachent et restent sur la route, avec la poutre métallique visible derrière. Phares cassés éteints, vitres fissurées ou brisées. Réparer remet tout.
+- **Pour le joueur, atelier** : 20 voitures à équiper : moteur visible capot ouvert et différent à chaque niveau, ailerons, lames, bas de caisse, ailes élargies, diffuseurs, échappements, prises d'air, barres de phares, hauteur, 7 jantes, étriers, bandes, vitres teintées. On essaie la pièce sur la voiture avant de l'acheter ; une pièce achetée se remet gratuitement.
+- **Fait** : `tools/vehicles/atelier.py` et `jantes_atelier.py` (Blender) produisent `a_*.vmsh`, `moteur_*.vmsh`, `j_*.vmsh` et `atelier.json` ; déformation dans `tole.gdshaderinc` ; pièces arrachées dans `debris.gd` ; glisse dans `_transfert` et `_derape` (`vehicule.gd`) ; score dans `hud.gd`. Réglages dans `conduite.gd`.
+- **Vérifié** : les 17 courses finissent, essais de physique, achats faits par de vrais clics puis relus depuis la sauvegarde, les 20 voitures équipées regardées des deux côtés, accidents de jour, de nuit et en ville, PC et rendu téléphone.
+- **Fluidité** : inchangée. Trois passages alternés avant et après : PC 128 images par seconde en ville et 94 à 102 en course, rendu téléphone environ 265 et 184. Le premier passage PC, bridé car l'ordinateur était sur batterie, est écarté. Environ 9 Mo de plus à télécharger pour le jeu.
+- **Pas vérifié** : un vrai iPhone, une manette. La sensation de glisse reste à juger par Livio.
+
+## 28/12/2026 : conduite plus réaliste (dérapages, accidents, vitesses, nitro), demandé par Livio
+
+- **Dérapage** : avec Espace en virage, la voiture tourne vraiment au lieu de filer tout droit. À 90 km/h, en 1,5 s, la trajectoire tourne de 34° avec la Mistral (17° avant), 39° avec la Vesta (11° avant), 36° avec le Brutus (12° avant). L'angle se tient tout seul entre 32 et 43° selon la voiture (il montait jusqu'à 70°).
+- **Accidents** : après un gros choc, le moteur coupe jusqu'à 1,9 s, les pneus glissent et la voiture peut partir en toupie. Tôle enfoncée jusqu'à 52 cm (26 avant), en plis ; un petit choc n'efface plus une grosse bosse. Morceaux et verre projetés, vapeur du radiateur, puis fumée noire. Très abîmée, la voiture perd de la puissance et peut tirer d'un côté. **R répare**, sortir du garage aussi.
+- **Vitesses** : toutes les voitures, motos et quads accélèrent moins fort, surtout les simples. 0 à 100 : Mistral 7,3 s (5,5 avant), Solane 6,6 (4,6), Vesta 5,0 (3,6), Livreur 15,4 (10,3), Sélène 2,7 (2,2). Vitesse maximale baissée pour dix véhicules trois étoiles (Mistral 188 km/h au lieu de 212).
+- **Nitro** : plus fournie d'office. Elle s'achète à l'atelier (Performances), seulement pour les sportives (liste `NITRO` de `catalogue.gd`). Comète, Zéphyr et Foudre l'ont d'origine. Poussée proportionnelle au moteur, recharge plus lente. Une amélioration « Nitro » déjà achetée reste valable, même sur une voiture hors liste.
+- **Réglages** : tout est en haut de `conduite.gd` (`DERAPE_VIRE`, `WATT`, `DEPART`, `NITRO_…`, `CHOC_…`).
+- **Essais ajoutés** : `essai.sh frein_main:mistral,vesta` et `essai.sh accident:mistral,selene` ; parties `choc1`, `choc2`, `choc_ville`, `nitro`.
+- **Vérifié** : `verif.sh`, les 17 courses finissent, `route2 bosse air eau`, choc avec une voiture de la circulation, images PC et rendu téléphone.
+- **Pas vérifié** : sensation au volant (à juger par Livio), vrai iPhone, comparaison d'images par seconde avant et après, difficulté des courses pour un joueur sans nitro. Hors course sur téléphone, il n'y a pas de bouton de réparation : il faut passer par le garage.
+
+## 28/12/2026 : véhicules V3, reprise des voitures avec le dernier atelier
+
+- **Défauts relevés à la relecture, corrigés** : Y du phare de la Vulcan (une seule pièce, bouts droits) et nervures derrière ses feux ; lames de la grille arrière de la Tempest qui entraient dans le feu ; marche de la bande avant de la Kryos ; pointes de la calandre de l'Atlas (même écart partout) ; coin de poupe et liston de la Riviera ; semelle de l'aile avant de la Monoplace.
+- **Trouvé en plus, et corrigé** : les prises d'air de capot du Kairos et du Nomade se dessinaient sur le pare-brise, celles du Bûcheron et du Titan touchaient son joint ; ailette tordue de la Comète ; angle de l'échappement de l'Ambre.
+- **Joint noir au pied des vitres** : il suit maintenant le bord exact du pavillon sur toutes les voitures de l'atelier, coins compris. Avant, il coupait les angles ou disparaissait dans la caisse. Le pavillon est aussi plus lisse dans ses courbes.
+- **Contrôles automatiques ajoutés** : prise d'air sous une vitre, creux sans fond (`forge.py`), lame qui entre dans un feu (`controle.py`, qui compare déjà la gauche et la droite).
+- **Refait** : les 21 voitures de `voitures3.py`, l'Aurion, la Riviera et la Monoplace ; vues de loin et vignettes. Poids de près : +20 % au plus ; versions légères : de -36 à -54 %.
+- **Vérifié** : 12 vues en blanc mat pour douze voitures, gros plan du pare-brise pour toutes ; en jeu, PC et rendu téléphone, Kairos, Nomade, Bûcheron et Mistral. `verif.sh` bon.
+
+### Contrôle final V3
+
+- 17 courses sur 17 finies. Essais `route route2 route3 air eau bosse` lancés sans erreur. Fiches des véhicules : seuls les noms des jantes et la place des flammes de la Comète changent.
+- Images par seconde, mesurées avec Sélène, Tempest, Nomade et Kairos : 0,1 ms d'écart au plus, PC et rendu téléphone.
+- **Imparfait** : vitres opaques du bus et du camion ; légères facettes en haut du bus ; rampe de la patrouille fixe ; taxi et patrouille gardent la caisse de la Solane ; jamais essayé sur un vrai iPhone ; version web pas reconstruite.
+- **À reprendre** : attendre l'accord de Livio avant de fusionner la pull request 14.
+
+## 28/12/2026 : véhicules V3, groupe 10 (taxi, patrouille, bus, camion)
+
+- **Pour le joueur** : Taxi : la nouvelle Solane avec un lumineux « TAXI » lisible des deux côtés, damier le long des portes, protections noires, enjoliveurs. Patrouille : rampe bleue, pare-buffle, portes claires marquées PATROUILLE, numéro 47 sur le toit, jantes noires, deux antennes. Bus : face vitrée arrondie, girouette lumineuse, portes doubles à droite, bandeau de vitres, livrée en vague qui contourne les roues, moteur à persiennes, vraies jantes. Camion : cabine à grande calandre et visière, déflecteur galbé, caisse nervurée à bandes inclinées, rideau et hayon, réservoir, coffre, échappement vertical.
+- **Vue conducteur du bus et du camion** : avant, une vitre noire bouchait la route. Elle est dégagée, avec une planche de bord et un volant simples.
+- **Rampe bleue** : une ligne dans `modele.gd` (couleur du néon pour la patrouille seulement). Elle reste fixe, elle ne clignote pas : le réglage `gyro` du shader existe, mais rien ne l'allume dans le jeu.
+- **Inchangé** : roues, collisions, caractéristiques, place du conducteur. Dans `vehicules.json`, seuls les noms des jantes changent. Recettes : `voitures3.py` (taxi, patrouille) et `trafic3.py` (bus, camion).
+- **Vues de loin** (`t_`, `u2_`, couleurs) refaites, même poids. `lointain.py` retire maintenant les nervures et les baguettes des longs véhicules : elles déformaient la cabine du camion.
+- **Vérifié sur PC et en rendu téléphone** : jour, nuit, autre couleur, abîmé, vue conducteur, 12 vues en blanc mat. `verif.sh` bon ; course `cala` finie avec la patrouille et `nuit` avec le camion ; `essai.sh carac` normal pour les quatre. Pas essayé sur un vrai iPhone.
+- **Images par seconde**, anciens et nouveaux modèles alternés, quatre à l'écran : aucune différence mesurable (8,0 et 7,6 ms par image sur PC, 3,0 ms en rendu téléphone, à 0,1 ms près).
+- **Poids, roues comprises** : de près, -5 % (Taxi), -1 % (Patrouille), +20 % (Bus et Camion, la limite : ils partaient de simples boîtes) ; version légère, -49 à -68 %.
+- **Encore imparfait** : pas d'intérieur visible derrière les vitres teintées du bus et du camion ; petites facettes sur l'arrondi avant du toit du bus.
+
+## 28/12/2026 : véhicules V3, groupe 9 (les six appareils volants)
+
+- **Pour le joueur** : Foudre F-9 : chasseur à double aile en triangle, entrées d'air en biseau, tuyères en dents de scie, F-9 sur le nez et 9 sur les dérives. Condor : nez vitré presque droit, caisse haute, deux turbines ouvertes avec leurs aubes, treuil, porte sur rails, flotteurs latéraux qui portent les roues. Martinet 300 : gros capot rond ouvert sur sept cylindres, rayons de soleil sur l'aile, dérive haubanée. Colibri : bulle en goutte, poutre très fine, patins galbés, arceau de queue. Alizé : petit nez rond, cabine vitrée jusqu'à l'arrière, aile effilée. Cormoran : hydravion de brousse, moteur en étoile, cabine carrée, double hauban, flotteurs à marche, échelle.
+- **Pièces tournantes neuves** : hélices à pales vrillées, rotors avec plateau et biellettes. Mêmes rayons et mêmes nombres de pales.
+- **Inchangé** : collisions, caractéristiques, roues, place du pilote, vues pilote. `vehicules.json` n'est pas modifié. Tout est dans `tools/vehicles/avions3.py`.
+- **Vérifié en vol, sur PC et en rendu téléphone** : jour, nuit, autre couleur, abîmé, vue pilote, 12 vues en blanc mat. `verif.sh` bon ; courses `ciel` finie avec le Martinet et `canyon` avec la Foudre ; `essai.sh air` : les six décollent, tournent et se posent. Pas essayé sur un vrai iPhone.
+- **Images par seconde**, anciens et nouveaux modèles alternés, six appareils à l'écran : aucune différence mesurable (5,4 et 5,2 ms par image sur PC, 2,1 ms en rendu téléphone, à 0,1 ms près).
+- **Poids** : de près, de -20 % (Colibri) à +17 % (Cormoran) ; version légère, de -18 % (Foudre) à égal (Colibri).
+- **Trouvé à la relecture, et corrigé** : filets déchirés ou enfoncés dans la coque, échappements ouverts sur le vide, pneus qui perçaient leur carénage, turbines du Condor noyées dans le capot et phares avant cachés sous sa peau, feux et taquets qui flottaient.
+- **Encore imparfait** : le nez vitré du Condor garde de légères facettes ; à travers les vitres du Condor, du Colibri, de l'Alizé et du Cormoran, on ne voit pas d'intérieur (vitres teintées, comme avant).
+- **Ensuite** : groupe 10 (véhicules de la circulation), puis refaire les voitures des groupes 1 à 3 avec les dernières corrections de l'atelier et les défauts relevés à la relecture (Y du phare de la Vulcan, feux arrière droits de la Tempest, bande avant de la Kryos, calandre de l'Atlas, poupe de la Riviera, aile avant de la Monoplace), puis contrôle général et les 17 courses.
+
+## 28/12/2026 : véhicules V3, groupe 8 (les six bateaux)
+
+- **Pour le joueur** : Lame 40 : deux coques en lame de couteau à redans, deux verrières d'avion de chasse, grandes dérives numérotées, quatre gros moteurs. Nautile : goutte d'eau cerclée, collerette rivetée, ballasts jumeaux, propulseurs carénés à cinq pales, croix de queue, bras articulé. Riviera : pont en lattes, deux cockpits, pare-brise en V, coque vernie couleur acajou, chromes, pavillon. Aéro 6 : jupe à plis, grande bulle, soufflante à redresseurs, deux gouvernails arrondis. Écume : gros boudins à cônes, filière, console galbée, selle double, arceau avec radar. Raie : deux ailes de raie, selle à deux étages, cale-pieds striés, petite bulle, plage arrière.
+- **Riviera** : la coque prend maintenant la couleur choisie dans le garage (acajou d'origine). Avant, elle restait en bois quelle que soit la couleur. Le pont reste en bois.
+- **Inchangé** : flottaison, collisions, caractéristiques, place du pilote, vues conducteur. `vehicules.json` n'est pas modifié. L'hélice de l'Aéro 6 est celle d'avant.
+- **Vérifié sur l'eau, sur PC et en rendu téléphone** : jour, nuit, autre couleur, abîmé, vue conducteur, 12 vues en blanc mat. `verif.sh` bon ; course `regate` finie avec la Riviera et la Lame ; `essai.sh eau` : les six flottent droit, le Nautile plonge et remonte. Pas essayé sur un vrai iPhone.
+- **Images par seconde**, anciens et nouveaux modèles alternés, six engins à l'écran : 9,0 ms par image contre 10,1 et 6,2 contre 9,3 sur PC ; 3,7 contre 3,8 et 5,1 contre 6,1 en rendu téléphone.
+- **Poids** : de près, de +4 % (Lame) à +20 % (Raie, la limite) ; version légère, de -1 % (Aéro) à -60 % (Écume).
+- **Trouvé à la relecture, et corrigé** : poupe de la Riviera ondulée, filet de la Lame qui disparaissait dans la coque, numéro de la Raie coupé, main courante et taquets de l'Aéro qui flottaient de 3 cm, étrave de l'Écume ouverte au milieu, sangles ondulées.
+- **Encore imparfait** : phares et soufflante de l'Aéro un peu anguleux (son budget est très petit) ; chiffres de la Lame taillés gros ; en vue conducteur de la Riviera, on voit le pont mais pas le tableau de bord, comme avant.
+
+## 28/12/2026 : véhicules V3, groupe 7 (les sept motos)
+
+- **Pour le joueur** : Zéphyr : aiguille volante, quatre réacteurs avec vraies hélices, deux dérives à bout lumineux. Lumen : un seul arc d'une roue à l'autre, roues sans moyeu, ruban de lumière continu. Faucon : flancs en lame ouverts sur le moteur, bec à deux fentes de lumière, ailerons. Spectre : électrique, batterie à ailettes apparente, moteur cerclé de lumière. Criquet : cross haute sur pattes, protège-mains, pneus à crampons. Vagabonde : rétro, deux cylindres, selle surpiquée, soufflets, rayons chromés. Libellule : scooter à tablier galbé, joues rondes, porte-bagages.
+- **La fourche tourne** avec tout ce qu'elle porte (garde-boue, phare, compteurs), sur les cinq motos qui en ont une.
+- **Inchangé** : roues, collisions, caractéristiques, place du pilote. Dans `vehicules.json`, seuls les noms des jantes changent.
+- **Vérifié sur PC et en rendu téléphone** : jour, nuit, autre couleur, abîmée, vue conducteur, 12 vues en blanc mat. `verif.sh` bon ; courses `cala` et `nuit` finies avec la Faucon, `lianes` avec le Criquet, `canyon` avec le Zéphyr ; physique de route et de vol bonne. Pas essayé sur un vrai iPhone.
+- **Images par seconde**, anciens et nouveaux modèles alternés, cinq motos à l'écran : 7,1 ms par image contre 7,2 et 6,7 contre 6,6 sur PC ; 3,1 contre 3,1 et 3,0 contre 3,0 en rendu téléphone.
+- **Poids, roues comprises** : de près, de +3 % (Spectre) à +20 % (Criquet, Vagabonde, la limite) ; version légère, de 0 (Zéphyr) à -57 % (Lumen).
+- **Trouvé à la relecture, et corrigé** : flanc de la Faucon retourné par une découpe ratée, réacteurs du Zéphyr à l'envers, pointes de la Lumen traversées par les pneus, compteurs de la Spectre et de la Lumen cachés par la coque, bord déchiré du garde-boue de la Libellule, pot du Criquet dans la plaque.
+- **Atelier** : l'orientation des faces et les découpes sont maintenant contrôlées par le volume (`orienter` et `coupe`, dans `aurion.py`).
+- **Encore imparfait** : ressorts anguleux de très près ; feux arrière de la Faucon très fins ; tableau de bord de la Spectre collé à la bulle.
+
+## 28/12/2026 : véhicules V3, groupe 6 (Scarabée, Mule, Puce)
+
+- **Pour le joueur** : Scarabée : vrai buggy de sable, cage en tubes, capot court, phares grillagés, rampe de quatre feux, longues suspensions à ressorts rouges, moteur à plat apparent, fanion. Mule : quad de ferme, deux grandes coques qui couvrent les roues, pare-buffle, treuil, porte-bagages avec corde et caisse, repose-pieds crantés. Puce : kart de course, châssis rouge apparent, baquet, numéro 7, radiateur, pot de détente, pontons.
+- **Inchangé** : roues, collisions, caractéristiques, habitacles. Dans `vehicules.json`, seuls les noms des jantes changent.
+- **Vérifié sur PC et en rendu téléphone** : jour, nuit, autre couleur, abîmé, vue conducteur, 12 vues en blanc mat. `verif.sh` bon, courses `cala` et `nuit` finies avec le Scarabée. Pas essayé sur un vrai iPhone.
+- **Images par seconde**, anciens et nouveaux modèles alternés : 7,2 ms par image contre 7,2 et 6,7 contre 6,6 sur PC ; 2,9 contre 2,9 et 2,9 contre 2,9 en rendu téléphone.
+- **Poids, roues comprises** : de près, Scarabée et Mule +20 % (la limite), Puce +9 % ; version légère, 47 à 62 % de moins.
+- **Trouvé à la relecture, et corrigé** : trou au fond des phares et des feux de la Mule, coins du siège de la Puce, sangles enfoncées dans le coussin, barre de direction du Scarabée sans attache, caisse, crochet et siège qui flottaient de quelques millimètres.
+- **Atelier** : nouveau contrôle automatique `trous` (forge.py) : il signale tout creux par lequel on voit le jour.
+- **Encore imparfait** : ressorts anguleux de très près ; la Puce n'a pas de feux, comme avant.
+
+## 28/12/2026 : véhicules V3, groupe 5 (Nomade, Bûcheron, Atlas, Livreur)
+
+- **Pour le joueur** : Nomade : 4x4 à l'ancienne, panneaux plats, phares ronds, toit blanc, galerie chargée, prise d'air haute, roue de secours, jantes en tôle percée. Bûcheron : nez haut, calandre énorme, phares empilés, benne pleine de rondins, coffre à outils, arceau, cinq feux ambre sur le toit. Atlas : grand SUV chic, calandre à pointes de diamant, traits de lumière verticaux, montants arrière noirs, bandeau de feux. Livreur : fourgon à nez court et pare-brise géant, protections noires, deux portes arrière, dessin de colis sur le flanc.
+- **Inchangé** : roues, collisions, caractéristiques, habitacles. Dans `vehicules.json`, seuls les noms des jantes changent.
+- **Vérifié sur PC et en rendu téléphone** : jour, nuit, autre couleur, abîmé, vue conducteur, 12 vues en blanc mat. `verif.sh` bon, courses `cala` et `nuit` finies avec le Bûcheron. Pas essayé sur un vrai iPhone.
+- **Images par seconde**, anciens et nouveaux modèles alternés : 7,5 ms par image contre 7,5 et 6,9 contre 6,9 sur PC ; 2,9 contre 2,8 et 3,0 contre 3,0 en rendu téléphone. Mesure faite avant les dernières retouches, qui ajoutent environ 1 000 triangles par voiture.
+- **Poids, roues comprises** : de près, de -1 % (Bûcheron) à +15 % (Nomade) ; version légère, 41 à 50 % de moins.
+- **Trouvé à la relecture en blanc mat, et corrigé** : filet clair coupé autour des lunettes arrière et coins de joints anguleux (le joint suit maintenant exactement la découpe de la vitre, dans `forge.py`), pied de la prise d'air du Nomade déchiré, charnières du Livreur à moitié enfoncées, baguettes sur le joint de porte. Kairos et Titan refaits avec ces corrections.
+- **Encore imparfait** : petite pointe noire de 2 cm au pied du montant de pare-brise du Livreur ; joint de capot du Bûcheron un peu ondulé ; pare-chocs du Nomade très simples.
+
+## 28/12/2026 : véhicules V3, groupe 4 (Brutus, Ambre 61, Kairos, Titan)
+
+- **Pour le joueur** : Brutus 427 : nez en surplomb, calandre chromée à quatre phares, prise d'air qui sort du capot, échappements sous les portes, pneus à liseré blanc. Ambre 61 : ailes longues et rondes, bouche ovale, phares au fond de deux ovales, demi pare-chocs, jantes à rayons. Kairos RS4 : hayon droit, quatre longue-portée, double aileron, bavettes, pneus à crampons, numéro 8. Titan 6x6 : calandre à barreaux, une seule aile au-dessus des quatre roues arrière, benne avec roue de secours et bidons, cheminées.
+- **Inchangé** : roues, collisions, caractéristiques, habitacles. Dans `vehicules.json`, seuls les noms des jantes changent.
+- **Vérifié sur PC et en rendu téléphone** : jour, nuit, blanc, bleu, abîmée, vue conducteur, 12 vues en blanc mat. `verif.sh` bon, courses `cala` et `nuit` finies avec la Kairos. Pas essayé sur un vrai iPhone.
+- **Images par seconde**, anciens et nouveaux modèles alternés : 7,2 ms par image contre 7,4 et 6,8 contre 6,8 sur PC ; 3,0 contre 2,9 et 3,0 contre 3,0 en rendu téléphone.
+- **Poids, roues comprises** : de près, Brutus +4 %, Ambre +1 %, Kairos -5 %, Titan +10 % ; version légère, 42 à 54 % de moins.
+- **Trouvé à la relecture en blanc mat, et corrigé** : toit de la Kairos qui débordait sur ses feux, plancher noir de l'Ambre visible derrière les roues, arceau avant du Titan qui finissait dans le vide ; dans le groupe 3, lame de flanc trop courte sur la Tempest.
+- **À faire** : le même plancher noir dépasse un peu dans les passages de roues des voitures des groupes 1 à 3. La correction est dans `forge.py` ; elles seront refaites à la fin.
+- **Encore imparfait** : manilles du Titan trop simples de près ; léger plissé dans l'angle arrière du toit de la Kairos et du Titan ; lentilles des longue-portée extérieures de la Kairos posées sans fixation visible.
+- **À savoir** : `garage_cars.py` et `engins.py` sautent maintenant tous les véhicules refaits.
+
+## 28/12/2026 : véhicules V3, groupe 3 (Tempest, F-01, Néon 86, Comète)
+
+- **Pour le joueur** : Tempest LMP : ailes en pontons séparées de la cabine, phares à trois étages, dérive de requin, aile portée par le dessus. Monoplace F-01 : museau en aiguille, pontons creusés dessous, ailes à étages, suspensions visibles, arceau, jantes sombres et pneus à bande de couleur. Néon 86 : carrure carrée, ailes en caisson, phares rectangulaires, damier de feux, persiennes, aile géante. Comète Rocket : museau rond à cône d'entrée d'air, phares ronds, dérives à feu rouge, vrai moteur-fusée avec réservoir, tuyaux et tuyère nervurée ; la flamme sort maintenant de la tuyère.
+- **Atelier** : `forge2.py` et `engins3.py` fabriquent les engins sans cabine de voiture (plusieurs coques, vraies ailes, panneaux). Ils serviront aux motos, bateaux et avions.
+- **Inchangé** : roues, collisions, caractéristiques, habitacles. Dans `vehicules.json` : noms des jantes, et place de la flamme de la Comète.
+- **Vérifié sur PC et en rendu téléphone** : jour, nuit, blanc, bleu, abîmée, vue conducteur, 12 vues en blanc mat. Contrôle automatique sans défaut sur trois voitures ; sur la Tempest, il reste un petit écart entre les deux sièges, invisible de dehors. `verif.sh` bon, courses `cala` et `nuit` finies avec la Comète. Pas essayé sur un vrai iPhone.
+- **Images par seconde**, anciens et nouveaux modèles alternés : 7,3 ms par image contre 7,4 et 6,8 contre 6,8 sur PC ; 3,0 contre 3,0 et 3,1 contre 3,0 en rendu téléphone.
+- **Poids, roues comprises** : de près, Tempest +6 %, F-01 +20 %, Néon 86 -28 %, Comète +10 % ; version légère, 42 à 52 % de moins.
+- **Encore imparfait** : en vue conducteur de la Tempest, le montant gauche cache une bonne partie de la vue. C'était déjà le cas avant ; l'habitacle n'a pas été touché.
+
+## 28/12/2026 : véhicules V3, groupe 2 (Vesta, Mistral, Solane, Chronos) et reprise du groupe 1
+
+- **Pour le joueur** : quatre voitures refaites. Vesta R : coupé musclé à toit fuyant, trois griffes de lumière devant et derrière. Mistral : petite familiale ronde, gros yeux, becquet de toit, feux en C. Solane S : berline à trois volumes, calandre à lames horizontales, filets chromés, jantes à quinze rayons. Chronos 88 : coin rétro, deux nacelles de vol, ceinture lumineuse, enjoliveurs pleins ; elle replie toujours ses roues et s'envole.
+- **Groupe 1 et Aurion repris** : phares de la Sélène en croissant étroit (l'ancien contour faisait des zigzags et le filet sortait), feu arrière de la Sélène d'un seul trait, Y de la Vulcan droit et entier dans son logement, vrai arrondi à l'arrière de la Kryos, lames de l'Aurion et sortie d'air de la Céleste rentrées dans leur logement, tableau de bord qui traversait le pare-brise abaissé, filets rouges des feux sans petits carrés.
+- **Contrôle automatique** : chaque fabrication cherche les pièces qui dépassent de leur creux, les creux mal ouverts, les restes de peau et l'habitacle qui perce la vitre. `blender -b --python tools/vehicles/controle.py -- sortie id...` ajoute la symétrie, les pièces détachées et des gros plans sans reflets. Il retrouve bien l'ancien défaut de la Sélène.
+- **Inchangé** : dans `vehicules.json`, seuls les noms des jantes changent. Aucun modèle hors de ces neuf voitures n'a changé.
+- **Vérifié sur PC et en rendu téléphone** : jour, nuit, blanc, bleu, voiture abîmée, vue conducteur ; vol de la Chronos sur PC. `verif.sh` bon, courses `cala` et `nuit` finies avec la Vesta. Pas essayé sur un vrai iPhone, version web non refaite.
+- **Images par seconde**, anciens et nouveaux modèles alternés, tout le groupe à l'écran : groupe 2, 7,6 ms par image contre 7,7 (de loin) et 7,4 contre 7,3 (de près) sur PC, 5,7 contre 5,6 et 6,8 contre 6,7 en rendu téléphone. Groupe 1 repris : égal ou plus rapide. Mesure faite avant les toutes dernières retouches, qui n'ajoutent presque rien.
+- **Poids, roues comprises** : de près, de -21 % (Chronos) à +18 % (Aurion) ; version légère, 32 à 54 % de moins ; versions de circulation identiques.
+- **À savoir** : `vehicule.gdshader` a une variante lisse des feux rouges, réservée aux voitures refaites (largeur du point = 1). Les autres véhicules gardent leur dessin.
+- **Encore imparfait** : facettes visibles sur les ronds du modèle léger, vu de très près ; intérieurs simples derrière les vitres ; fines bandes d'ombre sur les carrosseries claires en rendu téléphone.
+
+## 28/12/2026 : véhicules V3, groupe 1 (Sélène, Vulcan, Kryos, Céleste)
+
+- **Pour le joueur** : quatre voitures refaites, chacune avec sa silhouette, ses phares et ses jantes. Sélène GTX : longue queue tombante, aile haute sur deux cols de cygne, phares et feux en croissant. Vulcan SV : coin à facettes, passages de roues à pans coupés, feux en Y, capot moteur à écailles. Kryos E : un seul arc du nez à la poupe, nez fermé, trait de lumière devant et anneau derrière. Céleste GT : long capot, cabine reculée, calandre à lames verticales, doubles phares ronds.
+- **Finitions** : vrais joints creusés, vitrage d'un seul tenant avec joints réguliers, pneus à flanc bombé, jantes creusées avec disque et étrier visibles, bords arrondis, essuie-glaces posés sur la vitre. L'Aurion V12 reçoit les mêmes : jantes mieux finies, joints creusés, dérives de diffuseur logées dans leur creux, montant de pare-brise propre.
+- **Inchangé** : empattement, roues, collisions, caractéristiques et habitacle. Dans `vehicules.json`, seuls les noms des jantes changent. À l'œil, la longueur bouge de 4 cm au plus, l'aile de la Sélène monte 10 cm plus haut, et le point le plus bas de la carrosserie remonte de 11 à 19 cm selon la voiture (cela ne change pas la conduite, qui n'utilise que la fiche). Aucun fichier de modèle hors de ces cinq voitures n'a changé.
+- **Vérifié sur PC et en rendu téléphone** : jour, nuit, blanc, bleu, voiture abîmée, vue conducteur, gros plans. `verif.sh` bon, courses `cala` et `nuit` finies avec la Vulcan. Pas essayé sur un vrai iPhone, et la version web n'a pas été refaite.
+- **Images par seconde**, anciens et nouveaux modèles alternés, cinq voitures à l'écran : 7,4 ms par image contre 7,5 sur PC, 3,1 contre 3,1 en rendu téléphone (sur ce PC). Pas de perte mesurable.
+- **Poids** : 50 900 à 59 400 triangles de près (57 300 à 61 500 avant), 14 500 à 17 100 pour le modèle léger (20 700 à 21 700 avant). Les jantes ont maintenant une version légère.
+- **À savoir** : `forge.py` est l'atelier commun, `voitures3.py` décrit chaque voiture. Refaire une voiture : `blender -b --python tools/vehicles/voitures3.py -- selene`, puis `lointain.py` et `peaux.py` si elle roule dans la circulation, et `vignettes.sh selene`.
+- **Encore imparfait** : de légères stries dans les reflets de l'aile arrière de la Kryos et de la Sélène, vues de très près ; en rendu téléphone, de fines bandes d'ombre sur les carrosseries claires en lumière rasante.
+
 ## 27/12/2026 : nouvelle Aurion V12
 
 - **Pour le joueur** : l'Aurion V12 a une nouvelle carrosserie et ses propres jantes. Flancs creusés avec une arête, vraies prises d'air, phares en fente, capot moteur à lames entre deux arcs-boutants, feux dans un bandeau sombre, bas de l'arrière en carbone. C'est l'essai de style : aucune autre voiture ne change.
