@@ -22,7 +22,7 @@ void fragment() {
 #else
 	vec4 v = INV_PROJECTION_MATRIX * vec4(vec3(SCREEN_UV, z) * 2.0 - 1.0, 1.0);
 #endif
-	vec3 o = INV_VIEW_MATRIX[3].xyz, q = (INV_VIEW_MATRIX * vec4(v.xyz / v.w, 1.0)).xyz, d = q - o; float tm = length(d); d /= max(tm, 0.001); if (!(tm < 7000.0)) tm = 7000.0;
+	vec3 o = INV_VIEW_MATRIX[3].xyz, q = (INV_VIEW_MATRIX * vec4(v.xyz / v.w, 1.0)).xyz, d = q - o; float tm = length(d); d /= max(tm, 0.001); if (!(tm < 7000.0)) tm = 7000.0; if (d.y < 0.0 && o.y > 0.0) tm = min(tm, o.y / -d.y); /* le rayon s'arrête à la surface de la mer, pas au fond : sinon la mer devenait bleu pâle au bord de la carte */
 #ifdef HQ
 	const int NH = 6;
 #else

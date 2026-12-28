@@ -13,21 +13,21 @@ def vmsh(b):
     r = [b[:8]]; ns = struct.unpack_from('<I', b, 4)[0]; o = 8
     for _ in range(ns):
         nv, ni, fl = struct.unpack_from('<III', b, o + 32); r.append(b[o:o + 44]); o += 44
-        r += [arr(b, o, nv * 3, 2 ** -13), arr(b, o + nv * 12, nv * 3, 2 ** -7), arr(b, o + nv * 24, nv * 2, 2 ** -13)]; o += nv * 32
+        r += [arr(b, o, nv * 3, 2 ** -13), arr(b, o + nv * 12, nv * 3, 2. ** -(5 if id_ == 4 else fin[1])), arr(b, o + nv * 24, nv * 2, 2 ** -13)]; o += nv * 32
         if fl & 1: r.append(arr(b, o, nv * 2, 2 ** -13)); o += nv * 8
         k = nv * 4 + ni * 4; r.append(b[o:o + k]); o += k
     r.append(b[o:]); return b''.join(r)
 def vprs(b):
     nj = struct.unpack_from('<I', b, 4)[0]; o = 8 + nj * 16 + 4; ns = struct.unpack_from('<I', b, o - 4)[0]; r = [b[:o]]
     for _ in range(ns):
-        nv, ni = struct.unpack_from('<II', b, o + 32); r.append(b[o:o + 40]); o += 40; r += [arr(b, o, nv * 3, 2 ** -14), arr(b, o + nv * 12, nv * 3, 2 ** -7)]; o += nv * 24; k = nv * 12 + ni * 4; r.append(b[o:o + k]); o += k
+        nv, ni = struct.unpack_from('<II', b, o + 32); r.append(b[o:o + 40]); o += 40; r += [arr(b, o, nv * 3, 2 ** -14), arr(b, o + nv * 12, nv * 3, 2. ** -(5 if id_ == 4 else fin[1]))]; o += nv * 24; k = nv * 12 + ni * 4; r.append(b[o:o + k]); o += k
     r.append(b[o:]); return b''.join(r)
-def vpak(b):
+def vpak(b, fin=(9, 7, 10)): # précision gardée : positions, normales, dessin (2^-n) ; les secteurs lointains du téléphone se contentent de 3 cm
     B = bytearray(b)
     for i in range(struct.unpack_from('<I', b, 4)[0]):
         id_, cx, cz, nv, ni, o, y0, y1, sz = struct.unpack_from('<IiiIIIffI', b, 8 + i * 36)
-        B[o:o + nv * 12] = arr(b, o, nv * 3, 2 ** -9)
-        if id_ != 3: B[o + nv * 12:o + nv * 24] = arr(b, o + nv * 12, nv * 3, 2 ** -7); B[o + nv * 24:o + nv * 32] = arr(b, o + nv * 24, nv * 2, 2 ** -10)
+        B[o:o + nv * 12] = arr(b, o, nv * 3, 2. ** -(5 if id_ == 4 else fin[0]))
+        if id_ != 3: B[o + nv * 12:o + nv * 24] = arr(b, o + nv * 12, nv * 3, 2. ** -(5 if id_ == 4 else fin[1])); B[o + nv * 24:o + nv * 32] = arr(b, o + nv * 24, nv * 2, 2. ** -(6 if id_ == 4 else fin[2]))
     return bytes(B)
 GD = '''extends SceneTree
 func _init() -> void:
@@ -111,7 +111,7 @@ def forets(D): # forêts lointaines : secteurs de 1024 m, arbres mélangés avec
             a = np.concatenate(S[k]).copy(); a = a[r.permutation(len(a))]; a[:, 15] = (np.arange(len(a)) + .5) / max(len(a), 1); f.write(struct.pack('<Iff', len(a), a[:, 7].min() if len(a) else 0, a[:, 7].max() if len(a) else 0) + a.astype('<f4').tobytes())
 def tel():
     t = time.time(); D = 'build/leger_tel/'; os.makedirs(D, exist_ok=True); open(D + 'project.godot', 'w').write('config_version=5\n[application]\nconfig/name="tel"\n[compression]\nformats/zstd/compression_level=17\n'); C = {}
-    for f in ('infra', 'ville', 'monuments', 'decors'): lire_vpak(A + f'world/{f}.vpak', C)
+    for f in ('infra', 'ville', 'monuments', 'decors', 'v3', 'v3n'): lire_vpak(A + f'world/{f}.vpak', C)
     R = {}; G = {}
     for (id_, cx, cz, sz), L in C.items():
         q = reunir(L); lo, hi = min(e[1] for e in L), max(e[2] for e in L); R[(id_, cx, cz, sz)] = (q, lo, hi)
@@ -130,7 +130,7 @@ def tel():
     ks = sorted(R); o = 8 + len(ks) * 36; T_ = b''; B = []
     for k in ks:
         q, lo, hi = R[k]; d = b''.join(a.tobytes() for a in q); ni = q[5].size if len(q) > 1 else 0; T_ += struct.pack('<IiiIIIffI', k[0], k[1], k[2], len(q[0]), ni, o, lo, hi, k[3]); B.append(d); o += len(d)
-    b = open(A + 'world/infra.vpak', 'rb').read(4) + struct.pack('<I', len(ks)) + T_ + b''.join(B); open(D + 'tel_brut.vpak', 'wb').write(b); open(D + 'tel.vpak', 'wb').write(vpak(b)); open(D + 'z.gd', 'w', encoding='utf8').write(GD); os.makedirs(A + 'm', exist_ok=True)
+    b = open(A + 'world/infra.vpak', 'rb').read(4) + struct.pack('<I', len(ks)) + T_ + b''.join(B); open(D + 'tel_brut.vpak', 'wb').write(b); open(D + 'tel.vpak', 'wb').write(vpak(b, (8, 6, 8))); open(D + 'z.gd', 'w', encoding='utf8').write(GD); os.makedirs(A + 'm', exist_ok=True)
     forets(D); open(D + 'l.txt', 'w').write(os.path.abspath(D + 'tel.vpak') + '|' + os.path.abspath(A + 'm/tel.vpz') + '\n' + os.path.abspath(D + 'veg_loin.bin') + '|' + os.path.abspath(A + 'm/veg_loin.bin.z')); subprocess.run([GODOT, '--headless', '--path', os.path.abspath(D), '-s', 'z.gd', '--', os.path.abspath(D + 'l.txt')], check=True, timeout=200, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     ap = sum(len(R[k][0][5]) for k in K); print('  téléphone : %d cellules ; secteurs lointains %d, %d k → %d k triangles (détail %d k) ; %.1f Mo, %.0f s' % (len(ks), len(K), av / 1e3, ap / 1e3, sum(len(R[k][0][5]) for k in ks if k[0] == 0) / 1e3, os.path.getsize(A + 'm/tel.vpz') / 1e6, time.time() - t))
 if __name__ == '__main__':

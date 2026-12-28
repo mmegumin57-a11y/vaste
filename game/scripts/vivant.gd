@@ -14,6 +14,7 @@ var hub := Vector3.ZERO
 var roue: Node3D
 var soleil: MeshInstance3D
 var lave: OmniLight3D
+var v3: Node3D
 
 func _v(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 func _part(n: String, pos: Vector3, vis := 0.0) -> MeshInstance3D:
@@ -34,6 +35,7 @@ func setup(b: Bati) -> void:
 	dir = _part("dirigeable", Vector3(430, 400, 2350)); dir.scale = Vector3.ONE * 1.15
 	for i in 3: avions.append(_part("avion", Vector3(0, 900, 0)))
 	var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/soleil.gdshader"); sm.set_shader_parameter("leaf_a", Donnees.tex("res://assets/textures/soleil_a.png")); sm.set_shader_parameter("bark_a", Donnees.tex("res://assets/textures/bark_a.png")); sm.set_shader_parameter("bark_n", Donnees.tex("res://assets/textures/bark_n.png")); soleil = MeshInstance3D.new(); soleil.mesh = Vmsh.load_mesh("soleil"); soleil.material_override = sm; soleil.position = _v(J.soleil); soleil.extra_cull_margin = 20.0; add_child(soleil)
+	v3 = preload("res://scripts/vivant_v3.gd").new(); add_child(v3); v3.setup(b, J)
 	_tribune(); _phare(); _volcan(); _faune(); _feuilles()
 func _tribune() -> void: ## spectateurs du circuit, par travées de 22 m
 	var A: Array = J.get("tribune", []); var g := {}; var rd := RandomNumberGenerator.new(); rd.seed = 9
@@ -85,13 +87,15 @@ func _groupe(mesh: Mesh, m: Material, b: Array, r: RandomNumberGenerator, vis :=
 	for i: int in b[1]: mm.set_instance_transform(i, Transform3D(Basis(), Vector3(r.randf_range(-1, 1), r.randf_range(-1, 1), r.randf_range(-1, 1)) * Vector3(b[2] * 0.35, b[2] * 0.22, b[2] * 0.35))); mm.set_instance_custom_data(i, Color(b[2] * r.randf_range(0.55, 1.2), r.randf(), b[3] * r.randf_range(0.8, 1.2) * sg, b[4] * r.randf_range(0.8, 1.2))); mm.set_instance_color(i, b[5])
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = m; mi.position = b[0]; mi.custom_aabb = AABB(Vector3.ONE * -b[2] * 1.8, Vector3.ONE * b[2] * 3.6); mi.visibility_range_end = vis; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 func _feuilles() -> void: # pluie de feuilles d'or autour de l'arbre
-	var g := GPUParticles3D.new(); g.amount = 900 if World.hq else 260; g.lifetime = 30.0; g.preprocess = 30.0; g.fixed_fps = 30; g.position = _v(J.soleil) + Vector3(0, 175, 0); g.visibility_aabb = AABB(Vector3(-260, -210, -260), Vector3(520, 260, 520)); var pm := ParticleProcessMaterial.new(); pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; pm.emission_box_extents = Vector3(190, 6, 190); pm.direction = Vector3(0.3, -1, 0.1); pm.spread = 20.0; pm.gravity = Vector3(0.05, -0.12, 0.0); pm.initial_velocity_min = 3.0; pm.initial_velocity_max = 5.0; pm.turbulence_enabled = World.hq; pm.turbulence_noise_strength = 1.4; pm.turbulence_noise_scale = 6.0; pm.angle_min = -180; pm.angle_max = 180; pm.angular_velocity_min = -90; pm.angular_velocity_max = 90; pm.scale_min = 0.7; pm.scale_max = 1.6; g.process_material = pm
+	var g := GPUParticles3D.new(); g.amount = 1600 if World.hq else 320; g.lifetime = 30.0; g.preprocess = 30.0; g.fixed_fps = 30; g.position = _v(J.soleil) + Vector3(0, 175, 0); g.visibility_aabb = AABB(Vector3(-420, -210, -420), Vector3(840, 260, 840)); var pm := ParticleProcessMaterial.new(); pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; pm.emission_box_extents = Vector3(330, 6, 330); pm.direction = Vector3(0.3, -1, 0.1); pm.spread = 20.0; pm.gravity = Vector3(0.05, -0.12, 0.0); pm.initial_velocity_min = 3.0; pm.initial_velocity_max = 5.0; pm.turbulence_enabled = World.hq; pm.turbulence_noise_strength = 1.4; pm.turbulence_noise_scale = 6.0; pm.angle_min = -180; pm.angle_max = 180; pm.angular_velocity_min = -90; pm.angular_velocity_max = 90; pm.scale_min = 0.7; pm.scale_max = 1.6; g.process_material = pm
 	var q := QuadMesh.new(); q.size = Vector2(0.55, 0.55); var m := StandardMaterial3D.new(); m.albedo_color = Color(1.0, 0.72, 0.22); m.emission_enabled = true; m.emission = Color(1.0, 0.55, 0.12); m.emission_energy_multiplier = 0.55; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; var im := Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
 	for j in 32: for i in 32: var u := (i - 15.5) / 15.5; var v := (j - 15.5) / 15.5; im.set_pixel(i, j, Color(1, 1, 1, 1.0 if absf(u) < 0.62 * sqrt(maxf(0.0, 1.0 - v * v)) * (1.0 - 0.35 * v) else 0.0))
 	im.generate_mipmaps(); m.albedo_texture = ImageTexture.create_from_image(im); q.material = m; g.draw_pass_1 = q; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g)
 func _sur(d: float) -> Vector3: # point du câble à la fraction d
 	var f := clampf(d, 0.0, 0.9999) * (tp.size() - 1); var i := int(f); return tp[i].lerp(tp[i + 1], f - i)
 func update(t: float, night: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam: v3.update(t, cam.global_position)
 	for r: Array in rot: r[0].basis = r[1] * Basis(r[2], fmod(t * r[3], TAU))
 	var a := t * 0.045; roue.basis = Basis(Vector3.RIGHT, a)
 	for i in nac.size(): var q := a + i * TAU / 20.0; nac[i].position = hub + Vector3(0, cos(q) * 35.0, sin(q) * 35.0)

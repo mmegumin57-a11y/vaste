@@ -22,7 +22,7 @@ func _pion(n: String, p: Vector2, c: Color, t: float, bord := true) -> void:
 	dessus.draw_circle(e, t * 0.62, Color(0, 0, 0, 0.35), true, -1.0, true); dessus.draw_circle(e, t * 0.56, c, true, -1.0, true); dessus.draw_texture_rect(UI.region(n), Rect2(e - Vector2.ONE * t * 0.36, Vector2.ONE * t * 0.72), false)
 func _dessine() -> void:
 	if jeu == null: return
-	_rues(); var G: PackedVector3Array = jeu.gps
+	_ponts(); _rues(); var G: PackedVector3Array = jeu.gps
 	if G.size() > 1:
 		var L := PackedVector2Array(); var R := size.y * 0.5 - 6.0; 
 		for i in G.size():
@@ -45,6 +45,16 @@ func _rival(e: Vector2, t: float) -> void:
 	dessus.draw_circle(e, t * 0.30, Color(1, 1, 1, 0.9), true, -1.0, true); dessus.draw_circle(e, t * 0.22, UI.ROUGE, true, -1.0, true)
 func _nord() -> void: ## petit N sur le bord
 	var d := Vector2(0, -1).rotated(-angle); var e := size * 0.5 + d * (size.y * 0.5 - 11.0); var f := UI.police(700); dessus.draw_circle(e, 9.5, Color(0.04, 0.05, 0.07, 0.85), true, -1.0, true); dessus.draw_string(f, e + Vector2(-9.5, 4.6), "N", HORIZONTAL_ALIGNMENT_CENTER, 19, 13, Color(1, 1, 1, 0.92))
+func _ponts() -> void: # ponts, digues et tunnels : même trait que les routes dessinées par le shader
+	var k := size.y / ech; var O := size * 0.5; var R := size.y * 0.5 - 5.0; var rv := ech * (0.5 if ronde else 0.5 * Vector2(size.x / maxf(size.y, 1.0), 1.0).length()); var S: Array = []
+	for o: Array in Reseau.ponts:
+		if centre.distance_to(o[3]) > rv + o[4]: continue
+		var L := PackedVector2Array()
+		for q: Vector2 in o[0]:
+			var e := ecran(q); if not ronde or e.distance_to(O) < R: L.append(e)
+		if L.size() > 1: S.append([L, o[1] * k + 2.0 * maxf((1.0 if ronde else 0.55) - 0.5 * k, 0.0), Color(0.78, 0.66, 0.48) if o[2] else Color(0.93, 0.94, 0.96)])
+	for s: Array in S: dessus.draw_polyline(s[0], Color(0.05, 0.06, 0.08, 0.75), s[1] + 2.0, true)
+	for s: Array in S: dessus.draw_polyline(s[0], s[2], s[1], true)
 func _rues() -> void: # rues de Port-Solane
 	if Reseau.V.is_empty() or ech > 6000.0: return
 	var k := size.y / ech; var R := size.y * 0.5 - 4.0; var O := size * 0.5; var S: Array = []; var rv := ech * (0.55 if ronde else 0.95)

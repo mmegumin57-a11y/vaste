@@ -3,7 +3,7 @@
 #   2. roche          : rouge, vert, bleu = multiplicateur (128 = 1), 4e canal = mousse
 # Les valeurs sont floutées sur une centaine de mètres : on passe d'une région à l'autre sans ligne visible.
 # Usage : python tools/world/regions.py (une seconde, ne touche à aucune autre donnée)
-import numpy as np
+import numpy as np, os
 #      nom          sol et plantes          sable  roche                mousse
 T = [('plaines',   (1.00, 1.00, 0.96), 0.00, (1.14, 1.06, 0.92), 0.25),
      ('ville',     (0.98, 1.00, 0.98), 0.00, (1.04, 1.02, 0.98), 0.10),
