@@ -67,7 +67,7 @@ func poser(p: Vector3, yaw: float) -> void:
 func _physics_process(dt: float) -> void: Mes.deb(); _m_physics_process(dt); Mes.fin("vehic phys")
 func _m_physics_process(dt: float) -> void:
 	if figer or freeze: return
-	var B := global_basis; vit = linear_velocity.dot(-B.z); var gl0 := glisse * float(joueur); glisse = 0.0; nitro = minf(nitro + dt * Conduite.NITRO_RECHARGE * kturbo + dt * 0.06 * gl0 * float(vit > 8.0), 1.0) if not pousse else nitro; pousse = false; coupe = maxf(coupe - dt, 0.0); sonne = maxf(sonne - dt, 0.0)
+	var B := global_basis; vit = linear_velocity.dot(-B.z); var gl0 := glisse * float(joueur); glisse = 0.0; nitro = minf(nitro + dt * Conduite.NITRO_RECHARGE * kturbo + dt * 0.06 * gl0 * float(vit > 8.0), 1.0) if not pousse else nitro; pousse = false; coupe = maxf(coupe - dt, 0.0); sonne = maxf(sonne - dt, 0.0); if sonne <= 0.0: tire = move_toward(tire, 0.0, dt * 0.02) # après un choc, la direction tire un instant puis revient droite
 	match genre if eng == null else "engin":
 		"engin": eng.phys(dt)
 		"voiture", "quad", "moto":
@@ -98,7 +98,7 @@ func _route(dt: float) -> void:
 	var so := clampf(sonne / sonne_t * 1.6, 0.0, 1.0); var glis := joueur and not bike and main > 0.1 and absf(dir) > 0.1 and vit > 6.0
 	var smax := minf(0.62, atan(emp * c.grip * g * 1.1 / maxf(vit * vit, 1.0)) + 0.125); var cible := dir * smax + tire * minf(vs / 15.0, 1.0)
 	if bike: var tr := atan(emp * -w.y / maxf(vit, 3.0) / maxf(up.y, 0.4)); cible = lerpf(dir * 0.5, clampf(tr, -0.5, 0.5), smoothstep(3.0, 9.0, vit)) # la roue avant suit le virage : c'est l'inclinaison qui fait tourner
-	elif au_sol > 0 and vs > 7.0 and vit > 0.0: cible += clampf(derive * 0.72 * aide, -0.55, 0.55)
+	elif au_sol > 0 and vs > 7.0 and vit > 0.0: cible += clampf(derive * 0.72 * aide * lerpf(minf(Conduite.CAP_DOUX / vit, 1.0), 1.0, smoothstep(0.07, 0.20, absf(derive))), -0.55, 0.55) # petit angle à grande vitesse : l'aide corrige moins, sinon la voiture zigzague après chaque coup de volant
 	braq = lerpf(braq, clampf(cible, -0.7, 0.7), 1.0 - exp(-dt * (30.0 if bike else (R.volant if absf(dir) > 0.05 else R.volant + 3.0))))
 	var kk := mass * g / (n * det * R.det); var zz := 2.0 * R.amorti * sqrt(kk * mass / n); au_sol = 0; var N: Array[float] = []; for i in n: N.append(_susp(dt, i, kk, zz))
 	if not bike: for i in range(0, n - 1, 2): var a := (comp[i] - comp[i + 1]) * kk * R.barre; if N[i] > 0.0: N[i] = maxf(N[i] + a, 0.0); if N[i + 1] > 0.0: N[i + 1] = maxf(N[i + 1] - a, 0.0)
@@ -154,6 +154,7 @@ func _route(dt: float) -> void:
 	var kt := float(au_sol) / n; apply_central_force(-v * vs * (cx + (0.35 if fr > 0.5 and c.etoiles >= 5 else 0.0)) - up * appui * mass * g * minf(vs * vs / 4900.0, 1.6) * kt)
 	if kt > 0.0:
 		air = 0.0; pente = pente.normalized(); var yr := vit * tan(braq) / emp; var lim: float = c.grip * sg * g * 1.12 / maxf(vs, 4.0); yr = clampf(yr, -lim, lim) if not bike else clampf(lac, -2.6, 2.6); var er := -yr - w.dot(up); if not bike: _couple(up, er * R.lacet * (1.0 - 0.8 * allege) * kt * (1.0 - 0.72 * minf(glisse + main, 1.0)) * (1.0 - derape) * (1.0 - 0.85 * so) * (0.0 if glis else 1.0))
+		if not bike and up.y > 0.7: apply_central_force(-B.x * clampf(pente.dot(B.x), -0.09, 0.09) * mass * g * kt * (1.0 - derape) * (1.0 - so) * (1.0 - minf(main, 1.0))) # route penchée sur le côté : les pneus retiennent la voiture, elle ne glisse pas vers le bas
 		if R.tenue > 0.0 and not bike: _derape(dt, up, kt * (1.0 - so), vs, c.grip * sg * g * Conduite.DERAPE_VIRE, glis)
 		if chute > 0.0: atterri.emit(chute); chute = 0.0
 		if main > 0.1 and vs > 5.0 and not glis: _couple(up, -dir * 1.5 * kt * clampf(1.0 - absf(derive) * 1.1, 0.0, 1.0))
@@ -195,7 +196,7 @@ func _derape(dt: float, up: Vector3, kt: float, vs: float, adh: float, glis: boo
 	elif not glis: but_f = derive
 func N_sol(i: int) -> bool: return comp[i] > 0.002
 func redresser() -> void:
-	retourne = 0.0; var f := -global_basis.z; f.y = 0.0; f = f.normalized() if f.length() > 0.1 else Vector3.FORWARD; var p := global_position; p.y = maxf(p.y, World.height(p.x, p.z)) + 1.0; linear_velocity *= 0.2; angular_velocity = Vector3.ZERO; global_transform = Transform3D(Basis.looking_at(f), p); reset_physics_interpolation()
+	retourne = 0.0; var f := -global_basis.z; f.y = 0.0; f = f.normalized() if f.length() > 0.1 else Vector3.FORWARD; var p := global_position; p.y = (p.y if World.en_tunnel(p) else maxf(p.y, World.height(p.x, p.z))) + 1.0; linear_velocity *= 0.2; angular_velocity = Vector3.ZERO; global_transform = Transform3D(Basis.looking_at(f), p); reset_physics_interpolation()
 
 # --- eau ---
 func _flotte(k_amort: float, prof: float) -> float:
@@ -209,7 +210,7 @@ func _eau(dt: float) -> void:
 	if turbo and nitro > 0.02 and gaz > 0.2: pousse = true; nitro = maxf(nitro - dt * 0.2, 0.0)
 	var F := gaz - frein * 0.45; regime = clampf(0.25 + 0.75 * absf(F) * clampf(0.4 + vs / vtop, 0.0, 1.0), 0.0, 1.0); derive = atan2(v.dot(B.x), maxf(absf(vit), 3.0)) if vs > 3.0 else 0.0
 	if genre == "sousmarin":
-		var we := World.water_y(gp.x, gp.z); var pr := we - gp.y; immerge = clampf(pr / 1.2, 0.0, 1.0); var vy := monte * 5.5; if pr < 0.6 and monte > -0.1: vy = (we - 0.55 + (World.vague(gp.x, gp.z) - we) - gp.y) * 2.0
+		var we := World.water_y(gp.x, gp.z); var pr := we - gp.y; immerge = clampf(pr / 1.2, 0.0, 1.0); var vy := monte * lerpf(5.5, 11.0, smoothstep(12.0, 45.0, pr)); if pr < 0.6 and monte > -0.1: vy = (we - 0.55 + (World.vague(gp.x, gp.z) - we) - gp.y) * 2.0
 		if pr > -0.3: apply_central_force(Vector3.UP * mass * (9.81 + clampf(vy - v.y, -4.0, 4.0) * 2.2) + -B.z * F * mass * 5.0 - B.x * v.dot(B.x) * mass * 1.8 - -B.z * vit * absf(vit) * mass * 5.0 / (vtop * vtop)); _couple(up, (-braq * 0.9 - w.dot(up)) * 4.0)
 		var tu := Vector3.UP.rotated(B.x, clampf(v.y * 0.06, -0.35, 0.35)); var ax := up.cross(tu); _couple(ax.normalized() if ax.length() > 0.001 else up, ax.length() * 14.0); _couple(B.x, -w.dot(B.x) * 5.0); _couple(B.z, -w.dot(B.z) * 5.0); return
 	if genre == "aeroglisseur":

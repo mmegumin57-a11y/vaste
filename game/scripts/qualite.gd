@@ -15,7 +15,10 @@ func bornes() -> Vector3: var h := maxf(float(get_window().size.y), 1.0); var l:
 func _ready() -> void:
 	process_priority = -50; process_mode = Node.PROCESS_MODE_ALWAYS
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), World.hq)
-	if World.hq: ao = load("res://scripts/occlusion.gd").new(); comp = Compositor.new(); comp.compositor_effects = [ao]; main.cam.compositor = comp
+	if World.hq:
+		ao = load("res://scripts/occlusion.gd").new(); var pu: GDScript = load("res://scripts/purge.gd"); var L: Array[CompositorEffect] = [ao, pu.new()]
+		if "--purge" in OS.get_cmdline_user_args(): L.push_front(pu.new(true)) # essais : dire à quelle étape naissent les pixels faux
+		comp = Compositor.new(); comp.compositor_effects = L; main.cam.compositor = comp
 	couche = CanvasLayer.new(); couche.layer = 30; add_child(couche); lab = UI.ombre(UI.texte("", 17, 600), 0.6, 6); couche.add_child(lab); UI.ancre(lab, Control.PRESET_TOP_RIGHT, -30, 78); lab.visible = false; get_window().size_changed.connect(func() -> void: appliquer(niv if not auto else -1, false)); appliquer(-1)
 func trafic() -> int: return ([40, 52, 60] if World.hq else [8, 12, 14])[niv]
 func appliquer(n: int, neuf := true) -> void: ## -1 : automatique

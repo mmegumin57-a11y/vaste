@@ -5,7 +5,7 @@ import numpy as np
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 W = 'game/assets/world/'
 R = {r['id']: r for r in json.load(open(W + 'roads.json', encoding='utf8'))}; V = json.load(open(W + 'ville.json', encoding='utf8')); M = json.load(open(W + 'monuments.json', encoding='utf8'))
-H = np.fromfile(W + 'height_lo.bin', '<u2').reshape(2048, 2048).astype(np.float64) / 65535 * 1400 - 110
+H = np.fromfile(W + 'height_lo.bin', '<u2').reshape(2048, 2048).astype(np.float64) / 65535 * 1600 - 310
 LAC = np.kron(np.fromfile(W + 'lake.bin', 'u1').reshape(512, 512), np.ones((4, 4), 'u1'))
 def haut(x, z):
     u = np.clip((np.asarray(x) + 4096) / 4, 0, 2046.999); v = np.clip((np.asarray(z) + 4096) / 4, 0, 2046.999); i = u.astype(int); j = v.astype(int); a = u - i; b = v - j
@@ -130,7 +130,7 @@ def canyon(): # suit le fond du canyon puis la côte
     for _ in range(160): c[1:-1] = c[1:-1] * .5 + .25 * (c[:-2] + c[2:])
     P2 = lisse(c, 4); y = np.maximum(haut(P2[:, 0], P2[:, 2]), 0)
     for _ in range(6): y = np.maximum(y, .5 * (np.roll(y, 5) + np.roll(y, -5)))
-    k = np.ones(31) / 31; y = np.maximum(y, np.convolve(np.pad(y, 15, 'edge'), k, 'valid')); y = np.convolve(np.pad(y, 15, 'edge'), k, 'valid'); P2[:, 1] = y + 13; return P2
+    k = np.ones(31) / 31; y = np.max(np.lib.stride_tricks.sliding_window_view(np.pad(y, 15, 'edge'), 31), 1); y = np.convolve(np.pad(y, 15, 'edge'), k, 'valid'); P2[:, 1] = y + 13; return P2
 def route(i, a=0, b=None, inv=False): r = R[i]; p = [q[:3] + [r['w'] / 2 - 1.35] for q in r['p']][a:b]; return p[::-1] if inv else p
 def milieu(i): return int(np.argmax([q[1] for q in R[i]['p']]))
 S = {}; ci = route('circuit')[:-1]; k0 = min(range(len(ci)), key=lambda i: math.dist(ci[i][:3], M['grille'])); ci = ci[k0:] + ci[:k0]
@@ -143,7 +143,12 @@ P, ba = ville([(500, 2338), (1171, 2338)]); ajoute('corniche', [list(q) for q in
 ajoute('cratere', route('cratere'), False, 20, 12); km = milieu('col'); ajoute('couronne', route('col', km), False, 20, 14); ajoute('dunes', route('piste_desert'), False, 20, 14); ajoute('erables', route('piste_dorees'), False, 20, 14)
 pj = route('piste_jungle'); ajoute('lianes', pj[:int(len(pj) * .62)], False, 20, 14); ajoute('brumes', route('lac') + route('academie')[1:30], False, 20, 30); ajoute('selene', route('balcon'), False, 20, 14)
 ajoute('regate', rom([(2170, 0, 3100), (2400, 0, 3108), (2560, 0, 3040), (2760, 0, 3052), (2960, 0, 3062), (3090, 0, 3022), (3235, 0, 3075), (3270, 0, 3230), (3110, 0, 3330), (2830, 0, 3330), (2700, 0, 3450), (2610, 0, 3580), (2440, 0, 3620), (2220, 0, 3500), (2040, 0, 3320), (1990, 0, 3200), (2040, 0, 3110)], True), True, gen='mer')
-ajoute('ciel', rom([(-1700, 135, -60), (-2050, 95, 270), (-2600, 80, 430), (-3010, 85, 110), (-3130, 120, -360), (-2960, 165, -820), (-2500, 150, -1090), (-2120, 105, -800), (-2210, 150, -420), (-1900, 120, -330)], True), True, gen='air'); ajoute('canyon', canyon(), False, 20, 14, gen='air')
+# entre l'enceinte du château et les quatre pitons, au-dessus des ponts
+ajoute('ciel', rom([(-1700, 135, -60), (-2030, 120, 150), (-2330, 145, 210), (-2570, 185, 168), (-2900, 192, 182), (-3178, 196, -80), (-3192, 196, -420), (-2970, 200, -672), (-2650, 190, -708), (-2330, 165, -620), (-2060, 130, -560), (-1840, 125, -330)], True), True, gen='air'); ajoute('canyon', canyon(), False, 20, 14, gen='air')
+# --- V3
+na = route('nacre'); na = na[:-1] if math.dist(na[0][:3], na[-1][:3]) < 2 else na; ajoute('nacre', na, True); ajoute('nacre_nuit', na, True)
+ajoute('pyramides', route('pyramides')[:-36], False, 16, 14) # le bout de la route sert à freiner
+PI_ = json.load(open('build/v3/pistes.json'))['bleue']; ajoute('schuss', [[q[0], q[1] + .1, q[2], PI_['l'] / 2 - 8] for q in PI_['p']][3:-2], False, 14, 9)
 a = np.array(M['piste']['a']); b = np.array(M['piste']['b']); u = (b - a) / np.linalg.norm(b - a); ajoute('duel', [[*(a + u * 20), 9], [*(b - u * 10), 9]], False, 12, 82)
 O = {}; ims = {}
 SEG = [(np.array([q[:3] for q in r['p']], float), r['w'] / 2) for r in R.values()]

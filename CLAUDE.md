@@ -1,13 +1,14 @@
 # Vaste — guide pour Claude
 
-Jeu de conduite en monde ouvert (8 km × 8 km, 9 régions, 48 véhicules, 17 courses), fait avec Godot 4.8 en GDScript. Tout est généré par du code : monde, véhicules, personnages, textures, sons. Il tourne sur PC et dans Safari sur iPhone.
+Jeu de conduite en monde ouvert (8 km × 8 km, 9 régions, 48 véhicules, 21 courses), fait avec Godot 4.8 en GDScript. Tout est généré par du code : monde, véhicules, personnages, textures, sons. Il tourne sur PC et dans Safari sur iPhone.
 
 Réponds en français, avec des mots simples : la plupart des personnes de l'équipe ne sont pas développeuses.
 
-## Où on en est (27/12/2026)
+## Où on en est (28/12/2026)
 
-- **Version PC** : complète et jouable. Les 17 courses se terminent et la physique est contrôlée.
+- **Version PC** : complète et jouable. Les 21 courses se terminent et la physique est contrôlée.
 - **Version iPhone** : page web complète, jouée au doigt dans un navigateur réglé comme un iPhone. **Jamais essayée sur un vrai iPhone** : c'est la première chose à faire.
+- **Carte V3** : domaine skiable, circuit de Nacre, désert agrandi, océan profond, structures dans tous les biomes. Tout est dans `docs/V3.md`.
 - **Adresse publique** : https://mmegumin57-a11y.github.io/vaste-iphone/ (dépôt `vaste-iphone`). `bash tools/en_ligne.sh` la met à jour, avec l'accord de la personne.
 - **La suite** : les tâches prêtes, partagées en deux zones, sont dans `docs/EQUIPE.md`. Si la personne ne sait pas par quoi commencer, propose-lui la première tâche libre de sa zone.
 
@@ -45,8 +46,8 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Sujet | Scripts |
 | --- | --- |
 | Point d'entrée, chef d'orchestre | `main.gd`, `jeu.gd`, `world.gd` (altitude, routes, constantes) |
-| Paysage | `terrain.gd`, `water.gd`, `veg.gd`, `bati.gd` (routes, ville, monuments), `fond.gd` (sous la mer), `vivant.gd` (tout ce qui bouge), `faune.gd` (animaux), `evenements.gd` (dauphins, feu d'artifice), `lampes.gd` |
-| Ciel, temps, image | `atmos.gd`, `voute.gd`, `meteo.gd`, `cinema.gd`, `occlusion.gd`, `qualite.gd` |
+| Paysage | `terrain.gd`, `water.gd`, `veg.gd`, `bati.gd` (routes, ville, monuments), `fond.gd` (sous la mer), `vivant.gd` et `vivant_v3.gd` (tout ce qui bouge), `abysse.gd` (grand fond), `faune.gd` (animaux), `evenements.gd` (dauphins, feu d'artifice), `lampes.gd` |
+| Ciel, temps, image | `atmos.gd`, `voute.gd`, `meteo.gd`, `cinema.gd`, `occlusion.gd`, `purge.gd`, `qualite.gd` |
 | Véhicules | `vehicule.gd` (physique), `modele.gd` (apparence), `habitacle.gd` (vue conducteur), `effets.gd`, `catalogue.gd` (fiches) |
 | Circulation, piétons, public | `trafic.gd`, `foule.gd`, `public.gd`, `pilote.gd` |
 | Courses | `courses.gd`, `course_hud.gd`, `decor.gd`, `balises.gd` |
@@ -62,7 +63,15 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Quoi | Commande |
 | --- | --- |
 | Monde : `r` routes, `v` ville, `m` monuments, `e` export, `c` courses | `bash tools/build_world.sh rvmec` (la première fois : `cd tools/world && node terrain.mjs && node roads.mjs`, puis tout) |
+| Carte V3, sur le PC de Jules seulement | `bash tools/world/v3/tout.sh` (voir `docs/V3.md`) |
+| Contrôler les arbres et rochers sur les routes | `python tools/world/verif_arbres.py` |
 | Contrôler que rien ne dépasse sur les routes | `python tools/world/verif_obst.py` |
+| Contrôler toute la carte (eau, vide, routes superposées, objets qui flottent) | `python tools/world/verif_carte.py`, `verif_pose.py`, `verif_surface.py`, `verif_terre.py` (dans `tools/world`) |
+| Refaire seulement les routes (`infra.mjs`) dans la carte livrée | `bash tools/world/refaire_routes.sh`, `python tools/world/courses.py`, puis `python tools/alleger.py`. Sur le PC de Jules seulement (il faut son `build/world`) |
+| Chercher les murs de soutènement recouverts par la terre (`terre_murs.py` les dégage pendant l'assemblage) | `python -W ignore tools/world/verif_murs.py 6` (`lo` à la fin : relief du téléphone) |
+| Chercher les murs droits du relief et les lumières éblouissantes | `python tools/world/verif_droites.py 84`, `python tools/world/verif_lampes.py 6 14` |
+| Photographier toute la carte, carré par carré | `python tools/tournee.py jour` (`TOD=23` : nuit, `GL=1` : téléphone, `ROUTES=1` : au volant). Une ligne `PURGE` signale un pixel au calcul impossible |
+| Photographier des endroits de la carte | `python tools/vues.py nom x,y,z,distance` (`GL=1` : rendu du téléphone) |
 | Véhicules | `cd tools/vehicles && python garage_cars.py && python cockpit.py` |
 | Pièces de l’atelier et moteurs (après un changement de voiture) | `cd tools/vehicles && python atelier.py` ; jantes : `jantes_atelier.py` dans Blender |
 | Garage (pièce, lumière, logo) | `python tools/blender/atelier_images.py`, puis `atelier_decor.py -- cuire` dans Blender |
@@ -71,11 +80,12 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Sons | `cd tools/son && python moteurs.py && python effets.py && python musique.py` |
 | Données légères et versions à distribuer | `bash tools/exporter.sh pc` ou `iphone` |
 
-Repère du monde : x vers l'est, z vers le sud, de −4096 à 4096. Mer à y = 0, lac à 26, ville à 6, garage en (100, 112, 380).
+Repère du monde : x vers l'est, z vers le sud, de −4096 à 4096. Altitudes codées de −310 à 1290 m. Mer à y = 0, lac à 26, ville à 6, garage en (100, 112, 380).
 
 ## Tester avant de proposer un changement
 
 - `bash tools/verif.sh` après chaque modification de script. Il ne voit pas les erreurs de shader : cherche `SHADER ERROR` dans la sortie de `jeu.sh`.
+- `bash tools/tout_verifier.sh` après chaque changement du monde ou des routes : eau, trous, marches, objets sur la chaussée, et une voiture qui parcourt toutes les routes dans les deux sens.
 - `bash tools/jeu.sh tools/jeux/s1.json` rejoue une partie écrite étape par étape et range les captures dans `build/jeu/`. `GL=1 PLUS=--tel` la rejoue avec le rendu du téléphone. Les étapes possibles sont décrites en tête de `scenario.gd`. **Regarde toujours les images produites.**
 - `bash tools/essai.sh route route2 route3 air eau bosse` contrôle la physique, sans affichage. `glisse:mistral,brutus` contrôle les façons de partir en dérapage, `accident:` les chocs.
 - `bash tools/courses_essai.sh cala nuit` fait courir des pilotes automatiques. Une course modifiée doit se terminer.
@@ -97,6 +107,8 @@ Repère du monde : x vers l'est, z vers le sud, de −4096 à 4096. Mer à y = 0
 
 - GDScript : dans `if a: x; y; z` sur une ligne, tout dépend du `if`. `:=` échoue sur une valeur sans type. Un nouveau `class_name` demande un import (`verif.sh` s'en charge).
 - Shaders Godot : `E`, `PI` et `TAU` existent déjà. Un `//` au milieu d'une ligne coupe la suite. `PROJECTION_MATRIX[3][3] > 0.5` indique la passe d'ombre du soleil.
+- Shaders : une valeur `out` ou une variable jamais remplie donne un pixel au hasard, que le halo change en éclair blanc. Attention aux paires `if (x < a)` / `if (x > a)` : le cas `x == a` est oublié.
+- Relief V3 : une altitude « plancher » doit descendre sous le sol naturel avant le bord de la fenêtre `fen(...)`, sinon elle laisse un mur droit.
 - Terrain : `lodk` doit rester au-dessus de 2,83, sinon des fentes apparaissent entre les tuiles.
 - Les modèles regardent vers −Z. Dans `tools/vehicles`, x va vers l'avant, y vers le haut, z vers la droite.
 - Un `MultiMesh` avec données personnalisées mais sans couleurs perd les couleurs de sommets sur téléphone.

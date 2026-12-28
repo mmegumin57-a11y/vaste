@@ -82,7 +82,7 @@ func _river() -> void:
 		for i in range(a, b + 1):
 			var q: Array = P[i]; var p := Vector3(q[0], q[1], q[2]); var n0: Array = P[maxi(i - 1, 0)]; var n1: Array = P[mini(i + 1, P.size() - 1)]; var t := Vector3(n1[0] - n0[0], 0, n1[2] - n0[2]).normalized(); var s := t.cross(Vector3.UP); var w: float = q[3] + 2.5; var sl := clampf((n0[1] - n1[1]) / maxf(1.0, Vector2(n1[0] - n0[0], n1[2] - n0[2]).length()) * 7.0, 0.0, 1.0)
 			for k in 7: var f := k / 6.0 * 2.0 - 1.0; st.set_uv(Vector2(f, sl)); st.set_uv2(Vector2(t.x, t.z) * (0.5 + 1.6 * sl)); st.set_normal(Vector3.UP); st.add_vertex(p + s * f * w)
-		for i in b - a: for k in 6: var o := i * 7 + k; for x: int in [o, o + 1, o + 8, o, o + 8, o + 7]: st.add_index(x)
+		for i in b - a: for k in 6: var o := i * 7 + k; for x: int in [o, o + 8, o + 1, o, o + 7, o + 8]: st.add_index(x) # face vers le haut : à l'envers, le jeu la croit vue de dessous et la peint en bleu
 		var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = riverm; mi.layers = 2; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 	seg.call(0, lip)
 	var i0 := pool0; while i0 < P.size() - 1: var i1 := mini(i0 + (40 if World.hq else 240), P.size() - 1); seg.call(i0, i1); i0 = i1

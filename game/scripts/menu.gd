@@ -4,7 +4,7 @@ const COUL := ["b3121a", "d8320c", "e8720c", "f0b010", "f4e04a", "63a50c", "1c7a
 const NEONS := ["ff2a3a", "ff7a18", "ffd23a", "4aff5a", "24f0d0", "2a9aff", "7a4aff", "ff3ac8", "f4f8ff"]
 const FIN := [["Verni", 0.0, 0.0, 0.0], ["Métallisé", 0.65, 0.0, 0.0], ["Nacré", 0.45, 0.0, 1.0], ["Satiné", 0.35, 0.5, 0.0], ["Mat", 0.1, 1.0, 0.0], ["Chrome", 1.0, 0.0, 0.0]]
 const PERF := [["moteur", "Moteur", "vitesse", "Puissance et vitesse de pointe"], ["pneus", "Pneus", "pneu", "Adhérence en virage"], ["freins", "Freins", "frein", "Distance de freinage"], ["turbo", "Nitro", "eclair", "À installer, puis recharge plus vite"]]
-const LIEUX := [["Garage Hélios", "garage", [100, 402, PI], 0], ["Port-Solane", "boutique", [430, 2560, 0.0], 1], ["Vieux-Port", "ancre", [60, 2700, PI], 1], ["Circuit de la Cala", "drapeau", [2470, 2140, 0.6], 6], ["Lac des Brumes", "brume", [-1500, 90, 1.4], 4], ["Académie des Étoiles", "etoile", [-2500, -420, 1.1], 4], ["Arbre-Soleil", "soleil", [980, -1600, 0.4], 5], ["Col de la Couronne", "neige", [-1024, -1980, 0.0], 3], ["Mer de sable", "pneu", [2740, 1270, 0.8], 2], ["Cratère Ardent", "eclair", [2890, -2560, 0.3], 8], ["Jungle de Sélène", "moto", [-2100, 1500, 0.0], 7], ["Aérodrome", "avion", [800, 1262, -1.22], 0]]
+const LIEUX := [["Garage Hélios", "garage", [100, 402, PI], 0], ["Port-Solane", "boutique", [430, 2560, 0.0], 1], ["Vieux-Port", "ancre", [60, 2700, PI], 1], ["Circuit de la Cala", "drapeau", [2470, 2140, 0.6], 6], ["Lac des Brumes", "brume", [-1500, 90, 1.4], 4], ["Académie des Étoiles", "etoile", [-2500, -420, 1.1], 4], ["Arbre-Soleil", "soleil", [980, -1600, 0.4], 5], ["Col de la Couronne", "neige", [-1024, -1980, 0.0], 3], ["Île de Nacre", "drapeau", [-130, 3560, 0.0], 6], ["Village de Cimeblanche", "neige", [62, -2350, 0.6], 3], ["Station de Cimeblanche", "neige", [-634, -2700, 1.2], 3], ["Pyramides", "etoile", [2140, 698, -2.9], 2], ["Arkaïne", "etoile", [3084, 107, -1.3], 2], ["Grand Canyon", "vitesse", [3060, -371, -0.8], 2], ["Mer de sable", "pneu", [2740, 1270, 0.8], 2], ["Cratère Ardent", "eclair", [2890, -2560, 0.3], 8], ["Jungle de Sélène", "moto", [-2100, 1500, 0.0], 7], ["Aérodrome", "avion", [800, 1262, -1.22], 0], ["Thalassa, la cité engloutie", "ancre", [2060, 3410, PI], 6, -20.0], ["Chutes de Thalassa", "ancre", [2060, 3960, 0.0], 6, -170.0], ["Trou bleu et sa grotte", "ancre", [3240, 3462, PI], 6, -14.0], ["Station Abysse", "ancre", [2842, 3842, 0.86], 6, -128.0]] # quatre valeurs : à terre ; une cinquième : profondeur, on y va en sous-marin
 var jeu: Node
 var G: Garage
 var R: Control
@@ -495,7 +495,7 @@ func _p_carte() -> void:
 		carte.centre = carte.centre.clamp(Vector2(-4000, -4000), Vector2(4000, 4000)); carte.rafraichir()); carte.rafraichir.call_deferred(); R.add_child(UI.fondu_bord(false, 150.0, 0.55)); R.add_child(UI.fondu_bord(true, 130.0, 0.5)); _haut("Carte", "Touche un point pour tracer l’itinéraire")
 	var B := UI.colonne(10, [UI.bouton("", "plus", func() -> void: _zoom_carte(0.7, carte.size * 0.5), "nuit", 56), UI.bouton("", "moins", func() -> void: _zoom_carte(1.42, carte.size * 0.5), "nuit", 56), UI.bouton("", "gps", func() -> void: carte.centre = Vector2(p.x, p.z); carte.rafraichir(), "nuit", 56)]); R.add_child(B); UI.ancre(B, Control.PRESET_CENTER_RIGHT, -30, 0)
 	if dans: return
-	var L := UI.ligne(10); for q: Array in LIEUX: L.add_child(UI.bouton(q[0], q[1], func() -> void: _question("%s" % q[0], "Voyage immédiat, avec ton véhicule.", "Y aller", func() -> void: voyager(q)), "nuit", 50))
+	var L := UI.ligne(10); for q: Array in LIEUX: L.add_child(UI.bouton(q[0], q[1], func() -> void: _question("%s" % q[0], "Voyage immédiat, avec ton véhicule." if q.size() < 5 else "Plongée immédiate, à bord du Nautile.", "Y aller", func() -> void: voyager(q)), "nuit", 50))
 	var d := UI.defile(L, true); d.custom_minimum_size.y = 56; R.add_child(d); d.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); d.offset_left = 30; d.offset_right = -30; d.offset_top = -80; d.offset_bottom = -24
 func _zoom_carte(k: float, e: Vector2) -> void: var a := carte.monde(e); carte.ech = clampf(carte.ech * k, 420.0, 9000.0); carte.centre += a - carte.monde(e); carte.rafraichir()
 func _toucher_carte(e: Vector2) -> void:
@@ -509,10 +509,14 @@ func _toucher_carte(e: Vector2) -> void:
 	else: jeu.itineraire(Vector3(w.x, World.height(w.x, w.y), w.y))
 	carte.rafraichir()
 func voyager(q: Array) -> void: ## déplacement rapide
-	occupe = true; await fondu(1.0, 0.25); occupe = false; pile.clear(); fermer(); var a: Array = q[2]; var p := Vector3(a[0], World.height(a[0], a[1]) + 1.0, a[1]); var y: float = a[2]; var r := Reseau.pres(p); if r.has("p") and r.d < 160.0: p = r.p + Vector3.UP * 0.8; y = atan2(-r.dir.x, -r.dir.z)
-	jeu.main.sol.force(p); var g: String = Catalogue.fiche(Sauve.d.actif).genre
-	if jeu.veh and not g in ["bateau", "sousmarin"]: jeu.veh.poser(p, y)
-	elif jeu.veh: jeu.mettre_au_volant("mistral", p, y)
+	occupe = true; await fondu(1.0, 0.25); occupe = false; pile.clear(); fermer(); var a: Array = q[2]; var p := Vector3(a[0], World.height(a[0], a[1]) + 1.0, a[1]); var y: float = a[2]; var r := Reseau.pres(p); if r.has("p") and r.d < 160.0 and q.size() < 5: p = r.p + Vector3.UP * 0.8; y = atan2(-r.dir.x, -r.dir.z)
+	if q.size() > 4: p.y = q[4]
+	jeu.main.sol.force(p); var g: String = Catalogue.fiche(Sauve.d.actif).genre; var gv: String = jeu.veh.genre if jeu.veh else ""
+	if q.size() > 4:
+		if gv == "sousmarin": jeu.veh.poser(p, y)
+		else: jeu.mettre_au_volant("nautile", p, y)
+	elif gv != "" and not gv in ["bateau", "sousmarin"]: jeu.veh.poser(p, y)
+	elif gv != "": jeu.mettre_au_volant(Sauve.d.actif if not g in ["bateau", "sousmarin"] else "mistral", p, y)
 	else: jeu.joueur.placer(p, y)
 	jeu.cam.coupe = true; for i in 12: await get_tree().process_frame
 	fondu(0.0, 0.45)

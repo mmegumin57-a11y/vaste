@@ -5,6 +5,7 @@ var voile: MeshInstance3D
 var eau: ShaderMaterial
 var betes: Array[Node3D] = []
 var last := Vector3(1e9, 0, 0)
+const Ab := preload("res://scripts/abysse.gd")
 
 func _ready() -> void:
 	var J := Lieux.mon(); var sites := [Vector2(J.epave[0], J.epave[2]), Vector2(J.cite[0], J.cite[2]), Vector2(2874, 3228)]; var hq := World.hq
@@ -86,14 +87,19 @@ func _betes(J: Dictionary) -> void: ## raies mantas et méduses
 	for i in (22 if World.hq else 9):
 		var x := r.randf_range(2440, 3380); var z := r.randf_range(2660, 3440); var h := World.height(x, z); if h > -5.0: continue
 		_vol(med, mm, Vector3(x, h * 0.5, z), 7, 9.0, 0.035, r.randf_range(0.45, 1.0), [Color(0.72, 0.42, 0.78), Color(0.40, 0.66, 0.90), Color(0.92, 0.56, 0.50)][i % 3], r)
-func _vol(mesh: Mesh, m: Material, p: Vector3, n: int, ray: float, vit: float, t: float, c: Color, r: RandomNumberGenerator) -> void:
+	for i in (34 if World.hq else 14): # méduses lumineuses de la fosse et du tombant
+		var x := r.randf_range(1500, 3950); var z := r.randf_range(3560, 4060); var h := World.height(x, z); if h > -100.0: continue
+		_vol(med, mm, Vector3(x, lerpf(h + 12.0, -60.0, r.randf() * 0.7), z), 9, 24.0, 0.022, r.randf_range(0.9, 2.6), [Color(0.35, 0.95, 0.90), Color(0.62, 0.42, 1.0), Color(0.40, 0.62, 1.0)][i % 3], r, 260.0)
+	for p: Vector3 in [Vector3(2060, -30, 3560), Vector3(2560, -40, 3760), Vector3(3240, -36, 3520), Vector3(3700, -60, 3660)]: _vol(raie, mt, p, 4, 40.0, 0.08, 1.9, Color(0.10, 0.115, 0.14), r, 220.0)
+func _vol(mesh: Mesh, m: Material, p: Vector3, n: int, ray: float, vit: float, t: float, c: Color, r: RandomNumberGenerator, vis := 95.0) -> void:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.use_colors = true; mm.mesh = mesh; mm.instance_count = n
-	for i in n: mm.set_instance_transform(i, Transform3D(Basis(), Vector3(r.randf_range(-1, 1) * ray * 0.6, r.randf_range(-1, 1) * absf(p.y) * 0.30, r.randf_range(-1, 1) * ray * 0.6))); mm.set_instance_custom_data(i, Color(ray * r.randf_range(0.5, 1.1), r.randf(), vit * r.randf_range(0.8, 1.2) * (1.0 if r.randf() < 0.5 else -1.0), t * r.randf_range(0.7, 1.25))); mm.set_instance_color(i, c)
-	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = m; mi.position = p; mi.custom_aabb = AABB(Vector3(-ray * 2.2, -9, -ray * 2.2), Vector3(ray * 4.4, 18, ray * 4.4)); mi.visibility_range_end = 95.0; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visible = false; add_child(mi); betes.append(mi)
+	for i in n: mm.set_instance_transform(i, Transform3D(Basis(), Vector3(r.randf_range(-1, 1) * ray * 0.6, r.randf_range(-1, 1) * minf(absf(p.y) * 0.30, 7.0), r.randf_range(-1, 1) * ray * 0.6))); mm.set_instance_custom_data(i, Color(ray * r.randf_range(0.5, 1.1), r.randf(), vit * r.randf_range(0.8, 1.2) * (1.0 if r.randf() < 0.5 else -1.0), t * r.randf_range(0.7, 1.25))); mm.set_instance_color(i, c)
+	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = m; mi.position = p; mi.custom_aabb = AABB(Vector3(-ray * 2.2, -9, -ray * 2.2), Vector3(ray * 4.4, 18, ray * 4.4)); mi.visibility_range_end = vis; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visible = false; add_child(mi); betes.append(mi)
 
 func maj(p: Vector3, at: Atmos) -> void:
-	var ny := World.water_y(p.x, p.z); var sous := p.y < ny + 3.0 and World.height(p.x, p.z) < ny - 0.15 and p.y < World.vague(p.x, p.z) - 0.02; at.under = 1.0 if sous else 0.0; at.niveau = ny; voile.visible = sous
-	if sous: var lac := ny > 1.0; eau.set_shader_parameter("niveau", ny); eau.set_shader_parameter("clarte", 0.085 if lac else 0.034); eau.set_shader_parameter("haut", Vector3(0.036, 0.150, 0.140) if lac else Vector3(0.016, 0.205, 0.300)); eau.set_shader_parameter("bas", Vector3(0.008, 0.040, 0.050) if lac else Vector3(0.002, 0.040, 0.100))
+	var ny := World.water_y(p.x, p.z); var sous := p.y < ny + 3.0 and World.height(p.x, p.z) < ny - 0.15 and p.y < World.vague(p.x, p.z) - 0.02; at.under = 1.0 if sous else 0.0; var cam := get_viewport().get_camera_3d(); if cam is CamJeu: cam.far = 1400.0 if sous else 24000.0 # sous l’eau, on ne voit pas à plus de quelques centaines de mètres
+	at.niveau = ny; voile.visible = sous
+	if sous: var lac := ny > 1.0; eau.set_shader_parameter("niveau", ny); at.large = 0.0 if lac else Ab.large(p); eau.set_shader_parameter("clarte", 0.085 if lac else lerpf(0.034, 0.0125, at.large)); eau.set_shader_parameter("chute", lerpf(0.085, 0.017, at.large)); eau.set_shader_parameter("haut", Vector3(0.036, 0.150, 0.140) if lac else Vector3(0.016, 0.205, 0.300)); eau.set_shader_parameter("bas", Vector3(0.008, 0.040, 0.050) if lac else Vector3(0.002, 0.040, 0.100))
 	if p.distance_squared_to(last) < 9.0: return
 	last = p; var actif := p.y < (24.0 if World.hq else 2.6) and World.height(p.x, p.z) < 6.0
 	for b in betes: b.visible = actif and p.y < 6.0

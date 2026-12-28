@@ -5,6 +5,7 @@ render_mode unshaded, blend_premul_alpha, depth_test_disabled, depth_draw_never,
 uniform highp sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
 uniform float niveau = 0.0;
 uniform float clarte = 0.034;
+uniform float chute = 0.085; // perte de lumière par mètre de profondeur
 uniform vec3 haut = vec3(0.016, 0.205, 0.300);
 uniform vec3 bas = vec3(0.002, 0.040, 0.100);
 void vertex() { POSITION = vec4(VERTEX.xy * 2.0, 1.0, 1.0); }
@@ -23,8 +24,8 @@ void fragment() {
 	vec3 o = INV_VIEW_MATRIX[3].xyz, q = (INV_VIEW_MATRIX * vec4(v.xyz / v.w, 1.0)).xyz, d = q - o; float tm = length(d); d /= max(tm, 0.001); if (!(tm < 600.0)) tm = 600.0;
 	float pr = min(o.y - niveau, 0.0); if (d.y > 0.001) tm = min(tm, -pr / d.y);
 	float T = exp(-tm * clarte), jour = sun_col.g * max(sun_dir.y, 0.0) * cloud_shadow(vec3(o.x, niveau, o.z)) * 0.34 + sky_amb.g * 0.95 + 0.010 * night;
-	vec3 s = normalize(vec3(sun_dir.x * 0.75, sqrt(max(1.0 - 0.5625 * (1.0 - sun_dir.y * sun_dir.y), 0.1)), sun_dir.z * 0.75)); float mu = max(dot(d, s), 0.0), yv = pr + d.y * min(tm, 26.0) * 0.6, k = clamp(exp(yv * 0.085), 0.0, 1.0);
-	vec3 c = mix(bas, haut, k) * (0.55 + 0.75 * k) * (0.80 + 0.55 * max(d.y, 0.0) + 1.3 * pow(mu, 7.0)) * jour;
+	vec3 s = normalize(vec3(sun_dir.x * 0.75, sqrt(max(1.0 - 0.5625 * (1.0 - sun_dir.y * sun_dir.y), 0.1)), sun_dir.z * 0.75)); float mu = max(dot(d, s), 0.0), yv = pr + d.y * min(tm, 26.0) * 0.6, k = clamp(exp(yv * chute), 0.0, 1.0);
+	vec3 c = mix(bas, haut, k) * (0.55 + 0.75 * k) * (0.80 + 0.55 * max(d.y, 0.0) + 1.3 * pow(mu, 7.0)) * jour * (0.055 + 0.945 * exp(min(pr + 60.0, 0.0) * 0.0165));
 	float len = min(tm, 46.0), f = 0.0;
 #ifdef HQ
 	float j = fract(ign(FRAGCOORD.xy) + jit * 0.618), flou = 1.0;

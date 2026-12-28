@@ -1,6 +1,6 @@
 # Vaste
 
-Jeu de conduite en monde ouvert : 8 km × 8 km, neuf régions, 48 véhicules, 17 courses. Sur PC, et dans Safari sur iPhone.
+Jeu de conduite en monde ouvert : 8 km × 8 km, neuf régions, 48 véhicules, 21 courses. Sur PC, et dans Safari sur iPhone.
 
 ![Aperçu du jeu : écran titre, circuit, capitale dorée, fonds marins, ville et fête foraine de nuit](docs/img/apercu.jpg)
 

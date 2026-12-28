@@ -14,6 +14,7 @@ const DERAPE_FREIN := 0.66 # vitesse perdue en dérapage : 1 = beaucoup, 0.6 = p
 const DERAPE_VIRE := 1.95 # en dérapage, part de l'adhérence qui fait tourner la trajectoire (plus bas = la voiture file tout droit)
 const DERAPE_MORD := 3.6 # vitesse à laquelle la trajectoire se met à tourner quand la glisse commence
 const CAM_VIRAGE := 0.26 # en dérapage, la caméra regarde un peu à l'intérieur du virage
+const CAP_DOUX := 8.0 # tenue de cap : plus bas = la voiture se stabilise plus calmement à grande vitesse, plus haut = elle se rattrape plus fort mais zigzague
 const DERAPE_ALLEGE := 0.36 # adhérence perdue à l'arrière quand on freine, lève le pied ou renvoie le volant en plein virage : c'est ce qui lance un dérapage sans frein à main
 const WATT := 620.0 # puissance réellement transmise au sol, en watts par kW de la fiche : plus haut = toutes les voitures accélèrent plus fort
 const DEPART := [0.78, 0.92, 1.12] # poussée maximale au démarrage (en g) : 3, 4 et 5 étoiles
