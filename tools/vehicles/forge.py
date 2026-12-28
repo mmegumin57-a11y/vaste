@@ -96,6 +96,7 @@ def longueurs(e): # longueur réelle le long du toit et de la lunette, pour chaq
 def lignes_vitres(e): # contours (x de la fiche, abscisse le long de la section) de la vitre latérale, du pare-brise et de la lunette
     G, a0, a1, nv, P, o = (e[k] for k in ('G', 'a0', 'a1', 'nv', 'p', 'o')); gx, wt, rt = P['gx'], P['wt'], P['rt']; cb, ct = P['cp']; pa = P.get('pa', 1.6); S_ = G.P[int(e['ui']((wt + rt) / 2))]; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(S_, axis=0), axis=1))]; sv = lambda v: np.interp(v, np.arange(nv), L); vs = lambda q: np.interp(q, L, np.arange(nv)); fin = L[-1]
     h0, h1 = sv(a0 - .7), sv(a0 + pa - 1.1); x = np.linspace(ct, gx[1] - .05, 15); t = np.clip((x - wt + .30) / .55, 0, 1); haut = np.stack([x, h0 + (h1 - h0) * t * t * (3 - 2 * t)], 1); r = o.get('rvitre', .05); bp = o.get('bord_bas', .012)
+    haut = haut[:-1] if haut[-1, 1] - bp < .07 else haut # pointe avant fine : pas de petit bout carré qui accroche
     lat = arrondi(np.concatenate([[[cb, bp]], haut, [[gx[1] - .05, bp]]]), r, True); m = sv(a1 + o.get('largpb', 1.0)); pb = arrondi([(wt + .02, fin + .2), (wt + .02, m), (gx[1] - .008, m), (gx[1] - .008, fin + .2)], r * 1.6, True); a = sv(a1 + P.get('pc', 1.4)); lu = [(rt - .02, fin + .2), (rt - .02, a), (gx[0] + .02, a * .45 + sv(a1) * .55 if o.get('lunette_ouverte') else a), (gx[0] + .02, fin + .2)]
     if P.get('arc'): lx, GX = longueurs(e); q = np.array(lu); q[:, 0] = np.interp(q[:, 0], GX, lx); q[2:, 0] = lx[0] + o.get('seuil', .035); lu = arrondi(q, r * 1.6, True); lu[:, 0] = np.interp(lu[:, 0], lx, GX) # coins ronds mesurés sur la paroi
     else: lu = arrondi(lu, r * 1.6, True)
@@ -107,14 +108,14 @@ def dedans(Q, L): # points dans un contour fermé
 def arrondi(L, r=.05, ferme=False, pas=.03): # ligne brisée à coins adoucis : grand rayon si l'angle est faible
     L = np.asarray(L, float); n = len(L); o = [] if ferme else [L[0]]
     for i in range(n) if ferme else range(1, n - 1):
-        p, q, w = L[i - 1], L[i], L[(i + 1) % n]; u, v = q - p, w - q; lu, lv = np.linalg.norm(u), np.linalg.norm(v); u, v = u / max(lu, 1e-9), v / max(lv, 1e-9); e = min(.5 * lu, .5 * lv) if u @ v > .80 else min(r, .48 * lu, .48 * lv); k = 5 if DET[0] > .5 else 3; t = np.linspace(0, 1, k)[:, None]; o += list((q - u * e) * (1 - t) ** 2 + 2 * q * t * (1 - t) + (q + v * e) * t * t)
+        p, q, w = L[i - 1], L[i], L[(i + 1) % n]; u, v = q - p, w - q; lu, lv = np.linalg.norm(u), np.linalg.norm(v); u, v = u / max(lu, 1e-9), v / max(lv, 1e-9); e = min(.5 * lu, .5 * lv) if u @ v > .80 else min(r, .48 * lu, .48 * lv); k = (9 if e > .02 and u @ v < .80 else 5) if DET[0] > .5 else 3; t = np.linspace(0, 1, k)[:, None]; o += list((q - u * e) * (1 - t) ** 2 + 2 * q * t * (1 - t) + (q + v * e) * t * t)
     if not ferme: o.append(L[-1])
     o = np.array(o); k = np.r_[True, np.linalg.norm(np.diff(o, axis=0), axis=1) > 1e-5]; o = o[k]; return o[:-1] if ferme and np.linalg.norm(o[0] - o[-1]) < 1e-5 else o
 def dense(L, n): # points ajoutés le long des segments, coins conservés
     L = np.asarray(L, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; u = np.unique(np.round(np.r_[s, np.linspace(0, s[-1], n)], 6)); k = np.array([x in np.round(s, 6) or np.abs(s - x).min() > .6 * s[-1] / n for x in u]); u = u[k]; return np.stack([np.interp(u, s, L[:, i]) for i in range(L.shape[1])], 1)
 def ruban(M, f, L, d0, d1, h0, h1, mat, ferme=True, ao=1.): # bande de largeur régulière le long d'une ligne du plan des vitres ; f(points) -> position, normale ; h : décollement de chaque bord
-    n = max(8, int(np.linalg.norm(np.diff(L, axis=0), axis=1).sum() / (.045 if DET[0] > .5 else .14))); q = np.concatenate([L, L[:1]]) if ferme else L; q = resample(q, n); t = np.gradient(q, axis=0)
-    if ferme: t[0] = t[-1] = q[1] - q[-2]
+    n = max(8, int(np.linalg.norm(np.diff(L, axis=0), axis=1).sum() / (.045 if DET[0] > .5 else .14))); q = np.concatenate([L, L[:1]]) if ferme else L; q = dense(q, n); n = len(q); g_ = unit(np.diff(q, axis=0)); t = np.concatenate([g_[:1], g_[1:] + g_[:-1], g_[-1:]]) # coins gardés : le joint suit exactement la découpe de la vitre
+    if ferme: t[0] = t[-1] = g_[0] + g_[-1]
     t = unit(t); s = np.stack([t[:, 1], -t[:, 0]], 1); D_ = resample(np.concatenate([L, L[:1]]) if ferme else L, 400)
     def cote(d): # décalage sans pli : dans un angle serré, les points repliés se rangent sur le voisin valable
         z = q + s * d; ok = np.linalg.norm(z[:, None] - D_[None], axis=2).min(1) > abs(d) * .93 - .0005; i = np.arange(n); return z if ok.all() or not ok.any() else z[i[ok][np.abs(i[:, None] - i[ok][None]).argmin(1)]]
@@ -122,16 +123,16 @@ def ruban(M, f, L, d0, d1, h0, h1, mat, ferme=True, ao=1.): # bande de largeur r
 def vitrage(e): # vitres, toit et montants d'un seul tenant : une surface unique, découpée par les contours des vitres
     from mathutils.geometry import delaunay_2d_cdt as cdt
     H, GL, G, ui, a0, a1, nv, P, d0, o = (e[k] for k in ('H', 'GL', 'G', 'ui', 'a0', 'a1', 'nv', 'p', 'd0', 'o')); gx, wt, rt = P['gx'], P['wt'], P['rt']; ct = P['cp'][1]; LV, sv, vs, fin, w = lignes_vitres(e); toit, cpil, ap = o.get('toit', PAINT), o.get('cpil', PAINT), P.get('apil', PAINT); trim = o.get('trim', P.get('trim', GLOSS)); f = lambda q: G.ev(ui(np.clip(q[:, 0], gx[0], gx[1])), vs(np.clip(q[:, 1], 0, fin - 1e-6)))
-    V, E = [], []
-    def ligne(q, ferme): q = np.concatenate([q, q[:1]]) if ferme else q; q = dense(q, int(np.linalg.norm(np.diff(q, axis=0), axis=1).sum() / (.05 if d0 else .16)) + 2); q = q[:-1] if ferme else q; k = len(V); V.extend(map(tuple, q)); E.extend((k + i, k + i + 1) for i in range(len(q) - 1)); E.append((k + len(q) - 1, k)) if ferme else None
+    V, E = [], []; lx, GX = longueurs(e); arc = P.get('arc'); lv = np.where(GX < rt + .10, lx, np.interp(rt + .10, GX, lx) + GX - rt - .10); W = (lambda q: np.stack([np.interp(np.asarray(q, float)[:, 0], GX, lv), np.asarray(q, float)[:, 1]], 1)) if arc else (lambda q: np.asarray(q, float)) # dos droit : découpe faite à la vraie longueur, sinon les triangles s'étirent et les reflets ondulent
+    def ligne(q, ferme): q = W(q); q = np.concatenate([q, q[:1]]) if ferme else q; q = dense(q, int(np.linalg.norm(np.diff(q, axis=0), axis=1).sum() / (.05 if d0 else .16)) + 2); q = q[:-1] if ferme else q; k = len(V); V.extend(map(tuple, q)); E.extend((k + i, k + i + 1) for i in range(len(q) - 1)); E.append((k + len(q) - 1, k)) if ferme else None
     ligne([(gx[0], 0), (gx[1], 0), (gx[1], fin), (gx[0], fin)], True); ligne(LV['lat'], True)
     for k in ('pb', 'lu'): # contours ouverts au milieu de la voiture
         q = LV[k]; q = np.roll(q, -int(np.argmax(q[:, 1])), 0); s_ = q[:, 1] < fin - 1e-4; i = np.nonzero(s_)[0]; q = q[i[0]:i[-1] + 1]; ligne(np.concatenate([[[q[0, 0], fin]], q, [[q[-1, 0], fin]]]), False)
     L1, L2 = [(ct, w['h0']), (rt + .03, w['a']), (rt + .03, fin)], [(wt + .01, w['h0']), (wt + .02, w['m'])]
     if cpil != toit: ligne(L1, False)
     if ap != toit: ligne(L2, False)
-    X = np.arange(gx[0], gx[1], .085 if d0 else .24)[1:]; X = np.unique(np.r_[X[X > rt + .10], e['GX'][(e['GX'] < rt + .10) & (e['GX'] > gx[0])][::2 if d0 else 6]]) if P.get('arc') else X; r = np.arange(0, nv, 1.6 if d0 else 4.)[1:]; B = np.concatenate([np.stack([X, np.full(len(X), sv(v))], 1) for v in r] + [np.stack([X, np.full(len(X), b)], 1) for b in (0, fin)]); c_ = np.concatenate([q for q in LV.values()]); B = B[(np.linalg.norm(B[:, None] - c_[None], axis=2).min(1) > (.022 if d0 else .06))]; V.extend(map(tuple, B)); from mathutils import Vector; R_ = cdt([Vector(v) for v in V], E, [], 0, 1e-5); q = np.array([tuple(v) for v in R_[0]]); F = np.array([t for t in R_[2] if len(t) == 3]); g = q[F].mean(1); ar = np.abs((q[F[:, 1]] - q[F[:, 0]])[:, 0] * (q[F[:, 2]] - q[F[:, 0]])[:, 1] - (q[F[:, 1]] - q[F[:, 0]])[:, 1] * (q[F[:, 2]] - q[F[:, 0]])[:, 0]); k = ar > 1e-7; F, g = F[k], g[k]
-    ver = dedans(g, LV['lat']) | dedans(g, LV['pb']) | dedans(g, LV['lu']); Ps, Ns = f(q); m = np.full(len(F), toit)
+    X = np.arange(gx[0], gx[1], .085 if d0 else .24)[1:]; X = np.unique(np.r_[X[X > rt + .10], e['GX'][(e['GX'] < rt + .10) & (e['GX'] > gx[0])][::2 if d0 else 6]]) if P.get('arc') else X; r = np.arange(0, nv, 1.6 if d0 else 4.)[1:]; B = np.concatenate([np.stack([X, np.full(len(X), sv(v))], 1) for v in r] + [np.stack([X, np.full(len(X), b)], 1) for b in (0, fin)]); LW = {k: W(v) for k, v in LV.items()}; c_ = np.concatenate([q for q in LW.values()]); B = W(B); B = B[(np.linalg.norm(B[:, None] - c_[None], axis=2).min(1) > (.022 if d0 else .06))]; V.extend(map(tuple, B)); from mathutils import Vector; R_ = cdt([Vector(v) for v in V], E, [], 0, 1e-5); q = np.array([tuple(v) for v in R_[0]]); F = np.array([t for t in R_[2] if len(t) == 3]); g = q[F].mean(1); ar = np.abs((q[F[:, 1]] - q[F[:, 0]])[:, 0] * (q[F[:, 2]] - q[F[:, 0]])[:, 1] - (q[F[:, 1]] - q[F[:, 0]])[:, 1] * (q[F[:, 2]] - q[F[:, 0]])[:, 0]); k = ar > 1e-7; F, g = F[k], g[k]
+    ver = dedans(g, LW['lat']) | dedans(g, LW['pb']) | dedans(g, LW['lu']); q = np.stack([np.interp(q[:, 0], lv, GX), q[:, 1]], 1) if arc else q; g = np.stack([np.interp(g[:, 0], lv, GX), g[:, 1]], 1) if arc else g; Ps, Ns = f(q); m = np.full(len(F), toit)
     if cpil != toit: m[g[:, 0] < np.interp(g[:, 1], [q_[1] for q_ in L1], [q_[0] for q_ in L1])] = cpil
     if ap != toit: m[g[:, 0] > np.interp(g[:, 1], [w['h0'], w['m']], [wt + .01, wt + .02])] = ap
     def pose_(M, F_, mat, dz, env=False, **kw):
@@ -141,7 +142,7 @@ def vitrage(e): # vitres, toit et montants d'un seul tenant : une surface unique
     for mt in np.unique(m[~ver]): pose_(H, F[~ver & (m == mt)], int(mt), .007)
     if d0: pose_(H, F[~ver], CLOTH, -.012, True, ao=.5); H.C[-1][:, 2] = 1.
     lat, pb, lu = LV['lat'], LV['pb'], LV['lu']; sens = lambda L: 1 if (L[:, 0] * np.roll(L[:, 1], -1) - np.roll(L[:, 0], -1) * L[:, 1]).sum() > 0 else -1; coupe_ = lambda L: (lambda q: q[(q[:, 1] < fin - 1e-4)])(np.roll(L, -int(np.argmax(L[:, 1])), 0))
-    lx, GX = longueurs(e); f0 = f # lunette et pare-brise : largeurs mesurées sur la pente, sinon le cadre s'élargit et se plie là où la vitre est raide
+    f0 = f # lunette et pare-brise : largeurs mesurées sur la pente, sinon le cadre s'élargit et se plie là où la vitre est raide
     for L, ferme, mt in ((lat, True, trim), (pb, False, GLOSS), (lu, False, GLOSS)):
         f = f0 if ferme else (lambda q: f0(np.stack([np.interp(q[:, 0], lx, GX), q[:, 1]], 1))); L = L if ferme else np.stack([np.interp(L[:, 0], GX, lx), L[:, 1]], 1)
         s_ = sens(L); q = L if ferme else coupe_(L); q = q if ferme else np.concatenate([[[q[0, 0], fin - 1e-5]], q, [[q[-1, 0], fin - 1e-5]]]); lg = o.get('largtrim', .013)
