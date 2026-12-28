@@ -2,6 +2,18 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : véhicules V3, groupe 2 (Vesta, Mistral, Solane, Chronos) et reprise du groupe 1
+
+- **Pour le joueur** : quatre voitures refaites. Vesta R : coupé musclé à toit fuyant, trois griffes de lumière devant et derrière. Mistral : petite familiale ronde, gros yeux, becquet de toit, feux en C. Solane S : berline à trois volumes, calandre à lames horizontales, filets chromés, jantes à quinze rayons. Chronos 88 : coin rétro, deux nacelles de vol, ceinture lumineuse, enjoliveurs pleins ; elle replie toujours ses roues et s'envole.
+- **Groupe 1 et Aurion repris** : phares de la Sélène en croissant étroit (l'ancien contour faisait des zigzags et le filet sortait), feu arrière de la Sélène d'un seul trait, Y de la Vulcan droit et entier dans son logement, vrai arrondi à l'arrière de la Kryos, lames de l'Aurion et sortie d'air de la Céleste rentrées dans leur logement, tableau de bord qui traversait le pare-brise abaissé, filets rouges des feux sans petits carrés.
+- **Contrôle automatique** : chaque fabrication cherche les pièces qui dépassent de leur creux, les creux mal ouverts, les restes de peau et l'habitacle qui perce la vitre. `blender -b --python tools/vehicles/controle.py -- sortie id...` ajoute la symétrie, les pièces détachées et des gros plans sans reflets. Il retrouve bien l'ancien défaut de la Sélène.
+- **Inchangé** : dans `vehicules.json`, seuls les noms des jantes changent. Aucun modèle hors de ces neuf voitures n'a changé.
+- **Vérifié sur PC et en rendu téléphone** : jour, nuit, blanc, bleu, voiture abîmée, vue conducteur ; vol de la Chronos sur PC. `verif.sh` bon, courses `cala` et `nuit` finies avec la Vesta. Pas essayé sur un vrai iPhone, version web non refaite.
+- **Images par seconde**, anciens et nouveaux modèles alternés, tout le groupe à l'écran : groupe 2, 7,6 ms par image contre 7,7 (de loin) et 7,4 contre 7,3 (de près) sur PC, 5,7 contre 5,6 et 6,8 contre 6,7 en rendu téléphone. Groupe 1 repris : égal ou plus rapide. Mesure faite avant les toutes dernières retouches, qui n'ajoutent presque rien.
+- **Poids, roues comprises** : de près, de -21 % (Chronos) à +18 % (Aurion) ; version légère, 32 à 54 % de moins ; versions de circulation identiques.
+- **À savoir** : `vehicule.gdshader` a une variante lisse des feux rouges, réservée aux voitures refaites (largeur du point = 1). Les autres véhicules gardent leur dessin.
+- **Encore imparfait** : facettes visibles sur les ronds du modèle léger, vu de très près ; intérieurs simples derrière les vitres ; fines bandes d'ombre sur les carrosseries claires en rendu téléphone.
+
 ## 28/12/2026 : véhicules V3, groupe 1 (Sélène, Vulcan, Kryos, Céleste)
 
 - **Pour le joueur** : quatre voitures refaites, chacune avec sa silhouette, ses phares et ses jantes. Sélène GTX : longue queue tombante, aile haute sur deux cols de cygne, phares et feux en croissant. Vulcan SV : coin à facettes, passages de roues à pans coupés, feux en Y, capot moteur à écailles. Kryos E : un seul arc du nez à la poupe, nez fermé, trait de lumière devant et anneau derrière. Céleste GT : long capot, cabine reculée, calandre à lames verticales, doubles phares ronds.
