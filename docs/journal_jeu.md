@@ -2,6 +2,18 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : véhicules V3, groupe 4 (Brutus, Ambre 61, Kairos, Titan)
+
+- **Pour le joueur** : Brutus 427 : nez en surplomb, calandre chromée à quatre phares, prise d'air qui sort du capot, échappements sous les portes, pneus à liseré blanc. Ambre 61 : ailes longues et rondes, bouche ovale, phares au fond de deux ovales, demi pare-chocs, jantes à rayons. Kairos RS4 : hayon droit, quatre longue-portée, double aileron, bavettes, pneus à crampons, numéro 8. Titan 6x6 : calandre à barreaux, une seule aile au-dessus des quatre roues arrière, benne avec roue de secours et bidons, cheminées.
+- **Inchangé** : roues, collisions, caractéristiques, habitacles. Dans `vehicules.json`, seuls les noms des jantes changent.
+- **Vérifié sur PC et en rendu téléphone** : jour, nuit, blanc, bleu, abîmée, vue conducteur, 12 vues en blanc mat. `verif.sh` bon, courses `cala` et `nuit` finies avec la Kairos. Pas essayé sur un vrai iPhone.
+- **Images par seconde**, anciens et nouveaux modèles alternés : 7,2 ms par image contre 7,4 et 6,8 contre 6,8 sur PC ; 3,0 contre 2,9 et 3,0 contre 3,0 en rendu téléphone.
+- **Poids, roues comprises** : de près, Brutus +4 %, Ambre +1 %, Kairos -5 %, Titan +10 % ; version légère, 42 à 54 % de moins.
+- **Trouvé à la relecture en blanc mat, et corrigé** : toit de la Kairos qui débordait sur ses feux, plancher noir de l'Ambre visible derrière les roues, arceau avant du Titan qui finissait dans le vide ; dans le groupe 3, lame de flanc trop courte sur la Tempest.
+- **À faire** : le même plancher noir dépasse un peu dans les passages de roues des voitures des groupes 1 à 3. La correction est dans `forge.py` ; elles seront refaites à la fin.
+- **Encore imparfait** : manilles du Titan trop simples de près ; léger plissé dans l'angle arrière du toit de la Kairos et du Titan ; lentilles des longue-portée extérieures de la Kairos posées sans fixation visible.
+- **À savoir** : `garage_cars.py` et `engins.py` sautent maintenant tous les véhicules refaits.
+
 ## 28/12/2026 : véhicules V3, groupe 3 (Tempest, F-01, Néon 86, Comète)
 
 - **Pour le joueur** : Tempest LMP : ailes en pontons séparées de la cabine, phares à trois étages, dérive de requin, aile portée par le dessus. Monoplace F-01 : museau en aiguille, pontons creusés dessous, ailes à étages, suspensions visibles, arceau, jantes sombres et pneus à bande de couleur. Néon 86 : carrure carrée, ailes en caisson, phares rectangulaires, damier de feux, persiennes, aile géante. Comète Rocket : museau rond à cône d'entrée d'air, phares ronds, dérives à feu rouge, vrai moteur-fusée avec réservoir, tuyaux et tuyère nervurée ; la flamme sort maintenant de la tuyère.
