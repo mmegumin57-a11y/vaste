@@ -1,0 +1,1 @@
+[{"tod": 11.0}, {"code": "Sauve.d.poss = {'mistral':{},'vulcan':{},'kairos':{}}\nSauve.d.actif = 'mistral'\njeu.menu.entrer_garage('accueil')"}, {"w": 3}, {"perf": 4, "n": "accueil"}, {"code": "jeu.menu.onglet = 1\njeu.menu.aller('atelier')"}, {"w": 2}, {"perf": 4, "n": "atelier"}]

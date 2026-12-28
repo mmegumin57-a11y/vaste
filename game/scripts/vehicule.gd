@@ -280,12 +280,13 @@ func _arrache(n: Node3D, centre: Vector3, taille: Vector3) -> void: ## pièce ar
 static func valeurs(vid: String, p: Dictionary) -> Dictionary: ## performances réelles avec les améliorations achetées : moteur, pneus, freins, turbo (0 à 3) et rang de doublons. Sert à la conduite et aux menus
 	var b := Catalogue.fiche(vid); var r := float(p.get("rang", 0)); var f := 1.0 + 0.05 * float(p.get("moteur", 0)) + 0.02 * r
 	return {"facteur": f, "kw": b.kw * f, "vmax": b.vmax * (1.0 + 0.022 * float(p.get("moteur", 0)) + 0.01 * r), "grip": b.grip * (1.0 + 0.035 * float(p.get("pneus", 0)) + 0.01 * r), "frein": 1.0 + 0.07 * float(p.get("freins", 0)), "turbo": 1.0 + 0.22 * float(p.get("turbo", 0))}
+static func appui_pieces(p: Dictionary, off: float) -> float: return 0.06 * float(int(p.get("ail", 0)) >= 2) + 0.05 * float(int(p.get("ail", 0)) == 3) + 0.04 * float(int(p.get("lame", 0)) > 0 and off < 0.5) + 0.03 * float(int(p.get("diff", 0)) > 0) ## appui gagné avec les pièces, sert aussi aux menus
 func regler(p: Dictionary) -> void: ## applique les améliorations au véhicule
 	var q := valeurs(id, p); facteur = q.facteur; c = c.duplicate(); c.grip = q.grip; vtop = q.vmax / 3.6; kfrein = q.frein; kturbo = q.turbo; a_nitro = Catalogue.nitro(id) == 2 or int(p.get("turbo", 0)) > 0
 	if genre == "voiture" and not Modele.atelier(id).is_empty(): # châssis et pièces visibles : petits effets, jamais plus forts que les pneus ou le moteur
 		haut = Modele.hauteur(id, p); for i in wp.size(): wp[i].y = float(d.roues[i].p[1]) - haut
 		if p0_app < 0.0: p0_app = appui
-		appui = p0_app + 0.06 * float(int(p.get("ail", 0)) >= 2) + 0.05 * float(int(p.get("ail", 0)) == 3) + 0.04 * float(int(p.get("lame", 0)) > 0 and c.off < 0.5) + 0.03 * float(int(p.get("diff", 0)) > 0)
+		appui = p0_app + appui_pieces(p, c.off)
 var haut := 0.0; var p0_app := -1.0 # caisse levée (+) ou baissée (-), appui d'origine
 func reparer() -> void: degats = 0.0; sonne = 0.0; tire = 0.0; m.neuf_etat()
 
