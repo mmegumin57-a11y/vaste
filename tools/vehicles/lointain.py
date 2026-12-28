@@ -23,7 +23,7 @@ for vid in ids:
     ajoute(lire('v_' + vid), np.eye(3), np.zeros(3)); I = np.eye(3); Y = np.diag([-1., 1., -1.])
     for w in V[vid].get('roues', []): ajoute(lire(w['m']), Y if w['p'][0] < -.01 else I, np.array(w['p']))
     p = np.concatenate(P); a = np.concatenate(A); f = np.concatenate(F); m = np.concatenate(M).astype(int); r = []
-    for nom, colle, mini_, cible in (('t_', .006, .10, 1900), ('u2_', .006, .30, 520)):
+    for nom, colle, mini_, cible in (('t_', .006, .10, 1900), ('u2_', .006, .30 * min(3.3, max(1., V[vid]['l'] / 4.8) ** 2.5), 520)):
         u, i, inv = np.unique(np.round(p / colle).astype(int), axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1); f1 = inv[f]; ok = (f1[:, 0] != f1[:, 1]) & (f1[:, 1] != f1[:, 2]) & (f1[:, 0] != f1[:, 2]); f1 = f1[ok]; m1 = m[ok]; q0 = p[i]
         # petites pièces isolées : retirées
         L = np.arange(len(q0))
@@ -31,7 +31,9 @@ for vid in ids:
             L2 = L.copy(); mn = L[f1].min(1); [np.minimum.at(L2, f1[:, j], mn) for j in range(3)]; L2 = L2[L2]
             if (L2 == L).all(): break
             L = L2
-        lo = np.full((len(q0), 3), 9e9); hi = -lo; [np.minimum.at(lo, L[f1[:, j]], q0[f1[:, j]]) for j in range(3)]; [np.maximum.at(hi, L[f1[:, j]], q0[f1[:, j]]) for j in range(3)]; d = np.linalg.norm(np.maximum(hi - lo, 0), axis=1); g = (d[L[f1[:, 0]]] > mini_) | np.isin(m1, (7, 8)); f1 = f1[g]; m1 = m1[g]; _, un = np.unique(np.sort(f1, 1), axis=0, return_index=True); f1 = f1[un]; m1 = m1[un]
+        lo = np.full((len(q0), 3), 9e9); hi = -lo; [np.minimum.at(lo, L[f1[:, j]], q0[f1[:, j]]) for j in range(3)]; [np.maximum.at(hi, L[f1[:, j]], q0[f1[:, j]]) for j in range(3)]; d = np.linalg.norm(np.maximum(hi - lo, 0), axis=1); g = (d[L[f1[:, 0]]] > mini_) | np.isin(m1, (7, 8));
+        if V[vid]['l'] > 6: e2 = np.sort(np.maximum(hi - lo, 0), axis=1)[:, 1]; g &= (e2[L[f1[:, 0]]] > (.30 if nom == 'u2_' else .24)) | np.isin(m1, (7, 8)) # nervures et baguettes des camions : la peau de couleur suffit
+        f1 = f1[g]; m1 = m1[g]; _, un = np.unique(np.sort(f1, 1), axis=0, return_index=True); f1 = f1[un]; m1 = m1[un]
         me = bpy.data.meshes.new(vid); me.from_pydata(q0.tolist(), [], f1.tolist()); [me.materials.append(bpy.data.materials.new('m%d' % z)) for z in range(32)]; nf = len(me.polygons); me.polygons.foreach_set('material_index', m1[:nf].astype(np.int32)); at = me.attributes.new('ao', 'FLOAT', 'POINT'); at.data.foreach_set('value', a[i].astype(np.float32)); me.update(); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS'); bm.to_mesh(me); bm.free(); ob = bpy.data.objects.new(vid, me); bpy.context.collection.objects.link(ob); n = len(me.polygons)
         if True: # enveloppe étanche très simple, matières reprises sur la voiture d'origine
             from mathutils import Vector

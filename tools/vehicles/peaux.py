@@ -27,8 +27,7 @@ def vue(p, val, W, H): # p : u, v (0..1), profondeur ; triangles (n, 3, 3)
         for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)): m = np.roll(ok, (dy, dx), (0, 1)); s += np.roll(c, (dy, dx), (0, 1)) * m[:, :, None]; t += m
         n_ = ~ok & (t > 0); c[n_] = s[n_] / t[n_][:, None]; ok = ok | n_
     return c
-for i, vid in enumerate(ids):
-    if SEULS and vid not in SEULS: continue
+def case(i, vid): # chaque voiture remplit sa propre case
     t0 = time.time(); P, C = [], []; m2 = re.search(r'"%s": \[(.*?)\],?\n' % vid, cat); c2 = re.findall(r'"([0-9a-f]{6})"', m2.group(1))[1] if m2 and len(re.findall(r'"([0-9a-f]{6})"', m2.group(1))) > 1 else '101010'
     def ajoute(S, M, off):
         for nm, v, c, f in S:
@@ -38,5 +37,8 @@ for i, vid in enumerate(ids):
     p = np.concatenate(P).astype(np.float64); c = np.concatenate(C); a = p.reshape(-1, 3).min(0); b = p.reshape(-1, 3).max(0); q = (p - a) / (b - a); x, y, z = q[:, :, 0], q[:, :, 1], q[:, :, 2]; cx, cy = (i % 4) * 512, (i // 4) * 256
     atlas[cy:cy + 128, cx:cx + 512] = vue(np.stack([z, 1 - y, x], 2), c, 512, 128); atlas[cy + 128:cy + 256, cx:cx + 128] = vue(np.stack([x, 1 - y, -z], 2), c, 128, 128); atlas[cy + 128:cy + 256, cx + 128:cx + 256] = vue(np.stack([x, 1 - y, z], 2), c, 128, 128); atlas[cy + 128:cy + 256, cx + 256:cx + 512] = vue(np.stack([z, x, y], 2), c, 256, 128)
     J[vid] = [i] + [round(float(k), 4) for k in (*a, *b)]; print(vid, len(p), '%.1fs' % (time.time() - t0))
+from concurrent.futures import ThreadPoolExecutor
+with ThreadPoolExecutor(4) as F_: list(F_.map(lambda q: case(*q), [(i, v_) for i, v_ in enumerate(ids) if not SEULS or v_ in SEULS]))
+J = {k: J[k] for k in sorted(J)}
 Image.fromarray(np.clip(atlas * 255 + .5, 0, 255).astype(np.uint8), 'RGBA').save(D + 'peaux.png'); json.dump(J, open(D + 'peaux.json', 'w'))
 v = atlas.copy(); g = v[:, :, 1:2] ** 2; ap = np.concatenate([v[:, :, :1] * .45 + g + v[:, :, 2:3], v[:, :, :1] * .06 + g + v[:, :, 2:3] * .6, v[:, :, :1] * .05 + g], 2); Image.fromarray((np.clip(ap, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8)).save(R + '/build/peaux_vue.jpg', quality=90)

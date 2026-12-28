@@ -1,5 +1,5 @@
 # Boîte à outils de modélisation des véhicules (numpy pur). Repère de travail : x avant, y haut, z droite. Écriture au repère Godot (avant = -Z).
-import numpy as np, os, sys
+import itertools, numpy as np, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'blender'))
 from meshbin import write
 PI = np.pi
@@ -25,6 +25,7 @@ def spline(P, n): # Catmull-Rom passant par les points
     for i in range(1, len(Q) - 2): t = np.linspace(0, 1, 12, endpoint=False)[:, None]; a, b, c, d = Q[i - 1], Q[i], Q[i + 1], Q[i + 2]; o.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
     return resample(np.concatenate(o + [P[-1:]]), n)
 def rot(ax, a): c, s = np.cos(a), np.sin(a); x, y, z = unit(A(ax)); return A([[c + x * x * (1 - c), x * y * (1 - c) - z * s, x * z * (1 - c) + y * s], [y * x * (1 - c) + z * s, c + y * y * (1 - c), y * z * (1 - c) - x * s], [z * x * (1 - c) - y * s, z * y * (1 - c) + x * s, c + z * z * (1 - c)]])
+ECO = [False] # vrai : les petites boîtes arrondies passent à 44 triangles au lieu de 108, bords lissés par les normales (motos)
 class Mesh:
     def __init__(s): s.V, s.N, s.U, s.C, s.F, s.k = [], [], [], [], [], 0
     def add(s, v, n, f, mat, uv=None, ao=1., g=0.):
@@ -46,11 +47,26 @@ class Mesh:
     def rbox(s, c, size, r, mat, R=None, fine=False, ao=1., tp=(1, 1)): # boîte à arêtes arrondies ; tp = rétrécissement en haut (x, z)
         if mat == PLATE: return s.plaque(c, size, R)
         if DET[0] < .5 and tp == (1, 1): return s.box(c, size, mat, R, ao)
+        if ECO[0] and tp == (1, 1) and not fine: return s.biseau(c, size, min(r, min(size) * .49) * .8, mat, R, ao)
         fine = fine and DET[0] > .5
         h = A(size) / 2; r = min(r, h.min() * .98); t = [np.array([-1, -1 + r / k * .3, -1 + r / k, 1 - r / k, 1 - r / k * .3, 1]) * k if fine else np.array([-1, -1 + r / k, 1 - r / k, 1]) * k for k in h]; R = np.eye(3) if R is None else R
         for ax in range(3):
             for sg in (-1, 1):
                 a, b = (ax + 1) % 3, (ax + 2) % 3; X, Y = np.meshgrid(t[a], t[b], indexing='ij'); P = np.zeros(X.shape + (3,)); P[..., a], P[..., b], P[..., ax] = X, Y, sg * h[ax]; core = np.clip(P, -(h - r), h - r); n = unit(P - core); Q = core + n * r; k = (Q[..., 1] / h[1] + 1) / 2; Q[..., 0] *= mix(1, tp[0], k); Q[..., 2] *= mix(1, tp[1], k); s.grid(Q @ R.T + A(c), mat, sg < 0, N=n @ R.T, ao=ao)
+    def biseau(s, c, size, r, mat, R=None, ao=1.): # boîte à bords biseautés : normales de face, donc arrondi à l'œil
+        h = A(size) / 2; R = np.eye(3) if R is None else R; V, N, F, ix = [], [], [], {}
+        for ax in range(3):
+            for sg in (-1, 1):
+                for q in itertools.product((-1, 1), repeat=3):
+                    if q[ax] == sg: ix[ax, q] = len(V); v = A(q) * (h - r); v[ax] = sg * h[ax]; n = np.zeros(3); n[ax] = sg; V.append(v); N.append(n)
+        T = lambda *k: F.append(k if np.dot(np.cross(V[k[1]] - V[k[0]], V[k[2]] - V[k[0]]), V[k[0]] + V[k[1]] + V[k[2]]) > 0 else k[::-1])
+        def sq(a, b, c_, d): T(a, b, c_); T(a, c_, d)
+        for ax in range(3):
+            a, b = (ax + 1) % 3, (ax + 2) % 3; Q = lambda sa, sb, sx: tuple(sa if i == a else sb if i == b else sx for i in range(3))
+            for sg in (-1, 1): sq(*[ix[ax, Q(i, j, sg)] for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+            for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1)): sq(ix[a, Q(i, j, -1)], ix[a, Q(i, j, 1)], ix[b, Q(i, j, 1)], ix[b, Q(i, j, -1)])
+        for q in itertools.product((-1, 1), repeat=3): T(ix[0, q], ix[1, q], ix[2, q])
+        V, N = A(V) if 0 else np.array(V), np.array(N); k = np.argmax(np.abs(N), 1); uv = np.array([[v[(i + 1) % 3], v[(i + 2) % 3]] for v, i in zip(V, k)]); s.add(V @ R.T + A(c), N @ R.T, F, mat, uv, ao)
     def plaque(s, c, size, R=None): # plaque d'immatriculation : UV de 0 à 1 lues depuis l'extérieur, COLOR.g = 1 pour le format carré
         h = A(size) / 2; R = np.eye(3) if R is None else R; g = 1. if size[2] < .3 else 0.
         for sg in (-1, 1):
@@ -126,9 +142,10 @@ class Surf: # surface paramétrée par une grille, évaluée en indices réels
     def ev(s, u, v): u, v = np.broadcast_arrays(np.clip(u, 0, s.P.shape[0] - 1.0001), np.clip(v, 0, s.P.shape[1] - 1.0001)); i, j = u.astype(int), v.astype(int); a, b = (u - i)[..., None], (v - j)[..., None]; f = lambda X: (X[i, j] * (1 - a) + X[i + 1, j] * a) * (1 - b) + (X[i, j + 1] * (1 - a) + X[i + 1, j + 1] * a) * b; return f(s.P), unit(f(s.N))
     def sub(s, M, u0, u1, v0, v1, mat, off=.005, nu=18, nv=8, ao=1., g=0., edge=0.): # sous-surface décalée ; u0/u1 peuvent dépendre de v (tableau nv)
         t, w = np.linspace(0, 1, nu)[:, None], np.linspace(v0, v1, nv)[None]; u = np.asarray(u0) * (1 - t) + np.asarray(u1) * t; P, N = s.ev(np.broadcast_to(u, (nu, nv)), np.broadcast_to(w, (nu, nv))); Q = P + N * off; c = np.cross(Q[nu // 2, nv // 2] - Q[nu // 2 - 1, nv // 2], Q[nu // 2, nv // 2] - Q[nu // 2, nv // 2 - 1]); fl = c.dot(N[nu // 2, nv // 2]) < 0; M.grid(Q, mat, fl, N=N, uv=np.stack([Q[..., 0], Q[..., 2] + Q[..., 1]], -1), ao=ao, g=g); return Q, N
+COINS = [(0, 45, 90)] # arrondi des arêtes d'une barre ; (12, 78) : barres plus légères
 def bar(s, P, w, t, mat, up=(0, 0, 1), rr=.45, cap=True, ao=1.): # barre à section rectangulaire arrondie ; w largeur, t épaisseur (le long de up), variables
     P = np.asarray(P, float); n = len(P); w, t = np.broadcast_to(np.asarray(w, float), n) / 2, np.broadcast_to(np.asarray(t, float), n) / 2; T = unit(np.gradient(P, axis=0)); U = np.broadcast_to(np.asarray(up, float), (n, 3)); X = unit(np.cross(T, U)); Y = np.cross(X, T); c = []
-    for a0, (sx, sy) in zip((0, 90, 180, 270), ((1, 1), (-1, 1), (-1, -1), (1, -1))): c += [(sx, sy, np.cos(np.radians(a0 + d)), np.sin(np.radians(a0 + d))) for d in (0, 45, 90)]
+    for a0, (sx, sy) in zip((0, 90, 180, 270), ((1, 1), (-1, 1), (-1, -1), (1, -1))): c += [(sx, sy, np.cos(np.radians(a0 + d)), np.sin(np.radians(a0 + d))) for d in COINS[0]]
     c = np.array(c + c[:1]); r = rr * np.minimum(w, t)[:, None]; a = c[None, :, 0] * (w[:, None] - r) + c[None, :, 2] * r; b = c[None, :, 1] * (t[:, None] - r) + c[None, :, 3] * r; O = P[:, None] + a[..., None] * X[:, None] + b[..., None] * Y[:, None]; N = c[None, :, 2:3] * X[:, None] + c[None, :, 3:4] * Y[:, None]; s.grid(O, mat, False, N=N, ao=ao); F = s.F[-1] - (s.k - O.shape[0] * O.shape[1]); v = O.reshape(-1, 3); nn = N.reshape(-1, 3); d = (np.cross(v[F[:, 1]] - v[F[:, 0]], v[F[:, 2]] - v[F[:, 0]]) * nn[F].sum(1)).sum()
     if d < 0: s.F[-1] = s.F[-1][:, ::-1]
     if cap:

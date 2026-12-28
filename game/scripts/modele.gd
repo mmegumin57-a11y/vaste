@@ -41,6 +41,7 @@ func alleger(r := 30.0) -> void: ## rivaux et voitures garées : modèle fin de 
 func _bati() -> void:
 	mat = ShaderMaterial.new(); mat.shader = load("res://shaders/vehicule.gdshader"); if not plq: plq = true; mat.shader.set_default_texture_parameter("plaques", load("res://assets/ui/plaques.png")); mat.shader.set_default_texture_parameter("car_", load("res://assets/ui/car.png"))
 	mat.set_shader_parameter("plaque", absi(hash(id)) % 16); vitre = ShaderMaterial.new(); vitre.shader = load("res://shaders/verre.gdshader"); if d.get("genre", "") == "sousmarin": vitre.set_shader_parameter("opaque", 0.10)
+	if id == "police": mat.set_shader_parameter("neon", Color("2f6bff")) # rampe bleue de la patrouille
 	corps = Node3D.new(); add_child(corps); _mesh("v_" + id, corps)
 	for w: Dictionary in d.get("roues", []):
 		var n := Node3D.new(); n.position = Vector3(w.p[0], w.p[1], w.p[2]); add_child(n); var t := Node3D.new(); n.add_child(t); var r := _mesh(w.m, t)
