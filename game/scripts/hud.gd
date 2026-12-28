@@ -104,9 +104,32 @@ func _guide(p: Vector3) -> void: ## prochain changement de direction sur l'itin�
 			var an := (Q[i] - Q[i - 3]).angle_to(Q[i + 3] - Q[i]); if absf(an) > 0.80: sens = 1 if an > 0.0 else -1; dv = i * 8.0; break
 	if sens != g_sens: g_sens = sens; g_fl.queue_redraw()
 	g_d.text = "Demi-tour" if absi(sens) == 2 else (dist(dv) if sens != 0 else "Tout droit"); g_r.text = "Arrivée à " + dist(tot); guide.reset_size()
+# --- score de dérapage : angle × vitesse, multiplié à chaque changement de côté ; un choc fait tout perdre
+var d_pts := 0.0; var d_mult := 1; var d_cote := 0.0; var d_fin := 0.0; var d_bloc: VBoxContainer; var d_n: Label; var d_t: Label
+func _derapage(v: Vehicule, dt: float) -> void:
+	if v == null or not v.genre in ["voiture", "quad"] or v.en_vol: _d_vide(); return
+	if d_bloc == null:
+		d_n = UI.ombre(UI.texte("", 44, 800), 0.5, 12); d_t = UI.ombre(UI.texte("", 19, 600, Color(1, 1, 1, 0.85))); for l: Label in [d_n, d_t]: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		d_bloc = UI.colonne(-4, [d_t, d_n]); d_bloc.set_anchors_preset(Control.PRESET_CENTER_TOP); d_bloc.grow_horizontal = Control.GROW_DIRECTION_BOTH; d_bloc.offset_top = 104; d_bloc.modulate.a = 0.0; racine.add_child(d_bloc)
+	var ad := absf(v.derive); var on := ad > 0.17 and ad < 1.6 and v.vit > 8.0 and v.au_sol > 1 and (v.derape > 0.25 or v.glisse > 0.5) and v.sonne <= 0.0
+	if v.sonne > 0.0: # vrai choc : le dérapage en cours est perdu
+		if d_pts > 60.0: d_t.text = "Dérapage perdu"; d_n.modulate = Color(1, 0.45, 0.4); d_pts = 0.0; d_fin = 9.0
+	if on:
+		if d_fin >= 9.0: d_pts = 0.0; d_mult = 1; d_cote = 0.0; d_n.modulate = Color.WHITE
+		d_fin = 0.0; var s := signf(v.derive); if s != d_cote and ad > 0.24: if d_cote != 0.0: d_mult = mini(d_mult + 1, 5)
+		if ad > 0.24: d_cote = s
+		d_pts += dt * ad * v.vit * 22.0 * d_mult
+	elif d_pts > 0.0 and d_fin < 9.0:
+		d_fin += dt; if d_fin > 1.3: # validé
+			var n := int(d_pts); d_fin = 9.0
+			if n >= 150: var g := mini(n / 40, 250); Sauve.gagner(g); d_t.text = "Dérapage  +%d crédits" % g; var re := n > int(Sauve.d.stats.derapage); if re: Sauve.d.stats.derapage = n; d_t.text = "Record  +%d crédits" % g
+			d_pts = 0.0; d_mult = 1; d_cote = 0.0
+	if d_pts > 60.0: d_n.text = UI.nombre(int(d_pts / 10.0) * 10); d_t.text = "Dérapage" + ("  ×%d" % d_mult if d_mult > 1 else "")
+	d_bloc.modulate.a = move_toward(d_bloc.modulate.a, 1.0 if d_pts > 60.0 and not t_sobre else 0.0, dt * (5.0 if d_pts > 60.0 else 0.7))
+func _d_vide() -> void: d_pts = 0.0; d_mult = 1; d_fin = 9.0; if d_bloc: d_bloc.modulate.a = 0.0
 var im := 0
 func maj(dt: float) -> void:
-	var v: Vehicule = jeu.veh; t += dt; bloc_v.visible = v != null and not t_sobre
+	var v: Vehicule = jeu.veh; t += dt; bloc_v.visible = v != null and not t_sobre; _derapage(v, dt)
 	if v:
 		var k := absf(v.vit) if v.genre != "avion" else v.linear_velocity.length(); var mph: bool = Sauve.d.reglages.unite == "mph"; vit.text = str(int(k * (2.2369 if mph else 3.6) + 0.4)); unite.text = "mph" if mph else "km/h"; rap.text = "R" if v.vit < -0.8 else (str(v.rapport) if v.ratios.size() > 1 else ("%d m" % int(v.global_position.y - maxf(World.height(v.global_position.x, v.global_position.z), World.water_y(v.global_position.x, v.global_position.z))) if v.genre in ["avion", "helico"] or v.en_vol else "D")); rap.label_settings.font_size = (24 if Cmd.tactile else 34) if rap.text.length() < 3 else (15 if Cmd.tactile else 20); kreg = lerpf(kreg, v.regime, 1.0 - exp(-dt * 18.0)); regime.visible = v.ratios.size() > 1 and not v.en_vol; if regime.visible: regime.queue_redraw()
 		nitro.visible = v.a_nitro; nj.anchor_right = v.nitro; nj.modulate = Color(1.6, 1.3, 0.8) if v.pousse else Color.WHITE

@@ -64,6 +64,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Monde : `r` routes, `v` ville, `m` monuments, `e` export, `c` courses | `bash tools/build_world.sh rvmec` (la première fois : `cd tools/world && node terrain.mjs && node roads.mjs`, puis tout) |
 | Contrôler que rien ne dépasse sur les routes | `python tools/world/verif_obst.py` |
 | Véhicules | `cd tools/vehicles && python garage_cars.py && python cockpit.py` |
+| Pièces de l’atelier et moteurs (après un changement de voiture) | `cd tools/vehicles && python atelier.py` ; jantes : `jantes_atelier.py` dans Blender |
 | Voitures de circulation | `tools/vehicles/peaux.py`, puis `lointain.py` |
 | Personnages | `tools/persos/perso.py` |
 | Sons | `cd tools/son && python moteurs.py && python effets.py && python musique.py` |
@@ -75,7 +76,7 @@ Repère du monde : x vers l'est, z vers le sud, de −4096 à 4096. Mer à y = 0
 
 - `bash tools/verif.sh` après chaque modification de script. Il ne voit pas les erreurs de shader : cherche `SHADER ERROR` dans la sortie de `jeu.sh`.
 - `bash tools/jeu.sh tools/jeux/s1.json` rejoue une partie écrite étape par étape et range les captures dans `build/jeu/`. `GL=1 PLUS=--tel` la rejoue avec le rendu du téléphone. Les étapes possibles sont décrites en tête de `scenario.gd`. **Regarde toujours les images produites.**
-- `bash tools/essai.sh route route2 route3 air eau bosse` contrôle la physique, sans affichage.
+- `bash tools/essai.sh route route2 route3 air eau bosse` contrôle la physique, sans affichage. `glisse:mistral,brutus` contrôle les façons de partir en dérapage, `accident:` les chocs.
 - `bash tools/courses_essai.sh cala nuit` fait courir des pilotes automatiques. Une course modifiée doit se terminer.
 - `bash tools/essai_web.sh tools/jeux/nav_depart.json --tel` joue la version iPhone dans un navigateur sans fenêtre et mesure la fluidité. Avec `GPU=intel`, il utilise la petite puce graphique du processeur, plus proche d’un iPhone. Avec `DOSSIER="Vaste - iPhone" SANS=1` en plus, il joue la version livrée elle-même.
 - `python tools/cartes_cmp.py`, après `carte_gl.json` (avec `GL=1 PLUS=--tel`) et `carte_pc.json`, compare les couleurs des deux rendus.

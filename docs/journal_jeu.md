@@ -2,6 +2,16 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : dérapages, tôle froissée et atelier (Livio)
+
+- **Pour le joueur, dérapages** : on peut partir en glisse au frein à main, en freinant dans le virage, en levant le pied ou en balançant la voiture d'un côté puis de l'autre. Contre-braquer à fond sur les gaz fait basculer la voiture dans l'autre sens. Un score s'affiche, multiplié à chaque changement de côté, perdu en cas de choc, et rapporte quelques crédits. Une petite traction comme la Mistral ne glisse qu'au frein à main.
+- **Pour le joueur, accidents** : la tôle se plie dans le sens du choc, le capot s'ouvre, les pare-chocs pendent puis s'arrachent et restent sur la route, avec la poutre métallique visible derrière. Phares cassés éteints, vitres fissurées ou brisées. Réparer remet tout.
+- **Pour le joueur, atelier** : 20 voitures à équiper : moteur visible capot ouvert et différent à chaque niveau, ailerons, lames, bas de caisse, ailes élargies, diffuseurs, échappements, prises d'air, barres de phares, hauteur, 7 jantes, étriers, bandes, vitres teintées. On essaie la pièce sur la voiture avant de l'acheter ; une pièce achetée se remet gratuitement.
+- **Fait** : `tools/vehicles/atelier.py` et `jantes_atelier.py` (Blender) produisent `a_*.vmsh`, `moteur_*.vmsh`, `j_*.vmsh` et `atelier.json` ; déformation dans `tole.gdshaderinc` ; pièces arrachées dans `debris.gd` ; glisse dans `_transfert` et `_derape` (`vehicule.gd`) ; score dans `hud.gd`. Réglages dans `conduite.gd`.
+- **Vérifié** : les 17 courses finissent, essais de physique, achats faits par de vrais clics puis relus depuis la sauvegarde, les 20 voitures équipées regardées des deux côtés, accidents de jour, de nuit et en ville, PC et rendu téléphone.
+- **Fluidité** : inchangée. Trois passages alternés avant et après : PC 128 images par seconde en ville et 94 à 102 en course, rendu téléphone environ 265 et 184. Le premier passage PC, bridé car l'ordinateur était sur batterie, est écarté. Environ 9 Mo de plus à télécharger pour le jeu.
+- **Pas vérifié** : un vrai iPhone, une manette. La sensation de glisse reste à juger par Livio.
+
 ## 28/12/2026 : conduite plus réaliste (dérapages, accidents, vitesses, nitro), demandé par Livio
 
 - **Dérapage** : avec Espace en virage, la voiture tourne vraiment au lieu de filer tout droit. À 90 km/h, en 1,5 s, la trajectoire tourne de 34° avec la Mistral (17° avant), 39° avec la Vesta (11° avant), 36° avec le Brutus (12° avant). L'angle se tient tout seul entre 32 et 43° selon la voiture (il montait jusqu'à 70°).
