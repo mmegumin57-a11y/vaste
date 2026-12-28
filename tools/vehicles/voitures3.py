@@ -227,7 +227,7 @@ def tempest_details(e):
     for u in ((.36, .68) if d0 else (.5,)): H.bar(ga.pt(np.linspace(.03, .97, 7 if d0 else 3), u, .035), .050, .009, CARBON, (0, 1, .1), .4, False, .4)
     for p in (ou, ol):
         for u in ((.14, .32, .50, .68, .86) if d0 else (.3, .7)): H.bar(p.pt(np.linspace(.03, .97, 3), u, .012), .044, .007, CARBON, (-.3, 1, 0), .3, False) # ouïes au-dessus des roues
-    H.bar(fl.pt(np.linspace(.25, .98, 8 if d0 else 3), .52, np.linspace(.004, .060, 8 if d0 else 3)), .014, .050, CARBON, (0, 0, 1), .4)
+    H.bar(fl.pt(np.linspace(.02, .98, 9 if d0 else 3), .52, np.linspace(.004, .060, 9 if d0 else 3)), .014, .050, CARBON, (0, 0, 1), .4)
     levre(e, .092, .90, .060, .016, CARBON, .045, fuite=.18); bas(H, e, .945, -.875, .098, .075, .016, CARBON, fuite=.20)
     H.bar(spline([(2.20, .150, .885), (2.05, .215, .930), (1.86, .275, .955)], 9 if d0 else 4), [.020, .050, .075, .085, .085, .080, .070, .050, .020] if d0 else [.03, .08, .08, .03], .010, CARBON, (.3, 1, 0), .4) # moustache
     # poupe : deux lames verticales, traverse ajourée, diffuseur haut
@@ -332,6 +332,25 @@ V['comete'] = (dict(nez=.44, poupe=.22, creux=.095, aile=.27, bombe=3.0, flare=(
     poches=comete_poches, details=comete_details, levres=dict(nez=(.012, CHROME), ph=(.007, CHROME), ga=(.006, PAINT), fl=(.007, PAINT2), dif=(.006, PLASTIC), v0=(.005, CHROME), v1=(.005, CHROME), v2=(.005, CHROME)),
     joints=dict(sd=[[(.27, .815), (.33, .52), (.27, .235), (-.42, .235), (-.50, .50), (-.46, .835)]], tp=[[(2.00, -.05), (1.97, .28), (1.80, .47), (1.40, .600), (.98, .650)]])),
     [('r_comete', lambda M, f, rim: ([branche(M, f, rim, i * 2 * PI / 12, (.014, .024, .030, .034), (.030, .026, .018), METAL, .50, .62, 9, 1.4, None, bout=-.004) for i in range(12)], M.lathe([(f * .56, .070), (f * .66, .066), (f * .80, .048), (f * .92, .022), (f * .96, .0005)], (0, 0, 0), (0, 0, 1), 36 if M.fin else 12, ACCENT)), dict(r=.34, w=.30, rim=.258, bord=CHROME, filet=None, moyeu=None, k=60))])
+# ---------- petites pièces partagées par les voitures anciennes
+def bande_toit(e, z0, z1, mat=PAINT2, h=.0092): # bande peinte sur le toit, dans l'alignement de celles du capot
+    G, P, d0 = e['G'], e['p'], e['d0']; x = np.linspace(P['rt'] - .012, P['wt'] + .012, 14 if d0 else 5); u = e['ui'](x); O, N = [], []
+    for a in u:
+        v = np.linspace(e['a1'], e['nv'] - 1.001, 60); q, n = G.ev(np.full(60, a), v); j = np.interp(np.linspace(z0, z1, 3), q[::-1, 2], v[::-1]); q, n = G.ev(np.full(3, a), j); O.append(q + n * h); N.append(n)
+    O, N = np.array(O), np.array(N); s = np.cross(O[1, 0] - O[0, 0], O[0, 1] - O[0, 0]) @ N[0, 0] < 0; e['H'].grid(O, mat, s, N=N)
+def ovale(cy, cz, ry, rz, pente=0.): # deux moitiés d'un ovale, pour un creux sans coin
+    t = np.linspace(.10, PI - .10, 15); f = lambda sg: [(cy + sg * ry * np.sin(a) + pente * -np.cos(a) * rz, cz - rz * np.cos(a)) for a in t]; return f(-1), f(1)
+def boite_air(C, e, S, y0, d0, mat=GLOSS, w_=.94): # prise d'air ouverte vers l'avant : corps, lèvre et fond noir
+    P_ = loft(C, [(x, y0 - .012, h, .02, w, k) for x, h, w, k in S], mat, 18, 34); s = P_[-1]; c = s.mean(0); C.tube(np.concatenate([s, s[1:2]]), .0065, 7 if d0 else 4, CHROME if mat == GLOSS else mat, False); C.grid(np.stack([c + (s - c) * w_ + [.004, 0, 0], c + (s - c) * .02 + [.004, 0, 0]], 1), RUBBER, np.cross(s[1] - s[0], c - s[0])[0] < 0)
+def ceinture(e, y, z0, x1, av=True, n=15): # points du tour de caisse à la hauteur y : de z0 sur la face jusqu'à x1 sur le flanc
+    f, sd = e['ft' if av else 'bk'], e['sd']; z = np.linspace(z0, 1.05, 60); P, N = f.at(np.stack([np.full(60, y), z], 1)); k = int(np.argmax(np.abs(N[:, 0]) < .72)) or 59; a = P[:k]; xs = np.linspace(a[-1, 0], x1, 60)[1:]; b, _ = sd.at(np.stack([xs, np.full(59, y)], 1)); Q = resample(np.concatenate([a, b]), n * 3)
+    for _ in range(3): Q[1:-1] = .5 * Q[1:-1] + .25 * (Q[2:] + Q[:-2])
+    Q = resample(Q, n); Q[:, 1] = y; T = unit(np.gradient(Q, axis=0)); N = unit(np.cross(T, [0, 1, 0])); c = Q.mean(0) * [1, 0, 0] + [(-.6 if av else .6), y, 0]; N = N * np.sign(((Q - c) * N).sum(1))[:, None]; return Q, N
+# ---------- petites pièces des tout-terrain
+def garde_boue(e, L, z0=.80, z1=1.02, t=.034, mat=PLASTIC, r=.10): # élargisseur d'aile : plaque épaisse qui suit la ligne L (x, y), repliée à son bord
+    H, d0 = e['H'], e['d0']; q = arrondi(L, r); q = dense(q, 34 if d0 else 12); T = unit(np.gradient(q, axis=0)); N = np.stack([-T[:, 1], T[:, 0]], 1); c = q.mean(0) - [0, .3]; N = N * np.sign(((q - c) * N).sum(1))[:, None]; n = len(q); P_ = np.c_[q, np.full(n, (z0 + z1) / 2)]; U = np.c_[N, np.zeros(n)]; H.bar(P_, z1 - z0, t, mat, U, .35); H.bar(P_ + [0, 0, (z1 - z0) / 2 - .012] - U * .018, .024, t + .030, mat, U, .4)
+def boulons(M, L, n, mat=METAL, r=.008): # têtes de vis à six pans : L = [(point, normale)]
+    [M.lathe([(-.003, r), (.005, r * .95), (.007, r * .7), (.007, .0004)], p, n_, 6, mat, sharp=(1,)) for p, n_ in L[:n]]
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []; q = [x for x in a if x in ('v', '1', 'r')] or ['v', '1', 'r']
     for id in [x for x in a if x in V] or V:
