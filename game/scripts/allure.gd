@@ -52,6 +52,8 @@ func maj(dt: float) -> void:
 	if k > 0.0:
 		k = maxf(k - dt / kd, 0.0); var w := k * k * (3.0 - 2.0 * k); T = T.lerp(Tf, w)
 		for i in Q.size(): Q[i] = Q[i].slerp(Rf[i], w)
+	if p.os: # mains et visage selon ce qu'il vit
+		p.os.prise = {"chute": -0.9, "air": -0.55, "glisse": -0.8, "roule": 0.7, "leve": -0.35}.get(etat, 0.55 * u); p.os.souffle = souffle; p.os.gueule = {"chute": 0.26, "air": 0.10 if t_air > 0.5 else 0.0, "glisse": 0.07}.get(etat, 0.0); p.os.tend = 0.62 if etat == "roule" else (0.0 if etat in ["chute", "air", "glisse"] else NAN)
 	_oreilles(dt, X, v); p.poser(Q, T)
 # --- au sol ---
 func _decolle(g: int) -> void:

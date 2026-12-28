@@ -17,6 +17,8 @@ var cibles := {} # mainG, mainD, piedG, piedD : positions dans le repère du per
 var regard := 0.0
 var nom := ""
 var tt := 0.0
+var os: OsRato # os d'appoint de Rato : épaules, torsions, doigts, visage
+var lod_ := 0
 static func lire(n: String) -> Dictionary: ## {J, par, surf:[{nom, V, N, C, B, W, F}]}
 	if cache.has(n): return cache[n]
 	var b := Donnees.lire("res://assets/models/p_%s.vprs" % n); var nj := b.decode_u32(4); var o := 8; var d := {"J": PackedVector3Array(), "par": PackedInt32Array(), "surf": []}
@@ -34,7 +36,7 @@ static func maille(q: Dictionary, peau: bool) -> ArrayMesh: ## peau : os du mote
 	else: a[Mesh.ARRAY_CUSTOM0] = q.B; a[Mesh.ARRAY_CUSTOM1] = q.W; fl |= (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, fl); return m
 static func neuf(n: String, lod := 0, couches := 0) -> Perso:
-	var p := Perso.new(); p.nom = n; var f := n + ("_%d" % lod if lod > 0 else ""); var d := lire(f); p.J = d.J; p.par = d.par; p.sk = Skeleton3D.new(); p.add_child(p.sk)
+	var p := Perso.new(); p.nom = n; var f := n + ("_%d" % lod if lod > 0 else ""); var d := lire(f); p.J = d.J.duplicate(); p.par = d.par.duplicate(); p.lod_ = lod; p.sk = Skeleton3D.new(); p.add_child(p.sk)
 	for i in p.J.size(): p.sk.add_bone("o%d" % i); if p.par[i] >= 0: p.sk.set_bone_parent(i, p.par[i])
 	for i in p.J.size(): var r := Transform3D(Basis.IDENTITY, p.J[i] - (p.J[p.par[i]] if p.par[i] >= 0 else Vector3.ZERO)); p.sk.set_bone_rest(i, r); p.sk.set_bone_pose_position(i, r.origin)
 	p.mat = ShaderMaterial.new(); p.mat.shader = load("res://shaders/perso.gdshader"); var rat := 1.0 if n == "rato" else 0.0; p.mat.set_shader_parameter("rat", rat); var te := p.J[4] + (Vector3(0, 0.080, 0) if rat > 0.5 else Vector3(0, 0.098, -0.004)); p.mat.set_shader_parameter("tete", te); p.mat.set_shader_parameter("ech", 1.16 if rat > 0.5 else 1.0); var skin := p.sk.create_skin_from_rest_transforms()
@@ -42,11 +44,14 @@ static func neuf(n: String, lod := 0, couches := 0) -> Perso:
 		var ck: String = f + "/" + q.nom + "/m"; if not cache.has(ck): cache[ck] = maille(q, true)
 		var mi := MeshInstance3D.new(); mi.mesh = cache[ck]; mi.material_override = p.mat; p.sk.add_child(mi); mi.skin = skin; mi.skeleton = NodePath(".."); mi.layers = 1 | (1 << 9); mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.custom_aabb = AABB(Vector3(-1.2, -0.6, -1.4), Vector3(2.4, 2.8, 2.8)); p.parts.append(mi)
 		if q.nom == "poil": for c in couches: var m2 := ShaderMaterial.new(); m2.shader = load("res://shaders/poil.gdshader"); m2.set_shader_parameter("couche", (c + 1.0) / couches); m2.set_shader_parameter("tete", te); m2.set_shader_parameter("rat", 1.0); m2.set_shader_parameter("ech", 1.16); var mp := MeshInstance3D.new(); mp.mesh = cache[ck]; mp.material_override = m2; p.sk.add_child(mp); mp.skin = skin; mp.skeleton = NodePath(".."); mp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mp.custom_aabb = mi.custom_aabb; mp.layers = mi.layers; p.poils.append(mp)
+	if rat > 0.5: p.os = OsRato.new(p); p.J.resize(23); p.par.resize(23); p.habits({}) # les poses ne connaissent que les 23 os principaux
 	p.couleurs({}); p.R.resize(p.J.size()); p.R.fill(Quaternion.IDENTITY); return p
 const BASE := {0: Color(0.50, 0.33, 0.25), 1: Color(0.040, 0.052, 0.066), 2: Color(0.055, 0.075, 0.12), 3: Color(0.55, 0.55, 0.56), 4: Color(0.6, 0.6, 0.6), 5: Color(0.05, 0.03, 0.02), 6: Color(0.055, 0.026, 0.010), 7: Color(0.155, 0.125, 0.105), 8: Color(0.52, 0.27, 0.25), 9: Color(0.7, 0.7, 0.7), 10: Color(0.018, 0.019, 0.021), 11: Color(0.7, 0.6, 0.4), 12: Color(0.4, 0.4, 0.4), 13: Color(0.03, 0.03, 0.032), 14: Color(0.02, 0.02, 0.02), 15: Color(0.62, 0.62, 0.62)}
+const RATO := {0: Color(0.50, 0.255, 0.225), 3: Color(0.36, 0.36, 0.35), 5: Color(0.030, 0.020, 0.018), 6: Color(0.020, 0.009, 0.005), 8: Color(0.47, 0.25, 0.225), 13: Color(0.58, 0.57, 0.54)} # mains roses, paupières sombres, lacets et cordons clairs
 var col := {}
 func couleurs(c: Dictionary) -> void: ## {matière: Color}
-	col = BASE.duplicate(); col.merge(c, true); var v := PackedVector3Array(); for i in 16: var q: Color = col[i]; v.append(Vector3(q.r, q.g, q.b))
+	col = BASE.duplicate(); if os: col.merge(RATO, true)
+	col.merge(c, true); var v := PackedVector3Array(); for i in 16: var q: Color = col[i]; v.append(Vector3(q.r, q.g, q.b))
 	mat.set_shader_parameter("teintes", v); for m in poils: (m.material_override as ShaderMaterial).set_shader_parameter("teintes", v)
 func maj(dt: float) -> void: ## une image d'animation
 	tt += dt; var pas := 1.45 if anim == "marche" else (2.7 if anim == "course" else 0.0)
@@ -59,15 +64,24 @@ func maj(dt: float) -> void: ## une image d'animation
 	for k: String in cibles: var o: int = {"mainG": 5, "mainD": 8, "piedG": 11, "piedD": 14}[k]; var gauche := k.ends_with("G"); Pose.ik(J, par, Q, t, o, cibles[k], Vector3(-0.55 if gauche else 0.55, -0.8, 0.25) if o < 11 else Vector3((-0.12 if gauche else 0.12) + float(param.get("genou", 0.0)) * (0.75 if (float(param.get("genou", 0.0)) > 0.0) != gauche else 0.10), 0.6, -1.0), null)
 	for i in J.size(): R[i] = R[i].slerp(Q[i], w); sk.set_bone_pose_rotation(i, R[i])
 	T = T.lerp(t, w); sk.set_bone_pose_position(0, J[0] + T)
+	if os: os.maj(dt)
 func poser(Q: Array[Quaternion], t: Vector3) -> void: ## pose toute faite, sans lissage (allure.gd)
 	for i in J.size(): R[i] = Q[i]; sk.set_bone_pose_rotation(i, Q[i])
 	T = t; sk.set_bone_pose_position(0, J[0] + t)
-func oreilles(o: Vector3) -> void: ## déplacement du bout des oreilles
-	mat.set_shader_parameter("oreille", o); for m in poils: if m.visible: (m.material_override as ShaderMaterial).set_shader_parameter("oreille", o)
+	if os: os.maj(get_process_delta_time())
+func oreilles(o: Vector3) -> void: if os: os.ore = o ## déplacement du bout des oreilles
 var accs := {}
 func accessoire(k: String, n: String) -> void: ## k : tete, yeux ; n : nom ou ""
 	if accs.has(k): accs[k].queue_free(); parts.erase(accs[k]); accs.erase(k)
 	if n == "": return
-	var ck := "acc/" + n; if not cache.has(ck): cache[ck] = maille(lire("acc_" + n).surf[0], true)
+	_mettre(k, "acc_" + n)
+func _mettre(k: String, f: String) -> void: ## accroche une pièce au squelette
+	var ck := "piece/" + f; if not cache.has(ck): cache[ck] = maille(lire(f).surf[0], true)
 	var mi := MeshInstance3D.new(); mi.mesh = cache[ck]; mi.material_override = mat; sk.add_child(mi); mi.skin = parts[0].skin; mi.skeleton = NodePath(".."); mi.layers = 1 | (1 << 9); mi.custom_aabb = parts[0].custom_aabb; accs[k] = mi; parts.append(mi)
+const TENUE := {"haut": "sweat", "bas": "jean", "pieds": "baskets"}
+func habits(h: Dictionary) -> void: ## vêtements de Rato, séparés du corps : {haut, bas, pieds}
+	var t := TENUE.duplicate(); t.merge(h, true)
+	for k: String in t:
+		if accs.has(k): accs[k].queue_free(); parts.erase(accs[k]); accs.erase(k)
+		if t[k] != "": _mettre(k, "hab_%s%s" % [t[k], "_%d" % lod_ if lod_ > 0 else ""])
 func couches_visibles(v: bool) -> void: for m in poils: m.visible = v
