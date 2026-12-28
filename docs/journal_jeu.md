@@ -2,6 +2,16 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## À reprendre : véhicules V3, groupe 9 (Foudre, Condor, Martinet, Colibri, Alizé, Cormoran)
+
+- **État** : les six formes sont dessinées dans `tools/vehicles/avions3.py`, mais **rien n'est changé dans le jeu** : les anciens modèles sont toujours en place, car les nouveaux n'ont pas été contrôlés en jeu. Pour les fabriquer : `blender -b --python tools/vehicles/avions3.py -- foudre v 1` (même chose pour les autres noms).
+- **Foudre** : presque finie (+5 % de près, -8 % en version légère). Reste le contrôle en jeu.
+- **Condor** : ne se fabrique pas encore. Une pièce tournée à un seul point fait échouer `lathe` : dans `condor_details`, `sharp=(5,)` sur la bouche de turbine désigne le dernier point, il faut l'enlever.
+- **Versions légères trop lourdes** : Martinet +13 %, Colibri +39 %, Alizé +23 %, Cormoran +61 %. Il faut retirer des montants de vitres, des filets et des segments quand `d0` est faux.
+- **Défauts vus** : pneus qui percent le haut des sabots (Alizé), filets à demi enfoncés dans la coque (Colibri, flotteurs et avant du Cormoran), tapis des flotteurs déchiré, feu du Colibri qui flotte au-dessus du capot, tube et taquets qui flottent sur les flotteurs du Cormoran.
+- **Ensuite** : contrôle habituel (jour, nuit, abîmé, autre couleur, vue pilote, PC et téléphone, images par seconde), `essai.sh air`, course aérienne, vignettes, ajout des six noms dans `A_PART` (`engins.py`), puis groupe 10 (véhicules de la circulation).
+- **Après le groupe 10** : refaire les voitures des groupes 1 à 3 avec les dernières corrections de l'atelier (`forge.py`, `aurion.py`), puis contrôle général et les 17 courses.
+
 ## 28/12/2026 : véhicules V3, groupe 8 (les six bateaux)
 
 - **Pour le joueur** : Lame 40 : deux coques en lame de couteau à redans, deux verrières d'avion de chasse, grandes dérives numérotées, quatre gros moteurs. Nautile : goutte d'eau cerclée, collerette rivetée, ballasts jumeaux, propulseurs carénés à cinq pales, croix de queue, bras articulé. Riviera : pont en lattes, deux cockpits, pare-brise en V, coque vernie couleur acajou, chromes, pavillon. Aéro 6 : jupe à plis, grande bulle, soufflante à redresseurs, deux gouvernails arrondis. Écume : gros boudins à cônes, filière, console galbée, selle double, arceau avec radar. Raie : deux ailes de raie, selle à deux étages, cale-pieds striés, petite bulle, plage arrière.
