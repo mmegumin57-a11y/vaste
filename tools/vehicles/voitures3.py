@@ -48,14 +48,13 @@ def vulcan_poches(e):
         dif=poche(bk, [(.240, -.08), (.240, .56)], [(.500, -.08), (.400, .66)], .30, (1, .10, 0), PLASTIC, RUBBER, .06, 8, .03), ce=poche(bk, [(.300, .70), (.330, .84)], [(.480, .68), (.500, .85)], .08, (1, 0, 0), serre=.06, n=6, rond=.03), ca=poche(tp, [(1.76, .12), (1.66, .44)], [(1.94, .18), (1.80, .45)], .05, (-.4, -1, 0), RUBBER, GRILLE, .10, 8, .03))
 def vulcan_details(e):
     H, C, d0, po, bk, tp, ft = e['H'], e['C'], e['d0'], e['po'], e['bk'], e['tp'], e['ft']; ph, fl, ar, go, ga = (po[k] for k in ('ph', 'fl', 'ar', 'go', 'ga'))
-    optique(H, ph.pt, np.linspace(.34, .92, 12 if d0 else 5), .030)
-    for a, b, w0, w1 in ((.04, .52, .5, .5), (.50, .90, .5, .20), (.50, .80, .5, .92)): t = np.linspace(a, b, 5); Q = ph.pt(t, np.linspace(w0, w1, 5), .010); H.bar(mix(Q[:1], Q[-1:], np.linspace(0, 1, 5)[:, None]) if a > .4 else Q, .012, .012, NEON, (0, 1, 0), .3) # Y couché, branches droites
+    optique(H, lambda t, w, k: ph.pt(t, .53 + (w - .5) * .55, k), np.linspace(.68, .94, 10 if d0 else 4), .034, fuite=.4); fourche(H, ph.pt(.06, .5, .012), ph.pt(.52, .5, .012), ph.pt(.90, .20, .012), ph.pt(.82, .88, .012), -ph.d, .013, .009, .012, NEON) # Y couché d'une seule pièce
     for u in ((.30, .62) if d0 else (.5,)): H.bar(ga.pt(np.linspace(.02, .98, 4), u, .030), .055, .010, PAINT, (0, 1, .1), .3, False, .5)
     H.bar(go.pt(np.linspace(.2, .97, 4), .5, .04), .040, .010, PLASTIC, (0, 1, 0), .3, False, .35); levre(e, .110, .88, .055, .014, CARBON, .05, fuite=.30, yc=.030); bas(H, e, .935, -.86, .118, .062, .015, CARBON, fuite=.26)
     H.bar(fl.pt(np.linspace(.35, .99, 4), .55, np.linspace(.0, .05, 4)), .014, .05, PAINT, (0, 0, 1), .3)
     # poupe : grille pleine largeur, trois branches de feu, triple échappement hexagonal
     for a, b, w0, w1 in ((.62, .95, .55, .86), (.62, .95, .55, .20), (.34, .62, .55, .55)): t = np.linspace(a, b, 6); H.bar(ar.pt(t, np.linspace(w0, w1, 6), .012), .022, .018, TAIL, (1, 0, 0), .3)
-    for z in ((.32, .46, .60, .74) if d0 else (.4,)): H.bar(ar.pt(np.full(2, z / .86), np.array([.02, .98]), .04), .012, .05, PLASTIC, (1, 0, 0), .3, False)
+    for z in ((.32, .46, .60, .74) if d0 else (.4,)): H.bar(ar.pt(np.full(2, z / .86), np.array([.02, .98]), .058), .012, .034, PLASTIC, (1, 0, 0), .3, False)
     c = bk.at(A(.420, .0))[0]; tube_ech(H, c + A(.0, 0, .075), .064, 6, METAL, d0); C.rbox((bk.at(A(.735, 0.))[0][0] + .0205, .735, 0), (.012, .110, .44), .006, PLATE); C.rbox((bk.at(A(.735, 0.))[0][0] + .024, .735, 0), (.014, .132, .47), .006, GLOSS)
     ailettes(e, .245, .375, (.19, .32, .45, .57) if d0 else (.25, .48), CARBON); [H.bar(po['ce'].pt(np.linspace(.04, .96, 3), u, .025), .035, .010, PAINT, (0, 1, 0), .3, False, .5) for u in ((.33, .66) if d0 else (.5,))]
     # capot moteur : quatre écailles étagées entre deux arêtes, aileron en V
@@ -77,7 +76,7 @@ def kryos_poches(e):
         dif=poche(bk, [(.215, -.08), (.215, .58)], [(.330, -.08), (.330, .68)], .30, (1, .12, 0), PLASTIC, RUBBER, .08))
 def kryos_details(e):
     H, C, d0, po, bk, tp = e['H'], e['C'], e['d0'], e['po'], e['bk'], e['tp']; ph, fl, ar, ga = (po[k] for k in ('ph', 'fl', 'ar', 'ga'))
-    t = np.linspace(.055, .985, 40 if d0 else 12); H.bar(ph.pt(t, .5, np.interp(t, [0, 1], [.012, .003])), np.interp(t, [0, .5, 1], [.016, .020, .010]), .010, NEON, (0, 1, 0), .4, False); optique(H, ph.pt, np.linspace(.58, .84, 8 if d0 else 4), .018)
+    t = np.linspace(.055, .985, 40 if d0 else 12); H.bar(ph.pt(t, .5, np.interp(t, [0, 1], [.012, .003])), np.interp(t, [0, .5, 1], [.016, .020, .010]), .010, NEON, (0, 1, 0), .4, False); optique(H, ph.pt, np.linspace(.50, .90, 12 if d0 else 5), .018, fuite=.5, bout=.02)
     levre(e, .106, .82, .018, .012, PLASTIC); bas(H, e, .955, -.90, .112, .024, .013, PLASTIC); H.bar(fl.pt(np.linspace(.04, .97, 18 if d0 else 6), .90, np.linspace(.004, .02, 18 if d0 else 6)), .008, .008, NEON, (0, 0, 1), .4)
     a = np.linspace(-PI / 2, PI / 2, 26 if d0 else 9); z0 = np.linspace(0, .52, 8 if d0 else 4); K = np.concatenate([np.stack([np.full(len(z0), .462), z0], 1), np.stack([.587 + .125 * np.sin(a), .60 + .155 * np.cos(a)], 1), np.stack([np.full(len(z0), .712), z0[::-1]], 1)]); P_, N = bk.at(K); H.bar(P_ - N * .012, .018, .014, TAIL, N, .4) # anneau
     x_ = bk.at(A(.587, 0.))[0][0]; C.rbox((x_ + .0285, .587, 0), (.010, .10, .40), .005, PLATE); C.rbox((x_ + .044, .587, 0), (.036, .104, .404), .004, GLOSS)
@@ -232,7 +231,7 @@ def tempest_details(e):
     H.bar(spline([(2.20, .150, .885), (2.05, .215, .930), (1.86, .275, .955)], 9 if d0 else 4), [.020, .050, .075, .085, .085, .080, .070, .050, .020] if d0 else [.03, .08, .08, .03], .010, CARBON, (.3, 1, 0), .4) # moustache
     # poupe : deux lames verticales, traverse ajourée, diffuseur haut
     for u in (.775, .925): H.bar(ar.pt(np.full(7 if d0 else 3, u), np.linspace(.07, .93, 7 if d0 else 3), .016), .020, .016, TAIL, (1, 0, 0), .45)
-    for w in ((.25, .5, .75) if d0 else (.5,)): H.bar(ar.pt(np.linspace(.27, .72, 7 if d0 else 3), w, .035), .010, .046, PLASTIC, (1, 0, 0), .4, False)
+    for w in ((.25, .5, .75) if d0 else (.5,)): H.bar(ar.pt(np.linspace(.27, .70, 7 if d0 else 3), w, .035), .010, .046, PLASTIC, (1, 0, 0), .4, False)
     ailettes(e, .205, .395, (.12, .28, .44, .60) if d0 else (.2, .5), CARBON, .30); c = ar.pt(.20, .5, .0).reshape(3); tube_ech(H, c + A(.002, 0, 0), .060, 0, METAL, d0)
     x_ = bk.at(A(.475, 0.))[0][0]; C.rbox((x_ - .010, .475, 0), (.012, .100, .42), .006, PLATE); C.rbox((x_ - .004, .475, 0), (.016, .118, .445), .006, GLOSS)
     # dérive : naît sur le toit, file jusqu'à l'aile
@@ -308,7 +307,7 @@ def comete_details(e):
     # feux ronds : deux tuyères de lumière par côté
     for z in (.50, .685):
         c = ar.pt(z / .80 * .915 + .085, .5, .030).reshape(3); H.lathe([(-.02, .068), (.022, .070), (.030, .064), (.022, .056)], c, (-1, 0, .04), k, CHROME, sharp=(1, 2)); H.lathe([(.020, .057), (.027, .044), (.020, .031)], c, (-1, 0, .04), k, TAIL); H.lathe([(.020, .031), (.030, .020), (.033, .0005)], c, (-1, 0, .04), k - 10 if d0 else 8, TURN if z > .6 else GLOSS)
-    [H.bar(ar.pt(np.linspace(.085, .50, 6 if d0 else 3), w, .024), .008, .034, METAL, (1, 0, 0), .3, False) for w in ((.3, .5, .7) if d0 else (.5,))]; plaque3(e, .515, .034); ailettes(e, .240, .385, (.12, .30, .48) if d0 else (.25,), PLASTIC, .10)
+    [H.bar(ar.pt(np.linspace(.085, .50, 6 if d0 else 3), w, .024), .008, .034, METAL, (1, 0, 0), .3, False) for w in ((.3, .5, .7) if d0 else (.5,))]; plaque3(e, .515, .034); ailettes(e, .240, .385, (.12, .28, .44) if d0 else (.25,), PLASTIC, .10)
     # le moteur-fusée : berceau, réservoir cerclé, chambre, tuyère nervurée
     o, ax = A(-1.42, 1.115, 0), unit(A(-1, .02, 0)); L = lambda q, mat, kk=k, **w: C.lathe(q, o, ax, kk, mat, **w)
     L([(-.46, .0005), (-.455, .040), (-.43, .105), (-.38, .158), (-.30, .196), (-.20, .212), (.18, .212), (.215, .206)], PAINT2); L([(.215, .206), (.235, .190), (.250, .150), (.30, .128), (.36, .122), (.40, .118)], METAL)
@@ -388,7 +387,7 @@ def ambre_poches(e):
     sd, ft, bk, tp = e['sd'], e['ft'], e['bk'], e['tp']
     return dict(ph=poche(ft, *ovale(.600, .545, .082, .098, .10), [.045, .085, .045], (-1, -.05, 0), CHROME, CHROME, .05, 26), go=poche(ft, [(.392, -.10), (.392, .10), (.410, .225), (.458, .310)], [(.525, -.10), (.525, .10), (.508, .225), (.470, .312)], .14, (-1, 0, 0), RUBBER, GRILLE, .05, 22, doux=True),
         ou=poche(tp, [(1.02, .225), (1.52, .205)], [(1.02, .365), (1.52, .330)], .018, (0, -1, 0), RUBBER, RUBBER, .03, 8, .10), fl=poche(sd, [(.785, .520), (.650, .520)], [(.755, .680), (.610, .680)], [.045, .010], (-.3, 0, -1), RUBBER, RUBBER, .05, 8, .10),
-        ar=poche(bk, *ovale(.615, .470, .058, .118), .034, (1, 0, 0), CHROME, METAL, .04, 28), dif=poche(bk, [(.300, -.08), (.300, .40)], [(.375, -.08), (.375, .42)], .06, (1, .06, 0), PLASTIC, RUBBER, .06, 8))
+        ar=poche(bk, *ovale(.615, .470, .058, .118), .034, (1, 0, 0), CHROME, METAL, .04, 28), dif=poche(bk, [(.304, -.08), (.304, .35)], [(.375, -.08), (.375, .39)], .06, (1, .06, 0), PLASTIC, RUBBER, .06, 8))
 def ambre_details(e):
     H, C, d0, po, bk, tp, ft = e['H'], e['C'], e['d0'], e['po'], e['bk'], e['tp'], e['ft']; ph, go, ou, fl, ar = (po[k] for k in ('ph', 'go', 'ou', 'fl', 'ar')); un = lambda p: np.asarray(p).reshape(-1, 3)[0]
     projecteur(H, un(ph.pt(.50, .50, .050)), (1, .03, .04), .062, d0)
@@ -414,7 +413,7 @@ V['ambre61'] = (dict(planche=.02, col=[0, .22, .52, .78, 1.], nez=.48, poupe=.36
 def kairos_poches(e):
     sd, ft, bk, tp = e['sd'], e['ft'], e['bk'], e['tp']
     return dict(ph=poche(ft, [(.565, .500), (.565, .800)], [(.670, .500), (.678, .800)], .055, (-1, 0, 0), GLOSS, GLOSS, .04, 9, .12), go=poche(ft, [(.575, -.08), (.575, .30), (.580, .455)], [(.655, -.08), (.655, .30), (.655, .455)], .06, (-1, 0, 0), PLASTIC, GRILLE, .05, 10, .10), ga=poche(ft, [(.270, -.08), (.270, .46), (.285, .560)], [(.500, -.08), (.500, .46), (.480, .575)], .12, (-1, 0, 0), PLASTIC, serre=.04, n=12, rond=.14), fr=poche(ft, [(.300, .650), (.310, .800)], [(.480, .660), (.480, .795)], .08, (-1, 0, .03), PLASTIC, GRILLE, .06, 6, .12),
-        ca=poche(tp, [(1.08, .13), (1.06, .42)], [(1.42, .13), (1.36, .42)], .050, (-.4, -1, 0), PLASTIC, RUBBER, .04, 8, .12), fl=poche(sd, [(.835, .470), (.640, .470)], [(.810, .700), (.660, .700)], [.055, .010], (-.3, 0, -1), PLASTIC, RUBBER, .05, 8, .10),
+        ca=poche(tp, [(1.47, .13), (1.43, .42)], [(1.66, .13), (1.60, .42)], .050, (-.4, -1, 0), PLASTIC, RUBBER, .04, 8, .12), fl=poche(sd, [(.835, .470), (.640, .470)], [(.810, .700), (.660, .700)], [.055, .010], (-.3, 0, -1), PLASTIC, RUBBER, .05, 8, .10),
         ar=poche(bk, [(.700, .600), (.700, .800)], [(.945, .600), (.950, .770)], .045, (1, 0, 0), GLOSS, GLOSS, .04, 8, .12), dif=poche(bk, [(.285, -.08), (.285, .54), (.300, .64)], [(.420, -.08), (.420, .54), (.410, .64)], .10, (1, .08, 0), PLASTIC, RUBBER, .06, 10, .10))
 def kairos_details(e):
     H, C, d0, po, bk, tp, ft, sd = e['H'], e['C'], e['d0'], e['po'], e['bk'], e['tp'], e['ft'], e['sd']; ph, go, ga, fr, ca, fl, ar = (po[k] for k in ('ph', 'go', 'ga', 'fr', 'ca', 'fl', 'ar'))
@@ -462,7 +461,7 @@ def boulons(M, L, n, mat=METAL, r=.008): # têtes de vis à six pans : L = [(poi
 def titan_poches(e):
     sd, ft, bk, tp = e['sd'], e['ft'], e['bk'], e['tp']
     return dict(ph=poche(ft, [(.885, .430), (.885, .690)], [(1.035, .430), (1.035, .690)], .060, (-1, 0, 0), PLASTIC, PLASTIC, .03, 7, .10), go=poche(ft, [(.800, -.08), (.800, .385)], [(1.050, -.08), (1.050, .385)], .070, (-1, 0, 0), PLASTIC, GRILLE, .03, 9, .10), be=poche(tp, [(-1.53, -.08), (-1.53, .575)], [(-3.000, -.08), (-3.000, .575)], .385, (0, -1, 0), PLASTIC, PLASTIC, .012, 9, .10),
-        ca=poche(tp, [(.98, .16), (.98, .46)], [(1.42, .16), (1.42, .46)], .035, (0, -1, 0), PLASTIC, RUBBER, .03, 7, .10), ar=poche(bk, [(.800, .625), (.800, .760)], [(1.090, .625), (1.090, .755)], .040, (1, 0, 0), PLASTIC, PLASTIC, .03, 7, .10), po=poche(bk, [(.815, -.08), (.815, .530)], [(1.080, -.08), (1.080, .530)], .014, (1, 0, 0), PAINT, PAINT, .015, 9, .10))
+        ca=poche(tp, [(1.05, .16), (1.05, .46)], [(1.47, .16), (1.47, .46)], .035, (0, -1, 0), PLASTIC, RUBBER, .03, 7, .10), ar=poche(bk, [(.800, .625), (.800, .760)], [(1.090, .625), (1.090, .755)], .040, (1, 0, 0), PLASTIC, PLASTIC, .03, 7, .10), po=poche(bk, [(.815, -.08), (.815, .530)], [(1.080, -.08), (1.080, .530)], .014, (1, 0, 0), PAINT, PAINT, .015, 9, .10))
 def titan_details(e):
     H, C, d0, po, bk, tp, ft, sd, G, ui, nv = e['H'], e['C'], e['d0'], e['po'], e['bk'], e['tp'], e['ft'], e['sd'], e['G'], e['ui'], e['nv']; ph, go, be, ca, ar = (po[k] for k in ('ph', 'go', 'be', 'ca', 'ar'))
     for t in (.29, .71): c = ph.pt(t, .5, .040); H.rbox(c, (.050, .118, .100), .010, METAL); H.rbox(c + A(.022, 0, 0), (.016, .100, .082), .006, LAMP); H.bar([c + [.030, -.055, 0], c + [.030, .055, 0]], .006, .008, METAL, (1, 0, 0), .3) if d0 else None
@@ -522,7 +521,7 @@ def bidon(M, c, R, mat, d0): # jerrican : corps, nervure en croix, poignées
 # ---------- Nomade : vrai 4x4 à l'ancienne ; panneaux plats, ailes plus basses que le capot, phares ronds dans la calandre, toit blanc, galerie chargée, roue de secours
 def nomade_poches(e):
     sd, ft, bk, tp = e['sd'], e['ft'], e['bk'], e['tp']
-    return dict(go=poche(ft, [(.775, -.08), (.775, .690)], [(1.000, -.08), (1.000, .690)], .055, (-1, 0, 0), PLASTIC, PLASTIC, .02, 14, .10), gr=poche(ft, [(.800, -.08), (.800, .385)], [(.978, -.08), (.978, .385)], .085, (-1, 0, 0), PLASTIC, GRILLE, .03, 9, .10), ca=poche(tp, [(.82, -.08), (.82, .30)], [(.93, -.08), (.93, .30)], .030, (0, -1, 0), PLASTIC, RUBBER, .03, 8, .14),
+    return dict(go=poche(ft, [(.775, -.08), (.775, .690)], [(1.000, -.08), (1.000, .690)], .055, (-1, 0, 0), PLASTIC, PLASTIC, .02, 14, .10), gr=poche(ft, [(.800, -.08), (.800, .385)], [(.978, -.08), (.978, .385)], .085, (-1, 0, 0), PLASTIC, GRILLE, .03, 9, .10), ca=poche(tp, [(1.17, -.08), (1.17, .30)], [(1.28, -.08), (1.28, .30)], .030, (0, -1, 0), PLASTIC, RUBBER, .03, 8, .14),
         ou=poche(sd, [(.735, .80), (.665, .80)], [(.735, .92), (.665, .92)], .020, (0, 0, -1), PLASTIC, RUBBER, .05, 6, .14))
 def nomade_details(e):
     H, C, d0, po, bk, tp, ft, sd = e['H'], e['C'], e['d0'], e['po'], e['bk'], e['tp'], e['ft'], e['sd']; go, gr, ca, ou = (po[k] for k in ('go', 'gr', 'ca', 'ou')); ax = (1, 0, 0)
@@ -565,7 +564,7 @@ V['nomade'] = (dict(interp=lambda L, x: np.atleast_1d(lin(L, x)), nez=.12, poupe
 # ---------- Bûcheron : pick-up de travail ; nez haut, calandre énorme à barre centrale, phares empilés, benne ouverte pleine de rondins, coffre à outils, arceau
 def bucheron_poches(e):
     sd, ft, bk, tp = e['sd'], e['ft'], e['bk'], e['tp']
-    return dict(go=poche(ft, [(.700, -.08), (.700, .545)], [(1.075, -.08), (1.070, .560)], .085, (-1, 0, 0), PLASTIC, GRILLE, .03, 14, .10), ph=poche(ft, [(.730, .630), (.735, .840)], [(1.065, .630), (1.050, .840)], .065, (-1, 0, 0), GLOSS, GLOSS, .03, 8, .12), ca=poche(tp, [(1.62, .17), (1.62, .44)], [(2.05, .17), (2.02, .40)], .035, (0, -1, 0), PLASTIC, RUBBER, .03, 8, .12),
+    return dict(go=poche(ft, [(.700, -.08), (.700, .545)], [(1.075, -.08), (1.070, .560)], .085, (-1, 0, 0), PLASTIC, GRILLE, .03, 14, .10), ph=poche(ft, [(.730, .630), (.735, .840)], [(1.065, .630), (1.050, .840)], .065, (-1, 0, 0), GLOSS, GLOSS, .03, 8, .12), ca=poche(tp, [(1.73, .17), (1.73, .44)], [(2.12, .17), (2.09, .40)], .035, (0, -1, 0), PLASTIC, RUBBER, .03, 8, .12),
         be=poche(tp, [(-1.30, -.08), (-1.30, .625)], [(-2.560, -.08), (-2.560, .625)], .400, (0, -1, 0), PLASTIC, PLASTIC, .012, 9, .08), ar=poche(bk, [(.800, .770), (.800, .880)], [(1.130, .770), (1.130, .870)], .045, (1, 0, 0), GLOSS, GLOSS, .04, 6, .12), po=poche(bk, [(.850, -.08), (.850, .560)], [(1.060, -.08), (1.060, .560)], .012, (1, 0, 0), PAINT, PAINT, .015, 9, .10))
 def bucheron_details(e):
     H, C, d0, po, bk, tp, ft, sd = e['H'], e['C'], e['d0'], e['po'], e['bk'], e['tp'], e['ft'], e['sd']; go, ph, ca, be, ar = (po[k] for k in ('go', 'ph', 'ca', 'be', 'ar')); ax = (1, 0, 0)
@@ -609,13 +608,14 @@ def atlas_poches(e):
 def atlas_details(e):
     H, C, d0, po, bk, tp, ft, sd = e['H'], e['C'], e['d0'], e['po'], e['bk'], e['tp'], e['ft'], e['sd']; go, ph, ve, ga, ar, dif = (po[k] for k in ('go', 'ph', 've', 'ga', 'ar', 'dif')); ax = (1, 0, 0)
     # calandre : pointes de diamant chromées en quinconce
-    nl, nc = (6, 9) if d0 else (3, 4)
+    nl, nc = (6, 9) if d0 else (3, 4); pas = .97 * min(go.pt(.955, (i + .5) / nl, .040).reshape(3)[2] for i in range(nl)) / nc
     for i in range(nl):
-        for j in range(nc + (i % 2 == 0)):
-            t = .175 + (j + .5 * (i % 2)) * (.80 / nc); w = (i + .5) / nl
-            if t > .955 or (t > .84 and i == 0): continue
-            c = go.pt(t, w, .040); s = 1. if d0 else 1.8; a, b = .021 * s, .013 * s; p = A((.020, 0, 0), (0, a, 0), (0, 0, b * 1.25), (0, -a, 0), (0, 0, -b * 1.25)) + c; F_ = [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 1]]
-            for f in F_: n = np.cross(p[f[1]] - p[f[0]], p[f[2]] - p[f[0]]); f = f if n[0] > 0 else f[::-1]; n = unit(n if n[0] > 0 else -n); H.add(p[f], np.repeat(n[None], 3, 0), [[0, 1, 2]], CHROME)
+        w = (i + .5) / nl; t_ = np.linspace(.02, .955, 60); z_ = go.pt(t_, w, .040)[:, 2]
+        for j in range(nc + 1): # posées par leur distance au milieu : même écart partout, une seule pointe au centre
+            z = (j + .5 * (i % 2)) * pas
+            if z > z_[-1] or (i == 0 and z > np.interp(.84, t_, z_)): continue
+            c = go.pt(np.interp(z, z_, t_), w, .040); s = 1. if d0 else 1.8; a, b = .021 * s, .013 * s; p = A((.020, 0, 0), (0, a, 0), (0, 0, b * 1.25), (0, -a, 0), (0, 0, -b * 1.25)) + c; F_ = [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 1]]
+            for f in F_: n = np.cross(p[f[1]] - p[f[0]], p[f[2]] - p[f[0]]); f = f if n[0] > 0 else f[::-1]; n = unit(n if n[0] > 0 else -n); (H if z > .001 else C).add(p[f], np.repeat(n[None], 3, 0), [[0, 1, 2]], CHROME)
     if d0: [H.bar(go.pt(np.linspace(.13, .97, 8), k / 6, .052), .004, .012, PLASTIC, ax, .4, False) for k in range(1, 6)]
     for t in ((.24, .50, .75) if d0 else (.35, .7)): c = ph.pt(t, .44, .034); H.rbox(c, (.034, .038, .056), .006, CHROME); H.rbox(c + A(.014, 0, 0), (.014, .029, .047), .005, LAMP)
     H.bar(ph.pt(np.linspace(.04, .96, 9 if d0 else 4), .87, .012), .009, .012, NEON, ax, .4, False); H.bar(ve.pt(np.full(7, .30), np.linspace(.06, .94, 7), .010), .018, .014, NEON, ax, .4, False)

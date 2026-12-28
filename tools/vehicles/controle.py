@@ -27,7 +27,12 @@ def mesures(vid, fiche):
     def rac(a):
         while par[a] != a: par[a] = par[par[a]]; a = par[a]
         return a
-    for a, b in T.overlap(T): # morceaux qui se touchent
+    ov = T.overlap(T); mf = mt[F[:, 0]]; peau = np.bincount(g).argmax(); lame = {}; bo = lambda k: (lambda q: (q.min(0), q.max(0)))(V[np.unique(F[g == k])])
+    for a, b in ov: # lame ou nervure qui traverse un feu ; un boîtier plus grand que son feu est normal
+        if mf[a] in (7, 8, 19) and mf[b] in (20, 24) and g[b] != peau: lame[g[a], g[b]] = V[F[a]].mean(0)
+    lame = [c for (a, b), c in lame.items() if not ((bo(b)[0][:2] < bo(a)[0][:2] + .004) & (bo(b)[1][:2] > bo(a)[1][:2] - .004)).all()]
+    if lame: L.append('%d lame(s) dans un feu, vers %s' % (len(lame), lame[0].round(2)))
+    for a, b in ov: # morceaux qui se touchent
         if g[a] != g[b]: par[rac(g[a])] = rac(g[b])
     r = np.array([rac(a) for a in range(len(U))]); corps = np.bincount(r[g]).argmax()
     for _ in range(3): # tolérance : 5 mm
@@ -59,4 +64,4 @@ def planches(vid, fiche, sortie):
         B = A[k * 9:k * 9 + 9]; P = np.concatenate([np.concatenate(B[j:j + 3], 1) for j in (0, 3, 6)][::-1], 0); o = bpy.data.images.new('p', P.shape[1], P.shape[0]); o.pixels.foreach_set(P.ravel()); o.filepath_raw = '%s_%s_%d.png' % (sortie, vid, 'ab'.index('ab'[k]) + 1); o.file_format = 'PNG'; o.save()
 if __name__ == '__main__' and '--' in sys.argv:
     a = sys.argv[sys.argv.index('--') + 1:]; J = json.load(open(os.path.join(D, 'vehicules.json'), encoding='utf8'))
-    for vid in a[1:]: L = mesures(vid, J[vid]); print('CONTROLE', vid, ':', 'rien à signaler' if not L else ''); [print('   -', x) for x in L]; planches(vid, J[vid], a[0]) if a[0] != '-' else None
+    for vid in a[1:]: L = mesures(vid, J[vid]); print('CONTROLE', vid, ':', 'rien à signaler' if not L else ''); [print('   -', x) for x in L]; planches(vid, J[vid], a[0]) if a[0] != '-' and J[vid]['roues'] else None
