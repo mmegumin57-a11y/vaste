@@ -59,12 +59,40 @@ func maj(dt: float) -> void: ## une image d'animation
 	else: ph += dt * ({"attente": 1.5, "nage": 4.0}.get(anim, 1.6) as float)
 	var P := Pose.calc(J, anim, ph, param.merged({"t": sin(tt * 2.0), "tt": tt})); var Q: Array[Quaternion] = P[0]; var t: Vector3 = P[1]; var w := 1.0 - exp(-dt * 12.0) if dt < 0.5 else 1.0
 	if J.size() > 17: # queue : ondule et traîne
-		var dr := 0.5 if anim in ["volant", "assis", "moto"] else 0.0; for i in 6: Q[17 + i] = Quaternion.from_euler(Vector3((0.10 * sin(tt * 1.7 - i * 0.7) - 0.06 * minf(vit, 7.0) * (0.5 if i < 2 else -0.08)) * (1.0 - dr) + (dr * 1.1 if i == 0 else 0.0), 0.16 * sin(tt * 1.3 - i * 0.8) + 0.10 * sin(ph - i * 0.6) * minf(vit * 0.3, 1.0), 0.0))
+		var qu: String = queue if queue != "" else {"volant": "genoux", "assis": "genoux", "banc": "genoux", "moto": "levee"}.get(anim, "")
+		if qu != "": _queue_tenue(Q, qu)
+		else: for i in 6: Q[17 + i] = Quaternion.from_euler(Vector3(0.10 * sin(tt * 1.7 - i * 0.7) - 0.06 * minf(vit, 7.0) * (0.5 if i < 2 else -0.08), 0.16 * sin(tt * 1.3 - i * 0.8) + 0.10 * sin(ph - i * 0.6) * minf(vit * 0.3, 1.0), 0.0))
 	if regard != 0.0: Q[3] = Quaternion(Vector3.UP, regard * 0.4) * Q[3]; Q[4] = Quaternion(Vector3.UP, regard * 0.6) * Q[4]
-	for k: String in cibles: var o: int = {"mainG": 5, "mainD": 8, "piedG": 11, "piedD": 14}[k]; var gauche := k.ends_with("G"); Pose.ik(J, par, Q, t, o, cibles[k], Vector3(-0.55 if gauche else 0.55, -0.8, 0.25) if o < 11 else Vector3((-0.12 if gauche else 0.12) + float(param.get("genou", 0.0)) * (0.75 if (float(param.get("genou", 0.0)) > 0.0) != gauche else 0.10), 0.6, -1.0), null)
+	if os: _atteindre(Q, t)
+	for k: String in cibles:
+		var o: int = {"mainG": 5, "mainD": 8, "piedG": 11, "piedD": 14}[k]; var gauche := k.ends_with("G"); var ci: Vector3 = cibles[k]
+		if os and o < 11: ci = _paume(ci, _epaule(Q, t, o), gauche); Q[o + 2] = Quaternion(Vector3.UP, (-1.0 if gauche else 1.0) * (1.30 if anim == "moto" else (0.8 if anim == "char" else 0.25))) # c'est la paume qui tient, pas le poignet
+		Pose.ik(J, par, Q, t, o, ci, Vector3(-0.55 if gauche else 0.55, -0.8, 0.25) if o < 11 else Vector3((-0.12 if gauche else 0.12) + float(param.get("genou", 0.0)) * (0.75 if (float(param.get("genou", 0.0)) > 0.0) != gauche else 0.10), 0.6, -1.0), null)
 	for i in J.size(): R[i] = R[i].slerp(Q[i], w); sk.set_bone_pose_rotation(i, R[i])
 	T = T.lerp(t, w); sk.set_bone_pose_position(0, J[0] + T)
 	if os: os.maj(dt)
+func _epaule(Q: Array[Quaternion], t: Vector3, o: int) -> Vector3: return J[0] + t + Q[0] * (J[1] - J[0] + Q[1] * (J[2] - J[1] + Q[2] * (J[o] - J[2])))
+func _paume(c: Vector3, ep: Vector3, gauche: bool) -> Vector3: return c - (c - ep).normalized() * 0.058 + (Vector3((-0.030 if gauche else 0.030), 0.0, 0.0) if anim == "volant" else Vector3.ZERO)
+func _atteindre(Q: Array[Quaternion], t: Vector3) -> void: ## commandes trop loin : le dos se penche jusqu'à ce que les mains y arrivent
+	var lb := J[5].distance_to(J[6]) + J[6].distance_to(J[7]) - 0.022; var pl := 0.0
+	for n in 3:
+		var m := 0.0
+		for o in [5, 8]:
+			var k := "mainG" if o == 5 else "mainD"
+			if cibles.has(k): var ep := _epaule(Q, t, o); m = maxf(m, _paume(cibles[k], ep, o == 5).distance_to(ep) - lb)
+		if m <= 0.001 or pl > 0.6: break
+		var a := minf(m * 2.6, 0.6 - pl); pl += a; Q[1] = Q[1] * Quaternion(Vector3.RIGHT, -a * 0.6); Q[2] = Q[2] * Quaternion(Vector3.RIGHT, -a * 0.4)
+	Q[3] = Q[3] * Quaternion(Vector3.RIGHT, pl * 0.45); Q[4] = Q[4] * Quaternion(Vector3.RIGHT, pl * 0.5)
+var queue := "" # position imposée de la queue ; "" : selon l'animation
+const QUEUE := { # direction de chaque segment, dans le repère du personnage : rien ne traverse le siège ni la machine
+	"genoux": [Vector3(0.16, 0.03, 0.04), Vector3(0.045, 0.055, -0.19), Vector3(-0.145, -0.02, -0.135), Vector3(-0.195, -0.01, -0.04), Vector3(0.035, -0.025, -0.17), Vector3(0.27, -0.06, 0.08)], # enroulée autour de la hanche, posée sur les cuisses
+	"levee": [Vector3(0, 0.84, 0.54), Vector3(0, 0.66, 0.75), Vector3(0, 0.40, 0.92), Vector3(0, 0.14, 0.99), Vector3(0, -0.08, 1.0), Vector3(0, -0.12, 1.0)], # au-dessus de la selle, flotte derrière
+	"basse": [Vector3(0, -1.0, 0.02), Vector3(0, -1.0, -0.06), Vector3(0, -1.0, 0.0), Vector3(0, -0.72, 0.62), Vector3(0, 0.05, 1.0), Vector3(0, 0.35, 0.9)]} # sous le réacteur dorsal, loin des tuyères
+func _queue_tenue(Q: Array[Quaternion], n: String) -> void:
+	var G := Q[0]; var D: Array = QUEUE[n]; var vi := 0.02 if n == "genoux" else 0.09; var la := float(param.get("lat", 0.0))
+	for i in 6:
+		var u := (J[18 + i] - J[17 + i]).normalized() if i < 5 else Vector3(0, 0.42, 0.90).normalized(); var d: Vector3 = (D[i] as Vector3).normalized()
+		d = (d + Vector3(sin(tt * 1.6 - i * 0.8) * vi + (0.0 if n == "genoux" else -la * 0.10 * i), cos(tt * 2.1 - i * 0.9) * vi * 0.5, 0.0) * minf(i * 0.4, 1.0)).normalized(); var r := Quaternion(G * u, d) * G; Q[17 + i] = (G.inverse() * r).normalized(); G = r
 func poser(Q: Array[Quaternion], t: Vector3) -> void: ## pose toute faite, sans lissage (allure.gd)
 	for i in J.size(): R[i] = Q[i]; sk.set_bone_pose_rotation(i, Q[i])
 	T = t; sk.set_bone_pose_position(0, J[0] + t)

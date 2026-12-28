@@ -103,7 +103,7 @@ for k in [k[2:] for k in D if k.startswith('v_') and k[2:] not in ('zt', 'zb')]:
         for n in ('index', 'majeur', 'annul', 'auric', 'pouce'):
             P = [J[ix(n + str(i) + g)] for i in range(3)]; P.append(P[2] + (P[2] - P[1]) * .95); S += [(n + str(i) + g, P[i], P[i + 1]) for i in range(3)]
         W = segs(v, S, .0022, 6); W = lisser(W, v, f, 3)
-    elif k == 'queue': Q = [J[ix('hanches')] * [0, 1, 0] + [0, .02, .02]] + [J[ix(f'q{i}')] for i in range(6)]; Q.append(Q[-1] * 2 - Q[-2]); u = np.repeat(np.arange(len(v) // 12) / 9, 12); W = np.zeros((len(v), N_)); L = [0] + [ix(f'q{i}') for i in range(6)]; [W.__setitem__((slice(None), L[i]), np.clip(1 - np.abs(np.clip(u, .5, 6.5) - i - .5), 0, 1)) for i in range(7)]
+    elif k == 'queue': Q = [J[ix('hanches')] * [0, 1, 0] + [0, .02, .02]] + [J[ix(f'q{i}')] for i in range(6)]; Q.append(Q[-1] * 2 - Q[-2]); u = np.repeat(np.arange(len(v) // 12) / 9, 12); W = np.zeros((len(v), N_)); L = [0] + [ix(f'q{i}') for i in range(6)]; [W.__setitem__((slice(None), L[i]), (lambda x: np.where(x < .5, .75 - x * x, .5 * np.clip(1.5 - x, 0, 9) ** 2))(np.abs(np.clip(u, .5, 6.5) - i - .5))) for i in range(7)]
     elif k[:7] == 'oreille': g = k[-1]; a = J[ix('orA' + g)]; h = np.linalg.norm(v - a, axis=1); t = ss(.030, .095, h); u = ss(.010, .040, h); W = rigide(v, ('tete', 1 - u), ('orA' + g, u * (1 - t)), ('orB' + g, u * t))
     elif k in ('capuche', 'cordon'): t = ss(1.36, 1.46, v[:, 1]) * .35; W = rigide(v, ('torse', 1 - t), ('cou', t))
     elif k[:-1] in ('basket', 'semelle', 'languette', 'lacet'): g = k[-1]; t = ss(.020, -.030, v[:, 2] - J[ix('ort' + g)][2]) if k[0] in 'bs' else 0.; W = rigide(v, ('pied' + g, 1 - t), ('ort' + g, t))
@@ -142,7 +142,7 @@ def ecrire(nom, surf):
         I = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, I, 1); w = w / w.sum(1, keepdims=True); w = np.round(w * 255).astype(int); w[:, 0] += 255 - w.sum(1); I[w == 0] = 0; C = np.stack([a * 255, np.clip(g, 0, 1) * 255, v[:, 0] * 0, m * 8 + 4], 1).astype(np.uint8)
         b += lab.encode().ljust(32, b'\0') + struct.pack('<II', len(v), f.size) + v.astype('<f4').tobytes() + n.astype('<f4').tobytes() + C.tobytes() + I.astype(np.uint8).tobytes() + w.astype(np.uint8).tobytes() + f.astype('<u4').tobytes(); nt += len(f)
     open('game/assets/models/p_%s.vprs' % nom, 'wb').write(b); print('ecrit', nom, nt, 'triangles, %.0f ko, %.0f s' % (len(b) / 1024, time.time() - T0), flush=True)
-TAUX = {'tete': (1, .11, .03), 'jean_s': (.42, .055, .014), 'sweat_s': (.50, .075, .018), 'corps': (.45, .12, .04)}
+TAUX = {'queue': (1, .55, .22), 'tete': (1, .11, .03), 'jean_s': (.42, .055, .014), 'sweat_s': (.50, .075, .018), 'corps': (.45, .12, .04)}
 for nom, S in GR.items():
     for lod in range(3):
         out = []

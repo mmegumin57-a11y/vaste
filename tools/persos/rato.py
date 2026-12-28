@@ -54,6 +54,23 @@ C.n = 'langue'; C.add(T_(ell((0, -.0590, -.1180), (.0095, .0042, .0400))), PINK,
 r = np.random.default_rng(4); C.n = 'moustaches'
 for s in (-1, 1):
     for i in range(14): a = h_(s * (.027 + .002 * (i // 5)), -.027 - .0062 * (i % 4), -.180 + .0085 * (i // 4)); d = unit(A(s * 1., .34 - .22 * (i % 4) + r.uniform(-.06, .06), -.16 + .24 * (i // 4))); L = r.uniform(.080, .150); t_ = np.linspace(0, 1, 8)[:, None]; C.tube(a + d * L * t_ + A(0, -.030, .030) * t_ ** 2, np.linspace(.00052, .00010, 8), WHISK, ['nez'], 3)
+# --- accessoires taillés sur la tête : python tools/persos/rato.py acc ---
+if 'acc' in sys.argv:
+    def acc(nom, L): # L : [(forme, matière, finesse)] dans le repère de la tête
+        K_ = Corps(np.array(J[:23])); [K_.add(T_(f), m, h, ['tete']) for f, m, h in L]; print(nom, K_.save('acc_' + nom), 'triangles')
+    tr = sym(cone((.046, .038, .028), (.086, .108, .036), .0290, .0360)); tro = lambda e: (lambda d, P: ss(d, tr(P) - e, .004)); bas_ = lambda y, p: (lambda d, P: np.maximum(d, y + p * P[..., 2] - P[..., 1])); g_ = lambda e, *o: M(gros(ft, e), *[(lambda d, P, x=x: su(d, x(P), .014)) for x in o])
+    acc('casquette', [(M(g_(.0105, ell((0, .034, .014), (.0760, .0660, .0880))), bas_(.041, -.10), tro(0), lambda d, P: su(d, ell((0, .0535, -.118), (.0530, .0042, .0560), rx(.14))(P), .006)), ACC, .0032)])
+    acc('bonnet', [(M(g_(.0110, ell((0, .042, .024), (.0770, .0760, .0900))), bas_(.044, -.20), lambda d, P: d - .0045 * np.exp(-((P[..., 1] - .056 + .20 * P[..., 2]) / .012) ** 4), tro(0)), ACC, .0032)])
+    vi = ell((0, .020, -.022), (.0940, .0680, .1300)); peau_ = gros(ft, .0110)
+    acc('casque', [(M(g_(.0150, ell((0, .028, .018), (.0860, .0760, .0960))), bas_(-.050, 0), lambda d, P: ss(d, np.maximum(P[..., 2] + .034, P[..., 1] - .058), .008), tro(.003)), 15, .0042), (M(vi, lambda d, P: np.maximum(d, -(vi(P) + .0032)), lambda d, P: np.maximum(np.maximum(d, P[..., 2] + .026), np.maximum(P[..., 1] - .058, -.016 - P[..., 1])), lambda d, P: np.maximum(d, -peau_(P))), LENS, .0017)])
+    l_ = []
+    for s in (-1, 1):
+        ax = unit(A(s * .62, .06, -.78)); o = A(s, 1, 1) * OEIL + ax * .0315; u_ = unit(np.cross(A(0, 1, 0), ax)); v_ = np.cross(ax, u_); co = lambda P, o=o, u_=u_, v_=v_, ax=ax: ((P - o) @ u_, (P - o) @ v_, (P - o) @ ax); de = o + u_ * -s * .0232 if (u_ * -s)[0] * s < 0 else o + u_ * s * .0232
+        ve = lambda P, co=co: (lambda c: np.maximum(np.hypot(c[0], c[1] * 1.12) - .0222, np.abs(c[2]) - .0010))(co(P)); ve.bb = (o - .027, o + .027); mo = lambda P, co=co: (lambda c: np.hypot(np.hypot(c[0], c[1] * 1.12) - .0226, c[2]) - .0019)(co(P)); mo.bb = ve.bb
+        ex = max((o + u_ * .0230, o - u_ * .0230), key=lambda p: p[0] * s); in_ = min((o + u_ * .0220, o - u_ * .0220), key=lambda p: p[0] * s); l_ += [(ve, LENS, .0014), (mo, ACC, .0015), (U(.002, cone(ex + A(0, .004, 0), (s * .0850, .034, -.030), .0019, .0019), cone((s * .0850, .034, -.030), (s * .0800, .034, .020), .0019, .0017)), ACC, .0016), (cone(in_ + A(0, .006, 0), (0, .0480, -.1130), .0019, .0019), ACC, .0015)]
+    acc('lunettes', l_)
+    an = lambda P: np.maximum(np.hypot(np.hypot(P[..., 0], P[..., 1] - .012) - .0940, P[..., 2] * .55) - .0062, .020 - P[..., 1]); an.bb = (A(-.11, .01, -.02), A(.11, .12, .02))
+    acc('audio', [(sym(ell((.0870, .008, .000), (.0150, .0310, .0310))), 15, .0032), (sym(ell((.0760, .008, .000), (.0110, .0270, .0270))), ACC, .0032), (an, 15, .0032)]); sys.exit()
 # --- mains ---
 for s, g in ((-1, 'G'), (1, 'D')):
     w = J[NOM.index('main' + g)]; F = [ell(w + A(s * .003, -.050, .000), (.0150, .040, .0330)), cone(w + A(0, .030, 0), w + A(s * .001, -.020, 0), .0215, .0200)]; pads = []
