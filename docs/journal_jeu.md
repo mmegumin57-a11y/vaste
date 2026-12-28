@@ -2,6 +2,15 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : Rato vit au volant (D4)
+
+- **Pour le joueur** : Rato regarde dans le virage, vers ses voisins et ses rétroviseurs, et par-dessus l'épaule en marche arrière. Ses mains suivent le volant et le reprennent, sa main droite passe les vitesses au levier, ses pieds sont sur les pédales. Son corps encaisse freinages, virages et bosses. Il se crispe environ une demi-seconde avant un choc, puis il est sonné. Il réagit au froid, à la pluie, à la musique, à la victoire, à la défaite et à un accrochage. À l'arrêt, il s'occupe. À moto, il pose un pied.
+- **Vu de dehors** : les vitres d'origine sont plus claires, la voiture conduite reçoit la vraie planche de bord et un volant qui tourne. Rato y est en version détaillée sur PC.
+- **Fait** : `auvolant.gd` (nouveau). `Perso.plus`, `lache` et `vif` ajoutent ses mouvements à la pose. `planche` (`vehicule.gdshader`) cache la planche de bord simple, `cabine` (`perso.gdshader`) éclaire Rato dans un habitacle.
+- **Vérifié** : images de 16 véhicules, dont 3 aussi en vue intérieure, choc contre un mur, montée et descente, rendu téléphone de 2 véhicules, physique `route`, `bosse` et `accident`, course `cala`. Coût : 0,1 ms par image pour la planche de bord, 0,04 ms de calcul.
+- **Pas vérifié** : vrai iPhone, manette, fluidité du rendu téléphone, réactions de victoire et de défaite à la fin d'une vraie course (seulement déclenchées à la main).
+- **À savoir** : avions, hélicoptères et sous-marin : la tête et le corps vivent, mais les mains restent aux commandes. Les vitres de l'Alizé et du Colibri restent opaques vues de dehors. Les engins spéciaux n'ont pas les gestes des mains.
+
 ## 28/12/2026 : Rato moins robotique, et glissade sur la neige (retour de Livio)
 
 - **Pour le joueur** : au départ, la tête et le buste partent en avant avant les jambes. En course, les épaules tournent à l'opposé du bassin, le buste se penche et se tasse à chaque foulée. En descente, les bras s'écartent pour l'équilibre. S'il court dans une pente enneigée, il glisse : genoux pliés, bras qui cherchent l'équilibre, queue en balancier, traces et poudre. On dirige à gauche et à droite, on freine en tirant vers l'arrière. S'il percute un arbre, il tombe.

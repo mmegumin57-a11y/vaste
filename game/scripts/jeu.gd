@@ -44,7 +44,7 @@ func _ready() -> void:
 	for r: Array in [["garage", J.garage.door, UI.BLEU, true], ["etoile", J.soleil, UI.OR, false], ["etoile", J.astro, UI.VIOLET, false], ["etoile", J.fort, UI.ROUGE, false], ["avion", J.piste.a, Color(0.35, 0.40, 0.48), false], ["drapeau", [2450, 7, 2105], Color(0.12, 0.13, 0.16), false], ["drapeau", [-130, 5, 3560], Color(0.12, 0.13, 0.16), false], ["neige", [30, 408, -2480], UI.BLEU, false], ["neige", [-700, 720, -2800], UI.BLEU, false], ["ancre", [2060, -44, 3600], UI.BLEU, false], ["ancre", [2760, -150, 3764], UI.BLEU, false], ["ancre", [3240, -122, 3500], UI.BLEU, false], ["etoile", [1960, 106, 800], UI.OR, false], ["etoile", [3130, 101, 15], UI.ROUGE, false]]: reperes.append({"i": r[0], "p": Vector2(r[1][0], r[1][2]), "c": r[2], "bord": r[3]})
 	var g: Array = J.garage.spawn; main.sol.force(Vector3(g[0], g[1], g[2])); joueur.placer(Vector3(g[0] + 3.2, g[1] + 0.2, g[2] + 2.0), PI); livrer(Sauve.d.actif, Vector3(g[0], g[1] + 0.5, g[2]), PI); cam.suivre(joueur); souris(true)
 	Mes.etape("jeu : véhicule")
-	trafic = Trafic.new(); trafic.jeu = self; main.add_child(trafic); foule = Foule.new(); foule.jeu = self; main.add_child(foule); courses = Courses.new(); courses.jeu = self; main.add_child(courses); faune = Faune.new(); faune.jeu = self; main.add_child(faune); evenements = Evenements.new(); evenements.jeu = self; main.add_child(evenements); autres = [trafic, foule, faune, evenements, courses]; menu = Menu.new(); menu.jeu = self; add_child(menu); var so := Sons.new(); so.jeu = self; add_child(so); appliquer_reglages(); var ba := Balises.new(); ba.jeu = self; main.add_child(ba)
+	trafic = Trafic.new(); trafic.jeu = self; main.add_child(trafic); foule = Foule.new(); foule.jeu = self; main.add_child(foule); courses = Courses.new(); courses.jeu = self; main.add_child(courses); auv = AuVolant.new(self); faune = Faune.new(); faune.jeu = self; main.add_child(faune); evenements = Evenements.new(); evenements.jeu = self; main.add_child(evenements); autres = [trafic, foule, faune, evenements, courses]; menu = Menu.new(); menu.jeu = self; add_child(menu); var so := Sons.new(); so.jeu = self; add_child(so); appliquer_reglages(); var ba := Balises.new(); ba.jeu = self; main.add_child(ba)
 	Mes.etape("jeu : trafic, menu, sons")
 	if Cmd.tactile: tactile = Tactile.new(); tactile.jeu = self; add_child(tactile)
 	if not essai or "--titre" in OS.get_cmdline_user_args(): menu.titre()
@@ -125,7 +125,7 @@ func monter(v: Vehicule, doux := false) -> void: ## doux : après l'animation, l
 	effets.suivre(v); _asseoir(v); cond.visible = true; cam.suivre(v); v.aide = Sauve.d.reglages.aide; var f := v.c; hud.annonce(f.nom, f.marque, ICO.get(v.genre, "voiture"), UI.RARE[int(f.etoiles)] if f.etoiles > 3 else Color(0.30, 0.34, 0.40), 2.2)
 	if Sons.I and not doux: Sons.I.jouer("porte")
 func _senti(q: float, _p: Vector3, v: Vehicule) -> void:
-	_choc_ressenti(v, q * Conduite.CAM_CHOC)
+	_choc_ressenti(v, q * Conduite.CAM_CHOC); if v == veh: auv.choc(q)
 	if v == veh and courses.etat == "" and q > float(EJECTE.get(v.genre, 1e9)): ejecte(v)
 func _choc_ressenti(v: Vehicule, q: float) -> void: ## un choc ou un atterrissage secoue la caméra et fait vibrer, seulement pour le véhicule conduit
 	if v == veh: cam.secouer(clampf(q, 0.0, 0.75)); Conduite.choc(clampf(q * 1.4, 0.0, 1.0))
@@ -145,7 +145,7 @@ func asseoir_pilote(v: Vehicule, n: int) -> void: ## pilote adverse
 const COMBI := [Color(0.42, 0.03, 0.04), Color(0.03, 0.10, 0.34), Color(0.03, 0.03, 0.035), Color(0.55, 0.55, 0.54), Color(0.50, 0.30, 0.02), Color(0.03, 0.24, 0.16)]
 func _asseoir(v: Vehicule, cond_: Perso = null) -> void:
 	if cond_ == null:
-		if cond == null: cond = Perso.neuf("rato", 1, 0); habiller_rato(cond)
+		if cond == null: cond = Perso.neuf("rato", 0 if World.hq else 1, 0); habiller_rato(cond)
 		cond_ = cond
 	var cond := cond_
 	if cond.get_parent(): cond.get_parent().remove_child(cond)
@@ -155,14 +155,11 @@ func _yeux(dt: float) -> void: ## deux-roues, quad, jet-ski : la vue part des ye
 	if not dedans or not (cond.anim == "moto" or veh.id == "monoplace") or not is_instance_valid(cam.hab) or veh.eng: return
 	if veh.id == "monoplace": cam.hab.oeil = cond.transform * (cond.sk.get_bone_global_pose(4).origin + Vector3(0, 0.10, -0.10)); return
 	var o := cond.transform * (cond.sk.get_bone_global_pose(4).origin + Vector3(0, 0.13, -0.07)); cam.hab.guidon = true; cam.hab.oeil = o if not cam.hab.has_meta("yeux") else (cam.hab.oeil as Vector3).lerp(o, 1.0 - exp(-dt * 9.0)); cam.hab.set_meta("yeux", 1)
-var dedans := false; var reserve: Perso = null # vue conducteur : le corps détaillé, sans la tête ; l'autre attend en réserve
+var auv: AuVolant
+var dedans := false; # vue conducteur : son corps, sans la tête
 func _dedans(o: bool) -> void:
 	if o == dedans: return
 	dedans = o
-	if World.hq:
-		var a := cond; if a.get_parent(): a.get_parent().remove_child(a)
-		if reserve == null: reserve = Perso.neuf("rato", 0, 0)
-		cond = reserve; reserve = a; habiller_rato(cond); _asseoir(veh)
 	cond.sk.set_bone_pose_scale(4, Vector3.ONE * (0.001 if o else 1.0))
 	var om := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if o and cond.anim != "moto" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON # dans un habitacle, son ombre ne se voit pas
 	for m: MeshInstance3D in cond.sk.find_children("*", "MeshInstance3D", true, false): if not cond.poils.has(m): m.cast_shadow = om
@@ -173,9 +170,11 @@ func _mains(v: Vehicule, cond_: Perso = null) -> void: ## mains sur le guidon ou
 		var n := "mainD" if s > 0.0 else "mainG"
 		if d.has("volant"): var B := Basis(Vector3.RIGHT, -float(d.volant.t)) * Basis(Vector3.BACK, (cam.hab.ang if cond == self.cond and cam.mode == 2 and is_instance_valid(cam.hab) and cam.hab.vol else clampf(-v.braq * 3.2, -1.2, 1.2)) * (0.8 if d.volant.y else 1.0)); var a := deg_to_rad(d.volant.a); var r: float = d.volant.r; cond.cibles[n] = (v3(d.volant.p) + B * Vector3(s * cos(a) * r, sin(a) * r, 0.03) - o) / k
 		elif d.has("main"):
-			var m := v3(d.main); var q := Vector3((0.0 if guidon else o.x) + s * m.x, m.y + 0.03, m.z + 0.03)
+			var m := v3(d.main) if v.id != "ecume" or dedans else Vector3(0.165, 1.03, -0.01); var q := Vector3((0.0 if guidon else o.x) + s * m.x, m.y + 0.03, m.z + 0.03)
 			if d.has("pivot"): var pv := v3(d.pivot); q = pv + Basis(Vector3(0, 0.92, 0.40).normalized(), -v.braq * 1.1) * (q - pv)
 			cond.cibles[n] = (q - o) / k
+		if d.has("volant") and v.id != "monoplace" and v.id != "puce": # pieds sur les pédales : le droit passe de l'accélérateur au frein
+			var S := v3(d.siege); var fr := smoothstep(0.05, 0.4, v.frein) if s > 0.0 else 0.0; var q := Vector3(S.x + (lerpf(0.125, 0.015, fr) if s > 0.0 else -0.115), S.y - (0.09 if v.id == "scarabee" else 0.15) + 0.03 * sin(fr * PI), S.z - 0.62 - (0.035 * maxf(clampf(v.gaz, 0.0, 1.0) * (1.0 - fr), fr * v.frein) if s > 0.0 else 0.0)); cond.cibles["piedD" if s > 0.0 else "piedG"] = (q - o) / k
 		if d.has("pied"): var p := v3(d.pied); cond.cibles["piedD" if s > 0.0 else "piedG"] = (Vector3((0.0 if guidon else o.x) + s * p.x, p.y + 0.07, p.z) - o) / k
 	if v.eng == null: _vivre(v, cond)
 func _vivre(v: Vehicule, c: Perso) -> void: ## le corps répond à la machine : virage, freinage, vitesse, pente, bosses
@@ -262,7 +261,7 @@ func _physics_process(_dt: float) -> void:
 func _process(dt: float) -> void:
 	if veh and not is_instance_valid(veh): veh = null
 	if veh:
-		Conduite.vibrer(veh, dt); _dedans(cam.mode == 2 and not emb.geste() and (veh.d.has("volant") or veh.d.has("main") or veh.eng != null)); _mains(veh); cond.maj(dt); _yeux(dt); cond.visible = (cam.mode != 2 or dedans) and not emb.geste(); var nu: bool = main.atmos.nightf > 0.25 or main.atmos.rain > 0.45 or (veh.genre == "sousmarin" and veh.global_position.y < -16.0); var on := nu if phares_m < 0 else phares_m == 1; veh.m.feu = move_toward(veh.m.feu, 1.0 if on else 0.0, dt * 5.0); effets.phares(veh, maxf(main.atmos.nightf, smoothstep(-14.0, -60.0, veh.global_position.y)), dt); Sauve.d.stats.km += veh.linear_velocity.length() * dt * 0.001; Sauve.d.stats.vmax = maxf(Sauve.d.stats.vmax, absf(veh.vit) * 3.6); Sauve.note()
+		Conduite.vibrer(veh, dt); _dedans(cam.mode == 2 and not emb.geste() and (veh.d.has("volant") or veh.d.has("main") or veh.eng != null)); _mains(veh); auv.maj(veh, cond, dt); cond.maj(dt); _yeux(dt); cond.visible = (cam.mode != 2 or dedans) and not emb.geste(); var nu: bool = main.atmos.nightf > 0.25 or main.atmos.rain > 0.45 or (veh.genre == "sousmarin" and veh.global_position.y < -16.0); var on := nu if phares_m < 0 else phares_m == 1; veh.m.feu = move_toward(veh.m.feu, 1.0 if on else 0.0, dt * 5.0); effets.phares(veh, maxf(main.atmos.nightf, smoothstep(-14.0, -60.0, veh.global_position.y)), dt); Sauve.d.stats.km += veh.linear_velocity.length() * dt * 0.001; Sauve.d.stats.vmax = maxf(Sauve.d.stats.vmax, absf(veh.vit) * 3.6); Sauve.note()
 		if veh.immerge > 2.6 and veh.genre in ["voiture", "quad", "moto", "attelage"]: veh.immerge = 0.0; hud.annonce("Véhicule repêché", "", "ancre", UI.BLEU); replacer()
 	elif joueur.nage or effets.ph.visible: effets.torche(joueur.global_position + Vector3.UP * 0.9, -cam.global_basis.z, joueur.nage and joueur.global_position.y < -14.0, dt)
 	if pil.size() > 0: _pilotes(dt)

@@ -6,6 +6,7 @@ var p: Perso
 var J: PackedVector3Array
 var ore := Vector3.ZERO # déplacement voulu du bout des oreilles
 var prise := NAN # -1 doigts écartés, 0 relâchés, 1 poing ; NAN : choisi selon l'animation
+var ferm := [NAN, NAN]; var tape := 0.0 # prise de chaque main, prioritaire ; doigts qui battent la mesure (coups par seconde)
 var tend := NAN # yeux : 0 grands ouverts, 1 fermés ; NAN : clignements seuls
 var souffle := 0.0 # essoufflement, 0 à 1
 var gueule := 0.0 # ouverture voulue de la mâchoire
@@ -29,11 +30,12 @@ func maj(dt: float) -> void:
 	_visage(dt)
 func _doigts(g: int, s: float, tenu: bool, dt: float) -> void:
 	var v := prise
-	if is_nan(v): v = 0.86 if tenu else (0.55 if p.anim == "course" else 0.0)
+	if not is_nan(ferm[g]): v = ferm[g]
+	elif is_nan(v): v = 0.86 if tenu else (0.55 if p.anim == "course" else 0.0)
 	main_[g] = lerpf(main_[g], v, 1.0 - exp(-dt * 14.0)); var k: float = main_[g]; var o := DO + 15 * g; var sk := p.sk; var e := maxf(-k, 0.0); k = maxf(k, 0.0)
 	for i in 4: # les doigts ne sont jamais tous pliés pareil
-		var r := 0.16 + 0.05 * i + 0.035 * sin(t * 0.7 + i * 1.3 + g * 2.0); var ec := (i - 1.5) * (0.17 * e - 0.05 * k)
-		sk.set_bone_pose_rotation(o + 3 * i, Quaternion(Vector3.RIGHT, -ec) * Quaternion(Vector3.BACK, -s * lerpf(r * (1.0 - e), 1.25, k))); sk.set_bone_pose_rotation(o + 3 * i + 1, Quaternion(Vector3.BACK, -s * lerpf(r * 1.5 * (1.0 - e) + 0.04, 1.45, k))); sk.set_bone_pose_rotation(o + 3 * i + 2, Quaternion(Vector3.BACK, -s * lerpf(r * (1.0 - e), 0.85, k)))
+		var r := 0.16 + 0.05 * i + 0.035 * sin(t * 0.7 + i * 1.3 + g * 2.0); var ec := (i - 1.5) * (0.17 * e - 0.05 * k); var kt := k * (1.0 - 0.42 * pow(absf(sin(t * PI * tape - i * 0.30)), 4.0)) if tape > 0.0 and g == 1 and i < 3 else k
+		sk.set_bone_pose_rotation(o + 3 * i, Quaternion(Vector3.RIGHT, -ec) * Quaternion(Vector3.BACK, -s * lerpf(r * (1.0 - e), 1.25, kt))); sk.set_bone_pose_rotation(o + 3 * i + 1, Quaternion(Vector3.BACK, -s * lerpf(r * 1.5 * (1.0 - e) + 0.04, 1.45, k))); sk.set_bone_pose_rotation(o + 3 * i + 2, Quaternion(Vector3.BACK, -s * lerpf(r * (1.0 - e), 0.85, k)))
 	var a := Vector3(0.0, s * 0.62, -s * 0.78).normalized(); sk.set_bone_pose_rotation(o + 12, Quaternion(a, lerpf(0.12 - 0.35 * e, 0.62, k))); sk.set_bone_pose_rotation(o + 13, Quaternion(a, lerpf(0.10, 0.60, k))); sk.set_bone_pose_rotation(o + 14, Quaternion(a, lerpf(0.10, 0.70, k)))
 func _visage(dt: float) -> void:
 	var sk := p.sk; cli -= dt; if cli < -0.16: cli = rng.randf_range(1.6, 5.2) if rng.randf() > 0.18 else 0.10 # parfois deux clignements de suite

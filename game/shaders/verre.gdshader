@@ -3,7 +3,7 @@ render_mode blend_mix, cull_back, depth_draw_opaque, diffuse_burley;
 #include "res://shaders/world.gdshaderinc"
 // Vitres des véhicules : teinte, reflets forts, gouttes de pluie, fissures.
 uniform vec3 teinte = vec3(0.0035, 0.005, 0.0055);
-uniform float opaque = 0.80;
+uniform float opaque = 0.30;
 uniform float fissure = 0.0;
 #include "res://shaders/tole.gdshaderinc"
 varying vec3 lp; varying vec3 wp; varying float dm;

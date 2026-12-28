@@ -3,6 +3,7 @@
 uniform vec3 teintes[16] : source_color; // tableau : jamais converti par le moteur, donc déjà linéaire sur les deux rendus (pas de clin)
 uniform vec3 tete = vec3(0.0, 1.65, 0.0);
 uniform float rat = 0.0;
+uniform float cabine = 0.0; // lumière qui rebondit dans un habitacle fermé
 uniform float ech = 1.0; // agrandissement de la tête
 uniform float cuir_ = 0.0; // veste : 0 toile, 1 cuir
 uniform float motif = 0.0; // 0 uni, 1 bandes, 2 empiècement, 3 camouflage

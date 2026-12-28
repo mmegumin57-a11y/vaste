@@ -262,7 +262,7 @@ func equiper(p: Dictionary) -> void: ## pose les pièces choisies ; p : personna
 	if p.has("cjante") or matr != null: # la couleur des jantes reste sur les roues : ni moteur, ni chromes
 		_lisse().set_shader_parameter("jante", Color(String(p.cjante)) if p.has("cjante") else Color(0.62, 0.63, 0.65))
 		for n in roues: _rhabille(n, matr)
-	vitre.set_shader_parameter("opaque", [0.80, 0.90, 0.97][clampi(int(p.get("vitres", 0)), 0, 2)])
+	vitre.set_shader_parameter("opaque", [0.30, 0.72, 0.97][clampi(int(p.get("vitres", 0)), 0, 2)])
 static func hauteur(vid: String, p: Dictionary) -> float: ## réglage de la caisse, en mètres : 0 origine, 1 sport, 2 piste ; un tout-terrain monte au lieu de descendre
 	var A := atelier(vid); if A.is_empty(): return 0.0
 	return [0.0, 0.035, 0.07][clampi(int(p.get("garde", 0)), 0, 2)] if A.has("tt") else [0.0, -0.022, -0.042][clampi(int(p.get("garde", 0)), 0, 2)]
