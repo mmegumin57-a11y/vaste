@@ -2,6 +2,15 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : véhicules V3, reprise des voitures avec le dernier atelier
+
+- **Défauts relevés à la relecture, corrigés** : Y du phare de la Vulcan (une seule pièce, bouts droits) et nervures derrière ses feux ; lames de la grille arrière de la Tempest qui entraient dans le feu ; marche de la bande avant de la Kryos ; pointes de la calandre de l'Atlas (même écart partout) ; coin de poupe et liston de la Riviera ; semelle de l'aile avant de la Monoplace.
+- **Trouvé en plus, et corrigé** : les prises d'air de capot du Kairos et du Nomade se dessinaient sur le pare-brise, celles du Bûcheron et du Titan touchaient son joint ; ailette tordue de la Comète ; angle de l'échappement de l'Ambre.
+- **Joint noir au pied des vitres** : il suit maintenant le bord exact du pavillon sur toutes les voitures de l'atelier, coins compris. Avant, il coupait les angles ou disparaissait dans la caisse. Le pavillon est aussi plus lisse dans ses courbes.
+- **Contrôles automatiques ajoutés** : prise d'air sous une vitre, creux sans fond (`forge.py`), lame qui entre dans un feu (`controle.py`, qui compare déjà la gauche et la droite).
+- **Refait** : les 21 voitures de `voitures3.py`, l'Aurion, la Riviera et la Monoplace ; vues de loin et vignettes. Poids de près : +20 % au plus ; versions légères : de -36 à -54 %.
+- **Vérifié** : 12 vues en blanc mat pour douze voitures, gros plan du pare-brise pour toutes ; en jeu, PC et rendu téléphone, Kairos, Nomade, Bûcheron et Mistral. `verif.sh` bon.
+
 ## 28/12/2026 : véhicules V3, groupe 10 (taxi, patrouille, bus, camion)
 
 - **Pour le joueur** : Taxi : la nouvelle Solane avec un lumineux « TAXI » lisible des deux côtés, damier le long des portes, protections noires, enjoliveurs. Patrouille : rampe bleue, pare-buffle, portes claires marquées PATROUILLE, numéro 47 sur le toit, jantes noires, deux antennes. Bus : face vitrée arrondie, girouette lumineuse, portes doubles à droite, bandeau de vitres, livrée en vague qui contourne les roues, moteur à persiennes, vraies jantes. Camion : cabine à grande calandre et visière, déflecteur galbé, caisse nervurée à bandes inclinées, rideau et hayon, réservoir, coffre, échappement vertical.
