@@ -11,6 +11,13 @@ Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour 
 - **Refait** : les 21 voitures de `voitures3.py`, l'Aurion, la Riviera et la Monoplace ; vues de loin et vignettes. Poids de près : +20 % au plus ; versions légères : de -36 à -54 %.
 - **Vérifié** : 12 vues en blanc mat pour douze voitures, gros plan du pare-brise pour toutes ; en jeu, PC et rendu téléphone, Kairos, Nomade, Bûcheron et Mistral. `verif.sh` bon.
 
+### Contrôle final V3
+
+- 17 courses sur 17 finies. Essais `route route2 route3 air eau bosse` lancés sans erreur. Fiches des véhicules : seuls les noms des jantes et la place des flammes de la Comète changent.
+- Images par seconde, mesurées avec Sélène, Tempest, Nomade et Kairos : 0,1 ms d'écart au plus, PC et rendu téléphone.
+- **Imparfait** : vitres opaques du bus et du camion ; légères facettes en haut du bus ; rampe de la patrouille fixe ; taxi et patrouille gardent la caisse de la Solane ; jamais essayé sur un vrai iPhone ; version web pas reconstruite.
+- **À reprendre** : attendre l'accord de Livio avant de fusionner la pull request 14.
+
 ## 28/12/2026 : véhicules V3, groupe 10 (taxi, patrouille, bus, camion)
 
 - **Pour le joueur** : Taxi : la nouvelle Solane avec un lumineux « TAXI » lisible des deux côtés, damier le long des portes, protections noires, enjoliveurs. Patrouille : rampe bleue, pare-buffle, portes claires marquées PATROUILLE, numéro 47 sur le toit, jantes noires, deux antennes. Bus : face vitrée arrondie, girouette lumineuse, portes doubles à droite, bandeau de vitres, livrée en vague qui contourne les roues, moteur à persiennes, vraies jantes. Camion : cabine à grande calandre et visière, déflecteur galbé, caisse nervurée à bandes inclinées, rideau et hayon, réservoir, coffre, échappement vertical.
