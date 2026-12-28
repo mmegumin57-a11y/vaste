@@ -54,7 +54,9 @@ px0, px1, pz0, pz1 = TERRASSES['pyramides']; e = np.maximum(np.maximum(px0 - X, 
 xs = np.arange(1700, 3800, 12.); CA = np.stack([xs, -760 + 190 * np.sin(xs / 350 + .6) + 85 * np.sin(xs / 141 + 1.3) + .10 * (xs - 2600)], 1); d, _, sc = dist(CA, X, Z, 1100, True); d1 = d + 62 * fbm(X / 170, Z / 170, 3, 71) + 20 * fbm(X / 46, Z / 46, 3, 72); d1 = np.maximum(d1, d * .55); d2 = d1 * 1.0
 pr = np.interp(d2, [0, 20, 30, 62, 74, 108, 118, 152, 164, 206, 217, 262, 272, 330, 560, 850], [-4, -4, 1.5, 6, 34, 41, 78, 85, 122, 129, 160, 166, 186, 190, 60, -60]); q = ss(2650, 2790, X) * ss(3600, 3380, X) * ss(26, 120, dr); hc = np.where(d2 < 272, np.minimum(pr, np.maximum(h, 190)), np.maximum(h, pr)); hc += np.where((d2 > 62), 2.2 * fbm(X / 28, Z / 28, 3, 73), 0)
 for bx, bz, br, bh in ((2860, -640, 40, 128), (3120, -590, 52, 160), (3330, -760, 36, 122), (3010, -742, 26, 92)): e = np.hypot(X - bx, Z - bz) + 12 * fbm(X / 40, Z / 40, 3, 74); hc = np.maximum(hc, np.interp(e, [0, br * .72, br * .82, br, br * 1.1, br * 1.5, br * 1.62, br * 2.6], [bh, bh - 1, bh * .72, bh * .70, bh * .40, bh * .36, 8, -9]))
-h = h * (1 - q) + hc * q; tq = np.maximum(0, d - (20 + 26 * ss(3400, 3560, X) + 26 * fbm(X / 60, Z / 60, 3, 75) + 9 * fbm(X / 16, Z / 16, 2, 76))); h = np.where((X > 3415) & (d < 150), np.minimum(h, -4 + tq * .22 + tq * tq * .004), h) # embouchure : rives irrégulières en pente, pas une bande droite; log('grand canyon : bord à %.0f m, fond à %.0f m' % (h[(q > .9) & (d2 > 280) & (d2 < 320)].mean(), h[(q > .9)].min())); H[s] = h; NEUF[s] |= (np.abs(h - av) > .05).astype(np.uint8)
+h = h * (1 - q) + hc * q
+# embouchure : rives irrégulières en pente, pas une bande droite
+tq = np.maximum(0, d - (20 + 26 * ss(3400, 3560, X) + 26 * fbm(X / 60, Z / 60, 3, 75) + 9 * fbm(X / 16, Z / 16, 2, 76))); te = ss(3390, 3490, X + 34 * fbm(X / 40, Z / 40, 3, 77)) * ss(200, 130, d); h = h + (np.minimum(h, -4 + tq * .22 + tq * tq * .004) - h) * te; log('grand canyon : bord à %.0f m, fond à %.0f m' % (h[(q > .9) & (d2 > 280) & (d2 < 320)].mean(), h[(q > .9)].min())); H[s] = h; NEUF[s] |= (np.abs(h - av) > .05).astype(np.uint8)
 
 # ---------- 3. le piton du château du lac
 cx, cz = CHATEAU['c']; s, X, Z = fen(cx - 760, cx + 760, cz - 760, cz + 760); r = np.hypot(X - cx, Z - cz); an = np.arctan2(Z - cz, X - cx); n = 15 * fbm(np.cos(an) * 5 + 9, np.sin(an) * 5 + 9, 4, 81) + 7 * fbm(X / 22, Z / 22, 3, 82); av = H[s].copy(); lit = np.minimum(H[s], 22.5) * (r < 300) + H[s] * (r >= 300); y1, y2 = CHATEAU['y1'], CHATEAU['y2']; k = ss(CHATEAU['r2'] - 2, CHATEAU['r2'] + 14, r); g = np.where(r < CHATEAU['r2'] + 20, y2 * (1 - k) + y1 * k, y1); fa = np.interp(r + n * ss(CHATEAU['r1'] - 4, CHATEAU['r1'] + 24, r), [0, CHATEAU['r1'], CHATEAU['r1'] + 9, CHATEAU['r1'] + 30, CHATEAU['r1'] + 40, CHATEAU['r1'] + 64, CHATEAU['r1'] + 78, CHATEAU['r1'] + 104, CHATEAU['r1'] + 150, CHATEAU['r1'] + 230], [y1, y1, y1 - 20, 60, 45, 39, 27, 22, 17, -40]); g = np.where(r > CHATEAU['r1'], fa, g); H[s] = np.where(r < CHATEAU['r1'] + 230, np.maximum(g, lit if False else np.where(r < 300, -99, H[s])), H[s])
@@ -90,6 +92,9 @@ if FIN: e = LA[-1]; q = spline(np.array([LA[-3][[0, 2]], e[[0, 2]]] + [list(v) f
 P = np.vstack([P[:-1], LA]); y = P[:, 1].copy()
 for _ in range(12): y[1:-1] = .5 * y[1:-1] + .25 * (y[:-2] + y[2:])
 P[:, 1] = y; H[s] = montagne.tailler(H[s], X, Z, P[len(P) - len(LA):], 9.5); H[s] = montagne.sans_lames(H[s], X, Z, P[len(P) - len(LA):]); route('cimes', 'Route des Cimes', 'road', 9.5, P, v3=1); lon = np.hypot(*np.diff(P[:, [0, 2]], axis=0).T).sum(); log('route des Cimes : %.0f m, %d épingles, arrivée %s sens %d' % (lon, len(EP), np.round(LA[-1], 1).tolist(), sens)); SKI['epingles'] = [[round(float(v), 1) for v in e] for e in EP]
+# paroi au-dessus de la route du col : le raccord entre l'ancienne et la nouvelle montagne était une dalle lisse de 400 m ; couloirs, éperons et vires, sans toucher aux routes
+h = H[s]; gz, gx = np.gradient(flou(h, 5), 2.); pe = np.hypot(gx, gz); lo = np.minimum(agr(DR, s), dist(P[:, [0, 2]], X, Z, 300)); mk = flou((pe > 1.05).astype(np.float32), 5) * ss(12, 44, lo) * ss(-1270, -1180, X) * ss(-735, -800, X) * ss(-2580, -2500, Z) * ss(-2240, -2285, Z)
+qa = X * .975 + Z * .22 + 16 * fbm(X / 90, Z / 90, 3, 140); cou = lambda f, g, k_: np.maximum(0, 1 - np.abs(fbm(qa / f, Z / g, 3, k_)) / .30); re_ = 84 * cou(74, 620, 141) ** 1.4 + 34 * cou(27, 340, 142) ** 1.2 - 40 - 10 * fbm(X / 30, Z / 30, 3, 143); H[s] = h - mk * re_ + mk * 7 * np.sin(h / 8.5 + 4 * fbm(X / 70, Z / 70, 3, 144)); log('paroi sculptée : %.2f km²' % ((mk > .4).sum() * 4e-6)); del h, gx, gz, pe, lo, mk, qa, re_
 NEUF[s] |= (np.abs(H[s] - av) > .05).astype(np.uint8); BIO['ski'] = (s, (np.abs(H[s] - av) > .5) & (X < 110) & (H[s] > 2)); log('montagne : sommet %.0f m, pente médiane du cirque %.0f %%, neuf %.1f km²' % (H[s].max(), 100 * np.median(np.hypot(*np.gradient(H[s], 2.))[cir & ~rp]), (np.abs(H[s] - av) > .5).sum() * 4e-6))
 
 # ---------- 5 bis. la mer profonde
@@ -130,8 +135,6 @@ for r_ in R0.values():
             if len(q_) > 3: q_[3] = q_[3] or 'bridge'
             else: q_.append('bridge')
 log('gorge : %.0f m creusés au plus' % (av - H[s]).max())
-# plage du canyon : une anse arrondie, sans pointe à angle droit
-w_ = np.s_[(-900 + 4096) // 2:(-640 + 4096) // 2, (3440 + 4096) // 2:(3640 + 4096) // 2]; zb, xb = np.mgrid[-900:-640:2, 3440:3640:2].astype(np.float32); hb = H[w_]; rb = np.hypot(xb - 3484, (zb + 772) * .82) + 26 * fbm(xb / 44, zb / 44, 3, 131); bb = np.where(rb < 46, 9., (56 - rb) * .13); H[w_] = np.where((hb < 7) & (hb > -3) & (xb > 3505), np.minimum(hb, np.maximum(bb, -4)), hb); del zb, xb, hb, rb, bb
 # ---------- 9. rivages : une plage basse passait de +1 à -0,8 m d'une case à l'autre, ce qui dessinait des dents de scie dans l'eau
 def ext(A, f):
     for ax in (0, 1):
