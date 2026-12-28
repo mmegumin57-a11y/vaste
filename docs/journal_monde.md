@@ -2,6 +2,14 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : contrôle complet de la carte V3 (Jules)
+
+- **Pour le joueur** : des routes et des décors plus propres partout. Les accotements ne flottent plus, la terre ne recouvre plus les murs de soutènement, les plages et les pieds de falaise descendent dans la mer sans marches, la limite entre l'herbe et le sable n'est plus quadrillée. Les gros éclairages de nuit n'éblouissent plus et les éclairs blancs ont disparu. La fin de la route des Cimes ne se superpose plus à elle-même. Sur iPhone, on ne voit plus à travers la roche au loin.
+- **Fait** : `relief.py` (rivages, embouchure du canyon, paroi sculptée, pieds de falaise), `terre_murs.py` (terre devant les murs, pointes, accotements appuyés), `infra.mjs` (jupes sous les accotements près des murs), `terrain.gd` et `terrain.gdshader` (jupes sous les tuiles, limites de sol irrégulières), `purge.gd` (pixels au calcul impossible), `sites.py` (tracé des Cimes), `ile.mjs` (toit des stands de Nacre).
+- **Outils** : `tournee.py` photographie toute la carte ; `verif_droites.py`, `verif_murs.py` et `verif_lampes.py` cherchent les murs droits, les murs couverts par la terre et les lumières trop fortes.
+- **Vérifié** : cinq tours de la carte, soit 856 photos par tour complet (jour, au volant, nuit, téléphone). Le 4e a été arrêté en route. `tout_verifier.sh` : 178 km de routes parcourus, 0 défaut, aucun trou dans la chaussée. PC : 159 à 203 images par seconde ; rendu du téléphone sur PC : 233 à 277.
+- **À savoir** : les défauts trouvés au 5e tour sont corrigés et revus en photo un par un, mais il n'y a pas eu de 6e tour complet. Il reste six petits points où la terre dépasse d'une piste de jungle. Pas essayé sur un vrai iPhone.
+
 ## 28/12/2026 : carte V3 et V2.1 réunies (Jules)
 
 - **Pour le joueur** : la nouvelle carte avec les véhicules refaits, les dérapages, les accidents et l'atelier de Livio.

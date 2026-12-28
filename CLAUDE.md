@@ -68,6 +68,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Contrôler que rien ne dépasse sur les routes | `python tools/world/verif_obst.py` |
 | Contrôler toute la carte (eau, vide, routes superposées, objets qui flottent) | `python tools/world/verif_carte.py`, `verif_pose.py`, `verif_surface.py`, `verif_terre.py` (dans `tools/world`) |
 | Refaire seulement les routes (`infra.mjs`) dans la carte livrée | `bash tools/world/refaire_routes.sh`, `python tools/world/courses.py`, puis `python tools/alleger.py`. Sur le PC de Jules seulement (il faut son `build/world`) |
+| Chercher les murs de soutènement recouverts par la terre (`terre_murs.py` les dégage pendant l'assemblage) | `python -W ignore tools/world/verif_murs.py 6` (`lo` à la fin : relief du téléphone) |
 | Chercher les murs droits du relief et les lumières éblouissantes | `python tools/world/verif_droites.py 84`, `python tools/world/verif_lampes.py 6 14` |
 | Photographier toute la carte, carré par carré | `python tools/tournee.py jour` (`TOD=23` : nuit, `GL=1` : téléphone, `ROUTES=1` : au volant). Une ligne `PURGE` signale un pixel au calcul impossible |
 | Photographier des endroits de la carte | `python tools/vues.py nom x,y,z,distance` (`GL=1` : rendu du téléphone) |

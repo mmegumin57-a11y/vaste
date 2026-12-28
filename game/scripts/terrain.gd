@@ -15,7 +15,7 @@ func _ready() -> void:
 	if not World.hq: grid = 16
 	var n := 128; var o := 0
 	while n >= 1: off.append(o); o += n * n * 2; n >>= 1
-	mesh = patch(grid)
+	mesh = patch(grid, true)
 	mat = ShaderMaterial.new(); mat.shader = load("res://shaders/terrain.gdshader")
 	mat.set_shader_parameter("grid", float(grid)); mat.set_shader_parameter("lodk", lodk)
 	mat.set_shader_parameter("g_alb", Donnees.tex("res://assets/textures/ground_albedo.png")); mat.set_shader_parameter("g_nrm", Donnees.tex("res://assets/textures/ground_normal.png"))
@@ -28,13 +28,18 @@ func _ready() -> void:
 	for h: Array in hj: bouches.append(Rect2(Vector2(h[0], h[1]), Vector2.ZERO).expand(Vector2(h[0] + h[2] * 72.0, h[1] + h[3] * 72.0)).grow(9.0))
 	if mtr: for k: String in ["holes", "hole_y"]: mtr.set_shader_parameter(k, mat.get_shader_parameter(k))
 
-static func patch(g: int) -> ArrayMesh:
+static func patch(g: int, jupe := false) -> ArrayMesh: # jupe : bande verticale sous les quatre bords (y = 1), que le shader descend pour fermer les fentes entre tuiles de précisions différentes
 	var v := PackedVector3Array(); var ix := PackedInt32Array(); var nn := PackedVector3Array()
 	for j in g + 1: for i in g + 1: v.append(Vector3(float(i) / g, 0, float(j) / g)); nn.append(Vector3.UP)
 	for j in g: for i in g:
 		var a := j * (g + 1) + i; var b := a + 1; var c := a + g + 1; var d := c + 1
 		if (i + j) & 1: ix.append_array([a, b, c, b, d, c])
 		else: ix.append_array([a, b, d, a, d, c])
+	if jupe:
+		for e in 4: for i in g + 1: var t := float(i) / g; v.append([Vector3(1.0 - t, 1, 0), Vector3(t, 1, 1), Vector3(0, 1, t), Vector3(1, 1, 1.0 - t)][e]); nn.append(Vector3.UP)
+		for e in 4: for i in g:
+			var a: int = [g - i, g * (g + 1) + i, i * (g + 1), (g - i) * (g + 1) + g][e]; var b: int = [g - i - 1, g * (g + 1) + i + 1, (i + 1) * (g + 1), (g - i - 1) * (g + 1) + g][e]; var c := (g + 1) * (g + 1) + e * (g + 1) + i
+			ix.append_array([a, b, c + 1, a, c + 1, c])
 	var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_NORMAL] = nn; ar[Mesh.ARRAY_INDEX] = ix
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar); return m
 

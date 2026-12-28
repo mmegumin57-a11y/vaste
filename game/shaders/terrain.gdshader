@@ -21,7 +21,12 @@ const float TILE[16] = { 2.4, 2.4, 2.4, 2.4, 2.6, 3.2, 3.6, 1.9, 2.2, 7.0, 7.0, 
 void vertex() {
 	float s = MODEL_MATRIX[0].x, q = s / grid; vec2 o = MODEL_MATRIX[3].xz, g = floor((VERTEX.xz - o) / q + 0.5), p = o + g * q;
 	float d = distance(cam_pos, vec3(p.x, wh(p), p.y)), r = s * lodk, k = clamp((d - r * 0.66) / (r * 0.27), 0.0, 1.0);
-	p -= fract(g * 0.5) * 2.0 * q * k; VERTEX = vec3(p.x, wh(p), p.y); NORMAL = vec3(0.0, 1.0, 0.0); wp = VERTEX; rsol = reg_sol(p); rroc = reg_roc(p);
+	p -= fract(g * 0.5) * 2.0 * q * k; float h = wh(p);
+#ifndef HQ
+	{ float e = q * (1.0 + k), w = smoothstep(3.9, 8.0, e); if (w > 0.0 && h < 140.0) { /* falaise dans la mer vue de loin : moyenne des alentours, sinon la grille dessine des marches d'escalier au ras de l'eau */ vec2 u = vec2(e * 0.5, 0.0); float a = wh(p + u.xy), b = wh(p - u.xy), c = wh(p + u.yx), f = wh(p - u.yx), lo = min(min(a, b), min(c, f)), hi = max(max(a, b), max(c, f)); h = mix(h, (h * 2.0 + a + b + c + f) / 6.0, w * smoothstep(0.0, -5.0, min(lo, h)) * smoothstep(3.0, 12.0, max(hi, h))); } }
+#endif
+	float jupe = 0.0; if (VERTEX.y > 0.5) { vec2 u = vec2(q, 0.0); float a = wh(p + u.xy), b = wh(p - u.xy), c = wh(p + u.yx), f = wh(p - u.yx); jupe = (1.0 + 0.7 * (max(max(a, b), max(c, f)) - min(min(a, b), min(c, f)))) * smoothstep(50.0, 90.0, d); } // bord de tuile : descend sous la surface, pour qu'on ne voie jamais à travers la roche
+	wp = vec3(p.x, h, p.y); VERTEX = vec3(p.x, h - jupe, p.y); NORMAL = vec3(0.0, 1.0, 0.0); rsol = reg_sol(p); rroc = reg_roc(p);
 #ifndef HQ
 	csh = cloud_shadow(wp);
 #endif
@@ -69,7 +74,7 @@ void fragment() {
 	vec2 uv = w_uv(p, 2048.0); vec2 nt = texture(w_normal, w_uv(p, 4096.0)).rg * 2.0 - 1.0; vec3 N = vec3(nt.x, sqrt(max(0.004, 1.0 - dot(nt, nt))), nt.y);
 	vec4 ax = texture(w_soil, uv), rd = texture(w_road, uv), s0 = texture(splat0, uv), s1 = texture(splat1, uv); vec3 mc = texture(macro, uv).rgb;
 	if (rsol.a > 0.02) { float du = dune(rsol.a, vec3(texture(w_noise, p / 170.0 + 0.4).g, texture(w_noise, p / 57.0).r, texture(w_noise, p / 14.0).g)) * s0.r; s0.r -= du; s0.a += du; } // côte : l'herbe laisse voir le sable
-	vec2 nz = texture(w_noise, p / 41.0).rg - 0.5; float n3 = texture(w_noise, p / 9.0).g - 0.5, n4 = texture(w_noise, p / 270.0).r - 0.5; { float bo = (nz.x * 1.5 + n3 * 0.8 + n4 * 0.6) * 3.4; vec3 hr = s0.rgb; vec2 sa = vec2(s0.a, s1.r); hr += bo * hr * (1.0 - hr); sa -= bo * sa * (1.0 - sa); s0 = vec4(clamp(hr, 0.0, 1.0), clamp(sa.x, 0.0, 1.0)); s1.r = clamp(sa.y, 0.0, 1.0); } /* limite herbe-sable en taches irrégulières : sinon la texture dessine un quadrillage */ vec3 dxw = dFdx(wp), dyw = dFdy(wp); vec2 dx = dxw.xz, dy = dyw.xz;
+	vec2 nz = texture(w_noise, p / 41.0).rg - 0.5; float n3 = texture(w_noise, p / 9.0).g - 0.5, n4 = texture(w_noise, p / 270.0).r - 0.5; { /* deux bruits tournés, à grande période : le petit bruit se répétait tous les 9 m, droit comme un carrelage */ float bo = ((texture(w_noise, vec2(dot(p, vec2(0.83, 0.56)), dot(p, vec2(-0.56, 0.83))) / 67.0).r - 0.5) * 1.9 + (texture(w_noise, vec2(dot(p, vec2(0.34, 0.94)), dot(p, vec2(-0.94, 0.34))) / 151.0).g - 0.5) * 1.3 + n4 * 0.5) * 3.4; vec3 hr = s0.rgb; vec2 sa = vec2(s0.a, s1.r); hr += bo * hr * (1.0 - hr); sa -= bo * sa * (1.0 - sa); s0 = vec4(clamp(hr, 0.0, 1.0), clamp(sa.x, 0.0, 1.0)); s1.r = clamp(sa.y, 0.0, 1.0); } /* limite herbe-sable en taches irrégulières : sinon la texture dessine un quadrillage */ vec3 dxw = dFdx(wp), dyw = dFdy(wp); vec2 dx = dxw.xz, dy = dyw.xz;
 	vec3 gn = normalize(cross(dyw, dxw)); float slg = 1.0 - abs(gn.y); if (slg > 0.30 && slg > 1.0 - N.y + 0.05) { const float e = PAS; vec3 g2 = normalize(vec3(wh(p - vec2(e, 0.0)) - wh(p + vec2(e, 0.0)), 2.0 * e, wh(p - vec2(0.0, e)) - wh(p + vec2(0.0, e)))); N = normalize(mix(N, g2, 0.85 * smoothstep(0.03, 0.16, N.y - g2.y))); } // pied des parois : pente prise au plus près, sans suivre le bord des triangles
 	float raide = 0.0; if (wp.y < 40.0 && wp.y > -40.0) { // falaise tombant dans la mer : la roche de la paroi descend jusque dans l'eau, sans liseré de sable ni dents claires
 		vec2 nl = textureLod(w_normal, w_uv(p, 4096.0), 4.0).rg * 2.0 - 1.0; float ll = dot(nl, nl); raide = max(smoothstep(0.30, 0.44, slg), smoothstep(0.03, 0.08, 1.0 - sqrt(max(0.0, 1.0 - ll)))) * smoothstep(40.0, 26.0, wp.y) * smoothstep(-40.0, -20.0, wp.y) * smoothstep(2.0, 6.0, rd.r * 24.0 - 8.0);

@@ -141,6 +141,17 @@ def ext(A, f):
         for q in (1, 2, 1): A = f(A, f(np.roll(A, q, ax), np.roll(A, -q, ax)))
     return A
 B_ = H.astype(np.float32); mx, mn = ext(B_, np.maximum), ext(B_, np.minimum); u = ((mx < 4.5) & (mn > -7) & (mx > .3) & (mn < -.3)).astype(np.float32); u[:8] = u[-8:] = 0; u[:, :8] = u[:, -8:] = 0; u = np.clip(flou(u, 3) * 1.6, 0, 1); tout = (np.s_[0:M], np.s_[0:M]); u *= ss(6, 22, agr(np.minimum(DO, DR), tout)); H = H + (flou(B_, 4) - H) * u; log('rivages adoucis : %.2f km²' % ((u > .5).sum() * 4e-6)); del B_, mx, mn, u
+# pied des falaises dans la mer : éboulis raides sur une vingtaine de mètres. À pic en un seul point de la grille, le téléphone dessinait des marches d'escalier au ras de l'eau
+mer4 = H[::2, ::2] < -.3; dm4 = edt(mer4); rt4 = np.zeros((2048, 2048), bool)
+for q_ in R0.values():
+    p_ = np.array([[float(v) for v in p[:3]] for p in q_['p']]); a_ = np.r_[0, np.cumsum(np.hypot(*np.diff(p_[:, [0, 2]], axis=0).T))]; e_ = np.arange(0, a_[-1], 3.); rt4[np.clip(((np.interp(e_, a_, p_[:, 2]) + 4096) / 4).astype(int), 0, 2047), np.clip(((np.interp(e_, a_, p_[:, 0]) + 4096) / 4).astype(int), 0, 2047)] = True
+lb4 = np.minimum(np.minimum(DO, DR), edt(rt4)); n_ = 0
+for j_ in range(0, M, 512):
+    for i_ in range(0, M, 512):
+        s_ = (np.s_[j_:j_ + 512], np.s_[i_:i_ + 512]); d_ = np.maximum(0, agr(dm4, s_) - 2); h_ = H[s_].astype(float); z_ = 1.5 + 1.7 * d_ + .05 * d_ * d_ + .7 * np.maximum(0, d_ - 13) ** 2
+        if not ((h_ > z_ - 14) & (d_ < 70) & (h_ > 6)).any(): continue
+        X_, Z_ = np.meshgrid(np.arange(i_, i_ + 512) * 2. - 4096, np.arange(j_, j_ + 512) * 2. - 4096); z_ = z_ + (12 * fbm(X_ / 30, Z_ / 30, 4, 150) + 5 * fbm(X_ / 9, Z_ / 9, 3, 151)) * ss(2, 12, d_); u_ = ss(9, 24, agr(lb4, s_)) * ss(6, 10, h_); g_ = h_ + (np.minimum(h_, np.maximum(z_, 1.)) - h_) * u_; n_ += (h_ - g_ > .5).sum(); H[s_] = g_
+log('pieds de falaise : %.2f km²' % (n_ * 4e-6)); del mer4, dm4, rt4, lb4
 H = np.clip(H, -309, 1285); H.astype(np.float32).tofile('build/v3/w/h4096.f32'); NEUF.tofile('build/v3/neuf.u8'); np.save('build/v3/bio.npy', {k: (np.array([v[0][0].start, v[0][0].stop, v[0][1].start, v[0][1].stop]), v[1]) for k, v in BIO.items()}, allow_pickle=True)
 for i_, b_ in (('plateau', -1), ('col', 0)): # la place du Soleil est plate : les routes qui s'y rejoignent arrivent à la même hauteur
     p0 = R0[i_]['p'][b_]; c0 = (float(p0[0]), float(p0[2]))
