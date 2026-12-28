@@ -1,6 +1,6 @@
 // V3 : la capitale de l'Arbre-Soleil. Ville basse, grande enceinte, cathédrales, tours du Soleil, palais du nord, colosses, aqueducs.
 import * as m from './outils.mjs';
-const { G, K, R, U, V, S, H, W3, pick, clamp, lerp, sstep, ax, nz, at, circ, rect, lathe, dome, disc, annulus, house, lantern, tree, gothic, gtower, spire, nave, spont, stairs, tower, arch, models, glow, rempart, aqueduc, foule, UP, X0, Z0, PLAN } = m;
+const { G, K, R, U, V, S, H, W3, pick, clamp, lerp, sstep, ax, nz, at, circ, rect, lathe, dome, disc, annulus, house, lantern, tree, gothic, gtower, spire, nave, spont, stairs, tower, arch, models, glow, rempart, aqueduc, foule, UP, X0, Z0, PLAN, F4, reserver, route } = m;
 export function capitale() {
   const [cx, cz] = PLAN.CAPITALE.c, sud = Math.PI / 2, IV = [[240, 228, 202], [230, 216, 186], [246, 236, 214], [234, 220, 196]], ST = [236, 224, 198], OR = [255, 226, 170], GT = [[214, 158, 70], [200, 142, 60], [224, 172, 88]], dA = (a, b) => Math.abs(((a - b + 5 * Math.PI) % (2 * Math.PI)) - Math.PI), rho = a => lerp(420, 361, sstep(.88, .60, dA(a, sud))), pol = (r, a, y) => { const x = cx + r * Math.cos(a), z = cz + r * Math.sin(a); return [x, y ?? H(x, z), z]; };
   // rues pavées
@@ -26,5 +26,11 @@ export function capitale() {
   for (let i = 0; i < 70; i++) { const a = U(0, 6.28), p = pol(U(262, 350), a); m.lueur([p[0], p[1] + 3, p[2]], [1, .72, .34], 34, .28); }
   // aqueducs ruinés qui partent vers la forêt
   for (const [a, b, L, y] of [[.42, .30, 330, 497], [2.66, 2.80, 300, 496], [4.18, 4.02, 260, 498]]) { const p = pol(rho(a) + 3, a), q0 = pol(rho(a) + L, b); p[1] = y; q0[1] = y - 4; aqueduc(p, q0, { w: 7, sp: 30, col: ST, casse: t => t > .93 || (t > .55 && t < .66) }); }
+  { // la place du Soleil : la route du plateau, celle du col et l'avenue s'y rejoignent
+    const c = [760, 460.67, -1640], r = 17, N = 48, q = (R, k, y = c[1]) => [c[0] + Math.cos(k / N * 6.28319) * R, y, c[2] + Math.sin(k / N * 6.28319) * R]; reserver(c[0], c[2], r + 5); m.sols.push([c[0], c[2], r]);
+    for (let k = 0; k < N; k++) { for (const [a, b, st, col] of [[.01, 5.4, S.PAVING, [236, 226, 204]], [5.4, 6.2, S.PAVING, [150, 130, 104]], [6.2, 15.2, S.PAVING, [226, 214, 190]], [15.2, r, S.PAVING, [176, 160, 134]]]) { const f = [q(a, k), q(a, k + 1), q(b, k + 1), q(b, k)]; G.quad('base', ...f, st, col, f.map(p => [p[0], p[2]]), { n: [0, 1, 0], seed: a > 6 ? 2 : 1 }); G.coll(...f); }
+      const a = q(r, k), b = q(r, k + 1), o = q(r + .01, k + .5), g = Math.min(H(a[0], a[2]), H(b[0], b[2])), voie = route(o[0], o[2], 40, c[1]) < .9 || (Math.abs(o[0] - 760) < 7.5 && o[2] < -1640); if (g > c[1] - .12) continue; // bord : mur de terrasse et parapet, ouvert là où passent les routes
+      F4([a, b, [b[0], g - 1.2, b[2]], [a[0], g - 1.2, a[2]]], c, S.STONE, ST); G.coll(a, b, [b[0], g - 1.2, b[2]], [a[0], g - 1.2, a[2]]); if (voie) continue;
+      const X = V.unit(V.sub(b, a)), l = V.len(V.sub(b, a)); G.box('base', q(r - .22, k + .5), X, nz(X), l + .06, .95, .44, S.LIMESTONE, ST, { coll: true }); if (k % 4 === 0) { const p = q(r - .22, k); G.box('road', p, X, nz(X), .8, 1.35, .8, S.LIMESTONE, ST, { coll: true }); } } }
   return n;
 }

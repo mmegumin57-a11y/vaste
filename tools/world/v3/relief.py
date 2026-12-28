@@ -77,6 +77,7 @@ import montagne
 s, X, Z = fen(-2700, 520, -4096, -1960); av = H[s].copy(); H[s], cir, rp = montagne.massif(X, Z, av, agr(DR, s), SKI)
 for _ in range(2): q = H[s]; q[1:-1, 1:-1] = (4 * q[1:-1, 1:-1] + q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:]) / 8
 vx0, vx1, vz0, vz1 = SKI['village']; e = np.hypot(np.maximum(0, np.maximum(vx0 - X, X - vx1)), np.maximum(0, np.maximum(vz0 - Z, Z - vz1))); k2 = ss(40, 0, e); H[s] = H[s] * (1 - k2) + SKI['bas'] * k2; PI_ = {}
+k3 = ss(-150, -118, X) * ss(vx0 + 12, vx0 - 6, X) * ss(vz0 - 170, vz0 - 90, Z) * ss(vz1 + 70, vz1 + 20, Z); H[s] = np.maximum(H[s], H[s] * (1 - k3) + (SKI['bas'] - .4) * k3) # l'ancien ravin, coincé entre la place du village et le pied de la montagne, est comblé
 for nom, d in SKI['pistes'].items():
     C = np.array(d['p'], float); P = spline(C, 6.); y = np.array([sol(a, b) for a, b in P]); sq = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; f = sq / sq[-1]; y0_, y1_ = y[0], d.get('bas', SKI['y'] + .6); lin = y0_ + (y1_ - y0_) * (f * 1.12 - .12 * f ** 2 if False else f); q = np.pad(y, 14, 'edge'); lis = np.convolve(q, np.ones(29) / 29, 'valid'); y = lin * .25 + lis * .75; y[0], y[-1] = y0_, y1_
     for _ in range(40): y[1:-1] = y[1:-1] * .5 + .25 * (y[:-2] + y[2:])
@@ -117,4 +118,7 @@ for q in ROUTES:
         if k in q: g = RF.get(q[k]) or next(r for r in L if r['id'] == q[k]); e = min(g['p'], key=lambda v: math.dist((v[0], v[2]), (C[b][0], C[b][-1]))); C[b] = [e[0], e[2]]; f[b] = e[1] - .02
     P = spline(np.array(C, float), 5.); P = profil(P, q.get('pente', .10), tuple(f), 6) if 'y' not in q else np.stack([P[:, 0], np.interp(np.linspace(0, 1, len(P)), *zip(*q['y'])), P[:, 1]], 1); route(q['id'], q['nom'], q['t'], q['w'], P, v3=1); y = P[:, 1]; log('%s : %d m, de %.0f à %.0f m' % (q['id'], 5 * len(P), y.min(), y.max()))
 H = np.clip(H, -309, 1285); H.astype(np.float32).tofile('build/v3/w/h4096.f32'); NEUF.tofile('build/v3/neuf.u8'); np.save('build/v3/bio.npy', {k: (np.array([v[0][0].start, v[0][0].stop, v[0][1].start, v[0][1].stop]), v[1]) for k, v in BIO.items()}, allow_pickle=True)
+for i_, b_ in (('plateau', -1), ('col', 0)): # la place du Soleil est plate : les routes qui s'y rejoignent arrivent à la même hauteur
+    p0 = R0[i_]['p'][b_]; c0 = (float(p0[0]), float(p0[2]))
+    for q_ in R0[i_]['p']: d_ = math.dist((float(q_[0]), float(q_[2])), c0); q_[1] = float(q_[1]) + (460.62 - float(q_[1])) * float(ss(46, 20, d_)) if d_ < 46 else q_[1]
 json.dump(list(R0.values()), open('build/v3/w/roads.json', 'w', encoding='utf8'), ensure_ascii=False); json.dump(L, open('tools/world/v3/routes.json', 'w', encoding='utf8', newline='\n'), ensure_ascii=False, separators=(',', ':')); print('relief écrit : %.1f km² modifiés' % ((NEUF > 0).sum() * 4e-6))
