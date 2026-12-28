@@ -2,7 +2,7 @@
 
 Décidée le 28/12/2026. On avance étape par étape : une ligne, une branche, une demande de fusion. Quand une ligne est finie, on met `fait` dans la colonne État.
 
-**Qui fait quoi** : Livio s'occupe des véhicules, Megumin de la carte. Rato et les habitants touchent les deux côtés : Livio commence par Rato, le reste se répartit au moment de le prendre.
+**Qui fait quoi** : Livio s'occupe des véhicules, du garage et de Rato. Megumin s'occupe de la carte, des habitants et de la circulation. Les activités et l'univers Rato se font à deux.
 
 **L'ordre** : 1. Rato et les véhicules d'un côté, les routes et les régions de l'autre. 2. Les habitants. 3. Les activités. 4. Le mode histoire. 5. Le jeu en ligne.
 
@@ -21,7 +21,7 @@ Les bugs et le tracé des routes passent en premier : agrandir ou décorer une r
 | A5 | Chemins de terre, pistes, sentiers et raccourcis, pour le tout-terrain et la marche | M | |
 | A6 | Neige : montagnes plus hautes et plus variées, crêtes, glaciers, parois | G | |
 | A7 | Neige : routes en lacets, congères, verglas, chasse-neige, tunnels, col fermé par gros temps | M | |
-| A8 | Château : bien plus grand, avec cour, remparts, tours, salles et souterrains | G | |
+| A8 | Agrandir la Citadelle (pas de nouveau château) : bien plus grande, avec cour, remparts, tours, salles et souterrains | G | |
 | A9 | Agrandir les régions une par une, avec un lieu marquant dans chacune | G | |
 | A10 | Villages différents selon la région : plan, matériaux, toits, place centrale | G | |
 | A11 | Arbres et plantes plus variés : espèces, âges, tailles, sous-bois, arbres morts | M | |
@@ -53,7 +53,7 @@ Les bugs et le tracé des routes passent en premier : agrandir ou décorer une r
 | C5 | Plusieurs garages à acheter, où l'on se promène parmi sa collection | G | |
 | C6 | Épaves cachées dans le monde, à ramener puis à restaurer | M | |
 
-## D. Rato
+## D. Rato (Livio)
 
 | N° | À faire | Taille | État |
 | --- | --- | --- | --- |
@@ -65,7 +65,7 @@ Les bugs et le tracé des routes passent en premier : agrandir ou décorer une r
 | D6 | Personnalisation : tenues, pelage, accessoires, casques, coiffures, démarches, gestes | G | |
 | D7 | Expressions du visage et voix sans vraies paroles, utiles aussi pour les vidéos | M | |
 
-## E. Habitants et circulation
+## E. Habitants et circulation (Megumin, sauf E7 : Livio)
 
 | N° | À faire | Taille | État |
 | --- | --- | --- | --- |
@@ -354,7 +354,7 @@ Fini quand on reconnaît chaque sommet à sa forme depuis une autre région. À 
 
 Fini quand une montée complète est belle, claire et plus difficile qu'en plaine. À faire avant : A6.
 
-**A8, Un château immense** (Megumin). À confirmer entre vous : on parle de la Citadelle ou d'un nouveau château ?
+**A8, Une Citadelle immense** (Megumin). Décidé par Livio : on agrandit la Citadelle, on ne construit pas de nouveau château.
 
 - Plusieurs fois plus grand, visible de très loin
 - Remparts où l'on marche, tours, pont-levis, douves
@@ -517,9 +517,9 @@ Fini quand quatre captures du même lieu donnent quatre ambiances.
 
 ### Étape 4 : Les habitants
 
-Ils conduisent, réagissent et vivent. À vous de vous répartir ces tâches.
+Ils conduisent, réagissent et vivent. Megumin s'en occupe, Livio garde les adversaires de course.
 
-**E1, Une circulation humaine** (à deux). Chaque conducteur doit avoir son caractère.
+**E1, Une circulation humaine** (Megumin). Chaque conducteur doit avoir son caractère.
 
 - Prudent, pressé, distrait, touriste, chauffard
 - Dépassements, clignotants, distances, insertion sur autoroute
@@ -530,7 +530,7 @@ Ils conduisent, réagissent et vivent. À vous de vous répartir ces tâches.
 
 Fini quand dix minutes d'observation sans comportement absurde. À faire avant : A3, A4.
 
-**E2, Réagir aux accidents** (à deux). Un choc doit faire réagir toute la rue.
+**E2, Réagir aux accidents** (Megumin). Un choc doit faire réagir toute la rue.
 
 - Freiner, éviter, s'arrêter, klaxonner
 - Descendre, regarder les dégâts, se plaindre
@@ -540,7 +540,7 @@ Fini quand dix minutes d'observation sans comportement absurde. À faire avant :
 
 Fini quand trois accidents identiques donnent des réactions différentes. À faire avant : E1.
 
-**E3, Des passants avec un corps** (à deux). La même qualité que Rato.
+**E3, Des passants avec un corps** (Megumin). La même qualité que Rato.
 
 - Marche, course, sauts de côté, chutes sans gravité
 - Se retourner, avoir peur, être curieux, rire
@@ -550,7 +550,7 @@ Fini quand trois accidents identiques donnent des réactions différentes. À fa
 
 Fini quand une foule paraît faite de personnes différentes. À faire avant : D1, D2.
 
-**E4, Une vraie journée** (à deux). La ville doit changer entre 8 h, 13 h et minuit.
+**E4, Une vraie journée** (Megumin). La ville doit changer entre 8 h, 13 h et minuit.
 
 - Maison, travail, repas, courses, sorties, nuit
 - Magasins qui ouvrent et ferment
@@ -560,7 +560,7 @@ Fini quand une foule paraît faite de personnes différentes. À faire avant : D
 
 Fini quand on suit un habitant toute une journée sans incohérence. À faire avant : A12, A13.
 
-**E5, Police et poursuites** (à deux). Un grand classique, à doser pour rester amusant.
+**E5, Police et poursuites** (Megumin). Un grand classique, à doser pour rester amusant.
 
 - Excès de vitesse, accident, vol : du simple rappel à la poursuite
 - Plusieurs niveaux de recherche
@@ -571,7 +571,7 @@ Fini quand on suit un habitant toute une journée sans incohérence. À faire av
 
 Fini quand une poursuite commence, monte et se termine de trois façons. À faire avant : E1, E2.
 
-**E6, Les secours arrivent vraiment** (à deux). La suite logique d'un accident.
+**E6, Les secours arrivent vraiment** (Megumin). La suite logique d'un accident.
 
 - Dépanneuse, ambulance, pompiers
 - Sirènes, voitures qui s'écartent

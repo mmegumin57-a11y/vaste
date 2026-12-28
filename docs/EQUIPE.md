@@ -17,7 +17,7 @@ La zone Monde va à la personne qui a l'iPhone sous la main, car presque tout s'
 
 ## Tâches prêtes à prendre
 
-La liste complète et son ordre sont dans [FEUILLE_DE_ROUTE.md](FEUILLE_DE_ROUTE.md). Livio : véhicules. Megumin : carte.
+La liste complète et son ordre sont dans [FEUILLE_DE_ROUTE.md](FEUILLE_DE_ROUTE.md). Livio : véhicules, garage, Rato. Megumin : carte, habitants, circulation.
 
 Une tâche, une personne, une branche, une conversation Claude. Les premières de chaque liste sont les plus utiles.
 
