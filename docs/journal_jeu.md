@@ -2,6 +2,17 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : véhicules V3, groupe 8 (les six bateaux)
+
+- **Pour le joueur** : Lame 40 : deux coques en lame de couteau à redans, deux verrières d'avion de chasse, grandes dérives numérotées, quatre gros moteurs. Nautile : goutte d'eau cerclée, collerette rivetée, ballasts jumeaux, propulseurs carénés à cinq pales, croix de queue, bras articulé. Riviera : pont en lattes, deux cockpits, pare-brise en V, coque vernie couleur acajou, chromes, pavillon. Aéro 6 : jupe à plis, grande bulle, soufflante à redresseurs, deux gouvernails arrondis. Écume : gros boudins à cônes, filière, console galbée, selle double, arceau avec radar. Raie : deux ailes de raie, selle à deux étages, cale-pieds striés, petite bulle, plage arrière.
+- **Riviera** : la coque prend maintenant la couleur choisie dans le garage (acajou d'origine). Avant, elle restait en bois quelle que soit la couleur. Le pont reste en bois.
+- **Inchangé** : flottaison, collisions, caractéristiques, place du pilote, vues conducteur. `vehicules.json` n'est pas modifié. L'hélice de l'Aéro 6 est celle d'avant.
+- **Vérifié sur l'eau, sur PC et en rendu téléphone** : jour, nuit, autre couleur, abîmé, vue conducteur, 12 vues en blanc mat. `verif.sh` bon ; course `regate` finie avec la Riviera et la Lame ; `essai.sh eau` : les six flottent droit, le Nautile plonge et remonte. Pas essayé sur un vrai iPhone.
+- **Images par seconde**, anciens et nouveaux modèles alternés, six engins à l'écran : 9,0 ms par image contre 10,1 et 6,2 contre 9,3 sur PC ; 3,7 contre 3,8 et 5,1 contre 6,1 en rendu téléphone.
+- **Poids** : de près, de +4 % (Lame) à +20 % (Raie, la limite) ; version légère, de -1 % (Aéro) à -60 % (Écume).
+- **Trouvé à la relecture, et corrigé** : poupe de la Riviera ondulée, filet de la Lame qui disparaissait dans la coque, numéro de la Raie coupé, main courante et taquets de l'Aéro qui flottaient de 3 cm, étrave de l'Écume ouverte au milieu, sangles ondulées.
+- **Encore imparfait** : phares et soufflante de l'Aéro un peu anguleux (son budget est très petit) ; chiffres de la Lame taillés gros ; en vue conducteur de la Riviera, on voit le pont mais pas le tableau de bord, comme avant.
+
 ## 28/12/2026 : véhicules V3, groupe 7 (les sept motos)
 
 - **Pour le joueur** : Zéphyr : aiguille volante, quatre réacteurs avec vraies hélices, deux dérives à bout lumineux. Lumen : un seul arc d'une roue à l'autre, roues sans moyeu, ruban de lumière continu. Faucon : flancs en lame ouverts sur le moteur, bec à deux fentes de lumière, ailerons. Spectre : électrique, batterie à ailettes apparente, moteur cerclé de lumière. Criquet : cross haute sur pattes, protège-mains, pneus à crampons. Vagabonde : rétro, deux cylindres, selle surpiquée, soufflets, rayons chromés. Libellule : scooter à tablier galbé, joues rondes, porte-bagages.
