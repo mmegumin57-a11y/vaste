@@ -69,7 +69,7 @@ void fragment() {
 	vec2 uv = w_uv(p, 2048.0); vec2 nt = texture(w_normal, w_uv(p, 4096.0)).rg * 2.0 - 1.0; vec3 N = vec3(nt.x, sqrt(max(0.004, 1.0 - dot(nt, nt))), nt.y);
 	vec4 ax = texture(w_soil, uv), rd = texture(w_road, uv), s0 = texture(splat0, uv), s1 = texture(splat1, uv); vec3 mc = texture(macro, uv).rgb;
 	if (rsol.a > 0.02) { float du = dune(rsol.a, vec3(texture(w_noise, p / 170.0 + 0.4).g, texture(w_noise, p / 57.0).r, texture(w_noise, p / 14.0).g)) * s0.r; s0.r -= du; s0.a += du; } // côte : l'herbe laisse voir le sable
-	vec2 nz = texture(w_noise, p / 41.0).rg - 0.5; float n3 = texture(w_noise, p / 9.0).g - 0.5, n4 = texture(w_noise, p / 270.0).r - 0.5; vec3 dxw = dFdx(wp), dyw = dFdy(wp); vec2 dx = dxw.xz, dy = dyw.xz;
+	vec2 nz = texture(w_noise, p / 41.0).rg - 0.5; float n3 = texture(w_noise, p / 9.0).g - 0.5, n4 = texture(w_noise, p / 270.0).r - 0.5; { float bo = (nz.x * 1.5 + n3 * 0.8 + n4 * 0.6) * 3.4; vec3 hr = s0.rgb; vec2 sa = vec2(s0.a, s1.r); hr += bo * hr * (1.0 - hr); sa -= bo * sa * (1.0 - sa); s0 = vec4(clamp(hr, 0.0, 1.0), clamp(sa.x, 0.0, 1.0)); s1.r = clamp(sa.y, 0.0, 1.0); } /* limite herbe-sable en taches irrégulières : sinon la texture dessine un quadrillage */ vec3 dxw = dFdx(wp), dyw = dFdy(wp); vec2 dx = dxw.xz, dy = dyw.xz;
 	vec3 gn = normalize(cross(dyw, dxw)); float slg = 1.0 - abs(gn.y); if (slg > 0.30 && slg > 1.0 - N.y + 0.05) { const float e = PAS; vec3 g2 = normalize(vec3(wh(p - vec2(e, 0.0)) - wh(p + vec2(e, 0.0)), 2.0 * e, wh(p - vec2(0.0, e)) - wh(p + vec2(0.0, e)))); N = normalize(mix(N, g2, 0.85 * smoothstep(0.03, 0.16, N.y - g2.y))); } // pied des parois : pente prise au plus près, sans suivre le bord des triangles
 	float raide = 0.0; if (wp.y < 40.0 && wp.y > -40.0) { // falaise tombant dans la mer : la roche de la paroi descend jusque dans l'eau, sans liseré de sable ni dents claires
 		vec2 nl = textureLod(w_normal, w_uv(p, 4096.0), 4.0).rg * 2.0 - 1.0; float ll = dot(nl, nl); raide = max(smoothstep(0.30, 0.44, slg), smoothstep(0.03, 0.08, 1.0 - sqrt(max(0.0, 1.0 - ll)))) * smoothstep(40.0, 26.0, wp.y) * smoothstep(-40.0, -20.0, wp.y) * smoothstep(2.0, 6.0, rd.r * 24.0 - 8.0);
@@ -105,7 +105,7 @@ void fragment() {
 #ifndef HQ
 		bw = max(bw - 0.17, vec3(0.0)); bw /= bw.x + bw.y + bw.z; // téléphone : souvent un seul plan de projection
 #endif
-		int id = 9; float b1 = s1.a, b2 = s1.r, b3 = s0.a + s0.b * 0.9 + (wp.y < 90.0 ? 0.0 : 0.0); if (b2 > 0.4) id = 10; else if (b1 > 0.4) id = 9; else if (b3 > 0.45) id = 11;
+		int id = 9; vec3 bb = clamp(vec3(s1.a, s1.r, s0.a + s0.b * 0.9), 0.0, 1.0); bb = clamp(bb + (nz.x * 0.6 + n3 * 0.35) * 4.0 * bb * (1.0 - bb), 0.0, 1.0); /* limite irrégulière entre deux roches, jamais une coupe droite */ float b1 = bb.x, b2 = bb.y, b3 = bb.z; if (b2 > 0.4) id = 10; else if (b1 > 0.4) id = 9; else if (b3 > 0.45) id = 11;
 		float T = TILE[id]; vec4 ra = vec4(0.5); vec3 rn = vec3(0.0); vec2 rr = vec2(0.9, 1.0);
 #ifdef HQ
 		rock(id, wp, N, T, bw, dxw, dyw, ra, rn, rr);
@@ -116,7 +116,7 @@ void fragment() {
 #ifndef HQ
 		ra.rgb = mix(rb.rgb, ra.rgb, pres); ra.a = mix(rb.a, ra.a, pres); rr = mix(rr2, rr, pres); // au loin : grande échelle seule
 #endif
-		float band = texture(w_noise, vec2(wp.y / 74.0 + n4 * 0.12, 0.31 + p.x * 0.00004)).r; if (b1 > 0.4 && id == 9) { ra.rgb = mix(ra.rgb, vec3(dot(ra.rgb, vec3(0.333))), 0.5) * vec3(0.40, 0.355, 0.345); rr.x *= 0.82; } ra.rgb *= id == 10 ? mix(vec3(0.74, 0.66, 0.60), vec3(1.16, 1.10, 1.04), smoothstep(0.3, 0.7, band)) : vec3(0.84 + 0.36 * mc.g);
+		float band = texture(w_noise, id == 10 ? vec2(wp.y / 74.0 + n4 * 0.12, 0.31 + p.x * 0.00004) : vec2(p.x * 0.8 + p.y * 0.6, wp.y * 1.7) / 210.0).r; if (id == 9) { float vk = smoothstep(0.12, 0.72, s1.a + nz.x * 0.3); ra.rgb = mix(ra.rgb, mix(ra.rgb, vec3(dot(ra.rgb, vec3(0.333))), 0.5) * vec3(0.40, 0.355, 0.345), vk); rr.x *= 1.0 - 0.18 * vk; } ra.rgb *= id == 10 ? mix(vec3(0.74, 0.66, 0.60), vec3(1.16, 1.10, 1.04), smoothstep(0.3, 0.7, band)) : vec3((0.84 + 0.36 * mc.g) * (0.80 + 0.40 * smoothstep(0.28, 0.72, band))); /* grandes taches : la texture ne se répète plus sur une haute paroi */
 		if (snow > 0.05) { float led = smoothstep(0.42, 0.72, N.y + rn.y * 0.42 + (ra.a - 0.5) * 0.3 + nz.x * 0.2) * snow * smoothstep(0.62, 0.45, sl); ra.rgb = mix(ra.rgb, vec3(0.78, 0.82, 0.88), led); rr.x = mix(rr.x, 0.75, led); }
 		else { float led = smoothstep(0.55, 0.8, N.y + rn.y * 0.35 + (0.5 - ra.a) * 0.3) * (s0.r + s0.b + s0.g) * 0.75; ra.rgb = mix(ra.rgb, vec3(0.085, 0.10, 0.035), led); }
 		ra.rgb *= rroc.rgb; { float mo = rroc.a * (1.0 - snow) * smoothstep(0.30, 0.62, N.y * 0.55 + rn.y * 0.25 + (0.5 - ra.a) * 0.5 + nz.y * 0.5 + 0.16); ra.rgb = mix(ra.rgb, vec3(0.070, 0.098, 0.030) * (0.7 + 0.7 * ra.a), mo * 0.75); }
@@ -125,7 +125,7 @@ void fragment() {
 	vec3 al = A.rgb * (0.78 + 0.30 * mc.r + 0.16 * n4) * mix(vec3(1.0), vec3(1.05, 1.0, 0.92), mc.g - 0.5);
 	if (wp.y < -1.5) al = mix(al, vec3(0.46, 0.40, 0.29) * (0.72 + 0.45 * grain), smoothstep(-2.0, -8.0, wp.y + nz.x * 4.0) * smoothstep(-75.0, -45.0, wp.y) * (1.0 - 0.7 * rk) * (1.0 - raide)); // fond marin : même sable partout, sinon la limite de deux régions dessine un escalier dans l'eau
 	al *= mix(1.0, 0.80 + 0.32 * ax.r, smoothstep(40.0, 400.0, dist));
-	float sea = ax.a > 0.5 || wp.y < 20.0 ? wp.y : wp.y - 26.0, damp = max(1.0 - smoothstep(0.15, 1.3, sea + nz.x * 1.2), smoothstep(6.0, -2.0, rd.b * 40.0 - 8.0) * 0.75), w = max(damp, wet * (0.55 + 0.45 * ax.g) * (1.0 - snow));
+	float sea = wp.y, damp = max(1.0 - smoothstep(0.15, 1.3, sea + nz.x * 1.2), smoothstep(6.0, -2.0, rd.b * 40.0 - 8.0) * 0.75), w = max(damp, wet * (0.55 + 0.45 * ax.g) * (1.0 - snow));
 	float pud = wet * smoothstep(0.62, 0.8, wet * 0.5 + ax.g * 0.45 + nz.x * 0.6 + (0.5 - grain) * 0.35) * smoothstep(0.03, 0.005, 1.0 - N.y) * (1.0 - snow); al *= mix(1.0, 0.56, w); ro = mix(ro, 0.42, w * 0.8); ro = mix(ro, 0.05, pud); nw *= 1.0 - pud * 0.95;
 	float ns = mix(1.0, 0.45, smoothstep(60.0, 900.0, dist)); vec3 wn = normalize(N + nw * ns * 0.9);
 	al *= sous_lum(wp, wn.y); ALBEDO = cecr(al); NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz); ROUGHNESS = clamp(ro + 0.04, 0.04, 1.0); float sp_t = 0.32; vec3 rf_t = vec3(0.0);
