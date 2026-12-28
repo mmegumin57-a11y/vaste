@@ -52,7 +52,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Circulation, piétons, public | `trafic.gd`, `foule.gd`, `public.gd`, `pilote.gd` |
 | Courses | `courses.gd`, `course_hud.gd`, `decor.gd`, `balises.gd` |
 | Menus et progression | `menu.gd`, `garage.gd`, `gacha.gd`, `sauve.gd`, `ui.gd`, `hud.gd`, `carte_vue.gd` |
-| Commandes, caméra, personnage | `cmd.gd`, `tactile.gd`, `camjeu.gd`, `joueur.gd`, `embarque.gd` (monter, descendre, sauter d'un véhicule), `auvolant.gd` (Rato aux commandes : regard, mains, corps, réactions), `perso.gd`, `os_rato.gd` (doigts, visage, épaules de Rato), `pose.gd` |
+| Commandes, caméra, personnage | `cmd.gd`, `tactile.gd`, `camjeu.gd`, `joueur.gd`, `escalade.gd` (franchir, se hisser, échelles), `echelles.gd` (échelles des immeubles, murets des toits), `allure.gd` (marche, nage, reptation, glissade), `embarque.gd` (monter, descendre, sauter d'un véhicule), `auvolant.gd` (Rato aux commandes : regard, mains, corps, réactions), `perso.gd`, `os_rato.gd` (doigts, visage, épaules de Rato), `pose.gd` |
 | Sons | `sons.gd` |
 | Essais | `scenario.gd`, `essai.gd`, `film.gd`, `shots.gd`, `studio.gd`, `mes.gd` |
 
@@ -79,6 +79,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Voitures de circulation | `tools/vehicles/peaux.py`, puis `lointain.py` |
 | Passants | `tools/persos/perso.py` |
 | Rato, ses vêtements et ses accessoires | `bash tools/persos/rato.sh` (Blender 5.x, environ 1 min 20), puis `python tools/alleger.py geo` |
+| Échelles vers les toits (après un changement des immeubles) | `tools/echelles.py` (mode d’emploi en tête) |
 | Sons | `cd tools/son && python moteurs.py && python effets.py && python musique.py` |
 | Données légères et versions à distribuer | `bash tools/exporter.sh pc` ou `iphone` |
 

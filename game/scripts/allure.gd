@@ -9,7 +9,7 @@ class Pied:
 var j: Joueur
 var p: Perso
 var pieds: Array[Pied] = [Pied.new(), Pied.new()]
-var etat := "sol" # sol, air, roule, chute, leve
+var etat := "sol" # sol, air, roule, chute, leve, glisse, grimpe, rampe, nage
 var ph := 0.0; var bouge := false; var u := 0.0; var amp := 0.0; var tt := 0.0
 var va := Vector3.ZERO; var acc := Vector3.ZERO; var tour := 0.0; var capa := 0.0
 var ycorps := 0.0; var pbas := 0.0; var bas := 0.0; var res := 0.0; var res_v := 0.0 # hauteur lissée du sol, descente du bassin, ressort des genoux
@@ -22,6 +22,10 @@ var culb: Culbute
 var glisse_max := 0.0 # essai : plus grand glissement d'un pied posé
 func _init(jo: Joueur) -> void: j = jo; p = jo.p; tq.resize(6); rng.seed = 11
 func fondu(d: float) -> void: Rf = p.R.duplicate(); Tf = p.T; k = 1.0; kd = d
+var acr := 0.0; var pousse := 1.0; var pr_nage := Vector3.ZERO # accroupi, élan de chaque brasse, [à plat, plongée, crawl]
+var mains: Array[Pied] = [Pied.new(), Pied.new()]
+func sorti(d: float, court: bool) -> void: ## retour à la marche ; court : il continue sur sa lancée
+	_debout(d); bas = 0.0; if court: bouge = true; ph = -0.5
 func poser() -> void: ## remet tout à zéro après un déplacement brusque
 	var X := p.global_transform; ycorps = X.origin.y; va = Vector3.ZERO; acc = Vector3.ZERO; capa = j.cap; bas = 0.0; pbas = 0.0; res = 0.0; res_v = 0.0; etat = "sol"; k = 0.0; bute = 0.0; geste = ""; elan = 0.0; torse = Vector2.ZERO; torse_v = Vector2.ZERO; equi = 0.0
 	for g in 2: var f := pieds[g]; f.appui = true; f.s = 1.0; f.a = 0.0; f.p = X * Vector3((2 * g - 1) * 0.10, 0, 0.02); f.yaw = j.cap; _sol(f.p, f); f.p = f.but; f.n = f.bn
@@ -47,13 +51,16 @@ func maj(dt: float) -> void:
 		"roule": T = _roule(dt, Q)
 		"air": T = _air(dt, X, I, Q)
 		"glisse": T = _glisse(dt, X, I, Q, s)
+		"grimpe": T = j.esc.pose(dt, X, I, Q)
+		"rampe": T = _rampe(dt, X, I, Q, vh, s)
+		"nage": T = _nage(dt, X, Q, v, s)
 		_: T = _marche(dt, X, I, Q, vh, s)
 	if etat != "chute": _queue(dt, Q, v, s)
 	if k > 0.0:
 		k = maxf(k - dt / kd, 0.0); var w := k * k * (3.0 - 2.0 * k); T = T.lerp(Tf, w)
 		for i in Q.size(): Q[i] = Q[i].slerp(Rf[i], w)
 	if p.os: # mains et visage selon ce qu'il vit
-		p.os.prise = {"chute": -0.9, "air": -0.55, "glisse": -0.8, "roule": 0.7, "leve": -0.35}.get(etat, 0.55 * u); p.os.souffle = souffle; p.os.gueule = {"chute": 0.26, "air": 0.10 if t_air > 0.5 else 0.0, "glisse": 0.07}.get(etat, 0.0); p.os.tend = 0.62 if etat == "roule" else (0.0 if etat in ["chute", "air", "glisse"] else NAN)
+		p.os.prise = {"chute": -0.9, "air": -0.55, "glisse": -0.8, "roule": 0.7, "leve": -0.35, "rampe": -0.45, "nage": -0.25, "grimpe": 0.1}.get(etat, 0.55 * u); p.os.souffle = souffle; p.os.gueule = {"chute": 0.26, "air": 0.10 if t_air > 0.5 else 0.0, "glisse": 0.07}.get(etat, 0.0); p.os.tend = 0.62 if etat == "roule" else (0.0 if etat in ["chute", "air", "glisse"] else NAN); if etat != "grimpe" and j.visible: p.os.ferm[0] = NAN; p.os.ferm[1] = NAN
 	_oreilles(dt, X, v); p.poser(Q, T)
 # --- au sol ---
 func _decolle(g: int) -> void:
@@ -99,10 +106,56 @@ func _marche(dt: float, X: Transform3D, I: Transform3D, Q: Array[Quaternion], vh
 		var f := pieds[g]; var o := pieds[1 - g]; pb = minf(pb, f.p.y if f.appui else lerpf(o.p.y if o.appui else ycorps, f.but.y, smoothstep(0.15, 0.95, f.s)))
 	pbas = lerpf(pbas, minf(0.0, (pb - ycorps) * 0.6) if pb < 1e9 else pbas, 1.0 - exp(-dt * 12.0)); var base := ycorps - X.origin.y + pbas # en pente, le changement de pied ne doit pas secouer le bassin
 	_ressort(dt); var P := TAU * ph + PI * 0.5; var on := cos(2.0 * TAU * (ph - du * 0.5)); var T := Vector3(0, base + lerpf(-0.012, lerpf(-0.022, -0.055, u), amp) + on * lerpf(0.014, -0.034, u) * amp - res - 0.05 * bute, 0)
-	_buste(dt, X, Q, P, s); T.x = -cos(P) * 0.014 * amp + _repos(dt, Q, s); T.z = -pen.x * 0.22; T.x -= pen.y * 0.16
+	_buste(dt, X, Q, P, s); acr = lerpf(acr, 1.0 if j.basse == 1 else 0.0, 1.0 - exp(-dt * 9.0)); if acr > 0.005: T += _accroupi(Q)
+	T.x = -cos(P) * 0.014 * amp + _repos(dt, Q, s); T.z += -pen.x * 0.22; T.x -= pen.y * 0.16
 	var bc := lerpf(0.05, 0.0, clampf(amp * 5.0, 0.0, 1.0)) if res < 0.01 else 0.0; for g in 2: if pieds[g].appui: var h := _hanche(Q, T, g); var c := I * _cheville(pieds[g]); var dh := Vector2(h.x - c.x, h.z - c.z).length(); var L := lerpf(0.8015, PORTEE, clampf(amp * 4.0, 0.0, 1.0)); bc = minf(bc, c.y + sqrt(maxf(L * L - dh * dh, 0.10)) - h.y)
 	if amp < 0.2 and not (pieds[0].appui and pieds[1].appui): bc = minf(bc, 0.0)
 	bas = move_toward(bas, lerpf(bas, maxf(bc, -0.30), 1.0 - exp(-dt * (30.0 if bc < bas else 12.0))), dt * 2.4); T.y += bas; _jambes(I, Q, T); return T
+func _accroupi(Q: Array[Quaternion]) -> Vector3: ## genoux pliés, buste penché, tête levée, mains prêtes
+	var a := acr; Q[0] = Q[0] * Pose.e(-0.34 * a); Q[1] = Q[1] * Pose.e(-0.26 * a); Q[2] = Q[2] * Pose.e(-0.16 * a); Q[3] = Q[3] * Pose.e(0.24 * a); Q[4] = Q[4] * Pose.e(0.34 * a)
+	for g in 2: Q[5 + 3 * g] = Q[5 + 3 * g] * Pose.e(0.62 * a, 0.0, (2 * g - 1) * 0.10 * a); Q[6 + 3 * g] = Q[6 + 3 * g] * Pose.e(0.62 * a)
+	return Vector3(0, -0.42 * a, 0.14 * a)
+# --- à quatre pattes ---
+func rampe() -> void:
+	fondu(0.34); etat = "rampe"; var X := p.global_transform; ph = 0.0; bouge = false; ycorps = X.origin.y
+	for i in 4: var f := mains[i] if i < 2 else pieds[i - 2]; f.appui = true; f.s = 1.0; f.a = 0.0; _sol(X * _coin(i), f); f.p = f.but; f.n = f.bn
+func _coin(i: int) -> Vector3: var c := 2 * (i & 1) - 1; return Vector3(c * 0.19, 0, -0.46) if i < 2 else Vector3(c * 0.12, 0, 0.36) # poignets, puis chevilles
+func _rampe(dt: float, X: Transform3D, I: Transform3D, Q: Array[Quaternion], vh: Vector3, s: float) -> Vector3: ## mains et genoux au sol, en diagonale
+	bouge = s > 0.12 or absf(tour) > 0.5; var fr := maxf(s / 0.62, minf(absf(tour) * 0.6, 1.4)); if bouge: ph += dt * fr
+	ycorps = lerpf(ycorps, X.origin.y, 1.0 - exp(-dt * 12.0)); var P := TAU * ph; var A := clampf(s / 0.8, 0.0, 1.0); amp = 0.0; var pn := j.normale(); var pe := clampf(atan2(-pn.dot(-X.basis.z), pn.y), -0.7, 0.7)
+	for i in 4:
+		var f := mains[i] if i < 2 else pieds[i - 2]; var fi := fposmod(ph + (0.0 if i in [0, 3] else 0.5) + (0.06 if i > 1 else 0.0), 1.0)
+		if f.appui and bouge and fi >= 0.60: f.appui = false; f.s = 0.0; f.d0 = f.p
+		elif not f.appui and bouge and fi < 0.45: f.appui = true; f.s = 1.0; f.p = f.but; f.n = f.bn; if i < 2: j.pas(f.p, f.n, j.cap, i, 0.5)
+		if not f.appui:
+			f.s = maxf(f.s, clampf((fi - 0.60) / 0.40, 0.0, 1.0)) if bouge else minf(f.s + dt * 5.0, 1.0); var re := (1.0 - f.s) * 0.40 / maxf(fr, 0.3); var b := X * _coin(i) + (vh * (re + 0.30 / maxf(fr, 0.3)) if bouge else Vector3.ZERO); _sol(b, f)
+			var e := f.s * f.s * (3.0 - 2.0 * f.s); f.p = f.d0.lerp(f.but, e) + Vector3.UP * (0.075 if i < 2 else 0.030) * sin(PI * f.s); if f.s >= 1.0 and not bouge: f.appui = true; f.p = f.but; f.n = f.bn
+		elif f.p.distance_to(X * _coin(i)) > 0.55: f.appui = false; f.s = 0.0; f.d0 = f.p
+	var hy := ycorps - X.origin.y + 0.455 - 0.055 * j.plaf + 0.012 * cos(2.0 * P) * A; var T := Vector3(sin(P) * 0.022 * A, hy - p.J[0].y, 0.02)
+	Q[0] = Pose.e(-1.30 - 0.20 * j.plaf + pe, sin(P) * 0.10 * A, 0.0) * Pose.e(0, cos(P) * 0.10 * A, 0); Q[1] = Pose.e(-0.06, 0.0, -sin(P) * 0.12 * A); Q[2] = Pose.e(0.02 + 0.015 * sin(tt * 1.6), 0.0, -sin(P) * 0.10 * A)
+	var rg := clampf(wrapf(j.jeu.cam.yaw - j.cap, -PI, PI), -0.8, 0.8) if absf(wrapf(j.jeu.cam.yaw - j.cap, -PI, PI)) < 2.0 else 0.0; tete = tete.lerp(Vector2(rg, 0.0), 1.0 - exp(-dt * 5.0)); Q[3] = Pose.e(lerpf(0.50, 0.10, j.plaf), 0.0, -tete.x * 0.35); Q[4] = Pose.e(lerpf(0.62, 0.36, j.plaf) + 0.04 * sin(2.0 * P) * A, 0.0, -tete.x * 0.5) * Pose.e(0.0, 0.0, 0.0)
+	for g in 2:
+		var c := float(2 * g - 1); var h := I * mains[g].p + Vector3(0, 0.050, 0.055); var mq := Quaternion(Vector3.BACK, c * 1.45) * Quaternion(Vector3.RIGHT, 1.45); Q[5 + 3 * g] = Pose.e(1.3); Pose.ik(p.J, p.par, Q, T, 5 + 3 * g, h, Vector3(c * 0.75, 0.05, 0.60), mq)
+		var k := I * pieds[g].p + Vector3(0, 0.085, 0); Pose.ik(p.J, p.par, Q, T, 11 + 3 * g, k, Vector3(c * 0.10, -0.85, -0.50)); Q[13 + 3 * g] = Pose.e(-0.95)
+	return T
+# --- dans l'eau ---
+func nager() -> void: fondu(0.35); etat = "nage"; pr_nage = Vector3.ZERO; ph = 0.0; bute = 0.0; amp = 0.0; acr = 0.0
+func _nage(dt: float, X: Transform3D, Q: Array[Quaternion], v: Vector3, s: float) -> Vector3: ## debout il bat des pieds ; il avance en brasse, sprinte en crawl, et sous l'eau tout le corps suit la direction
+	var pr := j.surf - X.origin.y; var sous := smoothstep(1.55, 2.1, pr); var av := maxf(smoothstep(0.35, 1.1, s), smoothstep(0.5, 1.4, v.length()) * sous); var N := pr_nage; N.x = lerpf(N.x, av, 1.0 - exp(-dt * 5.0)); N.y = lerpf(N.y, atan2(v.y, maxf(s, 0.35)) * sous * smoothstep(0.5, 1.4, v.length()), 1.0 - exp(-dt * 4.5)); N.z = lerpf(N.z, smoothstep(2.3, 3.2, s) * (1.0 - sous), 1.0 - exp(-dt * 5.0)); pr_nage = N
+	var pl := N.x; var cr := N.z; ph += dt * lerpf(lerpf(0.55, 0.62, pl), 0.98, cr); var c := fposmod(ph, 1.0); var P := TAU * c; var tb := tt * 5.2
+	# brasse : traction, retour, coup de pieds, glisse
+	var tr := smoothstep(0.02, 0.26, c) * smoothstep(0.52, 0.34, c); var ra := smoothstep(0.26, 0.42, c) * smoothstep(0.66, 0.50, c); var ge := smoothstep(0.24, 0.46, c) * smoothstep(0.64, 0.54, c); var ec := smoothstep(0.44, 0.56, c) * smoothstep(0.74, 0.60, c)
+	pousse = lerpf(1.0, lerpf(0.72 + 0.62 * (smoothstep(0.05, 0.25, c) * smoothstep(0.42, 0.28, c) * 0.7 + smoothstep(0.52, 0.64, c) * smoothstep(1.0, 0.68, c)), 1.0 + 0.06 * sin(2.0 * P), cr), pl)
+	var roule := sin(P) * 0.42 * cr; var tan_ := lerpf(-1.34 + 0.30 * tr * (1.0 - sous * 0.6), -1.42, cr) + N.y; var b0 := lerpf(-0.10 + 0.03 * sin(tt * 1.7), tan_, pl); Q[0] = Pose.e(b0, 0.0, clampf(tour * 0.06, -0.3, 0.3) * pl) * Pose.e(0.0, roule, 0.0)
+	var on := sin(P + 0.6) * 0.07 * pl * (1.0 - cr); Q[1] = Pose.e(0.06 * pl + on + 0.10 * tr * pl, roule * 0.25, 0.0); Q[2] = Pose.e(0.05 * pl + on * 0.6 + 0.08 * tr * pl, roule * 0.35, 0.0)
+	var so := smoothstep(0.80, 1.0, sin(P * 1.0 + 0.4)) * float(int(floorf(ph)) % 3 == 0) * cr; Q[3] = Pose.e(lerpf(0.05, 0.46 - 0.22 * cr, pl) + 0.10 * tr * pl, so * 0.45 - roule * 0.4, 0.0); Q[4] = Pose.e(lerpf(0.06, 0.52 - 0.30 * cr, pl) + 0.05 * sin(tt * 1.3) * (1.0 - pl), so * 0.75 - roule * 0.5 + clampf(tour * 0.08, -0.4, 0.4), 0.0)
+	for g in 2:
+		var k := float(1 - 2 * g); var w := tb + PI * g
+		var sur := Pose.e(0.80 + 0.18 * sin(tb + g * 0.6), 0.0, k * -(0.75 + 0.40 * sin(tb * 0.8 + 0.5))); var sc := Pose.e(0.55 + 0.20 * cos(tb * 0.8)); var jh := Pose.e(0.62 + 0.26 * sin(w), 0.0, k * -(0.30 + 0.16 * cos(w))); var jg := Pose.e(-0.95 - 0.42 * cos(w)) # sur place
+		var br := Pose.e(2.62 - 0.75 * tr - 1.45 * ra, 0.0, k * -(0.06 + 1.15 * tr * (1.0 - ra) + 0.10 * ra)); var bc := Pose.e(0.10 + 0.75 * tr + 1.75 * ra); var bh := Pose.e(0.02 + 0.95 * ge, 0.0, k * -(0.05 + 0.50 * ge + 0.42 * ec)); var bg := Pose.e(-0.10 - 1.95 * ge - 0.25 * ec) # brasse
+		var q := fposmod(c + 0.5 * g, 1.0); var tir := q < 0.56; var an := 2.80 - 2.80 * (q / 0.56) if tir else -3.48 * ((q - 0.56) / 0.44); var hr := 0.0 if tir else sin(PI * (q - 0.56) / 0.44); var cb := Quaternion(Vector3.BACK, k * -(0.10 + 0.42 * hr)) * Quaternion(Vector3.RIGHT, an); var cc := Pose.e(0.12 + (0.85 * sin(PI * q / 0.56) if tir else 1.35 * hr)); var bt := sin(P * 3.0 + PI * g); var ch := Pose.e(0.04 + 0.22 * bt, 0.0, k * -0.03); var cg := Pose.e(-0.18 - 0.20 * sin(P * 3.0 + PI * g - 0.9)) # crawl
+		Q[5 + 3 * g] = sur.slerp(br.slerp(cb, cr), pl) if cr < 0.02 or pl < 0.98 else br.slerp(cb, cr); Q[6 + 3 * g] = sc.slerp(bc.slerp(cc, cr), pl); Q[7 + 3 * g] = Pose.e(0.12 * tr * pl, 0.0, 0.0); Q[11 + 3 * g] = jh.slerp(bh.slerp(ch, cr), pl); Q[12 + 3 * g] = jg.slerp(bg.slerp(cg, cr), pl); Q[13 + 3 * g] = Pose.e(-0.35).slerp(Pose.e(-0.95 + 1.10 * ge * (1.0 - cr)), pl)
+	var surf := lerpf(1.15 - p.J[0].y + 0.02 * sin(tt * 2.2) - 0.05, pr - 0.17 - 0.02 * cr + 0.05 * tr * (1.0 - cr) - p.J[0].y, pl); return Vector3(0.0, lerpf(surf, 0.05, sous), 0.0)
 func _ressort(dt: float) -> void: # genoux : ressort amorti, lancé par la force de la réception
 	var n := maxi(1, ceili(dt / 0.012)); var h := dt / n; for i in n: res_v += (-res * 190.0 - res_v * 21.0) * h; res = clampf(res + res_v * h, -0.05, 0.40)
 func _cheville(f: Pied) -> Vector3:
@@ -153,6 +206,7 @@ func _torse(dt: float, af: float, s: float) -> void: # le haut du corps a son pr
 # --- glissade sur la neige ---
 func glisse() -> void: etat = "glisse"; t_gli = 0.0; frein = 0.0; pen_gl = 0.0; fondu(0.24); geste = ""; res_v = maxf(res_v, 1.6)
 func _glisse(dt: float, X: Transform3D, I: Transform3D, Q: Array[Quaternion], s: float) -> Vector3: ## pied gauche devant, genoux pliés, les bras cherchent l'équilibre
+	if j.assis: return _glisse_assis(dt, X, I, Q, s)
 	t_gli += dt; _ressort(dt); ycorps = X.origin.y; bas = 0.0; pbas = 0.0; bouge = false; var av := -X.basis.z; var af := acc.dot(av); _torse(dt, af, s)
 	var su := smoothstep(0.55, 0.0, t_gli); var vt := smoothstep(6.0, 13.0, s); var la := acc.dot(X.basis.x); pen = pen.lerp(Vector2(0.0, clampf(-la * 0.045, -0.42, 0.42)), 1.0 - exp(-dt * 7.0)); frein = lerpf(frein, j.freine, 1.0 - exp(-dt * 7.0))
 	equi = lerpf(equi, clampf(0.35 + 0.65 * su + absf(la) * 0.05 + absf(res_v) * 0.10 + 0.25 * vt, 0.0, 1.0), 1.0 - exp(-dt * 6.0))
@@ -170,6 +224,16 @@ func _glisse(dt: float, X: Transform3D, I: Transform3D, Q: Array[Quaternion], s:
 	var T := Vector3(-lc * 0.10, (pieds[0].p.y + pieds[1].p.y) * 0.5 - X.origin.y - 0.17 - 0.12 * vt - 0.05 * frein + 0.012 * sin(tt * 13.0) * vt - res, 0.04 * frein - 0.02)
 	for g in 2: var h := _hanche(Q, T, g); var c := I * _cheville(pieds[g]); var dh := Vector2(h.x - c.x, h.z - c.z).length(); T.y = minf(T.y, T.y + c.y + sqrt(maxf(PORTEE * PORTEE - dh * dh, 0.10)) - h.y)
 	_jambes(I, Q, T); return T
+func _glisse_assis(dt: float, X: Transform3D, I: Transform3D, Q: Array[Quaternion], s: float) -> Vector3: ## pente trop raide : il dévale sur les fesses, talons devant, les mains freinent derrière
+	t_gli += dt; _ressort(dt); ycorps = X.origin.y; bas = 0.0; pbas = 0.0; bouge = false; var la := acc.dot(X.basis.x); pen = pen.lerp(Vector2(0.0, clampf(-la * 0.05, -0.35, 0.35)), 1.0 - exp(-dt * 7.0)); frein = lerpf(frein, j.freine, 1.0 - exp(-dt * 7.0)); equi = lerpf(equi, 0.4, 0.05)
+	_sol(X.origin, pieds[0]); var n := (I.basis * pieds[0].bn).normalized(); n.x *= 0.5; pen_gl = lerpf(pen_gl, clampf(atan2(-n.z, n.y), 0.15, 1.0), 1.0 - exp(-dt * 8.0)) if t_gli > 0.05 else clampf(atan2(-n.z, n.y), 0.15, 1.0); var al_ := pen_gl; var d := Vector3(0, -sin(al_), -cos(al_)); var nn := Vector3(0, cos(al_), -sin(al_)); var c0 := I * Vector3(X.origin.x, pieds[0].but.y, X.origin.z)
+	var vib := sin(tt * 27.0) * 0.008 * minf(s / 5.0, 1.0) + sin(tt * 11.0) * 0.010 * minf(s / 8.0, 1.0); var T := c0 + nn * (0.145 + vib) - p.J[0]; var lb := 0.36 - al_ * 0.25 - 0.10 * frein
+	Q[0] = Pose.e(lb * 0.55, 0.0, pen.y * 0.35); Q[1] = Pose.e(-0.10 + 0.04 * sin(tt * 5.1), 0.10 * sin(tt * 2.3), -pen.y * 0.3); Q[2] = Pose.e(-0.12 + vib * 4.0, 0.08 * sin(tt * 2.9 + 1.0), -pen.y * 0.3); Q[3] = Pose.e(-0.12, clampf(tour * 0.06, -0.3, 0.3)); Q[4] = Pose.e(-0.10 - 0.10 * frein, clampf(tour * 0.06, -0.3, 0.3), 0.0)
+	for g in 2:
+		var c := float(2 * g - 1); var sa := sin(tt * 6.3 + g * 2.2) * minf(s / 6.0, 1.0); var pc := c0 + d * (0.60 - 0.10 * g + 0.03 * sa - 0.08 * frein) + nn * (0.085 + 0.03 * maxf(sa, 0.0)) + Vector3(c * (0.13 + 0.05 * frein), 0, 0); var F := Quaternion(Vector3.UP, c * -0.18) * Quaternion(Vector3.RIGHT, -al_ + 0.45 + 0.25 * frein)
+		Pose.ik(p.J, p.par, Q, T, 11 + 3 * g, pc, (nn + Vector3(c * 0.25, 0, 0)).normalized(), F); pieds[g].p = X * (pc - nn * 0.088); pieds[g].n = pieds[0].bn; pieds[g].yaw = j.cap; pieds[g].a = 0.0; pieds[g].appui = true; pieds[g].s = 1.0
+		var lib := smoothstep(0.1, 0.9, sin(tt * 1.1 + PI * g)) * (1.0 - frein) * minf(s / 4.0, 1.0); var pm := c0 - d * 0.20 + nn * (0.05 + 0.42 * lib) + Vector3(c * (0.36 + 0.16 * lib), 0, 0) - d * 0.0; Pose.ik(p.J, p.par, Q, T, 5 + 3 * g, pm, Vector3(c * 0.8, 0.1, 0.7), Quaternion(Vector3.UP, c * -0.7) * Quaternion(Vector3.BACK, c * 1.35 * (1.0 - lib * 0.6)) * Quaternion(Vector3.RIGHT, 1.3 - al_ * 0.6))
+	return T
 func fin_glisse(s: float) -> void: ## il se redresse et repart en marchant, emporté par ce qui lui reste d'élan
 	etat = "sol"; fondu(0.28); ycorps = p.global_position.y; bas = -0.10; if s > 4.0: bute = clampf(s * 0.07, 0.3, 0.8)
 	ph = -0.5; bouge = s > 0.4
@@ -226,6 +290,10 @@ func _queue(dt: float, Q: Array[Quaternion], v: Vector3, s: float) -> void: # ch
 	if Q.size() < 23: return
 	var bx := clampf(v.y * 0.035, -0.42, 0.25) - 0.030 * minf(s, 8.0); var by := -clampf(tour * 0.075, -0.45, 0.45) + 0.12 * sin(TAU * ph + 1.0) * amp + 0.13 * sin(tt * 1.1) * (1.0 - amp)
 	if etat == "glisse": bx = 0.30 - 0.03 * minf(s, 12.0); by = clampf(-pen.y * 0.9, -0.5, 0.5) + 0.16 * sin(tt * 3.3) # la queue sert de balancier
+	if etat == "nage": bx = 0.12 * sin(tt * 4.6) * pr_nage.x + lerpf(-0.10, 0.62, pr_nage.x); by = 0.55 * sin(tt * lerpf(2.4, 5.4, pr_nage.x)) * lerpf(0.5, 1.0, pr_nage.x) # elle godille
+	if etat == "rampe": bx = 0.62 + 0.05 * sin(tt * 1.5); by = 0.22 * sin(TAU * ph) + 0.10 * sin(tt * 1.2)
+	if etat == "grimpe": bx = 0.10; by = 0.16 * sin(tt * 2.3)
+	if etat == "glisse" and j.assis: bx = -0.42 + 0.06 * sin(tt * 7.0); by = 0.35 * sin(tt * 2.6)
 	if etat == "leve": bx += 0.95 * smoothstep(1.3, 0.2, t_lev)
 	for i in 6:
 		var c := Vector2(bx * (0.75 if i < 2 else -0.10) + 0.07 * sin(tt * 1.6 - i * 0.7) * (1.0 - 0.5 * amp), by) if i == 0 else Vector2(tq[i - 1].x * (0.55 if i < 2 else 0.25), tq[i - 1].y * 0.92); tq[i] = tq[i].lerp(c, 1.0 - exp(-dt * lerpf(11.0, 7.0, i / 5.0))); Q[17 + i] = Pose.e(tq[i].x, tq[i].y)
