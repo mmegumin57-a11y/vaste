@@ -24,6 +24,14 @@ static func calc(J: PackedVector3Array, a: String, p: float, k := {}) -> Array:
 			for g in 2: var o := 3 * g; R[CG + o] = e(cu, 0.0, (1 - 2 * g) * -ou); R[TG + o] = e(kn); R[PG + o] = e(0.25); R[BG + o] = e(0.75, 0.0, (1 - 2 * g) * -0.10); R[AG + o] = e(0.75)
 			R[H] = e(pe * 0.6); R[DOS] = e(pe * 0.4 + sin(p) * 0.006); R[COU] = e(-pe * 0.4); R[TET] = e(-pe * 0.55, 0.12 * sin(p * 0.5)); fl = false
 			if a == "banc": R[BG] = e(0.55, 0, -0.08); R[BD] = e(0.55, 0, 0.08); R[AG] = e(0.95); R[AD] = e(0.95)
+		"vol": # sac à dos volant : corps gainé, jambes qui traînent ; près du sol, elles descendent et se plient pour la réception
+			var co: float = k.get("couche", 0.0); var so: float = k.get("sol", 0.0); var tt: float = k.get("tt", 0.0); var di: float = k.get("dir", 0.0); var av := maxf(co, 0.0)
+			for g in 2: var o := 3 * g; var bt := 0.05 * sin(tt * 3.1 + g * 1.9) * (1.0 - so * 0.6); R[CG + o] = e(lerpf(-0.10 - 0.16 * av + 0.14 * g * (1.0 - av), 0.55 - 0.28 * g, so) + bt, 0.0, (1 - 2 * g) * -0.06 - di * 0.10); R[TG + o] = e(lerpf(-0.42 + 0.26 * av + 0.12 * g - bt, -0.75 + 0.25 * g, so)); R[PG + o] = e(lerpf(-0.75, -0.02, so)); R[BG + o] = e(0.35, 0.0, (1 - 2 * g) * -0.20); R[AG + o] = e(0.9)
+			R[DOS] = e(0.05 + 0.10 * av - 0.08 * so); R[TOR] = e(0.04 + 0.06 * av); R[COU] = e(0.42 * av); R[TET] = e(0.52 * av - 0.05 * so, -di * 0.35); fl = false
+		"char": # debout dans le char : jambes écartées, genoux souples, il se penche contre la force
+			var la: float = k.get("lat", 0.0); var va: float = k.get("av", 0.0); var se: float = k.get("sec", 0.0); var tt: float = k.get("tt", 0.0); var tr := se * 0.012 * sin(tt * 23.0) + 0.010 * sin(tt * 1.6); var pl := 0.07 + 0.04 * se + absf(va) * 0.10
+			T = Vector3(la * 0.24, -pl + tr, -va * 0.18); R[H] = e(-0.10 - va * 0.30, 0.0, -la * 0.40); R[DOS] = e(-0.08 - va * 0.40, 0.0, -la * 0.45); R[TOR] = e(-0.04, 0.0, -la * 0.25); R[COU] = e(0.10 + va * 0.2, 0.0, la * 0.4); R[TET] = e(0.08 + va * 0.2, 0.0, la * 0.4); fl = false
+			for g in 2: var o := 3 * g; R[BG + o] = e(0.9, 0.0, (1 - 2 * g) * -0.12); R[AG + o] = e(0.6); R[CG + o] = e(0.2); R[TG + o] = e(-0.3); R[PG + o] = e(0.1)
 		"acclame":
 			var w := absf(s); for g in 2: var o := 3 * g; R[BG + o] = e(2.75 + 0.25 * sin(p * 2.0 + g), 0.0, (1 - 2 * g) * (-0.30 - 0.12 * s)); R[AG + o] = e(0.35 + 0.35 * sin(p * 2.0 + g * 0.8)); R[CG + o] = e(0.10 + 0.22 * (1.0 - w)); R[TG + o] = e(-0.20 - 0.45 * (1.0 - w)); R[PG + o] = e(0.10 + 0.20 * (1.0 - w))
 			R[TET] = e(0.12, 0.2 * sin(p * 0.5)); T.y = 0.07 * w

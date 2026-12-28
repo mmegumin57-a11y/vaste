@@ -2,6 +2,20 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : cinq engins insolites (Livio)
+
+- **Pour le joueur** : cinq véhicules qui ne se conduisent pas comme une voiture, dans l'onglet « Insolites ».
+  - **L'Échassier** marche sur quatre pattes. Chaque pied se pose vraiment, reste planté, puis repart. Il enjambe les voitures, traverse le lac à pied et s'accroupit pour laisser descendre Rato.
+  - **Le Réacteur** se porte sur le dos : Rato court, décolle, se couche en vol rapide, se cabre pour freiner et se pose debout.
+  - **Blizzard** glisse sur trois skis, poussé par son hélice. Presque pas de frein : il faut anticiper.
+  - **Quadrige** : deux motos tirent un char. Les motos tournent d'abord, le char suit et chasse vers l'extérieur.
+  - **Orbe** va dans tous les sens sans tourner, monte tout droit, et son rayon (touche F) soulève une voiture. Sans commande, près du sol, elle se pose.
+- **Fait** : modèles dans `tools/vehicles/rato5.py` et `tolerie.py` ; sons `marche` et `ovni` (`moteurs.py`), `engins` (`effets.py`) ; un script par engin (`marcheur.gd`, `jetpack.gd`, `traineau.gd`, `attelage.gd`, `soucoupe.gd`) sur une base commune, `engin.gd`. Bouton nitro du téléphone déplacé en vol : il touchait la flèche « monter ». Pas de pneus ni de freins à l'atelier pour les engins qui n'en ont pas.
+- **Vérifié** : `verif.sh`, parties d'essai `en_*` sur PC et en rendu téléphone, vue conducteur, garage et menus, essais `route route2 route3 bosse` identiques à `main`, `air` et `eau` sans anomalie, les 17 courses se terminent.
+- **Fluidité** au même endroit : PC 102 à 112 images/s avec les nouveaux engins, 115 avec la Mistral ; rendu téléphone (sur ce PC) 208 à 262, Mistral 225 à 281 selon l'ordre de mesure.
+- **Pas vérifié** : un vrai iPhone, la version web exportée, une manette, les sons à l'oreille.
+- **Piège** : dans `if a: if b: x` suivi de `else:` à la ligne, le `else` va au second `if`. Et une instruction écrite après `break;` sur la même ligne ne s'exécute jamais.
+
 ## 28/12/2026 : vrai garage, nouvel atelier et caméra par pièce (Livio)
 
 - **Pour le joueur, garage** : une vraie pièce remplace le hall vide : rideau métallique peint au nom du garage, porte ouverte sur le paysage selon l'heure, pont élévateur avec une autre voiture du joueur, établi, outils, pneus, moteur en réparation, éclairage en hexagones qui se reflète sur la carrosserie, logo du garage au sol. Les très longs véhicules (avions, bus, Condor) font retirer le pont et les objets autour.

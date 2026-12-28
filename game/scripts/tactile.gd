@@ -40,18 +40,20 @@ func _vues() -> Array: ## boutons utiles maintenant
 	var v: Vehicule = jeu.veh; var L := ["pause", "camera", "klaxon", "phares"]; L.append("reset" if jeu.courses.etat != "" else "sortir")
 	if mode == "vol": L.append_array(["monter", "baisser"])
 	else: L.append_array(["gaz", "frein"])
-	if mode == "route" and v.genre in ["voiture", "quad", "moto"]: L.append("main")
-	if v.a_nitro and v.genre != "sousmarin" and mode != "vol": L.append("turbo")
+	if mode == "route" and v.genre in ["voiture", "quad", "moto", "traineau"]: L.append("main")
+	if v.a_nitro and v.genre != "sousmarin" and (mode != "vol" or v.genre in Engin.VOLE): L.append("turbo")
 	if v.c.vol and v.genre != "motovolante" and jeu.courses.etat == "": L.append("voler")
 	return L
 func maj() -> void:
 	var o: bool = (jeu.libre or jeu.courses.etat == "feux") and not jeu.menu.ouvert and not jeu.hud.t_sobre
 	if o != visible: visible = o; _lacher_tout()
 	if not o: return
-	var v: Vehicule = jeu.veh; var m := "pied" if v == null else ("avion" if v.genre == "avion" else ("vol" if v.genre in ["helico", "motovolante", "sousmarin"] or v.en_vol else "route"))
+	var v: Vehicule = jeu.veh; var m := "pied" if v == null else ("avion" if v.genre == "avion" else ("vol" if v.genre in ["helico", "motovolante", "sousmarin"] or v.genre in Engin.MANCHE or v.en_vol else "route"))
 	if m != mode: mode = m; _lacher_tout(); _socle(repos, Vector2.ZERO)
 	var L := _vues()
 	for k: String in B: B[k].n.visible = k in L
+	var tp := Vector2(198, 142) if mode == "vol" else Vector2(78, 250) # en vol, la nitro passe à gauche des flèches
+	if B.turbo.d != tp: B.turbo.d = tp; _placer()
 	_peindre("courir", course_pied); var d := _doigt("dir"); socle.modulate.a = move_toward(socle.modulate.a, 1.0 if d else 0.55, 0.08); manche.modulate.a = move_toward(manche.modulate.a, 1.0 if d else 0.45, 0.08); Cmd.tact.turbo = 1.0 if B.turbo.on or mode == "pied" and course_pied else 0.0
 func _peindre(k: String, o: bool) -> void:
 	var b: Dictionary = B[k]

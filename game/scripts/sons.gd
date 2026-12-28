@@ -9,7 +9,7 @@ const VAR := {"choc": 3, "heurt": 2, "petarade": 3, "tonnerre": 3, "pas_dur": 3,
 const BREF := {"klaxon": 0.42, "klaxon2": 0.5, "camion": 0.8, "corne": 1.2} # boucles coupées court
 const REPOS := {"clic": 0.03, "plouf": 0.5, "choc": 0.10, "heurt": 0.09, "verre": 0.6, "petarade": 0.10, "passage": 0.22, "porte_ok": 0.1, "rapport": 0.08, "decharge": 0.25} # écart minimal entre deux
 const ECRAN := ["clic", "page", "ok", "refus", "notif", "credit", "bip", "depart", "victoire", "fin", "porte_ok", "photo", "invocation", "impact", "revele3", "revele4", "revele5", "spot", "ovation", "etoile", "comete"]
-const FORCE := {"elec": 0.55, "jet": 0.95, "reac": 0.75, "heli": 0.9, "f1": 0.85, "kart": 0.75, "scoot": 0.7, "helice": 0.9, "l4": 0.85, "diesel": 0.85}
+const FORCE := {"elec": 0.55, "jet": 0.95, "reac": 0.75, "heli": 0.9, "f1": 0.85, "kart": 0.75, "scoot": 0.7, "helice": 0.9, "l4": 0.85, "diesel": 0.85, "ovni": 0.6, "marche": 0.7}
 const COURSE := {"nuit": "mus_neon", "ciel": "mus_horizon", "regate": "mus_horizon", "lianes": "mus_horizon", "royale": "mus_couronne", "couronne": "mus_couronne", "brumes": "mus_horizon", "selene": "mus_couronne"}
 class Voix:
 	var p: AudioStreamPlayer3D; var q: Object; var son := ""; var v := 0.0; var reg := 0.3; var d := 0.0; var ap := 0.0
@@ -124,7 +124,7 @@ func _moteur(v: Vehicule, dt: float) -> void:
 				ms = v.c.son
 				for i in 7: M[i].stop(); M[i].stream = flux("mot_%s_%s%d" % [ms, "c" if i < 4 else "l", i if i < 4 else i - 3])
 			nais = 0.0; rg = REG[ms][0]; ch = 0.0; rap = v.rapport
-			if jeu.courses.etat == "" and tt > 2.0 and not ms in ["elec", "jet", "reac", "heli"]: jouer("demarre", 0.55, Vector3.INF, 1.15 if v.c.etoiles >= 5 else 1.0)
+			if jeu.courses.etat == "" and tt > 2.0 and not ms in ["elec", "jet", "reac", "heli", "ovni", "marche"]: jouer("demarre", 0.55, Vector3.INF, 1.15 if v.c.etoiles >= 5 else 1.0)
 	if v == null: return
 	nais += dt; var r: Array = REG[ms]; var av := absf(v.vit); var g := maxf(v.gaz, v.frein if v.vit < -0.5 else 0.0); var reg := v.regime; var roule: bool = v.genre in ["voiture", "moto", "quad"] and not v.en_vol
 	if roule: # embrayage qui patine au départ, roues motrices qui s'emballent
@@ -134,7 +134,7 @@ func _moteur(v: Vehicule, dt: float) -> void:
 		if v.air > 0.25: reg = maxf(reg, 0.25 + g * 0.7)
 	elif v.genre in ["bateau", "aeroglisseur"] and v.air > 0.2: reg = minf(reg + 0.25 * g, 1.05)
 	var c := lerpf(r[0], float(r[3]) * 1.03, clampf(reg, 0.0, 1.06)); rg = lerpf(rg, c, 1.0 - exp(-dt * (15.0 if c > rg else 8.0))); var chc := 0.0 if v.coupe > 0.0 else clampf(g * 1.25, 0.0, 1.0)
-	if ms in ["jet", "reac", "heli", "helice"]: chc = clampf(0.25 + v.regime * 0.9, 0.0, 1.0)
+	if ms in ["jet", "reac", "heli", "helice", "ovni", "marche"]: chc = clampf(0.25 + v.regime * 0.9, 0.0, 1.0)
 	ch = lerpf(ch, chc, 1.0 - exp(-dt * (30.0 if chc < ch else 18.0)))
 	var vol: float = (0.40 + 0.42 * ch + 0.30 * reg) * float(FORCE.get(ms, 1.0)) * smoothstep(0.45, 0.9, nais) * float(v.moteur_on) * (0.85 if jeu.cam.mode == 2 else 1.0)
 	if nais > 1.5 and v.regime > 0.985 and g > 0.5 and roule: vol *= 0.72 + 0.28 * signf(sin(tt * 88.0)) # rupteur
@@ -159,7 +159,7 @@ func _moteur(v: Vehicule, dt: float) -> void:
 	pousse = v.pousse
 func _route(v: Vehicule, dt: float) -> void: ## contact avec le sol, l'eau et l'air
 	if v == null: return
-	var s := v.linear_velocity.length(); var dedans := 0.55 if jeu.cam.mode == 2 and v.genre == "voiture" and v.id != "monoplace" else 1.0; var ouvert: bool = v.genre in ["moto", "quad", "motovolante", "bateau"] or v.id in ["monoplace", "puce"]
+	var s := v.linear_velocity.length(); var dedans := 0.55 if jeu.cam.mode == 2 and v.genre == "voiture" and v.id != "monoplace" else 1.0; var ouvert: bool = v.genre in ["moto", "quad", "motovolante", "bateau", "jetpack", "attelage"] or v.id in ["monoplace", "puce"]
 	_b("vent", clampf(pow(s / 78.0, 1.7), 0.0, 1.0) * (0.95 if ouvert else 0.70) * dedans, 0.72 + s * 0.0062); frot = maxf(frot - dt * 2.6, 0.0)
 	if frot > 0.05 and s > 3.0: _b("frotte", minf(frot, 1.0) * clampf(s / 18.0, 0.2, 0.9), 0.85 + s * 0.005)
 	if v.genre in ["voiture", "moto", "quad"] and not v.en_vol:

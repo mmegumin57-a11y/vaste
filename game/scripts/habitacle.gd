@@ -47,13 +47,14 @@ func _bati() -> void:
 	else:
 		var s := _v(d.siege); oeil = Vector3(0, float(d.main[1]) + 0.47, float(d.main[2]) + 0.52) if d.has("main") and (g in ["moto", "quad", "motovolante"] or v.c.son == "jetski") else s + Vector3(0, 0.66, -0.10)
 	var guidon: bool = g in ["moto", "quad", "motovolante"] or v.c.son == "jetski"
+	if v.eng and d.has("oeil"): oeil = _v(d.oeil)
 	if guidon and d.has("main"):
 		var f: Node3D = v.m.pieces.get("fourche", null); var t := _m("k_moto", f if f else self, mat); t.position = Vector3(0, d.main[1], d.main[2]) - (f.position if f else Vector3.ZERO); extra.append(t)
 	for k in 2:
 		var n := Node3D.new(); mains[k] = n; var s := 1.0 if k == 0 else -1.0
 		if vol: # sur le volant
 			var a := deg_to_rad(d.volant.a); var r: float = d.volant.r; vol.add_child(n); n.transform = Transform3D(Basis(Vector3(s * cos(a), sin(a), 0), Vector3(-s * sin(a), cos(a), 0), Vector3.BACK), Vector3(s * cos(a) * r, sin(a) * r, 0))
-		elif d.has("main"):
+		elif d.has("main") and not g in ["jetpack", "attelage"]:
 			var p := _v(d.main); p.x = _v(d.siege).x + s * p.x if not guidon else s * p.x; var par: Node3D = v.m.pieces.get("fourche", null) if guidon else null; var B := Basis(Vector3(0, 1, 0), Vector3(-s, 0, 0), Vector3.BACK) if guidon else Basis(Vector3(s, 0, 0), Vector3(0, 1, 0), Vector3.BACK)
 			if guidon: B = Basis(Vector3.RIGHT, 0.30) * B
 			if par: par.add_child(n); n.transform = Transform3D(B, p - par.position)
@@ -64,7 +65,7 @@ func _bati() -> void:
 	else: vi.set_shader_parameter("pb", Vector4(-99, 0, -98, 1))
 	vi.render_priority = 100
 	for n in v.m.corps.get_children():
-		if n is MeshInstance3D: _glace(n)
+		if n is MeshInstance3D and n.mesh is ArrayMesh: _glace(n)
 	if World.hq and vol:
 		vp = SubViewport.new(); vp.size = Vector2i(768, 176); vp.use_hdr_2d = true; vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; vp.positional_shadow_atlas_size = 0; vp.mesh_lod_threshold = 3.0; add_child(vp); rc = Camera3D.new(); rc.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; rc.fov = 17.0; rc.near = 0.2; rc.far = 2500.0; rc.cull_mask = 1 | 2; vp.add_child(rc); mat.set_shader_parameter("retro", vp.get_texture()); mat.set_shader_parameter("retro_on", 1.0)
 func _glace(n: MeshInstance3D) -> void:
