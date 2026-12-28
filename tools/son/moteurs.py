@@ -15,6 +15,7 @@ M={
  'scoot': dict(n=1,deux=1,rpm=(1900,3800,5600,7600),b=[0],t=(3.0,3.0),r=.55,fc=3200,fo=((230,2.5,1.4),(560,3,1.5),(1250,2.5,.9),(2500,2,.4)),sat=2.0,br=.16,g=(1,1)),
  'kart': dict(n=1,deux=1,rpm=(3000,6500,10000,13800),b=[0],t=(2.0,2.0),r=.58,fc=5600,fo=((330,2.5,1.2),(820,3,1.6),(1800,2.6,1.3),(3600,2,.7)),sat=3.2,br=.18,g=(1,1)),
  'diesel': dict(n=4,b=[0,0,0,0],rpm=(780,1600,2600,3900),t=(8.0,8.0),r=.34,fc=1300,fo=((85,1.8,2.2),(190,2,1.5),(420,2,.8),(900,2,.4)),sat=1.8,br=.12,g=(1,1),cog=.42),
+ 'marche': dict(n=3,b=[0,0,0],rpm=(520,850,1250,1750),t=(9.0,9.0),r=.36,fc=1200,fo=((70,1.8,2.4),(160,2,1.6),(380,2,.9),(850,2,.4)),sat=1.9,br=.13,g=(1,1),cog=.30,tb=.16), # marcheur : gros diesel lent et pompe hydraulique
  'bateau': dict(n=8,b=CR,rpm=(750,1700,3000,4600),t=(9.0,10.0),r=.40,fc=1500,fo=((80,1.8,2.6),(170,2,1.8),(360,2,1.0),(800,2,.4)),sat=2.0,br=.15,g=(1,.7),glou=.38),
  'offshore': dict(n=12,b=[0,1]*6,rpm=(900,2300,4200,6600),t=(5.6,6.0),r=.46,fc=3400,fo=((110,1.8,2.2),(260,2,1.6),(600,2.2,1.2),(1500,2,.7),(2900,2,.35)),sat=2.8,br=.17,g=(1,.8),duo=1),
  'jetski': dict(n=3,b=[0,0,0],rpm=(1500,3300,5500,7900),t=(4.6,4.6),r=.42,fc=2600,fo=((130,2,1.8),(310,2,1.4),(700,2,1.0),(1600,2,.5)),sat=2.2,br=.2,g=(1,1),glou=.30),
@@ -62,9 +63,16 @@ def souffle(): # réacteurs, hélicoptères
         L=2*SR; t=np.arange(L)/L; f=fr(L); e=np.zeros(L); P=fb*2
         for k in range(P): e[int((k+rng.normal()*.004)*L/P)%L]+=1+rng.normal()*.06
         E=np.fft.rfft(e); w=np.fft.irfft(E/(1+1j*PI2*f*.004)**2*(1j*f/(1j*f+22)),L); w/=w.std(); ev=np.fft.irfft(E/(1+1j*PI2*f*.016),L); ev/=ev.max(); so=bruit(L,lambda f:bp(f,340,.6)*lp(f,1800,1),rng=rng)*ev; tu=sum(a*np.sin(PI2*int(q*2*(.7+.1*i))*t) for q,a in ((2150,.5),(3270,.4),(4310,.25))); x=np.tanh(w*.9)+so*.75+tu*.10+.10*bruit(L,lambda f:bp(f,2600,.5),rng=rng); ecrire(f'mot_heli_c{i}',niveau(x,.17),True); ecrire(f'mot_heli_l{i}',niveau(w*.4+so*.6+tu*.12,.12),True)
+def ovni(): # soucoupe : accord grave qui ondule, chant métallique qui tourne avec la couronne
+    for i,fb in enumerate((49,65,87,116)):
+        L=2*SR; t=np.arange(L)/L; rng=np.random.default_rng(40+i); x=0; tr=5+2*i
+        for h,a in ((1,1.0),(1.5,.55),(2,.6),(3,.34),(4.02,.22),(6.03,.16),(9.05,.07)): q=int(round(fb*h*2)); x=x+a*(np.sin(PI2*q*t+.35*np.sin(PI2*3*t+h))+.7*np.sin(PI2*(q+2)*t+h))
+        c=sum(a*np.sin(PI2*int(fb*2*m)*t+1.6*np.sin(PI2*tr*t+m)) for m,a in ((11.1,.30),(14.7,.20),(19.3,.12))); x=np.tanh(x*.45)*(1+.16*np.sin(PI2*tr*t))+c*.35*(1+.6*np.sin(PI2*tr*t+1))+.10*bruit(L,lambda f:bp(f,fb*22,1.6),rng=rng); f=fr(L); ecrire(f'mot_ovni_c{i}',niveau(x,.13),True)
+        if i: ecrire(f'mot_ovni_l{i}',niveau(filt(x,lp(f,700+fb*4,1)),.10),True)
 if __name__=='__main__':
     ids=sys.argv[1:] or list(M); 
     with Pool(8) as p: p.map(couche,[(k,i,c) for k in ids if k in M for i in range(4) for c in (True,False) if c or i>0])
     if len(sys.argv)<2: elec(); souffle()
-    import json; json.dump({**{k:list(m['rpm']) for k,m in M.items()},'elec':[38,95,190,330],'jet':[1,1.45,2.0,2.6],'reac':[62,92,130,175],'heli':[9,12,15,17]},open(OUT+'moteurs.json','w'))
+    if len(sys.argv)<2 or 'ovni' in ids: ovni()
+    import json; json.dump({**{k:list(m['rpm']) for k,m in M.items()},'elec':[38,95,190,330],'jet':[1,1.45,2.0,2.6],'reac':[62,92,130,175],'heli':[9,12,15,17],'ovni':[49,65,87,116]},open(OUT+'moteurs.json','w'))
     import glob; F=glob.glob(OUT+'mot_*.wav'); print(len(F),'boucles',sum(os.path.getsize(f) for f in F)//1024,'Ko bruts')

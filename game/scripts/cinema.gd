@@ -28,7 +28,7 @@ func maj(dt: float) -> void:
 		m.set_shader_parameter("voile", vo); return
 	# flou de vitesse
 	var but := 0.0; var j: Node = main.jeu; if j and is_instance_valid(j.veh):
-		var veh: Vehicule = j.veh; var vl := veh.linear_velocity; but = smoothstep(16.0, 88.0, vl.length()) * force * (0.45 if j.cam.mode == 2 else 1.0) + 0.25 * force * float(veh.turbo and vl.length() > 20.0); if veh.genre in ["avion", "helico"] or veh.en_vol: but *= clampf(45.0 / maxf(veh.global_position.y - World.height(veh.global_position.x, veh.global_position.z), 1.0), 0.28, 1.0)
+		var veh: Vehicule = j.veh; var vl := veh.linear_velocity; but = smoothstep(16.0, 88.0, vl.length()) * force * (0.45 if j.cam.mode == 2 else 1.0) + 0.25 * force * float(veh.turbo and vl.length() > 20.0); if veh.genre in ["avion", "helico", "jetpack", "soucoupe"] or veh.en_vol: but *= clampf(45.0 / maxf(veh.global_position.y - World.height(veh.global_position.x, veh.global_position.z), 1.0), 0.28, 1.0)
 		var av := c.global_position + vl.normalized() * 300.0
 		if vl.length() > 3.0 and not c.is_position_behind(av): m.set_shader_parameter("fuite", (c.unproject_position(av) / sz).clamp(Vector2(0.15, 0.2), Vector2(0.85, 0.75)))
 		if j.cam.mode != 2:

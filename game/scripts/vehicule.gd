@@ -13,6 +13,7 @@ var aide := 1.0; var vit := 0.0; var braq := 0.0; var derive := 0.0; var regime 
 var nitro := 1.0; var pousse := false; var en_vol := false; var moteur_on := true; var degats := 0.0; var surface := 0; var mouille := 0.0; var retourne := 0.0; var facteur := 1.0; var figer := false
 var wp: Array[Vector3] = []; var wr: Array[float] = []; var wd: Array[bool] = []; var comp: Array[float] = []; var rot: Array[float] = []; var pat: Array[float] = []; var hit: Array[Vector3] = []; var hn: Array[Vector3] = []
 var emp := 2.6; var det := 0.12; var deb := 0.30; var vtop := 60.0; var ratios: Array[float] = []; var cx := 0.4; var appui := 0.0; var inert := Vector3.ONE; var q := PhysicsRayQueryParameters3D.new(); var bosse := 0; var spool := 0.0; var flott: Array[Vector3] = []; var immerge := 0.0; var pente := Vector3.UP; var spin := 0.0; var cap_h := 0.0; var penche := 0.0; var amax := 8.0; var dur := false; var dernier_choc := 0.0; var kfrein := 1.0; var kturbo := 1.0
+var eng: Engin = null; var vise := 0.0 # engin à mécanique propre (engin.gd) ; cap du regard, pour la soucoupe
 var a_nitro := false; var sonne := 0.0; var sonne_t := 1.0; var tire := 0.0 # nitro installée ; temps restant après un gros choc (moteur coupé, pneus qui glissent) ; direction faussée
 
 static func neuf(vid: String, lod := 0) -> Vehicule:
@@ -24,10 +25,11 @@ func _monter(lod: int) -> void:
 	contact_monitor = true; max_contacts_reported = 4; var pm := PhysicsMaterial.new(); pm.friction = 0.25; pm.bounce = 0.12; physics_material_override = pm
 	var L: float = d.l; var W: float = d.la; var H: float = d.h; vtop = c.vmax / 3.6; a_nitro = Catalogue.nitro(id) == 2
 	for w: Dictionary in d.get("roues", []): wp.append(Vector3(w.p[0], w.p[1], w.p[2])); wr.append(w.r); wd.append(w.dir > 0)
-	for a: Array in d.get("appuis", []): if genre in ["avion", "helico"]: wp.append(Vector3(a[0], a[1], a[2])); wr.append(a[3]); wd.append(false)
+	for a: Array in d.get("appuis", []): if genre in ["avion", "helico", "traineau"]: wp.append(Vector3(a[0], a[1], a[2])); wr.append(a[3]); wd.append(false)
 	for i in wp.size(): comp.append(0.0); rot.append(0.0); pat.append(0.0); hit.append(Vector3.ZERO); hn.append(Vector3.UP)
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	match genre:
+	match genre if not genre in Engin.GENRES else "engin":
+		"engin": pass
 		"voiture", "quad":
 			var zf := -1e9; var zr := 1e9; var zm := 0.0
 			for p in wp: zf = maxf(zf, -p.z); zr = minf(zr, -p.z); zm += p.z / wp.size()
@@ -43,9 +45,13 @@ func _monter(lod: int) -> void:
 			for z: float in [-0.40, 0.0, 0.40]: for x: float in [-0.40, 0.40]: flott.append(Vector3(x * W * (1.0 if z > -0.3 else 0.6), 0.0, z * L))
 	if genre == "avion" and d.get("flotteurs", []).size() > 0: for a: Array in d.flotteurs: flott.append(Vector3(a[0], 0.1, a[2] * 1.6))
 	var k := mass / 12.0; inert = Vector3(k * (L * L + 1.4), k * (L * L + W * W) * (0.92 if genre == "voiture" else 1.0), k * (W * W + 1.6)); if genre == "moto": inert = Vector3(k * 4.0, k * 3.4, k * 1.4)
+	if genre == "marcheur": inert = Vector3(k * 14.0, k * 20.0, k * 12.0)
+	elif genre == "attelage": inert = Vector3(k * 7.0, k * 5.2, k * 4.0)
+	elif genre == "jetpack": inert = Vector3.ONE * k * 1.2
 	inertia = inert; var n := int(c.rap); var g1 := 0.24 if n > 5 else 0.32
 	for i in n: ratios.append(vtop * 1.02 * (pow(g1, 1.0 - float(i) / (n - 1)) if n > 1 else 1.0))
 	cx = c.kw * Conduite.WATT / pow(vtop, 3.0); q.collision_mask = 1 | 2; q.exclude = [get_rid()]; q.hit_from_inside = false
+	eng = Engin.pour(self)
 func _etrave(l: float) -> void: ## moto : coque étroite en bas, pour pouvoir se coucher sans toucher le sol
 	var P := PackedVector3Array(); for z: float in [-l, l]: for q: Vector2 in [Vector2(0.06, 0.40), Vector2(0.21, 0.66), Vector2(0.16, 0.98)]: P.append(Vector3(q.x, q.y, z * (1.0 if q.y < 0.9 else 0.8))); P.append(Vector3(-q.x, q.y, z * (1.0 if q.y < 0.9 else 0.8)))
 	var h := ConvexPolygonShape3D.new(); h.points = P; var n := CollisionShape3D.new(); n.shape = h; add_child(n)
@@ -57,11 +63,13 @@ func _coque(S: Array) -> void: # sections [x avant, bas, haut, demi-largeur]
 
 func poser(p: Vector3, yaw: float) -> void:
 	linear_velocity = Vector3.ZERO; angular_velocity = Vector3.ZERO; global_transform = Transform3D(Basis(Vector3.UP, yaw), p); reset_physics_interpolation(); rapport = 1; braq = 0.0; for i in comp.size(): comp[i] = det
+	if eng: eng.place()
 func _physics_process(dt: float) -> void: Mes.deb(); _m_physics_process(dt); Mes.fin("vehic phys")
 func _m_physics_process(dt: float) -> void:
 	if figer or freeze: return
 	var B := global_basis; vit = linear_velocity.dot(-B.z); var gl0 := glisse * float(joueur); glisse = 0.0; nitro = minf(nitro + dt * Conduite.NITRO_RECHARGE * kturbo + dt * 0.06 * gl0 * float(vit > 8.0), 1.0) if not pousse else nitro; pousse = false; coupe = maxf(coupe - dt, 0.0); sonne = maxf(sonne - dt, 0.0)
-	match genre:
+	match genre if eng == null else "engin":
+		"engin": eng.phys(dt)
 		"voiture", "quad", "moto":
 			if en_vol: _vol(dt)
 			else: _route(dt)
@@ -69,7 +77,7 @@ func _m_physics_process(dt: float) -> void:
 		"helico": _helico(dt)
 		"motovolante": _vol(dt)
 		_: _eau(dt)
-	if genre in ["voiture", "quad", "moto"]:
+	if genre in ["voiture", "quad", "moto", "attelage"]:
 		var we := World.water_y(global_position.x, global_position.z); if not en_vol and global_position.y < we - 0.3 and _sous_eau(we): apply_central_force(Vector3.UP * mass * 9.81 * clampf((we - global_position.y) / 1.2, 0.0, 0.92) - linear_velocity * mass * 1.4); apply_torque(-angular_velocity * inert * 2.0); immerge += dt
 		else: immerge = 0.0
 func _sous_eau(we: float) -> bool: return World.height(global_position.x, global_position.z) < we - 0.4
@@ -292,7 +300,8 @@ func reparer() -> void: degats = 0.0; sonne = 0.0; tire = 0.0; m.neuf_etat()
 
 func _process(dt: float) -> void: Mes.deb(); _m_process(dt); Mes.fin("vehic image")
 func _m_process(dt: float) -> void:
-	var n := m.roues.size()
+	var n := m.roues.size() if eng == null else 0
+	if eng: eng.image(dt)
 	for i in n: var w := m.roues[i]; var y := comp[i] - det * R.det; w.position.y = lerpf(w.position.y, wp[i].y + clampf(y, -det * R.det, deb), 1.0 - exp(-dt * 40.0)); w.rotation.y = -braq if wd[i] and genre != "moto" else 0.0; w.get_child(0).rotation.x = fmod(-rot[i], TAU)
 	if m.pieces.has("fourche"): var f: Node3D = m.pieces.fourche; f.basis = Basis(Vector3(0, 0.92, 0.40).normalized(), -braq * 1.1); if n > 0: var pv: Array = d.pivot; var o := Vector3(pv[0], pv[1], pv[2]); m.roues[0].position = o + f.basis * (wp[0] - o) + Vector3(0, comp[0] - det * R.det, 0); m.roues[0].basis = f.basis
 	if m.pieces.has("rotor"): spin = fmod(spin + dt * spool * 34.0, TAU); m.pieces.rotor.rotation.y = spin; m.pieces.rotorq.rotation.z = spin * 5.0

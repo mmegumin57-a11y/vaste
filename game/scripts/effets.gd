@@ -86,7 +86,7 @@ func _vehicule(suivi: Array, dt: float) -> void:
 	else:
 		if tic: # souffle au ras du sol
 			var q := v.global_position; var so := maxf(World.height(q.x, q.z), World.water_y(q.x, q.z)); var h := q.y - so; var ea := World.water_y(q.x, q.z) > World.height(q.x, q.z)
-			if h < 16.0 and v.spool > 0.35 and v.genre in ["helico", "motovolante", "voiture", "moto"]:
+			if h < 16.0 and v.spool > 0.35 and v.genre in ["helico", "motovolante", "voiture", "moto", "jetpack"]:
 				var a := rng.randf() * TAU; var dr := Vector3(cos(a), 0, sin(a)); var c: Color = Color(0.86, 0.93, 1.0, 0.45) if ea else TON[2 if World.biome(q.x, q.z) in [2, 6] else (3 if World.biome(q.x, q.z) == 3 else 1)]; emettre(3 if ea else 1, Vector3(q.x, so + 0.15, q.z) + dr * rng.randf_range(0.8, 3.5), dr * rng.randf_range(4.0, 9.0) + vel * 0.3, 0.4, 2.2, 1.0, Color(c, c.a * clampf(1.0 - h / 16.0, 0.0, 1.0) * 0.8), 0.2, 1.2)
 				if ea and h < 6.0: emettre(4, Vector3(q.x, World.vague(q.x, q.z) + 0.05, q.z) + dr * 1.5, dr * 2.5, 0.6, 2.6, 1.6, Color(1, 1, 1, 0.5), 0.0, 1.0)
 	if tic and v.pousse:

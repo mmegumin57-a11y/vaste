@@ -45,6 +45,7 @@ func alleger(r := 30.0) -> void: ## rivaux et voitures garées : modèle fin de 
 func _bati() -> void:
 	mat = ShaderMaterial.new(); mat.shader = load("res://shaders/vehicule.gdshader"); if not plq: plq = true; mat.shader.set_default_texture_parameter("plaques", load("res://assets/ui/plaques.png")); mat.shader.set_default_texture_parameter("car_", load("res://assets/ui/car.png"))
 	mat.set_shader_parameter("plaque", absi(hash(id)) % 16); vitre = ShaderMaterial.new(); vitre.shader = load("res://shaders/verre.gdshader"); if d.get("genre", "") == "sousmarin": vitre.set_shader_parameter("opaque", 0.10)
+	if id == "orbe": mat.set_shader_parameter("neon", Color("38d8ff")) # lumières de la soucoupe
 	if id == "police": mat.set_shader_parameter("neon", Color("2f6bff")) # rampe bleue de la patrouille
 	corps = Node3D.new(); add_child(corps); _mesh("v_" + id, corps)
 	var A := atelier(id); demi = float(d.get("l", 4.4)) * 0.5; if not A.is_empty(): for q: ShaderMaterial in [mat, vitre]: _zones(q, A)
@@ -54,8 +55,14 @@ func _bati() -> void:
 		if w.p[0] < -0.01: r.rotation.y = PI
 		roues.append(n)
 	for p: Dictionary in d.get("pieces", []):
-		var n := Node3D.new(); n.position = Vector3(p.p[0], p.p[1], p.p[2]); corps.add_child(n); _mesh(p.m, n); pieces[p.n] = n
+		var n := Node3D.new(); n.position = Vector3(p.p[0], p.p[1], p.p[2]); corps.add_child(n); _mesh(p.m, n); pieces[p.n] = n; if p.has("de"): n.reparent(pieces[p.de], false) # pièce portée par une autre
+	repos()
 
+func repos(bas := 0.0) -> void: ## engins articulés : pose à l'arrêt (garage, menus, photos)
+	match String(d.get("genre", "")):
+		"marcheur": Marcheur.debout(self, d, bas)
+		"attelage": Attelage.debout(self, d)
+		"jetpack": if pieces.has("harnais"): (pieces.harnais as Node3D).visible = false
 func regle(k: String, v: Variant) -> void: ## change un réglage de la carrosserie, y compris sur les pièces ouvertes ou ajoutées
 	mat.set_shader_parameter(k, v); if mats_.size() > 0: for q: ShaderMaterial in mats_: q.set_shader_parameter(k, v)
 func teinte(c1: Color, c2 := Color(0.02, 0.02, 0.025), metal := 0.6, matte := 0.0, nacre := 0.0) -> void:

@@ -12,6 +12,7 @@ var ph := 0.0
 var vit := 0.0 # vitesse au sol, m/s
 var R: Array[Quaternion] = []
 var T := Vector3.ZERO
+var param := {} # réglages de la pose (vol, char)
 var cibles := {} # mainG, mainD, piedG, piedD : positions dans le repère du personnage
 var regard := 0.0
 var nom := ""
@@ -51,7 +52,7 @@ func maj(dt: float) -> void: ## une image d'animation
 	tt += dt; var pas := 1.45 if anim == "marche" else (2.7 if anim == "course" else 0.0)
 	if pas > 0.0: ph += dt * vit / pas * TAU
 	else: ph += dt * ({"attente": 1.5, "nage": 4.0}.get(anim, 1.6) as float)
-	var P := Pose.calc(J, anim, ph, {"t": sin(tt * 2.0)}); var Q: Array[Quaternion] = P[0]; var t: Vector3 = P[1]; var w := 1.0 - exp(-dt * 12.0) if dt < 0.5 else 1.0
+	var P := Pose.calc(J, anim, ph, param.merged({"t": sin(tt * 2.0), "tt": tt})); var Q: Array[Quaternion] = P[0]; var t: Vector3 = P[1]; var w := 1.0 - exp(-dt * 12.0) if dt < 0.5 else 1.0
 	if J.size() > 17: # queue : ondule et traîne
 		var dr := 0.5 if anim in ["volant", "assis", "moto"] else 0.0; for i in 6: Q[17 + i] = Quaternion.from_euler(Vector3((0.10 * sin(tt * 1.7 - i * 0.7) - 0.06 * minf(vit, 7.0) * (0.5 if i < 2 else -0.08)) * (1.0 - dr) + (dr * 1.1 if i == 0 else 0.0), 0.16 * sin(tt * 1.3 - i * 0.8) + 0.10 * sin(ph - i * 0.6) * minf(vit * 0.3, 1.0), 0.0))
 	if regard != 0.0: Q[3] = Quaternion(Vector3.UP, regard * 0.4) * Q[3]; Q[4] = Quaternion(Vector3.UP, regard * 0.6) * Q[4]

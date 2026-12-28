@@ -114,7 +114,7 @@ func _collection() -> void: ## d'autres véhicules possédés : l'un levé sur l
 var gros := false # véhicule trop long pour laisser le pont et les objets autour
 func _sol() -> void: ## ombre des voitures et néon sur le sol
 	if id == "" or modele == null: return
-	var s := taille(); var g: String = Catalogue.fiche(id).genre; gros = maxf(s.x, s.z) > 9.0; for n in libres: n.visible = not gros
+	var s := taille(); var g: String = Catalogue.fiche(id).genre; gros = maxf(s.x, s.z) > 9.0 or g == "marcheur"; for n in libres: n.visible = not gros
 	for m: Node3D in expo: m.visible = not gros
 	var pr: Vector2 = {"voiture": Vector2(0.47, 0.47), "moto": Vector2(0.22, 0.42), "quad": Vector2(0.40, 0.44), "avion": Vector2(0.10, 0.42), "helico": Vector2(0.36, 0.30)}.get(g, Vector2(0.42, 0.44)); var y := 0.15 if g != "avion" else 0.8
 	var ne := String(Sauve.perso(id).get("neon", "")); var cn := Color(ne) if ne != "" else Color.BLACK; cn = cn.srgb_to_linear()
@@ -123,17 +123,18 @@ func montrer(v: String, silhouette := false) -> void:
 	if modele and id == v and not silhouette: Sauve.habiller(modele, v); _poser(); _sol(); return
 	if modele: modele.queue_free()
 	if not silhouette and id != "": yaw = PI - 0.62
-	id = v; k_capot = 0.0; modele = Modele.neuf(v); plateau.add_child(modele); Sauve.habiller(modele, v); _poser(); modele.feu = 1.0; modele.mat.set_shader_parameter("phares", 0.55); if not silhouette: modele.scale = Vector3.ONE * 0.985; var t := modele.create_tween(); t.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(modele, "scale", Vector3.ONE, 0.35)
+	id = v; k_capot = 0.0; modele = Modele.neuf(v); plateau.add_child(modele); modele.repos(1.0); Sauve.habiller(modele, v); _poser(); modele.feu = 1.0; modele.mat.set_shader_parameter("phares", 0.55); if not silhouette: modele.scale = Vector3.ONE * 0.985; var t := modele.create_tween(); t.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(modele, "scale", Vector3.ONE, 0.35)
 	_sol(); if not plan.is_empty(): cadrer(plan.n)
-func _poser() -> void: modele.position.y = SOL_Y + _garde(id) + Modele.hauteur(id, modele.perso)
+func _poser() -> void: modele.position = Vector3(0, SOL_Y + _garde(id) + Modele.hauteur(id, modele.perso), 1.75 if Catalogue.fiche(id).genre == "attelage" else 0.0) # l'attelage est centré entre le char et les motos
 func essayer(p: Dictionary) -> void: modele.equiper(p); _poser() ## pièce essayée avant l'achat
 var lampe: OmniLight3D # baladeuse au-dessus du moteur
 var k_capot := 0.0; var but_capot := 0.0; var but_yaw := NAN
 func _garde(v: String) -> float: ## hauteur de pose : les bateaux et engins volants reposent sur le plateau
-	var g: String = Catalogue.fiche(v).genre; return 0.55 if g in ["bateau", "sousmarin"] else (0.25 if g == "motovolante" else 0.0)
+	var g: String = Catalogue.fiche(v).genre; return 0.55 if g in ["bateau", "sousmarin"] else (0.25 if g == "motovolante" else (-3.2 if g == "marcheur" else 0.0))
 func taille() -> Vector3: var d: Dictionary = Modele.data()[id]; return Vector3(d.get("la", 1.9), d.get("h", 1.3), d.get("l", 4.5))
 func cadrer(n: String, net := false) -> void: ## cadrages : accueil, liste, rato, invoc… et une vue par pièce dans l'atelier
 	var s := taille() if id != "" else Vector3(1.9, 1.3, 4.5); var L := maxf(s.z, s.x * 1.02); var y0 := modele.position.y if modele else 0.0; plan = {"n": n, "v": Vector3(0, s.y * 0.46 + y0, 0), "r": L * 1.18 + 2.6, "f": 34.0, "x": 0.0, "y": -0.02, "e": 0.115, "a": 0.0}
+	if id != "" and Catalogue.fiche(id).genre == "marcheur": plan.v.y = 1.95; plan.r = 11.2
 	but_capot = 0.0; but_yaw = NAN; local = Vector3.INF; var A := Modele.atelier(id)
 	match n:
 		"liste": plan.y = -0.09; plan.r *= 1.08; plan.x = 0.07
@@ -142,7 +143,7 @@ func cadrer(n: String, net := false) -> void: ## cadrages : accueil, liste, rato
 		"invoc": plan.e = 0.055; plan.f = 40.0; plan.r = maxf(plan.r * 0.92, 6.4)
 		"banniere": plan.x = -0.15; plan.y = 0.0; plan.e = 0.09
 		_: if n != "accueil": _vue_piece(n, s, L, A)
-	if rato: rato.visible = n in ["accueil", "rato"]
+	if rato: rato.visible = n == "rato" or n == "accueil" and (id == "" or Catalogue.fiche(id).genre != "marcheur")
 	if net: vu = plan.duplicate()
 var local := Vector3.INF # point de la voiture suivi par la caméra, dans le repère de la voiture
 func _vue_piece(n: String, s: Vector3, L: float, A: Dictionary) -> void: ## la caméra va voir la pièce : [point visé, distance, hauteur de vue, cap de la voiture]

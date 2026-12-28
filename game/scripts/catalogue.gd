@@ -16,6 +16,9 @@ const V := {
 	"lame": ["Lame 40", "Cala Marine", 5, 3100, 1500, 185, 1.0, 1, 0.0, 1, "offshore", "e8e8ea", "b01020", 0.3, "Catamaran de course, quatre moteurs, 1 800 ch."],
 	"nautile": ["Nautile", "Abyssale", 5, 1900, 110, 62, 1.0, 1, 0.0, 1, "elec", "d08a10", "14161a", 0.2, "Mini sous-marin à bulle panoramique."],
 	"condor": ["Condor", "Aérion", 5, 4300, 2200, 285, 1.0, 1, 0.0, 1, "heli", "9c1210", "101114", 0.4, "Hélicoptère lourd. Rien ne le bouscule."],
+	"echassier": ["L’Échassier", "Abyssale", 5, 5200, 260, 56, 1.0, 1, 1.0, 1, "marche", "66717e", "343a42", 0.35, "Une cabine perchée sur quatre pattes. Il enjambe les voitures et traverse le lac à pied."],
+	"reacteur": ["Le Réacteur", "Aérion", 5, 110, 300, 215, 1.0, 1, 1.0, 1, "reac", "8a8f96", "d8600a", 0.85, "Deux réacteurs sur le dos, et c’est toi qui voles."],
+	"orbe": ["Orbe", "Paradoxe", 5, 1700, 900, 340, 1.0, 1, 1.0, 1, "ovni", "9da3ab", "2a2d33", 1.0, "Tombée du ciel, réparée avec ce qu’on avait. Son rayon soulève les voitures."],
 	"celeste": ["Céleste GT", "Nocturne", 4, 1540, 470, 325, 1.42, 1, 0.0, 8, "v8", "2a4a72", "0b0b0d", 0.75, "Grand tourisme. Confortable à 300 km/h."],
 	"brutus": ["Brutus 427", "Ironside", 4, 1690, 520, 290, 1.26, 1, 0.1, 6, "v8", "1b1c1f", "c25a08", 0.5, "Muscle car. Fume ses pneus à la demande."],
 	"kairos": ["Kairos RS4", "Vesta Racing", 4, 1280, 330, 262, 1.5, 2, 0.85, 6, "turbo", "1a4fa8", "e8c010", 0.45, "Reine du rallye, faite pour la terre et la neige."],
@@ -27,6 +30,8 @@ const V := {
 	"martinet": ["Martinet 300", "Aérion", 4, 760, 260, 385, 1.0, 1, 0.0, 1, "helice", "b01012", "f0f0ee", 0.3, "Avion de voltige. Boucles, tonneaux, vrilles."],
 	"colibri": ["Colibri", "Aérion", 4, 1150, 420, 235, 1.0, 1, 0.0, 1, "heli", "12407a", "e0e4e8", 0.5, "Hélicoptère léger et précis."],
 	"riviera": ["Riviera", "Cala Marine", 4, 1700, 420, 96, 1.0, 1, 0.0, 1, "bateau", "6a3412", "e8e2d4", 0.3, "Canot en acajou verni. L’élégance sur l’eau."],
+	"blizzard": ["Blizzard", "Aérion", 4, 980, 260, 172, 1.0, 1, 1.0, 1, "helice", "8b939c", "8c1512", 0.55, "Trois skis et un moteur d’avion. Il glisse très bien, il s’arrête très mal."],
+	"quadrige": ["Quadrige", "Ripasso", 4, 260, 190, 158, 1.0, 1, 0.8, 1, "bicyl", "9c1410", "5a3a1c", 0.45, "Char de course tiré par deux motos sans pilote. Anticipe tes virages."],
 	"aero": ["Aéro 6", "Abyssale", 4, 1300, 240, 118, 1.0, 1, 1.0, 1, "helice", "d8dadc", "d05808", 0.2, "Aéroglisseur : plage, eau, marais, sans s’arrêter."],
 	"vesta": ["Vesta R", "Vesta Racing", 3, 1330, 230, 240, 1.36, 1, 0.1, 6, "l4", "a01014", "0b0b0d", 0.6, "Coupé sportif équilibré."],
 	"mistral": ["Mistral", "Solane", 3, 1080, 118, 188, 1.24, 0, 0.2, 6, "l4", "e2b008", "0b0b0d", 0.4, "Ta première voiture. Vive et facile."],
@@ -47,7 +52,7 @@ const V := {
 }
 const PNJ := {"taxi": ["Taxi", "Solane", 3, 1560, 180, 220, 1.2, 1, 0.1, 8, "l4", "e0a008", "0b0b0d", 0.3, ""], "police": ["Patrouille", "Solane", 3, 1620, 300, 265, 1.35, 1, 0.1, 8, "v8", "101418", "f0f0f0", 0.4, ""], "bus": ["Bus", "Solane", 3, 11000, 260, 110, 0.95, 1, 0.0, 6, "diesel", "1a5a8a", "e8e8e8", 0.2, ""], "camion": ["Camion", "Ironside", 3, 7500, 240, 120, 0.95, 1, 0.1, 6, "diesel", "8a2010", "e0e0e0", 0.2, ""]}
 const NITRO := ["selene", "vulcan", "aurion", "kryos", "tempest", "monoplace", "chronos", "neon86", "celeste", "brutus", "kairos", "vesta", "lumen", "faucon", "spectre", "lame", "raie", "martinet"] # sportives : la nitro s'achète à l'atelier
-const NITRO_ORIGINE := ["comete", "zephyr", "foudre"] # fusée et réacteurs : fournie avec le véhicule
+const NITRO_ORIGINE := ["comete", "zephyr", "foudre", "reacteur", "orbe"] # fusée et réacteurs : fournie avec le véhicule
 static func nitro(id: String) -> int: return 2 if id in NITRO_ORIGINE else (1 if id in NITRO else 0) ## 0 : jamais, 1 : à acheter, 2 : d'origine
 const K := ["nom", "marque", "etoiles", "kg", "kw", "vmax", "grip", "trans", "off", "rap", "son", "c1", "c2", "metal", "texte"]
 static var _c := {}
@@ -60,4 +65,4 @@ static func par_etoiles(e: int) -> Array[String]:
 	var r: Array[String] = []; for k: String in V: if V[k][2] == e: r.append(k)
 	return r
 static func type(id: String) -> String: ## famille affichée
-	var g: String = Modele.data()[id].genre; return {"voiture": "Voiture", "moto": "Moto", "quad": "Quad", "bateau": "Bateau", "aeroglisseur": "Aéroglisseur", "sousmarin": "Sous-marin", "avion": "Avion", "helico": "Hélicoptère", "motovolante": "Moto volante"}.get(g, g)
+	var g: String = Modele.data()[id].genre; return {"voiture": "Voiture", "moto": "Moto", "quad": "Quad", "bateau": "Bateau", "aeroglisseur": "Aéroglisseur", "sousmarin": "Sous-marin", "avion": "Avion", "helico": "Hélicoptère", "motovolante": "Moto volante", "marcheur": "Marcheur à quatre pattes", "jetpack": "Sac à dos volant", "traineau": "Aérotraîneau", "attelage": "Char à moteur", "soucoupe": "Soucoupe"}.get(g, g)
