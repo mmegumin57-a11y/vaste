@@ -57,8 +57,8 @@ Les bugs et le tracé des routes passent en premier : agrandir ou décorer une r
 
 | N° | À faire | Taille | État |
 | --- | --- | --- | --- |
-| **D1** | **Première étape** : marche, course, arrêt, demi-tour, saut et réception avec du poids ; pieds bien posés sur les pentes et les marches | M | |
-| D2 | Corps physique : trébucher, tomber, être bousculé, éjecté, puis se relever | G | |
+| **D1** | **Première étape** : marche, course, arrêt, demi-tour, saut et réception avec du poids ; pieds bien posés sur les pentes et les marches | M | fait |
+| D2 | Corps physique : trébucher, tomber, être bousculé, éjecté, puis se relever | G | fait |
 | D3 | Monter, descendre et changer de place dans chaque type de véhicule, portes comprises | G | |
 | D4 | Gestes au volant : tête, bras, vitesses, réaction aux chocs, aux virages et au froid | M | |
 | D5 | Grimper, enjamber, s'accroupir, ramper, nager mieux | M | |

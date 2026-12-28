@@ -3,6 +3,8 @@
 uniform vec3 teintes[16] : source_color; // tableau : jamais converti par le moteur, donc déjà linéaire sur les deux rendus (pas de clin)
 uniform vec3 tete = vec3(0.0, 1.65, 0.0);
 uniform float rat = 0.0;
+uniform vec3 oreille = vec3(0.0); // déplacement du bout des oreilles : écart, hauteur, arrière
+vec3 bouge_oreille(vec3 l, vec3 te, float ec) { vec3 q = (l - te) / ec; float w = smoothstep(0.045, 0.135, q.y) * smoothstep(0.042, 0.080, abs(q.x)); return vec3(oreille.x * sign(q.x), oreille.yz) * w; }
 uniform float ech = 1.0; // agrandissement de la tête
 uniform float cuir_ = 0.0; // veste : 0 toile, 1 cuir
 uniform float motif = 0.0; // 0 uni, 1 bandes, 2 empiècement, 3 camouflage

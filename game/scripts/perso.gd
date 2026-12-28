@@ -59,6 +59,11 @@ func maj(dt: float) -> void: ## une image d'animation
 	for k: String in cibles: var o: int = {"mainG": 5, "mainD": 8, "piedG": 11, "piedD": 14}[k]; var gauche := k.ends_with("G"); Pose.ik(J, par, Q, t, o, cibles[k], Vector3(-0.55 if gauche else 0.55, -0.8, 0.25) if o < 11 else Vector3((-0.12 if gauche else 0.12) + float(param.get("genou", 0.0)) * (0.75 if (float(param.get("genou", 0.0)) > 0.0) != gauche else 0.10), 0.6, -1.0), null)
 	for i in J.size(): R[i] = R[i].slerp(Q[i], w); sk.set_bone_pose_rotation(i, R[i])
 	T = T.lerp(t, w); sk.set_bone_pose_position(0, J[0] + T)
+func poser(Q: Array[Quaternion], t: Vector3) -> void: ## pose toute faite, sans lissage (allure.gd)
+	for i in J.size(): R[i] = Q[i]; sk.set_bone_pose_rotation(i, Q[i])
+	T = t; sk.set_bone_pose_position(0, J[0] + t)
+func oreilles(o: Vector3) -> void: ## déplacement du bout des oreilles
+	mat.set_shader_parameter("oreille", o); for m in poils: if m.visible: (m.material_override as ShaderMaterial).set_shader_parameter("oreille", o)
 var accs := {}
 func accessoire(k: String, n: String) -> void: ## k : tete, yeux ; n : nom ou ""
 	if accs.has(k): accs[k].queue_free(); parts.erase(accs[k]); accs.erase(k)
