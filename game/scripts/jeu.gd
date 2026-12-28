@@ -143,7 +143,7 @@ func _asseoir(v: Vehicule, cond_: Perso = null) -> void:
 		cond_ = cond
 	var cond := cond_
 	if cond.get_parent(): cond.get_parent().remove_child(cond)
-	v.m.corps.add_child(cond); if v.eng: v.eng.rato = cond; v.eng.asseoir(cond); cond.maj(9.0); return
+	cond.queue = ""; v.m.corps.add_child(cond); if v.eng: v.eng.rato = cond; v.eng.asseoir(cond); cond.maj(9.0); return
 	var g := v.genre; var mo: bool = g in ["moto", "quad", "motovolante"] or v.c.son == "jetski"; cond.anim = "moto" if mo else "volant"; var s := v3(v.d.siege); cond.scale = Vector3.ONE * (1.0 if mo or g in ["helico", "bateau"] else 0.92); cond.position = s - Vector3(0, cond.J[0].y * cond.scale.y - (0.10 if mo else 0.06), 0); cond.rotation = Vector3.ZERO; cond.vit = 0.0; cond.cibles = {}; _mains(v, cond); cond.maj(9.0)
 func _mains(v: Vehicule, cond_: Perso = null) -> void: ## mains sur le guidon ou le volant, pieds sur les repose-pieds
 	if v.eng: v.eng.tenir(cond_ if cond_ else self.cond, get_process_delta_time()); return
