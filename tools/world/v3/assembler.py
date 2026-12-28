@@ -104,6 +104,7 @@ if mode == 'fin':
     os.makedirs('build/v3/o2', exist_ok=True); print(subprocess.run(['node', 'tools/world/export.mjs'], env={**os.environ, 'MONDE': E.rstrip('/'), 'SORTIE': 'build/v3/o2'}, capture_output=True, text=True, encoding='utf8').stderr[-400:])
     def png(f): a = np.array(Image.open(B + f)); n = np.array(Image.open('build/v3/o2/' + f)); a[m] = n[m]; Image.fromarray(a).save(W + f)
     with ThreadPoolExecutor(4) as ex: list(ex.map(png, ['splat0.png', 'splat1.png', 'soil.png', 'road.png']))
+    sys.path.insert(0, 'tools/world'); import masque_pistes; masque_pistes.corriger()
     m16 = m.reshape(512, 4, 512, 4).any((1, 3)); c = np.fromfile(B + 'cover.bin', np.uint16).reshape(512, 512).copy(); c[m16] = np.fromfile('build/v3/o2/cover.bin', np.uint16).reshape(512, 512)[m16]; c.tofile(W + 'cover.bin')
     b = bytearray(open(B + 'surf.bin', 'rb').read()); bio = np.frombuffer(b, np.uint8, 262144).reshape(512, 512).copy(); bw = np.fromfile(E + 'bw2048.u8', np.uint8).reshape(N, N, 9)[::4, ::4].argmax(-1).astype(np.uint8); k = gros.reshape(512, 4, 512, 4).any((1, 3)); bio[k] = bw[k]; q = np.frombuffer(b, np.uint8, N * N, 262144).reshape(N, N).copy(); q[m] = np.clip((rd[m] + 8) * 8, 0, 255).astype(np.uint8); open(W + 'surf.bin', 'wb').write(bio.tobytes() + q.tobytes())
     # repères, passants

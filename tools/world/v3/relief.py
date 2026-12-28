@@ -88,7 +88,7 @@ LA, EP, sens = montagne.lacets(H[s], X[0, 0], Z[0, 0], SKI, SKI['bas']); FIN = S
 if FIN: e = LA[-1]; q = spline(np.array([LA[-3][[0, 2]], e[[0, 2]]] + [list(v) for v in FIN]), 5.); q = q[np.argmin(np.hypot(q[:, 0] - e[0], q[:, 1] - e[2])) + 1:]; d = np.r_[0, np.cumsum(np.hypot(*np.diff(np.vstack([e[[0, 2]], q]), axis=0).T))][1:]; LA = np.vstack([LA, np.c_[q[:, 0], np.minimum(SKI['y'] + .3, e[1] + .08 * d), q[:, 1]]])
 P = np.vstack([P[:-1], LA]); y = P[:, 1].copy()
 for _ in range(12): y[1:-1] = .5 * y[1:-1] + .25 * (y[:-2] + y[2:])
-P[:, 1] = y; H[s] = montagne.tailler(H[s], X, Z, P[len(P) - len(LA):], 9.5); route('cimes', 'Route des Cimes', 'road', 9.5, P, v3=1); lon = np.hypot(*np.diff(P[:, [0, 2]], axis=0).T).sum(); log('route des Cimes : %.0f m, %d épingles, arrivée %s sens %d' % (lon, len(EP), np.round(LA[-1], 1).tolist(), sens)); SKI['epingles'] = [[round(float(v), 1) for v in e] for e in EP]
+P[:, 1] = y; H[s] = montagne.tailler(H[s], X, Z, P[len(P) - len(LA):], 9.5); H[s] = montagne.sans_lames(H[s], X, Z, P[len(P) - len(LA):]); route('cimes', 'Route des Cimes', 'road', 9.5, P, v3=1); lon = np.hypot(*np.diff(P[:, [0, 2]], axis=0).T).sum(); log('route des Cimes : %.0f m, %d épingles, arrivée %s sens %d' % (lon, len(EP), np.round(LA[-1], 1).tolist(), sens)); SKI['epingles'] = [[round(float(v), 1) for v in e] for e in EP]
 NEUF[s] |= (np.abs(H[s] - av) > .05).astype(np.uint8); BIO['ski'] = (s, (np.abs(H[s] - av) > .5) & (X < 110) & (H[s] > 2)); log('montagne : sommet %.0f m, pente médiane du cirque %.0f %%, neuf %.1f km²' % (H[s].max(), 100 * np.median(np.hypot(*np.gradient(H[s], 2.))[cir & ~rp]), (np.abs(H[s] - av) > .5).sum() * 4e-6))
 
 # ---------- 5 bis. la mer profonde

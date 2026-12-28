@@ -38,5 +38,10 @@ def lacets(H, x0, z0, S, y0): # chaque lacet suit la courbe de niveau qui monte 
         for a in np.linspace(0, np.pi, 9)[1:]: P.append((x - r + r * np.cos(a), y + .055 * r * a, z + sens * r * np.sin(a)))
         x -= 2 * r; y += .055 * r * np.pi; sens = -sens
     return np.array(P), ep, sens
+def sans_lames(H, X, Z, P, n=6): # au bord de la route, plus de pointe de roche mince laissée entre deux entailles : tout ce qui fait moins de 26 m de large est raboté
+    def f(B, op):
+        for ax in (0, 1): B = op.reduce([np.roll(B, k, ax) for k in range(-n, n + 1)])
+        return B
+    O = f(f(H, np.minimum), np.maximum); d = dist(P, X, Z, 110); e = H - O; k = np.clip((d - 60) / 45, 0, 1); return np.where(e > 1.5, O + 1.5 + (e - 1.5) * k, H)
 def tailler(H, X, Z, P, w): # plate-forme et talus à 45° le long de la route
     d, y, _ = dist(P, X, Z, 90, True); g = np.maximum(0, d - w / 2 - 3.2); return np.where(d < 88, np.clip(H, y - .08 - g * .95, y - .08 + g * 1.1), H)
