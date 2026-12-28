@@ -65,7 +65,7 @@ func _corps(o: bool) -> void: ## Rato disparaît quand la caméra est collée à
 	if "p" in cible and cible.p is Node3D and cible.p.visible != o: cible.p.visible = o
 func _pied(dt: float, r: Vector2) -> void:
 	yaw = wrapf(yaw - r.x, -PI, PI); pit = clampf(pit - r.y, -1.25, 1.1); if coupe: lac = 0.0; yaw = cible.global_rotation.y; pit = -0.12
-	var X := cible.get_global_transform_interpolated(); var B := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pit); var t := X.origin + Vector3.UP * 1.62
+	var X := cible.get_global_transform_interpolated(); var B := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pit); var t := X.origin + Vector3.UP * (minf((cible as Joueur).vue, 1.62) if mode == 2 and not dehors else 1.62)
 	if mode == 2 and not dehors: _corps(false); global_transform = Transform3D(B, t + Basis(Vector3.UP, yaw) * Vector3(0, 0.02, -0.12)); fov = 74.0; near = 0.05; return
 	var J := cible as Joueur; t.y += J.vue - 1.62; pied_y = t.y if coupe or absf(t.y - pied_y) > 1.6 else lerpf(pied_y, t.y, 1.0 - exp(-dt * 13.0)); t.y = pied_y; var s := Vector2(J.velocity.x, J.velocity.z).length(); var kv := smoothstep(4.6, 7.8, s) # les trottoirs et les marches ne secouent pas l'image
 	pied_d = lerpf(pied_d, (3.1 if mode == 0 else 4.6) + 0.45 * kv, 1.0 if coupe else 1.0 - exp(-dt * 3.0)); near = 0.1; var o := B * Vector3(0.42, 0.08, pied_d); var es := cible.get_world_3d().direct_space_state

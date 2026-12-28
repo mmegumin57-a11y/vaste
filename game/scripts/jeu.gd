@@ -4,6 +4,7 @@ var main: Node3D
 var essai := Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("--jeu=") or a.begins_with("--course=")) # partie rejouée par un outil d'essai
 var cam: CamJeu
 var joueur: Joueur
+var echelles: Echelles
 var veh: Vehicule
 var mien: Vehicule
 var cond: Perso
@@ -39,7 +40,7 @@ func _ready() -> void:
 	Cmd.init(); Reseau.init(); Sauve.init(); cam = main.cam; cam.fixe = false; Cmd.tactile = "--tel" in OS.get_cmdline_user_args() or DisplayServer.is_touchscreen_available() and (OS.has_feature("web") or OS.has_feature("mobile")); if Cmd.tactile: get_window().content_scale_size = Vector2i(960, 540)
 	Cmd.inverse = Sauve.d.reglages.inverse; main.atmos.tod = Sauve.d.heure; main.meteo.fixe = false
 	Mes.etape("jeu : début")
-	effets = Effets.new(); effets.jeu = self; main.add_child(effets); joueur = Joueur.new(); joueur.jeu = self; main.add_child(joueur); main.sol.foyers.append(joueur); habiller_rato(joueur.p); emb = Embarque.new(self); hud = Hud.new(); hud.jeu = self; add_child(hud); var J := Lieux.mon()
+	effets = Effets.new(); effets.jeu = self; main.add_child(effets); echelles = Echelles.new(); echelles.jeu = self; main.add_child(echelles); joueur = Joueur.new(); joueur.jeu = self; main.add_child(joueur); main.sol.foyers.append(joueur); habiller_rato(joueur.p); emb = Embarque.new(self); hud = Hud.new(); hud.jeu = self; add_child(hud); var J := Lieux.mon()
 	Mes.etape("jeu : effets, joueur, hud")
 	for r: Array in [["garage", J.garage.door, UI.BLEU, true], ["etoile", J.soleil, UI.OR, false], ["etoile", J.astro, UI.VIOLET, false], ["etoile", J.fort, UI.ROUGE, false], ["avion", J.piste.a, Color(0.35, 0.40, 0.48), false], ["drapeau", [2450, 7, 2105], Color(0.12, 0.13, 0.16), false], ["drapeau", [-130, 5, 3560], Color(0.12, 0.13, 0.16), false], ["neige", [30, 408, -2480], UI.BLEU, false], ["neige", [-700, 720, -2800], UI.BLEU, false], ["ancre", [2060, -44, 3600], UI.BLEU, false], ["ancre", [2760, -150, 3764], UI.BLEU, false], ["ancre", [3240, -122, 3500], UI.BLEU, false], ["etoile", [1960, 106, 800], UI.OR, false], ["etoile", [3130, 101, 15], UI.ROUGE, false]]: reperes.append({"i": r[0], "p": Vector2(r[1][0], r[1][2]), "c": r[2], "bord": r[3]})
 	var g: Array = J.garage.spawn; main.sol.force(Vector3(g[0], g[1], g[2])); joueur.placer(Vector3(g[0] + 3.2, g[1] + 0.2, g[2] + 2.0), PI); livrer(Sauve.d.actif, Vector3(g[0], g[1] + 0.5, g[2]), PI); cam.suivre(joueur); souris(true)
@@ -243,7 +244,8 @@ func temps_icone() -> String:
 	if a.cover > 0.68: return "nuage"
 	return "lune" if a.tod < 6.2 or a.tod > 20.2 else "soleil"
 func proche() -> Vehicule: ## véhicule à portée de Rato
-	var b: Vehicule = null; var d := 1.9; var L: Array = [mien]
+	var b: Vehicule = null; var d := 2.7 if joueur.nage else 1.9; # dans l'eau, la houle écarte sans cesse Rato du bateau
+	var L: Array = [mien]
 	for m: Node in autres: if m.has_method("vehicules"): L.append_array(m.vehicules())
 	for v: Variant in L:
 		if not is_instance_valid(v): continue
@@ -289,11 +291,11 @@ func _process(dt: float) -> void:
 	if t_sauve > 60.0: t_sauve = 0.0; Sauve.ecrire()
 	if tactile: tactile.maj()
 func _touches() -> void:
-	cam.arriere = Input.is_action_pressed("arriere"); var c: Vehicule = null; var peut_voler: bool = veh != null and veh.c.vol and veh.genre != "motovolante"
+	cam.arriere = Input.is_action_pressed("arriere"); var c: Vehicule = null; var le := {}; var peut_voler: bool = veh != null and veh.c.vol and veh.genre != "motovolante"
 	if emb.actif():
 		hud.proposer("", ""); if Input.is_action_just_pressed("action") and Engine.get_process_frames() - menu.ferme_f >= 3: emb.passer()
 		return
-	if veh == null: c = proche() if not joueur.occupe() else null; hud.proposer("E", ("Conduire · " + str(c.c.nom)) if c else "")
+	if veh == null: c = proche() if not joueur.occupe() else null; le = joueur.echelle_pres() if not c else {}; hud.proposer("E", ("Conduire · " + str(c.c.nom)) if c else (("Descendre par l’échelle" if le.haut else "Monter à l’échelle") if le else ""))
 	elif peut_voler and veh.linear_velocity.length() < 60.0: hud.proposer("F", "Décoller" if not veh.en_vol else "Rouler")
 	elif veh and veh.eng and veh.eng.invite() != "": hud.proposer("F", veh.eng.invite())
 	else: hud.proposer("", "")
@@ -305,7 +307,10 @@ func _touches() -> void:
 	if Input.is_action_just_pressed("action"):
 		if lieu != "": _entrer(lieu)
 		elif veh: descendre()
-		elif c: emb.monter(c)
+		elif c:
+			if joueur.basse > 0: joueur.baisser(0)
+			emb.monter(c)
+		elif le: joueur.esc.echelle(le.e, le.haut)
 	if Input.is_action_just_pressed("camera"): cam.mode = (cam.mode + 1) % 3; cam.coupe = true
 	if Input.is_action_just_pressed("phares") and veh: phares_m = 0 if veh.m.feu > 0.5 else 1
 	if Input.is_action_just_pressed("reset") and not (veh == null and joueur.occupe()): replacer()

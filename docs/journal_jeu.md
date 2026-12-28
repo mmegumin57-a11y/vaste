@@ -296,3 +296,20 @@ Réglages, Partie, « Mode admin » : prête les 43 véhicules. Le couper ne ret
 - **Technique** : `embarque.gd` (gestes), `portes.py` (formes, `p_*.vmsh` et `portes.json`), `tole.gdshaderinc` (découpe). La carrosserie n'est pas modifiée. `jeu.monter(v)` et `mettre_au_volant()` restent instantanés pour les courses, le garage et les essais.
 - **Vérifié** : les 23 véhicules à portières ouverts un par un, une vingtaine de montées, sept descentes, sauts, deux côtés bloqués, geste interrompu, course lancée en plein geste, mer, pente, rendus PC et téléphone, essais de physique. Coût : dans la marge d'erreur des mesures (environ 9,7 ms par image en vue conducteur, avec ou sans le corps).
 - **Reste** : changer de place une fois assis n'existe pas. Le rendu téléphone a été vu sur ce PC, pas sur un vrai iPhone.
+
+## 28/12/2026 : grimper, ramper, nager (Livio)
+
+- **Pour le joueur** : Rato enjambe les murets (Saut, ou tout seul en sprint), se hisse jusqu'à 2,70 m, monte les marches, s'accroupit (Ctrl), rampe (Ctrl maintenu), monte et descend aux échelles (E), nage la brasse et le crawl, plonge et sort de l'eau sur un quai. Sur une pente trop raide, il dévale assis au lieu de rester debout. Au téléphone, le bouton « plonger » sert aussi à s'accroupir et à ramper.
+- **Dans la ville** : 35 échelles mènent aux toits de Port-Solane, et le muret qui entoure ces toits est devenu solide. **Megumin** : tout est dans `echelles.json`, à part des données du monde, qui n'ont pas changé. Si des immeubles bougent, refaire `tools/echelles.py`.
+- **Corrigé au passage** : l'écume ne blanchit plus le corps du nageur ; depuis l'eau, on monte dans un bateau même avec de la houle ; sur certaines falaises, Rato n'est plus remonté sans fin par le filet de sécurité (le vrai sol y est plus bas que l'altitude théorique).
+- **Technique** : `escalade.gd` cherche le rebord avec des rayons et pose les mains et les pieds dessus. Les véhicules ne s'escaladent pas ainsi (leur forme solide est plus basse que la carrosserie) ; on peut toujours sauter dessus.
+- **Vérifié** : parcours d'obstacles de 0,7 à 2,5 m, passage de 72 cm, montée et descente d'une échelle, vue conducteur, sortie de l'eau, six pentes, anciens essais de marche, chutes et neige, rendus PC et téléphone. Coût des échelles en ville sur PC : dans la marge d'erreur, qui est d'environ 1 ms sur 14 ms.
+- **Reste** : une partie des échelles seulement a été montée. Bouton tactile et manette pas essayés, vrai iPhone non plus.
+
+## 29/12/2026 : des gestes humains (Livio)
+
+- **Pour le joueur** : tous les mouvements de Rato à pied sont refaits à partir de vraies personnes : marche, course, sprint, saut, roulade, accroupi, quatre pattes, brasse, crawl, plongée, murs, murets, échelles, se relever sur le ventre ou sur le dos. En haut d'une échelle, il enjambe le muret du toit une jambe après l'autre.
+- **Chutes** : les coudes et les genoux ne se plient plus à l'envers.
+- **Technique** : tout est expliqué dans `docs/GESTES.md` (sources, licences, contrôle automatique). La glissade debout sur la neige reste calculée : aucun relevé libre ne la contient.
+- **Vérifié** : contrôle image par image (articulations, membres dans le décor, à-coups) et à l'œil. Marche, nage et bateau : aucun défaut. Il reste quelques images limites en haut des murs, dans les sauts de muret, la roulade et au sol après une grosse chute. Anciens essais de marche, chutes et neige refaits. Rendu téléphone vu pour la marche, le sprint et l'échelle. Coût : 0,16 à 0,23 ms par image sur ce PC.
+- **Reste** : bouton tactile, manette et vrai iPhone pas essayés.
