@@ -219,7 +219,7 @@ def un(k):
         DET[0] = .22; g['save'] = s1; n1 = R[k]()[0]; g['save'] = o; DET[0] = 1.; return f'{k} {n} / {n1} tri {time.time() - t:.1f} s', d
     except Exception: g = globals(); g['save'] = g.get('save_', save); return k + ' ERREUR ' + ' | '.join(l.strip()[:150] for l in traceback.format_exc().split('\n') if 'line' in l or 'Error' in l)[-420:], None
 if __name__ == '__main__':
-    from multiprocessing import Pool; from garage_cars import fiche; A_PART = dict(monoplace='engins3.py'); ids = sys.argv[1:] or list(R) # engins modélisés dans leur propre script
+    from multiprocessing import Pool; from garage_cars import fiche; A_PART = {k: 'engins3.py' for k in ('monoplace', 'scarabee', 'mule', 'puce')}; ids = sys.argv[1:] or list(R) # engins modélisés dans leur propre script
     [print(k, 'a son propre script :', A_PART[k]) for k in ids if k in A_PART]; ids = [k for k in ids if k not in A_PART]
     with Pool(6) as P: L = P.map(un, ids, 1)
     for k, (m, d) in zip(ids, L): print(m); (fiche(k, d) if d else None)

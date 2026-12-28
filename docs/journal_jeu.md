@@ -2,6 +2,17 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : véhicules V3, groupe 6 (Scarabée, Mule, Puce)
+
+- **Pour le joueur** : Scarabée : vrai buggy de sable, cage en tubes, capot court, phares grillagés, rampe de quatre feux, longues suspensions à ressorts rouges, moteur à plat apparent, fanion. Mule : quad de ferme, deux grandes coques qui couvrent les roues, pare-buffle, treuil, porte-bagages avec corde et caisse, repose-pieds crantés. Puce : kart de course, châssis rouge apparent, baquet, numéro 7, radiateur, pot de détente, pontons.
+- **Inchangé** : roues, collisions, caractéristiques, habitacles. Dans `vehicules.json`, seuls les noms des jantes changent.
+- **Vérifié sur PC et en rendu téléphone** : jour, nuit, autre couleur, abîmé, vue conducteur, 12 vues en blanc mat. `verif.sh` bon, courses `cala` et `nuit` finies avec le Scarabée. Pas essayé sur un vrai iPhone.
+- **Images par seconde**, anciens et nouveaux modèles alternés : 7,2 ms par image contre 7,2 et 6,7 contre 6,6 sur PC ; 2,9 contre 2,9 et 2,9 contre 2,9 en rendu téléphone.
+- **Poids, roues comprises** : de près, Scarabée et Mule +20 % (la limite), Puce +9 % ; version légère, 47 à 62 % de moins.
+- **Trouvé à la relecture, et corrigé** : trou au fond des phares et des feux de la Mule, coins du siège de la Puce, sangles enfoncées dans le coussin, barre de direction du Scarabée sans attache, caisse, crochet et siège qui flottaient de quelques millimètres.
+- **Atelier** : nouveau contrôle automatique `trous` (forge.py) : il signale tout creux par lequel on voit le jour.
+- **Encore imparfait** : ressorts anguleux de très près ; la Puce n'a pas de feux, comme avant.
+
 ## 28/12/2026 : véhicules V3, groupe 5 (Nomade, Bûcheron, Atlas, Livreur)
 
 - **Pour le joueur** : Nomade : 4x4 à l'ancienne, panneaux plats, phares ronds, toit blanc, galerie chargée, prise d'air haute, roue de secours, jantes en tôle percée. Bûcheron : nez haut, calandre énorme, phares empilés, benne pleine de rondins, coffre à outils, arceau, cinq feux ambre sur le toit. Atlas : grand SUV chic, calandre à pointes de diamant, traits de lumière verticaux, montants arrière noirs, bandeau de feux. Livreur : fourgon à nez court et pare-brise géant, protections noires, deux portes arrière, dessin de colis sur le flanc.
