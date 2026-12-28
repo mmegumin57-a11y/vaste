@@ -45,7 +45,7 @@ vec3 h33(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yx
 #include "res://shaders/cadran.gdshaderinc"
 void vertex() {
 	lp = VERTEX; ln = NORMAL; dm = 0.0;
-	for (int i = 0; i < 6; i++) if (creux[i].w > 0.0) { vec3 d = VERTEX - bosses[i].xyz; float r = bosses[i].w, k = max(0.0, 1.0 - dot(d, d) / (r * r)); if (k > 0.0) { float n = 0.55 + 0.9 * h31(floor(VERTEX * 9.0)); k *= k; VERTEX += creux[i].xyz * creux[i].w * k * n; NORMAL = normalize(NORMAL + (h33(floor(VERTEX * 14.0)) - 0.5) * k * min(creux[i].w * 6.0, 1.4)); dm = max(dm, k * min(creux[i].w * 5.0, 1.0)); } }
+	for (int i = 0; i < 6; i++) if (creux[i].w > 0.0) { vec3 d = VERTEX - bosses[i].xyz; float r = bosses[i].w, k = max(0.0, 1.0 - dot(d, d) / (r * r)); if (k > 0.0) { k *= k; vec3 a = lp * vec3(13.0, 17.0, 11.0) + bosses[i].xyz * 5.0, b = lp.yzx * vec3(29.0, 23.0, 31.0) + bosses[i].zxy * 7.0; float n = 0.84 + 0.17 * sin(a.x + 1.7 * sin(a.y)) * sin(a.z + a.y * 0.6) + 0.06 * sin(b.x + b.y) * sin(b.z); VERTEX += creux[i].xyz * creux[i].w * k * n; NORMAL = normalize(NORMAL + (vec3(cos(a.x + 1.7 * sin(a.y)) * sin(a.z), cos(a.y + a.z * 0.7) * sin(a.x), cos(a.z + a.y * 0.6) * sin(a.y)) * 0.55 + vec3(cos(b.x + b.y), cos(b.z), sin(b.y)) * 0.16) * k * min(creux[i].w * 5.0, 1.0)); /* plis continus : pas de pointes */ dm = max(dm, k * min(creux[i].w * 5.0, 1.0)); } }
 	if (fp > 0.5 && COLOR.b > 0.5) VERTEX = vec3(0.0, 0.2, 0.0);
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -56,7 +56,7 @@ void fragment() {
 		vec3 p = m == 0 ? clin(peinture) : (m == 1 ? clin(peinture2) : vec3(0.80)); float fl = 1.0 - pow(1.0 - nv, 2.0) * 0.45; al = mix(p, mix(p, vec3(p.b, p.r, p.g) * 0.8 + p * 0.4, 0.75), nacre * pow(1.0 - nv, 1.4)) * mix(1.0, fl, metal);
 		float k = metal * (1.0 - smoothstep(0.00012, 0.0005, px)); if (k > 0.01) { vec3 f = h33(floor(lp * 1900.0)) - 0.5; n = normalize(n + f * 0.14 * k); al *= 1.0 + (h31(floor(lp * 1900.0)) - 0.5) * 0.30 * k; }
 		me = metal * 0.62; ro = mix(0.42, 0.34, metal) + mat_ * 0.18; sp = 0.5; cc = 1.0 - mat_ * 0.92; cr = 0.018 + usure * 0.12;
-		float g = max(dm, usure * 0.7) * smoothstep(0.42, 0.62, n1 * 0.6 + n2 * 0.5 + dm * 0.18); if (g > 0.0) { al = mix(al, vec3(0.30, 0.29, 0.28), g * 0.85); me = mix(me, 0.7, g); ro = mix(ro, 0.55, g); cc *= 1.0 - g; }
+		float g = max(dm * 0.8, usure * 0.7) * smoothstep(0.50, 0.66, n1 * 0.6 + n2 * 0.5 + dm * 0.10); if (g > 0.0) { al = mix(al, vec3(0.30, 0.29, 0.28), g * 0.85); me = mix(me, 0.7, g); ro = mix(ro, 0.55, g); cc *= 1.0 - g; }
 	} else if (m == 2) { al = vec3(0.010, 0.010, 0.012); ro = 0.10; sp = 0.55; cc = 0.6; }
 	else if (m == 3) { al = vec3(0.018) * (0.8 + 0.4 * n2); ro = 0.82; sp = 0.35; }
 	else if (m == 4) { al = clin(jante); me = 1.0; ro = 0.10; }

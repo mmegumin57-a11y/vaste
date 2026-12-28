@@ -3,7 +3,7 @@ class_name Menu extends CanvasLayer
 const COUL := ["b3121a", "d8320c", "e8720c", "f0b010", "f4e04a", "63a50c", "1c7a3c", "0c7a6a", "18a8c0", "1f6fd8", "14306e", "3a2a9a", "7a2ab0", "c8389a", "f08ab0", "6a3a1c", "c8a878", "e8e6de", "f4f4f4", "a8acb2", "5a5e64", "2c3036", "101114", "0a1018"]
 const NEONS := ["ff2a3a", "ff7a18", "ffd23a", "4aff5a", "24f0d0", "2a9aff", "7a4aff", "ff3ac8", "f4f8ff"]
 const FIN := [["Verni", 0.0, 0.0, 0.0], ["Métallisé", 0.65, 0.0, 0.0], ["Nacré", 0.45, 0.0, 1.0], ["Satiné", 0.35, 0.5, 0.0], ["Mat", 0.1, 1.0, 0.0], ["Chrome", 1.0, 0.0, 0.0]]
-const PERF := [["moteur", "Moteur", "vitesse", "Puissance et vitesse de pointe"], ["pneus", "Pneus", "pneu", "Adhérence en virage"], ["freins", "Freins", "frein", "Distance de freinage"], ["turbo", "Nitro", "eclair", "Vitesse de recharge"]]
+const PERF := [["moteur", "Moteur", "vitesse", "Puissance et vitesse de pointe"], ["pneus", "Pneus", "pneu", "Adhérence en virage"], ["freins", "Freins", "frein", "Distance de freinage"], ["turbo", "Nitro", "eclair", "À installer, puis recharge plus vite"]]
 const LIEUX := [["Garage Hélios", "garage", [100, 402, PI], 0], ["Port-Solane", "boutique", [430, 2560, 0.0], 1], ["Vieux-Port", "ancre", [60, 2700, PI], 1], ["Circuit de la Cala", "drapeau", [2470, 2140, 0.6], 6], ["Lac des Brumes", "brume", [-1500, 90, 1.4], 4], ["Académie des Étoiles", "etoile", [-2500, -420, 1.1], 4], ["Arbre-Soleil", "soleil", [980, -1600, 0.4], 5], ["Col de la Couronne", "neige", [-1024, -1980, 0.0], 3], ["Mer de sable", "pneu", [2740, 1270, 0.8], 2], ["Cratère Ardent", "eclair", [2890, -2560, 0.3], 8], ["Jungle de Sélène", "moto", [-2100, 1500, 0.0], 7], ["Aérodrome", "avion", [800, 1262, -1.22], 0]]
 var jeu: Node
 var G: Garage
@@ -141,7 +141,8 @@ func _identite(id: String, y: float) -> void: ## nom, marque, étoiles, indice
 	var c := UI.colonne(1, [l, UI.ombre(UI.texte(f.nom, 52 if not bas() else 42, 800), 0.6, 12), UI.ombre(UI.texte("%s · %s" % [f.marque, Catalogue.type(id)], 21, 500, Color(1, 1, 1, 0.80)))]); R.add_child(c); UI.ancre(c, Control.PRESET_BOTTOM_LEFT, 36, y); UI.apparait(c, 14.0)
 func _mesures(id: String, tout := false) -> Control: ## barres de performances réelles, améliorations et rang compris ; tout : avec les freins et la nitro
 	var f := Catalogue.fiche(id); var v := Vehicule.valeurs(id, Sauve.perso(id)); var L := UI.colonne(9 if not bas() else 5); var M: Array = [["Vitesse", UI.vitesse(v.vmax), float(v.vmax) / 430.0], ["Accélération", "%d ch" % int(float(v.kw) * 1.36), sqrt(minf(float(v.kw) / float(f.kg), 1.0))], ["Adhérence", "%.2f g" % float(v.grip), float(v.grip) / 2.5], ["Tout-terrain", "", maxf(float(f.off), 0.04)]]
-	if tout: M.append_array([["Freinage", "+%d %%" % roundi((v.frein - 1.0) * 100.0), (v.frein - 1.0) / 0.21], ["Recharge de la nitro", "+%d %%" % roundi((v.turbo - 1.0) * 100.0), (v.turbo - 1.0) / 0.66]])
+	if tout: M.append_array([["Freinage", "+%d %%" % roundi((v.frein - 1.0) * 100.0), (v.frein - 1.0) / 0.21]])
+	if tout and (Catalogue.nitro(id) > 0 or int(Sauve.perso(id).get("turbo", 0)) > 0): M.append_array([["Recharge de la nitro", "+%d %%" % roundi((v.turbo - 1.0) * 100.0), (v.turbo - 1.0) / 0.66]])
 	for q: Array in M:
 		var t := UI.ligne(8, [UI.texte(q[0], 17, 600), UI.pousse(), UI.texte(q[1], 17, 500, UI.GRIS)]); L.add_child(UI.colonne(5, [t, UI.jauge(q[2], UI.BLANC, 268, 6)]))
 	return L
@@ -214,6 +215,7 @@ func _p_atelier() -> void:
 		c.add_child(UI.texte("Éclairage sous la caisse", 20, 700)); c.add_child(_pastilles(NEONS, p.get("neon", ""), func(q: String) -> void: _regle("neon", q))); c.add_child(UI.bouton("Éteindre", "fermer", func() -> void: _regle("neon", null), "verre", 52)); var n := UI.texte("Le néon éclaire la route la nuit et se reflète sur la chaussée mouillée.", 17, 500, UI.GRIS); n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; c.add_child(n)
 	else:
 		for q: Array in PERF:
+			if q[0] == "turbo" and Catalogue.nitro(sel) == 0 and int(p.get("turbo", 0)) == 0: c.add_child(UI.ligne(12, [UI.icone(q[2], 32, UI.GRIS), UI.texte("Nitro", 20, 700, UI.GRIS), UI.pousse(), UI.texte("Réservée aux sportives", 16, 500, UI.GRIS)])); continue
 			var n := int(p.get(q[0], 0)); var prix := int(roundf(float({3: 4000, 4: 9000, 5: 18000}[f.etoiles]) * [1.0, 2.2, 4.0, 0.0][n] / 100.0) * 100.0); var pts := UI.ligne(5); for i in 3: var d := Panel.new(); d.custom_minimum_size = Vector2(26, 7); d.size_flags_vertical = Control.SIZE_SHRINK_CENTER; d.add_theme_stylebox_override("panel", UI.boite(UI.VERT if i < n else Color(1, 1, 1, 0.18), 3.5)); pts.add_child(d)
 			var b := UI.bouton("Max" if n >= 3 else UI.nombre(prix), "" if n >= 3 else "credit", func() -> void: _ameliorer(q[0], n + 1, prix), "verre" if n >= 3 else "plein", 50); b.disabled = n >= 3
 			c.add_child(UI.ligne(12, [UI.icone(q[2], 32), UI.colonne(4, [UI.texte(q[1], 20, 700), pts]), UI.pousse(), b])); c.add_child(UI.texte(q[3], 16, 500, UI.GRIS))

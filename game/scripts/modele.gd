@@ -60,10 +60,19 @@ var plie := 0.0
 var plie_v := false
 var jets: Array[MeshInstance3D] = []
 var phares: Array[SpotLight3D] = []
-func cabosser(p: Vector3, dirv: Vector3, f: float) -> void:
+func cabosser(p: Vector3, dirv: Vector3, f: float, force := 0.0) -> void: ## f : enfoncement en mètres. Un choc au même endroit creuse la bosse, un petit choc n'efface jamais une grosse
 	var B: Array = mat.get_shader_parameter("bosses") if mat.get_shader_parameter("bosses") else [Vector4(), Vector4(), Vector4(), Vector4(), Vector4(), Vector4()]; var C: Array = mat.get_shader_parameter("creux") if mat.get_shader_parameter("creux") else [Vector4(), Vector4(), Vector4(), Vector4(), Vector4(), Vector4()]
-	var k := nb % 6; nb += 1; B[k] = Vector4(p.x, p.y, p.z, 0.55 + f * 1.8); C[k] = Vector4(dirv.x, dirv.y, dirv.z, f); mat.set_shader_parameter("bosses", B); mat.set_shader_parameter("creux", C); vitre.set_shader_parameter("fissure", clampf(nb * 0.12, 0.0, 0.8))
-func neuf_etat() -> void: nb = 0; var z := [Vector4(), Vector4(), Vector4(), Vector4(), Vector4(), Vector4()]; mat.set_shader_parameter("bosses", z); mat.set_shader_parameter("creux", z.duplicate()); vitre.set_shader_parameter("fissure", 0.0)
+	var k := -1; var mini_ := 0
+	for i in 6:
+		if C[i].w > 0.0 and Vector3(B[i].x, B[i].y, B[i].z).distance_to(p) < 0.55: k = i
+		if C[i].w < C[mini_].w: mini_ = i
+	nb += 1; fend = clampf(fend + force * 0.022, 0.0, 0.85)
+	if k >= 0: dirv = (dirv * f + Vector3(C[k].x, C[k].y, C[k].z) * C[k].w).normalized(); f = minf(maxf(C[k].w, f) + minf(C[k].w, f) * 0.35, Conduite.CHOC_TOLE_MAX); p = p.lerp(Vector3(B[k].x, B[k].y, B[k].z), 0.5)
+	elif f <= C[mini_].w: return
+	else: k = mini_
+	B[k] = Vector4(p.x, p.y, p.z, 0.55 + f * 1.5); C[k] = Vector4(dirv.x, dirv.y, dirv.z, f); mat.set_shader_parameter("bosses", B); mat.set_shader_parameter("creux", C); vitre.set_shader_parameter("fissure", fend)
+var fend := 0.0
+func neuf_etat() -> void: nb = 0; fend = 0.0; var z := [Vector4(), Vector4(), Vector4(), Vector4(), Vector4(), Vector4()]; mat.set_shader_parameter("bosses", z); mat.set_shader_parameter("creux", z.duplicate()); vitre.set_shader_parameter("fissure", 0.0)
 func replier(o: bool) -> void: plie_v = o
 func maj(v: Vehicule, dt: float) -> void: ## feux, tableau de bord, roues repliées
 	mat.set_shader_parameter("cadran", Vector4(absf(v.vit) * 3.6, v.regime, v.rapport, 1.0)); mat.set_shader_parameter("frein", 1.0 if v.frein > 0.1 or v.main > 0.1 else 0.0); mat.set_shader_parameter("phares", feu); mat.set_shader_parameter("feux", maxf(feu, 0.25)); mat.set_shader_parameter("chaud", 1.0 if v.pousse else v.regime * v.gaz * 0.5)

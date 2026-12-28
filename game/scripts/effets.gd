@@ -40,7 +40,9 @@ func eclabousse(p: Vector3, f: float) -> void:
 	for i in 4: emettre(4, p, Vector3.ZERO, 0.4 * f, 2.6 * f, 2.6, Color(1, 1, 1, 0.8), 0.0, 0.0)
 func etincelles(p: Vector3, v: Vector3, f: float) -> void:
 	for i in int(clampf(f * 9.0, 4.0, 46.0)): emettre(5, p, v * 0.35 + _a(2.6 + f * 0.5) + Vector3.UP * 1.5, 0.012, 0.0, rng.randf_range(0.25, 0.8), Color(1.0, 0.62, 0.22), -9.0, 0.7)
-	if f > 3.0: for i in 5: emettre(0, p + _a(0.2), v * 0.3 + _a(0.6), 0.3, 1.5, 1.0, Color(0.55, 0.54, 0.52, 0.35), 0.3)
+	if f > 5.0: # morceaux de plastique et de verre projetés
+		for i in int(clampf(f * 1.6, 6.0, 34.0) * (1.0 if World.hq else 0.5)): var g := rng.randf(); emettre(7, p + _a(0.2), v * rng.randf_range(0.3, 0.9) + _a(1.4 + f * 0.12) + Vector3.UP * rng.randf_range(0.5, 3.5), rng.randf_range(0.02, 0.065), 0.0, rng.randf_range(0.8, 1.7), Color(0.75, 0.80, 0.84) if g < 0.3 else Color(0.03, 0.03, 0.035) * (0.5 + g), -9.0, 0.35)
+	if f > 3.0: for i in int(clampf(f * 0.8, 5.0, 14.0)): emettre(0, p + _a(0.2), v * 0.3 + _a(0.6), 0.3, 1.5, 1.0, Color(0.55, 0.54, 0.52, 0.35), 0.3)
 func confettis(p: Vector3, n: int) -> void:
 	for i in n: emettre(7, p + _a(0.6), _a(3.5) + Vector3.UP * rng.randf_range(4.0, 11.0), rng.randf_range(0.03, 0.06), 0.0, rng.randf_range(2.5, 5.0), Color.from_hsv(rng.randf(), 0.75, 0.95), -2.6, 0.9)
 func suivre(v: Vehicule) -> void:
@@ -90,6 +92,7 @@ func _vehicule(suivi: Array, dt: float) -> void:
 	if tic and v.pousse:
 		var T: Array = v.d.get("tuyeres", [[-0.35, v.d.h * 0.30, v.d.l * 0.5], [0.35, v.d.h * 0.30, v.d.l * 0.5]]) if v.genre != "bateau" else []
 		for a: Array in T: emettre(6, v.global_transform * Vector3(a[0], a[1], a[2]), vel + B.z * 7.0 + _a(0.25), 0.13, 0.30, 0.10, Color(0.35, 0.55, 1.0, 0.9), 0.0, 1.0)
+	if tic and v.degats > 0.35 and v.degats <= 0.55 and v.genre == "voiture" and rng.randf() < 0.22: emettre(0, v.global_transform * Vector3(rng.randf_range(-0.3, 0.3), v.d.h * 0.62, -v.d.l * 0.40), vel * 0.7 + Vector3.UP * 1.0 + _a(0.2), 0.12, 1.1, 1.1, Color(0.90, 0.92, 0.94, 0.26), 0.7) # vapeur du radiateur percé
 	if tic and v.degats > 0.55 and v.moteur_on and rng.randf() < v.degats * 0.35: emettre(0, v.global_transform * Vector3(0, v.d.h * 0.7, -v.d.l * 0.36), vel * 0.7 + Vector3.UP * 1.2 + _a(0.3), 0.25, 1.9, 1.6, Color(0.20, 0.20, 0.21, 0.45 * v.degats), 0.9)
 func phares(v: Vehicule, nuit: float, dt: float) -> void: ## éclaire devant le véhicule du joueur
 	var on: bool = is_instance_valid(v) and v.moteur_on and v.m.feu > 0.1; ph.light_energy = lerpf(ph.light_energy, (14.0 + 96.0 * nuit) * (1.0 if World.hq else 0.14) if on else 0.0, 1.0 - exp(-dt * 10.0)); ph.visible = ph.light_energy > 0.05 and is_instance_valid(v); if not ph.visible: jeu.main.meteo.phare(Vector3.ZERO, Vector3.FORWARD, 0.0); return
