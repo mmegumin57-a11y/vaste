@@ -3,8 +3,9 @@ uniform vec4 bosses[10]; // point du choc + rayon
 uniform vec4 creux[10]; // direction de poussée + enfoncement, en mètres
 uniform int nbosses = 0;
 uniform float demi = 2.2; // demi-longueur de la voiture : l'habitacle résiste mieux que l'avant et l'arrière
-uniform int ouvert = 0; // pièces dessinées à part : 1 capot, 2 pare-chocs avant, 4 pare-chocs arrière
+uniform int ouvert = 0; // pièces dessinées à part : 1 capot, 2 pare-chocs avant, 4 pare-chocs arrière, 8 porte gauche, 16 porte droite
 uniform int garde = 0; // ne dessine que cette pièce
+uniform vec2 z_po[18]; uniform int z_npo = 0; uniform vec4 z_pi; // portières : contour vu de côté (z, y), limite intérieure (épaisseur, ceinture, pente au-dessus), limite extérieure ; épaisseur négative : verrière, entière si z vaut 1
 uniform vec3 z_cp[4]; uniform vec2 z_cy; uniform vec3 z_cb; uniform vec2 z_av; uniform vec2 z_ar;
 vec3 enfonce(vec3 p, inout float k_) { // le métal se tasse dans la direction du choc et plisse en accordéon ; ne dépend que de la position : aucune fente entre les tôles
 	vec3 o = p; float cel = 1.0 - 0.25 * smoothstep(0.62, 0.30, abs(o.z) / demi);
@@ -17,7 +18,14 @@ vec3 enfonce(vec3 p, inout float k_) { // le métal se tasse dans la direction d
 	}
 	return p;
 }
+int portiere(vec3 p) { // 8 : porte gauche, 16 : porte droite
+	if (abs(p.x) < z_pi.x + max(p.y - z_pi.y, 0.0) * z_pi.z || abs(p.x) > z_pi.w) return 0;
+	bool d = false; vec2 a = z_po[z_npo - 1];
+	for (int i = 0; i < z_npo; i++) { vec2 b = z_po[i]; if ((a.y > p.y) != (b.y > p.y) && p.z < a.x + (b.x - a.x) * (p.y - a.y) / (b.y - a.y)) d = !d; a = b; }
+	return d ? (p.x < 0.0 || (z_pi.x < 0.0 && z_pi.z > 0.5) ? 8 : 16) : 0;
+}
 int piece(vec3 p) { // à quelle pièce détachable appartient ce point de la carrosserie
+	if (z_npo > 0 && ((ouvert | garde) & 24) != 0) { int q = portiere(p); if (q != 0) return q; }
 	float x = abs(p.x), e = 0.007 * sin(p.x * 61.0) + 0.005 * sin(p.x * 143.0 + p.z * 90.0);
 	if (p.z < z_av.x && p.y < z_av.y + e) return 2;
 	if (p.z > z_ar.x && p.y < z_ar.y + e) return 4;

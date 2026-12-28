@@ -277,3 +277,13 @@ Réglages, Partie, « Mode admin » : prête les 43 véhicules. Le couper ne ret
 - **À faire après une mise à jour** : `python tools/alleger.py`, sinon le rendu téléphone lit les anciens modèles (sous Windows, mettre `PYTHONUTF8=1` devant si la commande s'arrête sur une flèche).
 - **Vérifié** : marche, course, saut, chutes, glissade, choc à moto, tous les accessoires, une vingtaine de véhicules, rendus PC et téléphone. Coût en ville : 0,1 ms au plus sur 9,4 ms par image.
 - **Reste** : en vue conducteur, les mains sont encore les anciens gants de cuir. Pas essayé sur un vrai iPhone. Une perte de la carte graphique au démarrage d'un essai, avec trois parties lancées ensemble ; elle n'est pas revenue sur les essais suivants.
+
+## 28/12/2026 : monter et descendre des véhicules (Livio)
+
+- **Pour le joueur** : Rato marche jusqu'à la porte, l'ouvre, s'installe et la referme. Chaque famille a son geste : portes battantes, en ciseaux ou en papillon, portes coulissantes des avions et du bus, verrières qui se lèvent, trappe du sous-marin, échelle dépliable du jet et de l'échassier, dôme de la soucoupe, jambe par-dessus la selle, sangles du réacteur dorsal. Porte bloquée par un mur : il passe par l'autre côté.
+- **Sauter en marche** : au-dessus de 18 km/h, appuyer deux fois. Il roule sur lui-même s'il va lentement, s'étale sinon.
+- **Jamais bloquant** : un nouvel appui saute l'animation, et on peut accélérer ou marcher avant la fin. Repartir pendant l'approche annule.
+- **Vue conducteur** : les gants sont remplacés par les vraies mains, manches et jambes de Rato. Sur les deux-roues, la vue part de ses yeux.
+- **Technique** : `embarque.gd` (gestes), `portes.py` (formes, `p_*.vmsh` et `portes.json`), `tole.gdshaderinc` (découpe). La carrosserie n'est pas modifiée. `jeu.monter(v)` et `mettre_au_volant()` restent instantanés pour les courses, le garage et les essais.
+- **Vérifié** : les 23 véhicules à portières ouverts un par un, une vingtaine de montées, sept descentes, sauts, deux côtés bloqués, geste interrompu, course lancée en plein geste, mer, pente, rendus PC et téléphone, essais de physique. Coût : dans la marge d'erreur des mesures (environ 9,7 ms par image en vue conducteur, avec ou sans le corps).
+- **Reste** : changer de place une fois assis n'existe pas. Le rendu téléphone a été vu sur ce PC, pas sur un vrai iPhone.
