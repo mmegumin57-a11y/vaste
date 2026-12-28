@@ -638,6 +638,63 @@ V['atlas'] = (dict(nez=.30, poupe=.16, creux=.028, aile=.30, bombe=2.8, flare=(.
     matbas=PLASTIC, march=PLASTIC, rarche=.020, mir=(PAINT, GLOSS), hmat=CHROME, seuil=.055, poches=atlas_poches, details=atlas_details, levres=dict(go=(.013, CHROME), ph=(.006, GLOSS), ve=(.006, PLASTIC), ga=(.006, PLASTIC), ar=(.006, GLOSS), dif=(.006, PLASTIC)),
     joints=dict(sd=[[(.82, 1.020), (.92, .74), (.86, .405), (-.10, .405), (-.12, 1.050)], [(-.10, .405), (-.90, .405), (-.98, .70), (-1.18, .90), (-1.16, 1.085)]], tp=[[(2.20, -.05), (2.18, .40), (2.06, .60), (1.60, .690), (1.06, .715)]], bk=[[(1.095, .600), (.66, .610), (.565, .56), (.545, .40), (.545, -.05)]])),
     [('r_atlas', lambda M, f, rim: ([branche(M, f, rim, i * PI / 5, (.022, .026, .040, .062), (.036, .030, .022), METAL, .60, .10, 7, 1.5, None, bout=-.003) for i in range(10)], [branche(M, f * .90, rim, (i + .5) * PI / 5 + .02, (.014, .016, .024), (.028, .022), GLOSS, .55, .10, 5, 1.4, None, bout=-.002) for i in range(10)] if M.fin else None), dict(r=.385, w=.255, rim=.292, bord=METAL, filet=CHROME, moyeu=METAL, ecrou=5))])
+# ---------- Taxi et patrouille : la Solane au travail ; mêmes tôles, boucliers et entourages noirs, jantes de service, équipement et livrée propres à chacun
+TRAITS = {'T': [[(0, 1), (.7, 1)], [(.35, 1), (.35, 0)]], 'A': [[(0, 0), (.35, 1), (.7, 0)], [(.14, .36), (.56, .36)]], 'X': [[(0, 0), (.7, 1)], [(0, 1), (.7, 0)]], 'I': [[(.1, 0), (.1, 1)]], 'P': [[(.05, 0), (.05, 1), (.6, 1), (.6, .48), (.05, .48)]], 'R': [[(.05, 0), (.05, 1), (.6, 1), (.6, .48), (.05, .48)], [(.3, .48), (.65, 0)]], 'O': [[(.05, 0), (.05, 1), (.62, 1), (.62, 0), (.05, 0)]], 'U': [[(.05, 1), (.05, 0), (.62, 0), (.62, 1)]], 'L': [[(.05, 1), (.05, 0), (.6, 0)]], 'E': [[(.6, 1), (.05, 1), (.05, 0), (.6, 0)], [(.05, .52), (.5, .52)]], '1': [[(.05, .8), (.3, 1), (.3, 0)]], '4': [[(.5, 0), (.5, 1), (.05, .32), (.68, .32)]], '7': [[(.05, 1), (.65, 1), (.25, 0)]]}
+def lettres(mot, h, pas=.92): # traits d'un mot en capitales : lignes (u vers la droite, v vers le haut), centrées en u
+    o = []; u = 0.
+    for c in mot: o += [A(q) * h + [u, 0] for q in TRAITS[c]]; u += (.42 if c == 'I' else pas) * h
+    m = (u - (pas - .7) * h) / 2; return [q - [m, 0] for q in o]
+def ecrire(C, mot, h, w, mat, f, pas=9.): # f(u, v) -> position, normale ; traits plats posés à 1,5 mm ; pas : longueur maximale d'un morceau, sur une tôle bombée
+    for q in lettres(mot, h):
+        for a, b in zip(q[:-1], q[1:]): d = unit(b - a) * w * .5; g = A(-d[1], d[0]); t = np.linspace(0, 1, 2 + int(np.linalg.norm(b - a) / pas))[:, None]; m = (a - d) * (1 - t) + (b + d) * t; K = np.stack([m - g, m + g], 1); P, N = f(K); P = P + N * .0015; C.grid(P, mat, np.cross(P[1, 0] - P[0, 0], P[0, 1] - P[0, 0]) @ N[0, 0] < 0, N=N)
+def flancs(e, M_, mot, h, w, mat, x, y, off=.004): # le même mot sur les deux flancs, lisible des deux côtés
+    sd = e['sd']
+    for s in (1, -1):
+        def f(K, s=s): P, N = sd.at(np.stack([x + s * K[..., 0], y + K[..., 1]], -1)); k = A(1, 1, s); return (P + N * off) * k, N * k
+        ecrire(M_, mot, h, w, mat, f)
+def epaule(x): return .030 * (.80 - x) / 1.80 # montée de la ligne d'épaule vers l'arrière
+def damier(e, y0, y1, a, b, n, mat): # deux rangs de carreaux en quinconce, parallèles à la ligne d'épaule
+    H, sd = e['H'], e['sd']; x = np.linspace(a, b, n + 1); h = (y1 - y0) / 2
+    for i in range(n): k = i % 2; q = [[(x_, y0 + (k + j) * h + epaule(x_)) for x_ in x[i:i + 2]] for j in (0, 1)]; sd.strip(H, *q, mat, .0022, 2, n=2)
+def baguettes(e): # protections noires des portes
+    H, sd, d0 = e['H'], e['sd'], e['d0']
+    for a, b in ((.80, -.03), (-.08, -.93)): q = np.linspace(a, b, 8 if d0 else 3); P_, N = sd.at(np.stack([q, np.full(len(q), .430)], 1)); H.bar(P_ + N * .004, .050 * np.clip(bouts(P_, .04), .5, 1), .016, PLASTIC, N, .4)
+def toit_(e, x, z): p, n = toit_pt(e, np.atleast_1d(x), np.atleast_1d(np.abs(z))); return p * np.stack([np.ones(len(p)), np.ones(len(p)), np.sign(np.atleast_1d(z) + 1e-9)], 1), n
+def antenne(C, p, l, d0, inc=.35): p = A(p); C.lathe([(-.010, .020), (.004, .018), (.020, .009), (.028, .0005)], p, (0, 1, 0), 12 if d0 else 6, PLASTIC); C.tube([p + [0, .015, 0], p + [-l * inc * .5, l * .52, 0], p + [-l * inc, l, 0]], .0035, 5 if d0 else 3, PLASTIC)
+def taxi_details(e):
+    solane_details(e); C, H, d0 = e['C'], e['H'], e['d0']; baguettes(e); damier(e, .650, .738, .80, -.043, 10 if d0 else 6, PAINT2); damier(e, .650, .738, -.072, -1.00, 11 if d0 else 7, PAINT2)
+    # lumineux : socle galbé posé sur le pavillon, lanterne en trapèze, mot sur les deux faces
+    y = float(toit_(e, -.12, 0)[0][0][1]); z = np.linspace(-.27, .27, 9 if d0 else 4); p, _ = toit_(e, np.full(len(z), -.12), z); C.bar(p + [0, .010, 0], .17 * np.clip(bouts(p, .05), .6, 1), .036, PLASTIC, (0, 1, 0), .4)
+    q = [(s_ * a, b, c) for s_, L in ((-1, ((.250, .034, .026), (.244, .046, .040), (.226, .056, .050), (.195, .060, .052))), (1, ((.195, .060, .052), (.226, .056, .050), (.244, .046, .040), (.250, .034, .026)))) for a, b, c in L]; loft_ = Mesh(); loft(loft_, [(a, y + .092, b, b, c, 4.) for a, b, c in q], NEON, 8 if d0 else 5, 20 if d0 else 10); C.join(loft_, False, rot((0, 1, 0), PI / 2), (-.12, 0, 0))
+    for s in (1, -1): ecrire(C, 'TAXI', .066, .013, GLOSS, lambda K, s=s: (np.stack([np.full(K.shape[:2], -.12 + s * .0535), y + .059 + K[..., 1], -s * K[..., 0]], -1), np.broadcast_to(A(s, 0, 0.), K.shape[:2] + (3,))))
+    p, _ = toit_(e, -.86, 0); antenne(C, p[0], .30, d0)
+def police_details(e):
+    solane_details(e); C, H, d0, sd, ft = e['C'], e['H'], e['d0'], e['sd'], e['ft']; baguettes(e)
+    for c_ in H.C: c_[(c_[:, 3] * 255 / 8).astype(int) == NEON, 3] = (LAMP + .5) * 8 / 255 # le bleu reste à la rampe
+    # portes claires à bord incliné, filet, mot et numéro
+    for k, (a, b, c, d) in enumerate(((.700, .623, -.036, -.040), (-.074, -.070, -.945, -1.050))): sd.strip(H, [(a, .475), (c, .475)], [(b, .738 + epaule(b)), (d, .738 + epaule(d))], WHITE, .0022, 6, n=10 if d0 else 4); sd.strip(H, [(a + .010, .322), (c, .322)], [(a, .398), (c, .398)], WHITE, .0022, 3, n=8 if d0 else 4)
+    for k in range(3 if d0 else 2): sd.strip(H, [(.740 + k * .070, .475), (.705 + k * .070, .475)], [(.663 + k * .070, .737), (.628 + k * .070, .738)], ACCENT, .0022, 5, n=2)
+    if d0: flancs(e, C, 'PATROUILLE', .095, .017, GLOSS, -.50, .610)
+    f = lambda K: (lambda p, n: (p.reshape(K.shape[:2] + (3,)) + n.reshape(K.shape[:2] + (3,)) * .007, n.reshape(K.shape[:2] + (3,))))(*toit_(e, (-.62 + K[..., 1]).ravel(), K[..., 0].ravel())); ecrire(C, '47', .30, .050, WHITE, f, .05) # numéro de toit, lu de derrière
+    # rampe : semelle profilée sur deux pieds, blocs lumineux séparés, haut-parleur central
+    y = float(toit_(e, -.10, 0)[0][0][1]); [H.rbox((-.10, y + .006, .47), (.12, .070, .05), .012, PLASTIC)]; z = np.linspace(-.60, .60, 9 if d0 else 3); C.bar(np.stack([-.10 - .05 * np.abs(z / .6) ** 2, np.full(len(z), y + .048), z], 1), .30, .026, PLASTIC, (0, 1, 0), .45)
+    for i, z_ in enumerate((.17, .30, .43) if d0 else (.23, .43)): w = .118 if d0 else .19; H.rbox((-.10 - .05 * (z_ / .6) ** 2, y + .091, z_), (.235, .062, w), .018, NEON)
+    H.rbox((-.142, y + .090, .555), (.200, .060, .105), .026, NEON); C.rbox((-.10, y + .091, 0), (.225, .060, .20), .014, PLASTIC); [C.box((.0135, y + .078 + k * .013, 0), (.004, .005, .15), CHROME) for k in ((0, 1, 2) if d0 else ())]
+    # pare-buffle, projecteurs de recherche, antennes
+    x = float(ft.at(A(.45, .20))[0].reshape(-1, 3)[0][0]); H.bar([(x + .010, .270, .235), (x + .075, .300, .235), (x + .080, .56, .235), (x + .060, .640, .235)], .055, .022, PLASTIC, (1, 0, 0), .45) if d0 else H.bar([(x + .06, .28, .235), (x + .07, .64, .235)], .055, .022, PLASTIC, (1, 0, 0), .45)
+    [C.tube([(x + .072, y_, -w), (x + .092, y_, 0), (x + .072, y_, w)], .017, 9 if d0 else 5, PLASTIC) for y_, w in ((.355, .30), (.585, .30))]; H.bar([(x - .06, .300, .235), (x + .075, .300, .235)], .040, .030, PLASTIC, (0, 1, 0), .4)
+    p, _ = toit_(e, [-.82, -.82], [.30, -.30]); [antenne(C, q, l, d0) for q, l in zip(p, (.42, .26))]
+def service(id, dt, roue, **k): # recette de la Solane, avec l'équipement de service
+    o = dict(V['solane'][0], details=dt, mir=(PLASTIC, PLASTIC), hmat=PLASTIC, march=PLASTIC, matbas=PLASTIC, levres=dict(V['solane'][0]['levres'], ph=(.006, GLOSS), go=(.012, PLASTIC), ar=(.006, GLOSS)), **k); V[id] = (o, [roue])
+def r_taxi(M, f, rim): # enjoliveur plein à neuf fentes, dôme central
+    d0 = M.fin; M.lathe([(f * .985, rim - .004), (f * 1.0, rim - .016), (f * .93, rim - .052), (f * .97, rim * .52), (f * 1.01, rim * .30), (f * 1.05, rim * .22), (f * 1.06, .0005)], (0, 0, 0), (0, 0, 1), 54 if d0 else 18, METAL, sharp=(1,))
+    for a in np.arange(9 if d0 else 6) * 2 * PI / (9 if d0 else 6): M.bar([(np.cos(a) * (rim - .070), np.sin(a) * (rim - .070), f * .945), (np.cos(a) * (rim - .030), np.sin(a) * (rim - .030), f * .968)], [.030, .052], .008, RUBBER, (0, 0, 1), .45)
+    M.lathe([(f * 1.05, .046), (f * 1.075, .043), (f * 1.085, .030), (f * 1.085, .0005)], (0, 0, 0), (0, 0, 1), 26 if d0 else 10, CHROME)
+def r_police(M, f, rim): # tôle noire à huit ouvertures, bol chromé
+    d0 = M.fin; n = 8; M.lathe([(f * .92, rim - .006), (f * .70, rim - .022), (f * .60, rim - .050)], (0, 0, 0), (0, 0, 1), 54 if d0 else 18, GLOSS); [branche(M, f * .74, rim - .018, i * 2 * PI / n, (.090, .092, .118), (.012, .016, .012), GLOSS, .80, 0., 5, 1.2, None, bout=0.) for i in range(n)]; M.lathe([(f * .56, .150), (f * .70, .118), (f * .78, .088), (f * .72, .070), (f * .72, .0005)], (0, 0, 0), (0, 0, 1), 40 if d0 else 14, GLOSS)
+    M.lathe([(f * .70, .056), (f * .98, .052), (f * 1.04, .042), (f * 1.06, .0005)], (0, 0, 0), (0, 0, 1), 30 if d0 else 10, CHROME); [M.lathe([(0, .0085), (.020, .0080), (.023, .0004)], (np.cos(a) * .078, np.sin(a) * .078, f * .75), (0, 0, 1), 6, CHROME, sharp=(1,)) for a in np.arange(5) * 2 * PI / 5 + .3] if d0 else None
+service('taxi', taxi_details, ('r_taxi', r_taxi, dict(r=.335, w=.225, rim=.232, bord=METAL, filet=None, moyeu=None)))
+service('police', police_details, ('r_police', r_police, dict(r=.335, w=.24, rim=.236, bord=GLOSS, filet=None, moyeu=None)))
 # ---------- Livreur : fourgon ; grande boîte à nez court, pare-brise géant, phares verticaux aux angles, boucliers noirs, flancs nervurés, portes battantes
 def livreur_poches(e):
     sd, ft, bk, tp = e['sd'], e['ft'], e['bk'], e['tp']
