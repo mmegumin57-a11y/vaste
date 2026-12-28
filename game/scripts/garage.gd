@@ -121,30 +121,48 @@ func _collection() -> void: ## quelques véhicules possédés garés au fond
 	var P := [[Vector3(11.0, 0, -7.6), -0.55], [Vector3(-11.0, 0, -7.6), 0.55], [Vector3(16.8, 0, -5.2), -0.75], [Vector3(-16.8, 0, -5.2), 0.75]]
 	for i in mini(L.size(), 4 if World.hq else 2): var m := Modele.neuf(L[i], 1); Sauve.habiller(m, L[i]); add_child(m); m.position = P[i][0]; m.rotation.y = P[i][1] + PI; expo.append(m)
 func montrer(v: String, silhouette := false) -> void:
-	if modele and id == v and not silhouette: Sauve.habiller(modele, v); return
+	if modele and id == v and not silhouette: Sauve.habiller(modele, v); _poser(); return
 	if modele: modele.queue_free()
 	if not silhouette and id != "": yaw = PI - 0.62
-	id = v; modele = Modele.neuf(v); plateau.add_child(modele); Sauve.habiller(modele, v); modele.position.y = 0.047 + _garde(v); modele.feu = 1.0; modele.mat.set_shader_parameter("phares", 0.55); if not silhouette: modele.scale = Vector3.ONE * 0.985; var t := modele.create_tween(); t.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(modele, "scale", Vector3.ONE, 0.35)
+	id = v; k_capot = 0.0; modele = Modele.neuf(v); plateau.add_child(modele); Sauve.habiller(modele, v); _poser(); modele.feu = 1.0; modele.mat.set_shader_parameter("phares", 0.55); if not silhouette: modele.scale = Vector3.ONE * 0.985; var t := modele.create_tween(); t.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(modele, "scale", Vector3.ONE, 0.35)
 	if not plan.is_empty(): cadrer(plan.n)
+func _poser() -> void: modele.position.y = 0.047 + _garde(id) + Modele.hauteur(id, modele.perso)
+func essayer(p: Dictionary) -> void: modele.equiper(p); _poser() ## pièce essayée avant l'achat
+var lampe: OmniLight3D # baladeuse au-dessus du moteur
+var k_capot := 0.0; var but_capot := 0.0; var but_yaw := NAN
 func _garde(v: String) -> float: ## hauteur de pose : les bateaux et engins volants reposent sur le plateau
 	var g: String = Catalogue.fiche(v).genre; return 0.55 if g in ["bateau", "sousmarin"] else (0.25 if g == "motovolante" else 0.0)
 func taille() -> Vector3: var d: Dictionary = Modele.data()[id]; return Vector3(d.get("la", 1.9), d.get("h", 1.3), d.get("l", 4.5))
 func cadrer(n: String, net := false) -> void: ## cadrages : accueil, liste, atelier, rato, invoc
 	var s := taille() if id != "" else Vector3(1.9, 1.3, 4.5); var L := maxf(s.z, s.x * 1.02); plan = {"n": n, "v": Vector3(0, s.y * 0.46 + (modele.position.y if modele else 0.0), 0), "r": L * 1.18 + 2.6, "f": 34.0, "x": 0.0, "y": -0.02, "e": 0.115, "a": 0.0}
+	but_capot = 0.0; but_yaw = NAN; var A := Modele.atelier(id)
 	match n:
 		"liste": plan.y = -0.09; plan.r *= 1.08; plan.x = 0.07
 		"boutique": plan.y = -0.09; plan.r *= 1.12; plan.x = -0.06
 		"atelier": plan.x = 0.15; plan.r *= 1.05; plan.y = -0.03
+		"moteur": # capot ouvert, vue plongeante sur le moteur
+			plan.x = 0.15; plan.r *= 1.05; plan.y = -0.03
+			if not A.is_empty(): var ar: bool = A.mo[6] == 1; but_capot = 1.0; but_yaw = 0.55 if ar else PI - 0.55; plan.v = Basis(Vector3.UP, but_yaw) * Vector3(0, s.y * 0.55, -float(A.mo[1]) * 0.80) + Vector3(0, modele.position.y if modele else 0.0, 0); plan.r = 3.3 + s.z * 0.12; plan.e = 0.56; plan.f = 32.0
+		"roues": plan.x = 0.15; plan.r *= 0.80; plan.y = -0.03; plan.e = 0.06; but_yaw = PI - 1.05
+		"caisse": plan.x = 0.15; plan.r *= 1.05; plan.y = -0.02; plan.e = 0.15
 		"rato": plan.v = Vector3(2.75, 0.95, 1.5); plan.r = 4.2; plan.f = 30.0; plan.x = 0.15; plan.e = 0.05; plan.a = -0.25
 		"invoc": plan.e = 0.055; plan.f = 40.0; plan.r = maxf(plan.r * 0.92, 6.4)
 		"banniere": plan.x = -0.15; plan.y = 0.0; plan.e = 0.09
+	if n in ["atelier", "moteur", "roues", "caisse"]: var et := clampf(1600.0 / maxf(get_viewport().get_visible_rect().size.x, 1.0), 1.0, 1.6); plan.x *= et; plan.r *= 1.0 + (et - 1.0) * 0.7 # petit écran : le panneau prend plus de place, la voiture se décale et recule
 	if rato: rato.visible = n in ["accueil", "rato"]
 	if net: vu = plan.duplicate()
 func lumiere(k: float) -> void: jour = k; b = Vector3.ONE * k
 func _process(dt: float) -> void:
 	if not ouvert: return
 	tem += dt; var k := 1.0 - exp(-dt * 5.0); for q: String in ["v", "r", "f", "x", "y", "e", "a"]: vu[q] = lerp(vu[q], plan[q], k)
-	if not glisse: vyaw = lerpf(vyaw, 0.10, 1.0 - exp(-dt * 1.6))
+	if not glisse: vyaw = lerpf(vyaw, 0.10 if is_nan(but_yaw) else 0.0, 1.0 - exp(-dt * 1.6))
+	if glisse: but_yaw = NAN if is_nan(but_yaw) else yaw # la personne tourne la voiture : on garde son angle
+	elif not is_nan(but_yaw): yaw = lerp_angle(yaw, but_yaw, 1.0 - exp(-dt * 4.0))
+	if modele and k_capot != but_capot: k_capot = move_toward(k_capot, but_capot, dt * 1.25); modele.capot(smoothstep(0.0, 1.0, k_capot))
+	if k_capot > 0.0 and modele:
+		if lampe == null: lampe = OmniLight3D.new(); lampe.omni_range = 2.6; lampe.light_color = Color(1.0, 0.96, 0.90); lampe.light_specular = 0.5; lampe.omni_attenuation = 1.2; add_child(lampe)
+		var M: Array = Modele.atelier(id).get("mo", []); if not M.is_empty(): lampe.position = plateau.basis * Vector3(0, taille().y * 0.55 + 0.95, -float(M[1]) * 1.12); lampe.light_energy = 1.3 * k_capot
+	if lampe: lampe.visible = k_capot > 0.0 and is_nan(but_yaw) == false
 	yaw += vyaw * dt; plateau.rotation.y = yaw; var e: float = clampf(float(vu.e) + el - 0.13, 0.015, 0.75); var r: float = vu.r * zoom; var a: float = vu.a; var v: Vector3 = vu.v
 	secousse = maxf(secousse - dt * 1.8, 0.0); var tr := Vector3(sin(tem * 71.0), sin(tem * 63.0 + 1.0), 0) * 0.035 * secousse * secousse
 	cam.position = v + Vector3(sin(a) * cos(e), sin(e), cos(a) * cos(e)) * r + tr; cam.position.y = maxf(cam.position.y, 0.22); cam.position.z = minf(cam.position.z, 20.5); cam.look_at(O + v, Vector3.UP); cam.fov = vu.f; cam.h_offset = float(vu.x) * r * 0.62; cam.v_offset = float(vu.y) * r * 0.62

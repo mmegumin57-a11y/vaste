@@ -116,7 +116,7 @@ func en_rail(o: bool) -> void:
 		if sol: sol.foyers.erase(v)
 	else: v.freeze = false; v.linear_velocity = -v.global_basis.z * vr; v.angular_velocity = Vector3.ZERO; v.reset_physics_interpolation(); if sol and not v in sol.foyers: sol.foyers.append(v)
 func _sur_rail(dt: float) -> void:
-	var n := P.size(); var k := int(u); var vt := minf(prof[_k(k + 2)] * mult, vmax); var ac := minf(v.c.kw * 900.0 * v.facteur / (maxf(vr, 6.0) * float(v.c.kg)), 9.0) * clampf(1.08 - vr / (v.vtop * 1.02), 0.0, 1.0); vr = move_toward(vr, vt, (ac if vt > vr else 9.5) * dt); ecart_c = move_toward(ecart_c, ecart, dt * 1.6)
+	var n := P.size(); var k := int(u); var vt := minf(prof[_k(k + 2)] * mult, vmax); var ac := minf(v.c.kw * (Conduite.WATT if v.genre in ["voiture", "quad", "moto"] else 900.0) * v.facteur / (maxf(vr, 6.0) * float(v.c.kg)), 9.0) * clampf(1.08 - vr / (v.vtop * 1.02), 0.0, 1.0); vr = move_toward(vr, vt, (ac if vt > vr else 9.5) * dt); ecart_c = move_toward(ecart_c, ecart, dt * 1.6)
 	u += vr * dt / 4.0; if boucle and u >= n: u -= n; tour += 1
 	if not boucle and u >= n - 3: u = n - 3.0; fini = true
 	k = int(u); i = k; var f := u - k; var a := pt(k, ecart_c).lerp(pt(k + 1, ecart_c), f); var b := pt(k + 2, ecart_c).lerp(pt(k + 3, ecart_c), f); var d := b - a; if d.length() < 0.1: d = -v.global_basis.z

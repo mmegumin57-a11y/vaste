@@ -35,7 +35,7 @@ static func _ecrans(n: String) -> ArrayMesh: ## les seules faces « écran » (m
 		r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	ecr_[n] = r; return r
 func _bati() -> void:
-	mat = v.m.mat.duplicate(); mat.set_shader_parameter("dedans", 1.0); mat.set_shader_parameter("fp", 0.0); mat.set_shader_parameter("car_", load("res://assets/ui/car.png")); var g: String = v.genre
+	mat = v.m.mat.duplicate(); mat.set_shader_parameter("nbosses", 0); mat.set_shader_parameter("ouvert", 0); mat.set_shader_parameter("dedans", 1.0); mat.set_shader_parameter("fp", 0.0); mat.set_shader_parameter("car_", load("res://assets/ui/car.png")); var g: String = v.genre
 	ecr = ShaderMaterial.new(); ecr.shader = load("res://shaders/ecran.gdshader"); ecr.set_shader_parameter("car_", load("res://assets/ui/car.png")); var ne: Variant = mat.get_shader_parameter("neon"); if ne != null: ecr.set_shader_parameter("neon", ne)
 	if d.has("volant"):
 		_m("k_" + v.id, self, mat)

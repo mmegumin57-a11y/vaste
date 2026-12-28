@@ -30,6 +30,8 @@ func _run() -> void:
 			for i in 12 * 120:
 				await get_tree().physics_frame; v.dir = sin(i * 0.004) * 0.5; vmax = maxf(vmax, v.vit); amax = maxf(amax, v.air); if v.global_basis.y.y < 0.3: ret += 1
 				if v.global_position.y < World.height(v.global_position.x, v.global_position.z) - 1.5: print("  SOUS LE SOL ", e[0], " ", v.global_position); break
+			if v.global_position.distance_to(p) < 60.0: # arrêtée tôt : contre quoi ?
+				var esp := v.get_world_3d().direct_space_state; for h: float in [0.4, 0.9]: var r := esp.intersect_ray(PhysicsRayQueryParameters3D.create(v.global_position + Vector3.UP * h, v.global_position + Vector3.UP * h - v.global_basis.z * 5.0, 0xFFFFFFFF, [v.get_rid()])); print("  %s bute à %.1f m de haut sur %s, pente %.0f°" % [e[0], h, (str(r.collider.name) + " à %.1f m" % v.global_position.distance_to(r.position)) if r else "rien", rad_to_deg(asin(-v.global_basis.z.y))])
 			print("%-9s relief : vmax %d km/h, saut %.1f s, retourné %.1f s, trajet %d m, dégâts %.2f, droit %.2f" % [e[0], vmax * 3.6, amax, ret / 120.0, p.distance_to(v.global_position), v.degats, v.global_basis.y.y]); _fin(v)
 	if "air" in quoi and not "carac" in quoi:
 		for id: String in ["alize", "martinet", "foudre", "cormoran"]:
@@ -66,4 +68,40 @@ func _run() -> void:
 			for i in 330: await get_tree().physics_frame; hm = maxf(hm, v.global_position.y - p0.y + 0.5); pen = maxf(pen, rad_to_deg(acos(clampf(v.global_basis.y.y, -1.0, 1.0))))
 			var vm := v.linear_velocity.length() * 3.6; var cap := rad_to_deg(wrapf(v.global_rotation.y - yaw, -PI, PI)); mur.queue_free(); v.gaz = 0.0; main.sol.force(J1); v.poser(J1, 1.898); await _att(1.5); var g0 := v.global_position; await _att(3.0); var rec := v.global_position.distance_to(g0)
 			print("%-10s 0-100 %.1f cabre %.1f | frein %.0f m plonge %.1f | volant %.2f s virage %.2f g roulis %.1f dérive %.0f | main %.0f° %.0f° %.0f° à %.0f km/h, gaz %.0f° | mur %.0f km/h cap %.0f° haut %.1f penche %.0f° choc %.0f | cale %.2f s | côte %.2f m" % [id, t, cab, df, plo, rep / 120.0, gm, rou, dv1, e1, e2, e3, vs, pu, vm, cap, hm, pen, v.get_meta("cmax", 0.0), cale, rec]); _fin(v)
+	if "frein_main" in quoi: # frein_main:mistral,brutus : la voiture tourne-t-elle vraiment quand on tire le frein à main, gaz ouverts ?
+		for id: String in quoi.get_slice(":", 1).split(","):
+			for v0: float in [15.0, 25.0, 38.0]:
+				var o := ""
+				for fm: float in [0.0, 1.0]:
+					var v := _v(id, a + dv * 160.0 + Vector3(0, 0.55, 0), yaw, v0); v.gaz = 0.5; await _att(0.5); v.gaz = 1.0; v.dir = 1.0; v.main = fm; var r := ""; var d0 := v.linear_velocity; var tr := 0.0; var p0 := v.global_position
+					for i in 4:
+						for k in 60: await get_tree().physics_frame; tr += rad_to_deg(d0.signed_angle_to(v.linear_velocity, Vector3.DOWN)); d0 = v.linear_velocity
+						r += " %.0f°(%.0f)" % [tr, absf(rad_to_deg(v.derive))]
+					var q := (v.global_position - p0); o += "  | %s :%s, avance %.0f m, écart %.0f m, fin %.0f km/h" % ["frein à main" if fm > 0.0 else "volant seul", r, q.dot(dv), absf(q.cross(dv).y), v.linear_velocity.length() * 3.6]; _fin(v); await _att(0.1)
+				print("%-9s %.0f km/h%s" % [id, v0 * 3.6, o])
+	if "glisse" in quoi: # glisse:brutus,vesta : départs sans frein à main, tenue, bascule d'un côté à l'autre, sortie
+		for id: String in quoi.get_slice(":", 1).split(","):
+			for cas: String in ["frein", "lever", "appel", "tape", "bascule", "calme"]:
+				var v := _v(id, a + dv * 160.0 + Vector3(0, 0.55, 0), yaw, 25.0); v.gaz = 0.6; await _att(0.4); var r := ""; var mx := 0.0; v.gaz = 1.0
+				match cas:
+					"frein": v.dir = 1.0; v.gaz = 0.0; v.frein = 0.8; await _att(0.45); v.frein = 0.0
+					"lever": v.dir = 1.0; await _att(0.5); v.gaz = 0.0; await _att(0.4)
+					"appel": v.dir = -1.0; await _att(0.55); v.dir = 1.0; v.gaz = 0.2; await _att(0.45)
+					"tape", "bascule": v.dir = 1.0; v.main = 1.0; await _att(0.35); v.main = 0.0
+					"calme": v.dir = 0.6; v.gaz = 0.5; await _att(0.45)
+				if cas != "calme": v.gaz = 0.9; v.dir = 0.5
+				for i in 4: await _att(0.4); r += " %.0f°" % rad_to_deg(v.derive); mx = maxf(mx, absf(v.derive))
+				if cas == "bascule": v.dir = -1.0; r += " | bascule"; for i in 5: await _att(0.25); r += " %.0f°" % rad_to_deg(v.derive)
+				var vf := v.vit * 3.6; v.dir = 0.0; v.gaz = 0.0; var su := v.surface; var pi := ""; for i in 5: await _att(0.18); pi += " %.0f°" % rad_to_deg(v.derive)
+				print("%-9s %-8s%s | %.0f km/h sol %d>%d, sortie%s" % [id, cas, r, vf, su, v.surface, pi]); _fin(v); await _att(0.1)
+	if "accident" in quoi: # accident:mistral,brutus : choc de face dans une voiture arrêtée, puis dans un mur, accélérateur enfoncé
+		for id: String in quoi.get_slice(":", 1).split(","):
+			for cas: Array in [["voiture", 14.0], ["voiture", 28.0], ["mur", 14.0], ["mur", 28.0]]:
+				var p0 := a + dv * 160.0 + Vector3(0, 0.55, 0); var v := _v(id, p0, yaw); var o: Vehicule = null; var mur := StaticBody3D.new()
+				if cas[0] == "voiture": o = _v("solane", p0 + dv * 22.0 + dv.cross(Vector3.UP) * 0.4, yaw); o.joueur = false; o.main = 1.0
+				else: var cs := CollisionShape3D.new(); var bo := BoxShape3D.new(); bo.size = Vector3(60.0, 6.0, 1.0); cs.shape = bo; mur.add_child(cs); main.add_child(mur); mur.global_transform = Transform3D(Basis(Vector3.UP, yaw), p0 + dv * 20.0)
+				await _att(0.8); v.linear_velocity = dv * float(cas[1]); v.gaz = 1.0; v.set_meta("cmax", 0.0); var t := 0; while v.get_meta("cmax") < 0.9 and t < 300: await get_tree().physics_frame; t += 1
+				var r := ""; for x: float in [0.1, 0.4, 0.5, 1.0, 2.0]: await _att(x); r += " %.0f" % (v.vit * 3.6)
+				print("%-9s %s à %.0f km/h : vitesse après 0,1 0,5 1 2 4 s :%s | force %.1f, dégâts %.2f, bosses %d%s" % [id, cas[0], cas[1] * 3.6, r, v.get_meta("cmax"), v.degats, v.m.nb, "" if o == null else " | autre : dégâts %.2f, poussée de %.0f m" % [o.degats, o.global_position.distance_to(p0 + dv * 22.0)]]); _fin(v); if o: _fin(o)
+				mur.queue_free(); await _att(0.1)
 	print("durée %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0)); get_tree().quit()

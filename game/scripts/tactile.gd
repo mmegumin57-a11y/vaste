@@ -41,7 +41,7 @@ func _vues() -> Array: ## boutons utiles maintenant
 	if mode == "vol": L.append_array(["monter", "baisser"])
 	else: L.append_array(["gaz", "frein"])
 	if mode == "route" and v.genre in ["voiture", "quad", "moto"]: L.append("main")
-	if v.genre != "sousmarin" and mode != "vol": L.append("turbo")
+	if v.a_nitro and v.genre != "sousmarin" and mode != "vol": L.append("turbo")
 	if v.c.vol and v.genre != "motovolante" and jeu.courses.etat == "": L.append("voler")
 	return L
 func maj() -> void:

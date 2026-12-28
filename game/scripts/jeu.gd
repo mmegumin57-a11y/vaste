@@ -159,6 +159,7 @@ func descendre() -> void:
 	joueur.visible = true; joueur.process_mode = Node.PROCESS_MODE_INHERIT; joueur.collision_layer = 4; main.sol.foyers.append(joueur); joueur.placer(q, cap_de(v)); cam.mode = mode_pied; cam.suivre(joueur); effets.phares(null, 0.0, 1.0)
 	if Sons.I: Sons.I.jouer("porte")
 func replacer() -> void: ## remet sur la route la plus proche
+	if veh and courses.etat in ["", "course"]: veh.reparer()
 	if courses.etat == "course": courses.replacer(); return
 	if courses.etat != "": return
 	var p := pos(); var yaw := cap(); await hud.fondu(1.0, 0.15)

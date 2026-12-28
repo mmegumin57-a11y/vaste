@@ -7,10 +7,23 @@ const CAM_VITESSE := 25.0 # élargissement à très grande vitesse : plus haut =
 const CAM_TURBO := 9.0 # élargissement en plus avec le turbo
 const CAM_TREMBLE := 0.018 # tremblement à grande vitesse
 const CAM_SOL := 0.010 # tremblement sur terre, sable et neige
-const CAM_CHOC := 0.055 # secousse par unité de force de choc
+const CAM_CHOC := 0.07 # secousse par unité de force de choc
 const CAM_GLISSE := 0.62 # en dérapage, part du regard tournée vers la direction réelle (0 = suit l'avant de la voiture)
 const DERAPE_TENUE := 3.4 # vitesse à laquelle la voiture prend l'angle de dérapage voulu
 const DERAPE_FREIN := 0.66 # vitesse perdue en dérapage : 1 = beaucoup, 0.6 = peu
+const DERAPE_VIRE := 1.22 # en dérapage, part de l'adhérence qui fait tourner la trajectoire (plus bas = la voiture file tout droit)
+const DERAPE_ALLEGE := 0.36 # adhérence perdue à l'arrière quand on freine, lève le pied ou renvoie le volant en plein virage : c'est ce qui lance un dérapage sans frein à main
+const WATT := 620.0 # puissance réellement transmise au sol, en watts par kW de la fiche : plus haut = toutes les voitures accélèrent plus fort
+const DEPART := [0.78, 0.92, 1.12] # poussée maximale au démarrage (en g) : 3, 4 et 5 étoiles
+const NITRO_PUISSANCE := 0.45 # la nitro ajoute cette part de la puissance du moteur…
+const NITRO_MAX := 4.2 # … sans dépasser cette poussée (m/s²)
+const NITRO_RECHARGE := 0.035 # part de la jauge rendue par seconde
+const CHOC_SONNE := 0.075 # secondes de moteur coupé par unité de force au-dessus de 3 (1,9 s au plus)
+const CHOC_DEGATS := 0.017 # dégâts par unité de force (1 = épave)
+const CHOC_TOLE := 0.024 # enfoncement de la tôle, en mètres par unité de force
+const CHOC_TOLE_MAX := 0.44
+const CHOC_CAPOT := 11.0 # force reçue qui fait sauter le capot ; il s'arrache vers le double
+const CHOC_PARECHOC := 15.0 # force reçue qui décroche un pare-chocs
 const FREIN_COTE := 2.2 # en m/s : sous cette vitesse, sans toucher aux pédales, la voiture se retient toute seule en côte
 const VIB_MANETTE := 1.0 # force des vibrations de la manette
 const VIB_TEL := 1.0 # force des vibrations du téléphone (sans effet sur iPhone, Safari ne le permet pas)

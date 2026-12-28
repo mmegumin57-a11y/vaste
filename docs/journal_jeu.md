@@ -2,6 +2,27 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : dérapages, tôle froissée et atelier (Livio)
+
+- **Pour le joueur, dérapages** : on peut partir en glisse au frein à main, en freinant dans le virage, en levant le pied ou en balançant la voiture d'un côté puis de l'autre. Contre-braquer à fond sur les gaz fait basculer la voiture dans l'autre sens. Un score s'affiche, multiplié à chaque changement de côté, perdu en cas de choc, et rapporte quelques crédits. Une petite traction comme la Mistral ne glisse qu'au frein à main.
+- **Pour le joueur, accidents** : la tôle se plie dans le sens du choc, le capot s'ouvre, les pare-chocs pendent puis s'arrachent et restent sur la route, avec la poutre métallique visible derrière. Phares cassés éteints, vitres fissurées ou brisées. Réparer remet tout.
+- **Pour le joueur, atelier** : 20 voitures à équiper : moteur visible capot ouvert et différent à chaque niveau, ailerons, lames, bas de caisse, ailes élargies, diffuseurs, échappements, prises d'air, barres de phares, hauteur, 7 jantes, étriers, bandes, vitres teintées. On essaie la pièce sur la voiture avant de l'acheter ; une pièce achetée se remet gratuitement.
+- **Fait** : `tools/vehicles/atelier.py` et `jantes_atelier.py` (Blender) produisent `a_*.vmsh`, `moteur_*.vmsh`, `j_*.vmsh` et `atelier.json` ; déformation dans `tole.gdshaderinc` ; pièces arrachées dans `debris.gd` ; glisse dans `_transfert` et `_derape` (`vehicule.gd`) ; score dans `hud.gd`. Réglages dans `conduite.gd`.
+- **Vérifié** : les 17 courses finissent, essais de physique, achats faits par de vrais clics puis relus depuis la sauvegarde, les 20 voitures équipées regardées des deux côtés, accidents de jour, de nuit et en ville, PC et rendu téléphone.
+- **Fluidité** : inchangée. Trois passages alternés avant et après : PC 128 images par seconde en ville et 94 à 102 en course, rendu téléphone environ 265 et 184. Le premier passage PC, bridé car l'ordinateur était sur batterie, est écarté. Environ 9 Mo de plus à télécharger pour le jeu.
+- **Pas vérifié** : un vrai iPhone, une manette. La sensation de glisse reste à juger par Livio.
+
+## 28/12/2026 : conduite plus réaliste (dérapages, accidents, vitesses, nitro), demandé par Livio
+
+- **Dérapage** : avec Espace en virage, la voiture tourne vraiment au lieu de filer tout droit. À 90 km/h, en 1,5 s, la trajectoire tourne de 34° avec la Mistral (17° avant), 39° avec la Vesta (11° avant), 36° avec le Brutus (12° avant). L'angle se tient tout seul entre 32 et 43° selon la voiture (il montait jusqu'à 70°).
+- **Accidents** : après un gros choc, le moteur coupe jusqu'à 1,9 s, les pneus glissent et la voiture peut partir en toupie. Tôle enfoncée jusqu'à 52 cm (26 avant), en plis ; un petit choc n'efface plus une grosse bosse. Morceaux et verre projetés, vapeur du radiateur, puis fumée noire. Très abîmée, la voiture perd de la puissance et peut tirer d'un côté. **R répare**, sortir du garage aussi.
+- **Vitesses** : toutes les voitures, motos et quads accélèrent moins fort, surtout les simples. 0 à 100 : Mistral 7,3 s (5,5 avant), Solane 6,6 (4,6), Vesta 5,0 (3,6), Livreur 15,4 (10,3), Sélène 2,7 (2,2). Vitesse maximale baissée pour dix véhicules trois étoiles (Mistral 188 km/h au lieu de 212).
+- **Nitro** : plus fournie d'office. Elle s'achète à l'atelier (Performances), seulement pour les sportives (liste `NITRO` de `catalogue.gd`). Comète, Zéphyr et Foudre l'ont d'origine. Poussée proportionnelle au moteur, recharge plus lente. Une amélioration « Nitro » déjà achetée reste valable, même sur une voiture hors liste.
+- **Réglages** : tout est en haut de `conduite.gd` (`DERAPE_VIRE`, `WATT`, `DEPART`, `NITRO_…`, `CHOC_…`).
+- **Essais ajoutés** : `essai.sh frein_main:mistral,vesta` et `essai.sh accident:mistral,selene` ; parties `choc1`, `choc2`, `choc_ville`, `nitro`.
+- **Vérifié** : `verif.sh`, les 17 courses finissent, `route2 bosse air eau`, choc avec une voiture de la circulation, images PC et rendu téléphone.
+- **Pas vérifié** : sensation au volant (à juger par Livio), vrai iPhone, comparaison d'images par seconde avant et après, difficulté des courses pour un joueur sans nitro. Hors course sur téléphone, il n'y a pas de bouton de réparation : il faut passer par le garage.
+
 ## 28/12/2026 : véhicules V3, reprise des voitures avec le dernier atelier
 
 - **Défauts relevés à la relecture, corrigés** : Y du phare de la Vulcan (une seule pièce, bouts droits) et nervures derrière ses feux ; lames de la grille arrière de la Tempest qui entraient dans le feu ; marche de la bande avant de la Kryos ; pointes de la calandre de l'Atlas (même écart partout) ; coin de poupe et liston de la Riviera ; semelle de l'aile avant de la Monoplace.

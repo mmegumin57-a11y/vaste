@@ -28,16 +28,16 @@ const V := {
 	"colibri": ["Colibri", "Aérion", 4, 1150, 420, 235, 1.0, 1, 0.0, 1, "heli", "12407a", "e0e4e8", 0.5, "Hélicoptère léger et précis."],
 	"riviera": ["Riviera", "Cala Marine", 4, 1700, 420, 96, 1.0, 1, 0.0, 1, "bateau", "6a3412", "e8e2d4", 0.3, "Canot en acajou verni. L’élégance sur l’eau."],
 	"aero": ["Aéro 6", "Abyssale", 4, 1300, 240, 118, 1.0, 1, 1.0, 1, "helice", "d8dadc", "d05808", 0.2, "Aéroglisseur : plage, eau, marais, sans s’arrêter."],
-	"vesta": ["Vesta R", "Vesta Racing", 3, 1330, 230, 258, 1.36, 1, 0.1, 6, "l4", "a01014", "0b0b0d", 0.6, "Coupé sportif équilibré."],
-	"mistral": ["Mistral", "Solane", 3, 1080, 118, 212, 1.24, 0, 0.2, 6, "l4", "e2b008", "0b0b0d", 0.4, "Ta première voiture. Vive et facile."],
-	"solane": ["Solane S", "Solane", 3, 1520, 190, 240, 1.22, 1, 0.1, 8, "v6", "2c3238", "0b0b0d", 0.7, "Berline discrète et rapide."],
-	"nomade": ["Nomade", "Ironside", 3, 1950, 200, 168, 1.12, 2, 1.0, 6, "diesel", "4c5a3c", "101114", 0.15, "Vrai 4x4 à l’ancienne."],
-	"bucheron": ["Bûcheron", "Ironside", 3, 2150, 280, 186, 1.1, 2, 0.8, 6, "v8", "7a2412", "101114", 0.4, "Pick-up de travail."],
-	"atlas": ["Atlas", "Solane", 3, 2050, 260, 215, 1.16, 2, 0.6, 8, "v6", "d8dade", "101114", 0.7, "Grand SUV confortable."],
-	"livreur": ["Livreur", "Solane", 3, 1980, 110, 158, 1.0, 0, 0.2, 6, "diesel", "e6e6e4", "2060a0", 0.1, "Fourgon. Lent, mais il passe partout en ville."],
-	"criquet": ["Criquet 450", "Ripasso", 3, 122, 42, 148, 1.3, 1, 1.0, 5, "cross", "d85a08", "f0f0f0", 0.1, "Moto-cross, saute tout."],
-	"vagabonde": ["Vagabonde", "Ripasso", 3, 215, 55, 176, 1.2, 1, 0.3, 5, "bicyl", "20302a", "6a3010", 0.5, "Bicylindre rétro pour prendre son temps."],
-	"libellule": ["Libellule", "Solane", 3, 118, 16, 104, 1.12, 1, 0.2, 1, "scoot", "9cc4b4", "7a1a14", 0.2, "Scooter italien. La ville sans effort."],
+	"vesta": ["Vesta R", "Vesta Racing", 3, 1330, 230, 240, 1.36, 1, 0.1, 6, "l4", "a01014", "0b0b0d", 0.6, "Coupé sportif équilibré."],
+	"mistral": ["Mistral", "Solane", 3, 1080, 118, 188, 1.24, 0, 0.2, 6, "l4", "e2b008", "0b0b0d", 0.4, "Ta première voiture. Vive et facile."],
+	"solane": ["Solane S", "Solane", 3, 1520, 190, 220, 1.22, 1, 0.1, 8, "v6", "2c3238", "0b0b0d", 0.7, "Berline discrète et rapide."],
+	"nomade": ["Nomade", "Ironside", 3, 1950, 200, 152, 1.12, 2, 1.0, 6, "diesel", "4c5a3c", "101114", 0.15, "Vrai 4x4 à l’ancienne."],
+	"bucheron": ["Bûcheron", "Ironside", 3, 2150, 280, 170, 1.1, 2, 0.8, 6, "v8", "7a2412", "101114", 0.4, "Pick-up de travail."],
+	"atlas": ["Atlas", "Solane", 3, 2050, 260, 196, 1.16, 2, 0.6, 8, "v6", "d8dade", "101114", 0.7, "Grand SUV confortable."],
+	"livreur": ["Livreur", "Solane", 3, 1980, 110, 142, 1.0, 0, 0.2, 6, "diesel", "e6e6e4", "2060a0", 0.1, "Fourgon. Lent, mais il passe partout en ville."],
+	"criquet": ["Criquet 450", "Ripasso", 3, 122, 42, 136, 1.3, 1, 1.0, 5, "cross", "d85a08", "f0f0f0", 0.1, "Moto-cross, saute tout."],
+	"vagabonde": ["Vagabonde", "Ripasso", 3, 215, 55, 160, 1.2, 1, 0.3, 5, "bicyl", "20302a", "6a3010", 0.5, "Bicylindre rétro pour prendre son temps."],
+	"libellule": ["Libellule", "Solane", 3, 118, 16, 92, 1.12, 1, 0.2, 1, "scoot", "9cc4b4", "7a1a14", 0.2, "Scooter italien. La ville sans effort."],
 	"mule": ["Mule", "Dunes & Fils", 3, 290, 40, 112, 1.2, 2, 1.0, 5, "cross", "8a1410", "101114", 0.2, "Quad robuste."],
 	"puce": ["Puce", "Écurie Vaste", 3, 95, 24, 128, 1.9, 1, 0.0, 1, "kart", "c81410", "101114", 0.1, "Kart de compétition au ras du sol."],
 	"ecume": ["Écume", "Cala Marine", 3, 900, 165, 88, 1.0, 1, 0.0, 1, "bateau", "d8d8d4", "14161a", 0.1, "Semi-rigide polyvalent."],
@@ -46,6 +46,9 @@ const V := {
 	"cormoran": ["Cormoran", "Aérion", 3, 1350, 280, 232, 1.0, 1, 0.0, 1, "helice", "d0a010", "101114", 0.2, "Hydravion : pose-toi sur n’importe quel lac."],
 }
 const PNJ := {"taxi": ["Taxi", "Solane", 3, 1560, 180, 220, 1.2, 1, 0.1, 8, "l4", "e0a008", "0b0b0d", 0.3, ""], "police": ["Patrouille", "Solane", 3, 1620, 300, 265, 1.35, 1, 0.1, 8, "v8", "101418", "f0f0f0", 0.4, ""], "bus": ["Bus", "Solane", 3, 11000, 260, 110, 0.95, 1, 0.0, 6, "diesel", "1a5a8a", "e8e8e8", 0.2, ""], "camion": ["Camion", "Ironside", 3, 7500, 240, 120, 0.95, 1, 0.1, 6, "diesel", "8a2010", "e0e0e0", 0.2, ""]}
+const NITRO := ["selene", "vulcan", "aurion", "kryos", "tempest", "monoplace", "chronos", "neon86", "celeste", "brutus", "kairos", "vesta", "lumen", "faucon", "spectre", "lame", "raie", "martinet"] # sportives : la nitro s'achète à l'atelier
+const NITRO_ORIGINE := ["comete", "zephyr", "foudre"] # fusée et réacteurs : fournie avec le véhicule
+static func nitro(id: String) -> int: return 2 if id in NITRO_ORIGINE else (1 if id in NITRO else 0) ## 0 : jamais, 1 : à acheter, 2 : d'origine
 const K := ["nom", "marque", "etoiles", "kg", "kw", "vmax", "grip", "trans", "off", "rap", "son", "c1", "c2", "metal", "texte"]
 static var _c := {}
 static func fiche(id: String) -> Dictionary:
