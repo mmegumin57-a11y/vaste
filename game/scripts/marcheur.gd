@@ -9,7 +9,7 @@ func monter() -> void:
 	for k in 4: pied.append(Vector3.ZERO); pr.append(Vector3.ZERO); nr.append(Vector3.UP); de.append(Vector3.ZERO); cib.append(Vector3.ZERO); ncib.append(Vector3.UP); lev.append(0.0); pas.append(-1.0); sur.append(null)
 func _hanche(k: int) -> Vector3: var a: Array = v.d.hanche; return Vector3(-a[2] if k % 2 == 0 else a[2], a[1], -a[0] if k < 2 else a[0])
 func _repos(k: int, b: Basis) -> Vector3: ## point du sol où le pied tombe naturellement, depuis l'axe du corps
-	var e := remap(clampf(h, BAS, HAUT), BAS, HAUT, 2.75, 1.75); var q := _hanche(k); return b * Vector3(q.x + signf(q.x) * e * 0.78, 0, q.z + signf(q.z) * e * 0.62)
+	var e := remap(clampf(h, BAS, HAUT), BAS, HAUT, 2.75, 1.75); var q := _hanche(k); return b * Vector3(q.x + signf(q.x) * e * (0.62 if k < 2 else 1.02), 0, q.z + signf(q.z) * e * 1.02) # pattes avant plus serrées que les arrière : deux voies, elles ne peuvent pas se marcher dessus
 func place() -> void:
 	vide = true; ph = 0.0; chute = 0.0
 func _planter() -> void: ## premiers appuis : les quatre pieds au sol
@@ -25,13 +25,16 @@ func _viser(k: int, reste: float, appui: float, om: float) -> void: ## choisit o
 	var g := v.global_position; var vh := Vector3(v.linear_velocity.x, 0, v.linear_velocity.z); var t := reste + appui * 0.5; var b := Basis(Vector3.UP, v.global_rotation.y + om * t); var c := g + vh * t + _repos(k, b); var ys := g.y + 5.3 - h; var f := avant(); var r := f.cross(Vector3.UP); var hz := g + b * Vector3(_hanche(k).x, 0, _hanche(k).z)
 	var ok := false
 	for q: Vector2 in [Vector2.ZERO, Vector2(1.5, 0), Vector2(-1.5, 0), Vector2(0, 1.1), Vector2(0, -1.1), Vector2(2.6, 0), Vector2(-2.6, 0)]:
-		var p := c + f * q.x + r * q.y; var s := _sol(p, ys + 4.4); if s[2] != null or s[0] > ys + 3.2 or s[0] < ys - 2.9 or (s[1] as Vector3).y < 0.35: continue
+		var p := c + f * q.x + r * q.y; var s := _sol(p, ys + 4.4); if s[2] != null or s[0] > ys + 3.2 or s[0] < ys - 2.9 or (s[1] as Vector3).y < 0.35 or _pris(k, p): continue
 		cib[k] = Vector3(p.x, s[0], p.z); ncib[k] = s[1]; sur[k] = null; ok = true; break
 	if not ok:
 		var p := hz.lerp(c, 0.35); var s := _sol(p, ys + 4.4); bloque = 0.35 if s[2] == null else bloque
 		if absf(s[0] - ys) > 3.2: cib[k] = Vector3(de[k].x, de[k].y, de[k].z); ncib[k] = nr[k]
 		else: cib[k] = Vector3(p.x, s[0], p.z); ncib[k] = s[1]; sur[k] = s[2]
 	var m := (de[k] + cib[k]) * 0.5; var hm := rayon(Vector3(m.x, ys + 4.4, m.z), Vector3(m.x, ys - 3.0, m.z), 3); var ob: float = (hm.position.y if not hm.is_empty() else ys) - minf(de[k].y, cib[k].y) - 0.2; lev[k] = clampf(maxf(0.55 + 0.035 * vh.length(), ob + 0.55), 0.5, 3.6)
+func _pris(k: int, p: Vector3) -> bool: ## un autre pied est déjà là, ou va s'y poser
+	for j in 4: if j != k and pas[j] < 0.0 and Vector2(pied[j].x - p.x, pied[j].z - p.z).length() < 1.35: return true
+	return false
 func phys(dt: float) -> void:
 	if vide: _planter()
 	var g := v.global_position; var vel := v.linear_velocity; var f := avant(); var r := f.cross(Vector3.UP); var w := v.angular_velocity; var vf := vel.dot(f); var vl := vel.dot(r); var s := Vector2(vel.x, vel.z).length(); var occupe := v.joueur
@@ -44,7 +47,7 @@ func phys(dt: float) -> void:
 	if accroupi or not occupe or not v.moteur_on: vd = 0.0
 	var ang := -v.dir * lerpf(0.95, 0.55, clampf(s / v.vtop, 0.0, 1.0)) * float(occupe and not accroupi); var om := w.y
 	# pattes
-	var vt := s + absf(om) * 3.2; trot = lerpf(trot, smoothstep(3.0, 8.0, s), 1.0 - exp(-dt * 3.0)); var app := lerpf(0.76, 0.55, trot); var L := clampf(1.7 + vt * 0.26, 1.7, 5.5); var T := clampf(L / (app * maxf(vt, 0.1)), 0.52, 2.2); var err := 0.0; var pose := 0; var Y := 0.0; var b := Basis(Vector3.UP, v.global_rotation.y)
+	var vt := s + absf(om) * 3.2; trot = lerpf(trot, smoothstep(3.0, 8.0, s), 1.0 - exp(-dt * 3.0)); var app := lerpf(0.76, 0.55, trot); var L := clampf(1.7 + vt * 0.22, 1.7, 4.2); var T := clampf(L / (app * maxf(vt, 0.1)), 0.50, 2.2); var err := 0.0; var pose := 0; var Y := 0.0; var b := Basis(Vector3.UP, v.global_rotation.y)
 	for k in 4:
 		var q := g + _repos(k, b); var e := Vector2(pied[k].x - q.x, pied[k].z - q.z).length(); err = maxf(err, e * float(pas[k] < 0.0)); if sur[k] != null: err = 9.0
 	var bouge := vt > 0.35 or err > 0.55; if bouge or pas.max() >= 0.0: ph = fposmod(ph + dt / T, 1.0)
@@ -77,7 +80,7 @@ func _pose_pied(k: int, s: float) -> void: ## le pied touche : poids, poussière
 	var p := pied[k]; var f := effets(); if f == null: return
 	var w := eau(p.x, p.z); var c: Vector3 = jeu.cam.global_position; var d := c.distance_to(p); if d > 160.0: return
 	var F := clampf(0.55 + s * 0.05, 0.5, 1.2)
-	if w > p.y + 0.15: if w - p.y < 2.5: f.eclabousse(Vector3(p.x, w, p.z), F * 0.9)
+	if w > p.y + 0.15: pass # l'eau est traitée par _eau_pattes
 	else: f.poussiere(p + Vector3.UP * 0.1, Vector3.ZERO, 7 if World.hq else 4)
 	son("pas_lourd", 0.75 * F, p, randf_range(0.92, 1.08)); if v.joueur: jeu.cam.secouer(0.05 * F * clampf(1.0 - d / 40.0, 0.0, 1.0))
 	if sur[k] is Vehicule and is_instance_valid(sur[k]): # une voiture n'a pas pu être évitée : le toit s'enfonce
@@ -86,7 +89,28 @@ func image(_dt: float) -> void:
 	if vide: Marcheur.debout(v.m, v.d); return
 	var X := v.get_global_transform_interpolated().affine_inverse(); var a := Engine.get_physics_interpolation_fraction(); var L: Array[Vector3] = []; var N: Array[Vector3] = []
 	for k in 4: L.append(X * pr[k].lerp(pied[k], a)); N.append(X.basis * nr[k])
-	Marcheur.pattes(v.m, v.d, L, N)
+	Marcheur.pattes(v.m, v.d, L, N); _eau_pattes(_dt)
+var leau: Array[Vector3] = [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]; var t_eau := [0.0, 0.1, 0.2, 0.3]; var t_ec := 0.0
+func _eau_pattes(dt: float) -> void: ## chaque patte ouvre l'eau : anneaux, sillage, gerbe quand elle entre ou ressort vite
+	if prof < 0.12 or dt <= 0.0: leau.fill(Vector3.INF); return
+	var fx := effets(); if fx == null or jeu.cam.global_position.distance_to(v.global_position) > 160.0: return
+	t_ec += dt; var tic := t_ec > 0.045; if tic: t_ec = 0.0
+	for k in 4:
+		var A: Vector3 = (v.m.pieces["pied%d" % k] as Node3D).global_position; var K: Vector3 = (v.m.pieces["tibia%d" % k] as Node3D).global_position; var w := eau(A.x, A.z)
+		if w < A.y or w > K.y: # patte hors de l'eau : l'eau qu'elle a emportée retombe
+			if leau[k] != Vector3.INF: fx.eclabousse(leau[k], 0.55); jeu.main.water.onde(leau[k], 1.0)
+			leau[k] = Vector3.INF; continue
+		var q := A.lerp(K, (w - A.y) / maxf(K.y - A.y, 0.1)); q.y = World.vague(q.x, q.z) + 0.05
+		if leau[k] == Vector3.INF: leau[k] = q; fx.eclabousse(q, 1.0); jeu.main.water.onde(q, 1.5); continue
+		var ve := (q - leau[k]) / dt; ve.y = 0.0; var s := ve.length(); leau[k] = q; t_eau[k] += dt * (0.8 + s * 0.22)
+		if s > 40.0: continue
+		if t_eau[k] > 0.5: t_eau[k] = 0.0; jeu.main.water.onde(q, clampf(0.35 + s * 0.09, 0.3, 1.5))
+		if not tic or s < 0.8: continue
+		var u := ve / s; var r := u.cross(Vector3.UP); var f := clampf(s / 12.0, 0.15, 1.0)
+		fx.emettre(4, q - u * 0.2, ve * 0.10, 0.25, 0.7 + 0.9 * f, 1.4, Color(1, 1, 1, 0.20 + 0.25 * f), 0.0, 1.0)
+		for sg: float in [-1.0, 1.0]:
+			if s > 2.5: fx.emettre(4, q + r * sg * 0.25, ve * 0.25 + r * sg * (0.8 + s * 0.16), 0.14, 0.35 + 0.5 * f, 1.3, Color(1, 1, 1, 0.42 * f), 0.0, 0.9)
+			if s > 4.0 and randf() < 0.6 * f: fx.emettre(3, q + u * 0.2, ve * 0.45 + r * sg * randf_range(0.6, 2.2) + Vector3.UP * randf_range(1.0, 3.2) * f, 0.10, 0.55 + 0.5 * f, 0.7, Color(0.88, 0.95, 1.0, 0.55), -5.0, 0.9)
 static func debout(m: Modele, d: Dictionary, bas := 0.0) -> void: ## pose fixe : garage, menus, photos ; bas : 1 accroupi
 	var a: Array = d.hanche; var L: Array[Vector3] = []; var N: Array[Vector3] = []; var e := lerpf(1.95, 2.75, bas)
 	for k in 4: var x := (-1.0 if k % 2 == 0 else 1.0); var z := (-1.0 if k < 2 else 1.0); L.append(Vector3(x * (a[2] + e * 0.78), lerpf(0.0, 3.2, bas), z * (a[0] + e * (0.62 if k % 3 == 0 else 0.42)))); N.append(Vector3.UP)

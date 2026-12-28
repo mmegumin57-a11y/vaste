@@ -6,7 +6,7 @@ func monter() -> void:
 	v.center_of_mass = Vector3(0, HB, 0); var s := CapsuleShape3D.new(); s.radius = 0.34; s.height = 1.72; var n := CollisionShape3D.new(); n.shape = s; n.position = Vector3(0, 0.90, 0); v.add_child(n); v.axis_lock_angular_x = true; v.axis_lock_angular_z = true; v.cap_h = 0.0
 	for i in 2: # jets sous les tuyères
 		var f := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = 0.052; c.bottom_radius = 0.018; c.height = 1.0; c.radial_segments = 16; c.rings = 8; c.cap_top = false; c.cap_bottom = false; f.mesh = c; var m := ShaderMaterial.new(); m.shader = load("res://shaders/flamme.gdshader"); f.material_override = m; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; f.visible = false; (v.m.pieces["tuyere%d" % i] as Node3D).add_child(f); f.position = Vector3(0, -0.62, 0); f.extra_cull_margin = 2.0; fl.append(f)
-func place() -> void: au_sol = false; pen = 0.0; rou = 0.0; gaz_ = 0.0; temps_sol = 0.0
+func place() -> void: au_sol = false; pen = 0.0; rou = 0.0; Fl = 0.0; pen_v = 0.0; rou_v = 0.0; gaz_ = 0.0; temps_sol = 0.0
 func phys(dt: float) -> void:
 	var g := v.global_position; var vel := v.linear_velocity; var f := avant(); var r := f.cross(Vector3.UP); var hv := Vector3(vel.x, 0, vel.z); var s := hv.length(); var y0 := sol(g, 1.0, 60.0); var w := eau(g.x, g.z); var surf := maxf(y0, w); var ht := g.y - surf; var mouille := w > y0 + 0.4
 	var vf := vel.dot(f); var vl := vel.dot(r); var on := v.joueur and v.moteur_on; var m := v.mass; v.immerge = 0.0
@@ -33,10 +33,12 @@ func phys(dt: float) -> void:
 		if absf(vel.y) >= 2.5: v.cap_h = g.y
 		var dv := g + hv * 0.9; var ys := maxf(World.height(dv.x, dv.z), World.water_y(dv.x, dv.z)); if ys > g.y - 1.0 and s > 6.0: vy = maxf(vy, (ys + 1.5 - g.y) * 2.0) # le terrain monte devant
 		if mouille and ht < 1.1: vy = maxf(vy, (1.1 - ht) * 6.0)
-		t_ += dt; vy += 0.16 * sin(t_ * 1.7) * (1.0 - k); var af := F * (13.5 if not v.pousse else 24.0) - vf * absf(vf) * 13.5 / (vm * vm) - vf * lerpf(0.42, 0.03, clampf(absf(F) * 2.0, 0.0, 1.0)); var al := -vl * lerpf(1.1, 1.9, k); var a := f * af + r * al + Vector3.UP * clampf((vy - vel.y) * 3.0, -9.0, 13.0)
+		t_ += dt; vy += 0.16 * sin(t_ * 1.7) * (1.0 - k); var af := F * (13.5 if not v.pousse else 24.0) - vf * absf(vf) * 13.5 / (vm * vm) - vf * lerpf(0.42, 0.03, clampf(absf(F) * 2.0, 0.0, 1.0)); var al := -vl * lerpf(1.1, 1.9, k) + v.dir * lerpf(8.0, 5.0, k) * (1.0 - 0.6 * approche); var a := f * af + r * al + Vector3.UP * clampf((vy - vel.y) * 3.0, -9.0, 13.0)
 		var but := a + Vector3.UP * 9.81; var mx := 30.0 if v.pousse else 23.0; but = but.limit_length(mx); v.apply_central_force(but * m); gaz_ = lerpf(gaz_, clampf(but.length() / 20.0, 0.12, 1.3), 1.0 - exp(-dt * 9.0))
 		v._couple(Vector3.UP, (-(v.dir * v.R.agile * lerpf(2.2, 0.95, k)) - v.angular_velocity.y) * 6.5); var tenu := lerpf(1.0, 0.35, approche * clampf(1.0 - ht / 6.0, 0.0, 1.0))
-		pen = lerpf(pen, clampf(atan2(af + vf * absf(vf) * 6.0 / (vm * vm) * float(F > 0.0), 9.81) + 0.62 * k * float(F > 0.05), -0.55, 1.32) * tenu, 1.0 - exp(-dt * 4.2)); rou = lerpf(rou, clampf(v.dir * lerpf(0.16, 0.85, k), -0.9, 0.9), 1.0 - exp(-dt * 4.5)) # corps couché vers l'avant, incliné dans le virage
+		Fl = lerpf(Fl, F, 1.0 - exp(-dt * (6.0 if absf(F) > absf(Fl) else 1.6))); var kv := clampf(vf / vm, -0.4, 1.0)
+		var pb := clampf(Fl * (0.92 if Fl > 0.0 else 1.05) + 0.70 * kv * (0.45 + 0.55 * clampf(Fl, -1.0, 1.0)) - clampf(vel.y * 0.030, -0.42, 0.30) * clampf(0.3 + k, 0.0, 1.0), -0.95, 1.62) * tenu; var rb := clampf(v.dir * lerpf(0.62, 1.15, k) + vl * 0.015, -1.2, 1.2) * tenu # couché à plat ventre à fond, renversé en arrière au freinage, sur le côté dans le virage, tête en bas en piqué
+		pen_v += ((pb - pen) * 46.0 - pen_v * 10.5) * dt; pen += pen_v * dt; rou_v += ((rb - rou) * 46.0 - rou_v * 10.5) * dt; rou += rou_v * dt
 		if ht < 0.10 and vel.y < 0.8 and not mouille: _toucher(-vel.y, s, g)
 	v.spool = clampf(gaz_, 0.0, 1.0); v.regime = clampf(0.15 + 0.75 * gaz_, 0.0, 1.0)
 func _toucher(vy: float, s: float, g: Vector3) -> void:
@@ -46,7 +48,7 @@ func asseoir(c: Perso) -> void: c.scale = Vector3.ONE; c.position = Vector3.ZERO
 func tenir(c: Perso, dt: float) -> void:
 	arrivee = move_toward(arrivee, 0.0, dt * 2.6)
 	if au_sol: c.anim = "vol" if glis > 0.5 else ("course" if pas > 4.2 else ("marche" if pas > 0.35 else "attente")); c.vit = pas; c.param = {"couche": 0.0, "sol": 1.0, "fl": arrivee}
-	else: c.anim = "vol"; c.vit = 0.0; c.param = {"couche": clampf(pen / 1.2, -0.4, 1.0), "sol": approche, "fl": 0.0, "dir": rou}
+	else: c.anim = "vol"; c.vit = 0.0; c.param = {"couche": clampf(pen / 1.35, -0.6, 1.0), "sol": approche, "fl": 0.0, "dir": rou}
 	c.position.y = -0.16 * sin(PI * minf(arrivee, 1.0)) * float(au_sol)
 	var D: Dictionary = v.d; for s: float in [-1.0, 1.0]: var q := dos * p3([s * float(D.main[0]), D.main[1], D.main[2]]); c.cibles["mainD" if s > 0.0 else "mainG"] = (q - c.position) / c.scale.x
 	if au_sol and arrivee > 0.02 and pas < 0.4: for s: float in [-1.0, 1.0]: c.cibles["piedD" if s > 0.0 else "piedG"] = Vector3(s * 0.12, 0.09 - c.position.y, 0.0)
@@ -61,9 +63,9 @@ func image(dt: float) -> void:
 	for q: Dictionary in v.d.pieces: (m.pieces[q.n] as Node3D).transform = dos * Transform3D(Basis.IDENTITY, p3(q.p))
 	if m.pieces.has("harnais"): (m.pieces.harnais as Node3D).visible = porte
 	for i in 2:
-		var t: Node3D = m.pieces["tuyere%d" % i]; var sg := -1.0 if i == 0 else 1.0; bra[i] = lerpf(bra[i], clampf(v.gaz - v.frein, -1.0, 1.0) * -0.22 + sg * v.dir * 0.20, 1.0 - exp(-dt * 9.0)) if v.joueur else 0.0; t.basis = dos.basis * Basis(Vector3.RIGHT, bra[i]) * Basis(Vector3.BACK, sg * 0.05)
-		var o := clampf(gaz_ * 1.05 - 0.12, 0.0, 1.4) * float(porte); var f := fl[i]; f.visible = o > 0.03; if f.visible: var l := (0.35 + 0.75 * o) * (1.45 if v.pousse else 1.0) * (1.0 + 0.06 * sin(t_ * 70.0 + i * 2.0)); f.scale = Vector3(1.0 + 0.25 * o, l, 1.0 + 0.25 * o); f.position.y = -0.13 - l * 0.5; (f.material_override as ShaderMaterial).set_shader_parameter("force", o * (1.6 if v.pousse else 1.0))
+		var t: Node3D = m.pieces["tuyere%d" % i]; var sg := -1.0 if i == 0 else 1.0; bra[i] = lerpf(bra[i], -0.24 - 0.08 * clampf(v.gaz - v.frein, -1.0, 1.0) + sg * v.dir * 0.07, 1.0 - exp(-dt * 9.0)) if v.joueur else 0.0; t.basis = dos.basis * Basis(Vector3.RIGHT, bra[i]) * Basis(Vector3.BACK, sg * 0.15)
+		var o := clampf(gaz_ * 1.05 - 0.12, 0.0, 1.4) * float(porte); var f := fl[i]; f.visible = o > 0.03; if f.visible: var l := (0.28 + 0.52 * o) * (1.45 if v.pousse else 1.0) * (1.0 + 0.06 * sin(t_ * 70.0 + i * 2.0)); f.scale = Vector3(1.0 + 0.25 * o, l, 1.0 + 0.25 * o); f.position.y = -0.13 - l * 0.5; (f.material_override as ShaderMaterial).set_shader_parameter("force", o * (1.6 if v.pousse else 1.0))
 	if au_sol: t_ += dt
-var bra := [0.0, 0.0]
+var bra := [0.0, 0.0]; var Fl := 0.0; var pen_v := 0.0; var rou_v := 0.0 # braquage des tuyères ; poussée ressentie, élan du corps qui se penche
 func sortie() -> String: return "" if au_sol else ("Trop haut : pose-toi pour enlever les réacteurs" if v.global_position.y - sol(v.global_position) > 0.6 else "attends")
 func pret() -> bool: return au_sol and pas < 5.0

@@ -2,6 +2,13 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : retours de Livio sur les vidéos (dérapage, moto, avion, engins)
+
+- **Pour le joueur** : en dérapage, la voiture tourne vraiment du côté où on braque au lieu de filer tout droit. Rato se déhanche sur la moto, regarde la sortie du virage, se couche à grande vitesse et se lève sur les bosses. L'avion a de l'inertie, serre ses virages quand on tire, y perd de la vitesse et peut décrocher. Le Réacteur se penche à fond dans tous les sens et ses flammes évitent les pieds. Les pattes de l'Échassier ne se croisent plus et l'eau réagit à chacune. La neige du Blizzard ne bouche plus la vue. La caméra de l'Orbe recule quand elle porte une voiture.
+- **Fait** : `DERAPE_VIRE`, `DERAPE_MORD` et `CAM_VIRAGE` dans `conduite.gd` ; `_avion` refait dans `vehicule.gd` ; `_vivre` dans `jeu.gd` et pose « moto » dans `pose.gd` ; anneaux dans l'eau avec `water.onde(point, force)`, réutilisables par d'autres engins.
+- **Vérifié** : Brutus à 90 km/h, frein à main : 74° de virage en 1,5 s contre 36° avant. Pieds de l'Échassier : jamais à moins de 2 m l'un de l'autre pendant les essais. Flammes : à 28 cm au moins des pieds. Les 17 courses finissent. Fluidité comparée avant et après, à la suite : pas d'écart visible, mais un autre jeu tournait sur le PC, à remesurer au calme. Rendu téléphone regardé sur PC.
+- **Pas vérifié** : un vrai iPhone, la manette, les sensations au volant.
+
 ## 28/12/2026 : cinq engins insolites (Livio)
 
 - **Pour le joueur** : cinq véhicules qui ne se conduisent pas comme une voiture, dans l'onglet « Insolites ».
