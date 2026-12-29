@@ -27,7 +27,7 @@ vec3 ringc(vec3 d) { // disque d'anneaux vu depuis la surface, ombre de la plan�
 
 void sky() {
 	vec3 d = EYEDIR;
-	vec4 vo = mix(textureLod(voute_a, voute_uv(d, dep_a), 0.0), textureLod(voute_b, voute_uv(d, dep_b), 0.0), voute_k); vec3 ve = vo.rgb * vo.rgb, c = ve / (1.004 - ve); float vt = vo.a; vec3 T = exp(-vec3(0.06, 0.13, 0.32) / (max(d.y, 0.0) + 0.05)) * vt;
+	vec4 vo = mix(textureLod(voute_a, voute_uv(d, dep_a), 0.0), textureLod(voute_b, voute_uv(d, dep_b), 0.0), voute_k); vec3 ve = vo.rgb * vo.rgb, c = ve / (1.004 - ve); float vt = vo.a; { float lo = max(c.r, max(c.g, c.b)); c /= 1.0 + max(lo - 1.3, 0.0) * 0.34 * (1.0 - vt); } /* nuages en plein soleil : le modelé reste visible, sans halo blanc tout autour */ vec3 T = exp(-vec3(0.06, 0.13, 0.32) / (max(d.y, 0.0) + 0.05)) * vt;
 	float up = smoothstep(-0.01, 0.02, d.y); vec3 sp = vec3(0.0);
 	if (nightf > 0.01) { vec3 mw = normalize(vec3(0.3, 0.25, -0.9)); float band = exp(-pow(dot(d, normalize(vec3(0.7, 0.55, 0.3))) * 3.2, 2.0)); float dust = texture(w_noise, d.xz * 0.9 + d.y * 0.4).r; sp += (stars(d) * 0.55 + band * vec3(0.10, 0.10, 0.14) * (0.25 + smoothstep(0.35, 0.8, dust)) * 0.38) * nightf; c += vec3(0.0065, 0.010, 0.020) * nightf * (0.6 + 0.7 * (1.0 - max(d.y, 0.0))); }
 	vec3 an = ringc(d) * mix(0.34, 0.62, smoothstep(0.0, 0.5, sd.y)) * mix(vec3(1.0), vec3(0.115, 0.150, 0.215), nightf); // la nuit : fin et argenté

@@ -29,12 +29,18 @@ float wh(vec2 p) { int n = textureSize(w_height, 0).x; vec2 t = (p + W_HALF) * (
 vec2 w_uv(vec2 p, float n) { return (p + W_HALF) / 8192.0 + 0.5 / n; }
 // À lire dans vertex() seulement : le téléphone n'accepte que 16 textures par pixel.
 vec4 reg_sol(vec2 p) { return textureLod(w_sol, w_uv(p, 512.0), 0.0) * vec4(2.0, 2.0, 2.0, 1.0); }
+#ifdef HQ
 vec4 reg_roc(vec2 p) { return textureLod(w_roc, w_uv(p, 512.0), 0.0) * vec4(2.0, 2.0, 2.0, 1.0); }
+#else
+vec4 reg_roc(vec2 p) { return textureLod(w_roc, clamp(w_uv(p, 512.0), 0.001, 0.999) * vec2(1.0, 0.5), 0.0) * vec4(2.0, 2.0, 2.0, 1.0); } // la moitié basse porte les ombres des montagnes
+#endif
 // Dunes : part de sable dans l'herbe, en taches. n : bruit à 170, 57 et 14 m.
 float dune(float a, vec3 n) { return a * smoothstep(0.42, 0.58, dot(n, vec3(0.52, 0.30, 0.18)) + (a - 0.5) * 0.12); }
 float dusk() { return smoothstep(0.02, 0.34, night); } // allumage des lumières au crépuscule
-float feux_mer(float y) { return max(dusk(), smoothstep(-34.0, -100.0, y)); } // au fond de la mer, les lumières restent allumées le jour
-vec3 lamp_light(vec3 p, float up) { float fe = feux_mer(p.y); if (fe < 0.001) return vec3(0.0); vec4 l = texture(w_lamp, w_uv(p.xz, 2048.0)); float y = l.a * 1600.0 - 310.0; return l.rgb * l.rgb * 2.0 * fe * smoothstep(9.0, -2.0, p.y - y) * smoothstep(-24.0, -14.0, p.y - y) * (0.45 + 0.55 * clamp(up, 0.0, 1.0)) * 0.40; }
+global uniform vec4 salle_a; global uniform vec4 salle_b; // salle fermée la plus proche : axe (x, z, x, z), puis sol, hauteur, rayon, force (lampes.gd)
+float dans_salle(vec3 p) { if (salle_b.w < 0.01) return 0.0; vec2 q = p.xz - salle_a.xy, b = salle_a.zw - salle_a.xy; float t = clamp(dot(q, b) / max(dot(b, b), 0.01), 0.0, 1.0); return salle_b.w * smoothstep(salle_b.z, salle_b.z - 0.8, length(q - b * t)) * step(salle_b.x - 1.5, p.y) * step(p.y, salle_b.x + salle_b.y); }
+float lumieres(vec3 p) { return max(max(dusk(), smoothstep(-34.0, -100.0, p.y)), dans_salle(p)); } // au fond de la mer et dans les salles fermées, les lumières restent allumées le jour
+vec3 lamp_light(vec3 p, float up) { float fe = lumieres(p); if (fe < 0.001) return vec3(0.0); vec4 l = texture(w_lamp, w_uv(p.xz, 2048.0)); float y = l.a * 1600.0 - 310.0; return l.rgb * l.rgb * 2.0 * fe * smoothstep(9.0, -2.0, p.y - y) * smoothstep(-24.0, -14.0, p.y - y) * (0.45 + 0.55 * clamp(up, 0.0, 1.0)) * 0.40; }
 vec3 w_nrm(vec2 p) { vec2 t = textureLod(w_normal, w_uv(p, 4096.0), 0.0).rg * 2.0 - 1.0; return vec3(t.x, sqrt(max(0.02, 1.0 - dot(t, t))), t.y); }
 float cloud_cov(vec2 q) { float a = textureLod(w_noise, q * 0.0000361, 0.0).r, b = textureLod(w_noise, q * 0.000143 + 0.37, 0.0).g; return clamp(cloud.z + (a - 0.5) * 1.5 + (b - 0.5) * 0.85, 0.0, 1.0); }
 float cloud_shadow(vec3 p) { vec2 q = p.xz + sun_dir.xz / max(sun_dir.y, 0.12) * (1900.0 - p.y) - cloud.xy; float c = cloud_cov(q) + (textureLod(w_noise, q * 0.00052, 0.0).r - 0.5) * 0.42; return 1.0 - cloud.w * smoothstep(0.42, 0.72, c); }

@@ -2,7 +2,7 @@
 import struct
 import numpy as np
 W = 'game/assets/world/'
-def adoucir(noms=('monuments', 'v3', 'v3n', 'v3o'), aire=.5):
+def adoucir(noms=('monuments', 'v3', 'v3n', 'v3o', 'vie', 'vie2', 'vie3', 'vie4'), aire=.5):
     n = 0
     for f in noms:
         b = bytearray(open(W + f + '.vpak', 'rb').read()); c = 0

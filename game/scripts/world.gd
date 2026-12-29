@@ -29,7 +29,10 @@ func _enter_tree() -> void:
 	for k: String in ["height", "normal", "soil", "road", "noise"]: RenderingServer.global_shader_parameter_set("w_" + k, tex[k])
 	RenderingServer.global_shader_parameter_set("w_lamp", tex.lampmap); tex.bio = ImageTexture.create_from_image(Image.create_from_data(512, 512, false, Image.FORMAT_RGBA8, Donnees.lire("res://assets/world/bio.bin"))); RenderingServer.global_shader_parameter_set("w_bio", tex.bio)
 	var rg := Donnees.lire("res://assets/world/regions.bin") # couleurs du sol et de la roche de chaque région (tools/world/regions.py)
-	for i in 2: var k: String = ["sol", "roc"][i]; tex[k] = ImageTexture.create_from_image(Image.create_from_data(512, 512, false, Image.FORMAT_RGBA8, rg.slice(i * 1048576, (i + 1) * 1048576))); RenderingServer.global_shader_parameter_set("w_" + k, tex[k])
+	for i in 2:
+		var k: String = ["sol", "roc"][i]; var im := rg.slice(i * 1048576, (i + 1) * 1048576); var mo := i == 1 and not hq
+		if mo: im.append_array(Donnees.lire("res://assets/world/monts.bin")) # téléphone : heures de soleil derrière les montagnes, rangées sous les roches
+		tex[k] = ImageTexture.create_from_image(Image.create_from_data(512, 1024 if mo else 512, false, Image.FORMAT_RGBA8, im)); RenderingServer.global_shader_parameter_set("w_" + k, tex[k])
 
 func height(x: float, z: float) -> float:
 	var fx := clampf((x + HALF) / cell, 0.0, hn - 1.001); var fz := clampf((z + HALF) / cell, 0.0, hn - 1.001)
@@ -48,16 +51,30 @@ func water_y(x: float, z: float) -> float:
 	return LAKE_Y if in_lake(x, z) else 0.0
 
 var sous := 0.0 # 1 quand la caméra est dans le tunnel : ni pluie, ni ciel dans les vitres
-var _bouches: Array = [] # entrées du tunnel routier : x, z, axe, altitude de la chaussée
+var _tunnels: Array = [] # [emprise, demi-largeur, axe]
 func en_tunnel(p: Vector3) -> bool: ## ce point est-il dans le tunnel ? Le relief passe alors au-dessus : ne pas s'y recaler
-	if _bouches.is_empty(): _bouches = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/holes.json"))
-	var a := Vector2(_bouches[0][0], _bouches[0][1]); var ab := Vector2(_bouches[1][0], _bouches[1][1]) - a; var q := Vector2(p.x, p.z) - a; var t := q.dot(ab) / ab.length_squared()
-	if t < 0.0 or t > 1.0 or (q - ab * t).length() > 7.5: return false
-	var y := lerpf(_bouches[0][4], _bouches[1][4], t); return p.y > y - 2.0 and p.y < y + 9.0
+	if _tunnels.is_empty():
+		for d: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/tunnels.json")):
+			var l := PackedVector3Array(); for q: Array in d.p: l.append(Vector3(q[0], q[1], q[2]))
+			var r := Rect2(l[0].x, l[0].z, 0, 0); for q in l: r = r.expand(Vector2(q.x, q.z))
+			_tunnels.append([r.grow(d.h + 1.0), float(d.h) + 0.5, l])
+	var c := Vector2(p.x, p.z)
+	for t: Array in _tunnels:
+		if not (t[0] as Rect2).has_point(c): continue
+		var l: PackedVector3Array = t[2]
+		for i in l.size() - 1:
+			var a := Vector2(l[i].x, l[i].z); var ab := Vector2(l[i + 1].x, l[i + 1].z) - a; var k := (c - a).dot(ab) / ab.length_squared()
+			if k < 0.0 or k > 1.0 or (c - a - ab * k).length() > t[1]: continue
+			var y := lerpf(l[i].y, l[i + 1].y, k); if p.y > y - 2.0 and p.y < y + 9.0: return true
+	return false
 
 func biome(x: float, z: float) -> int:
 	return surf[clampi(int((z + HALF) / 16.0), 0, 511) * 512 + clampi(int((x + HALF) / 16.0), 0, 511)]
 
+func verglas(p: Vector3) -> float: ## plaques de glace des routes de montagne, de 0 à 1 : même calcul que verglas() dans bati.gdshader
+	if p.y < 470.0 or biome(p.x, p.z) != 3: return 0.0
+	var v := smoothstep(0.62, 0.86, sin(p.x * 0.043 + p.z * 0.019) * sin(p.z * 0.037 - p.x * 0.023) + 0.42 * sin(p.x * 0.117 + p.z * 0.071)) * smoothstep(470.0, 520.0, p.y)
+	return 0.0 if v > 0.0 and en_tunnel(p) else v
 func route(x: float, z: float) -> float: ## distance au bord de la route (négatif : sur la chaussée)
 	var fx := clampf((x + HALF) / 4.0, 0.0, 2046.99); var fz := clampf((z + HALF) / 4.0, 0.0, 2046.99); var ix := int(fx); var iz := int(fz); fx -= ix; fz -= iz; var o := 262144 + iz * 2048 + ix
 	return lerpf(lerpf(surf[o], surf[o + 1], fx), lerpf(surf[o + 2048], surf[o + 2049], fx), fz) / 8.0 - 8.0

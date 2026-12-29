@@ -17,8 +17,8 @@ const C := {
 	"regate": {"nom": "Régate de la Cala", "lieu": "Archipel de la Cala", "cat": "bateau", "tours": 2, "n": 5, "h": 15.6, "m": "clair", "prix": 5500, "ico": "bateau", "txt": "Slalom entre les îlots. Coupe les vagues de travers."},
 	"ciel": {"nom": "Les Portes du Ciel", "lieu": "Lac des Brumes", "cat": "avion", "tours": 1, "n": 3, "h": 7.4, "m": "brume", "prix": 6500, "ico": "avion", "txt": "Dix-huit anneaux au-dessus de la mer de brume, autour de l’Académie."},
 	"canyon": {"nom": "Rasage du Canyon", "lieu": "Grand Canyon", "cat": "vol", "tours": 0, "n": 3, "h": 16.8, "m": "clair", "prix": 7000, "ico": "eclair", "txt": "À treize mètres du sol, entre les parois, puis au ras des vagues."},
-	"nacre": {"nom": "Grand Prix de Nacre", "lieu": "Circuit de l’Île de Nacre", "cat": "f1", "tours": 2, "n": 7, "h": 18.15, "m": "clair", "prix": 12000, "ico": "trophee", "txt": "Cinq kilomètres deux cents entre la marina et l’hôtel de lumière. Départ au soleil, arrivée aux projecteurs."},
-	"nacre_nuit": {"nom": "Nocturne de Nacre", "lieu": "Circuit de l’Île de Nacre", "cat": "super", "tours": 1, "n": 7, "h": 21.4, "m": "clair", "prix": 9000, "ico": "lune", "txt": "Seize virages sous les mâts d’éclairage. La piste brille plus que la mer."},
+	"nacre": {"nom": "Grand Prix de Nacre", "lieu": "Circuit de l’Île de Nacre", "cat": "gp", "tours": 2, "n": 7, "h": 18.15, "m": "clair", "prix": 12000, "ico": "trophee", "txt": "Cinq kilomètres deux cents entre la marina et l’hôtel de lumière. Départ au soleil, arrivée aux projecteurs."},
+	"nacre_nuit": {"nom": "Nocturne de Nacre", "lieu": "Circuit de l’Île de Nacre", "cat": "gp", "tours": 1, "n": 7, "h": 21.4, "m": "clair", "prix": 9000, "ico": "lune", "txt": "Un seul tour en monoplace sous les mâts d’éclairage. La piste brille plus que la mer."},
 	"pyramides": {"nom": "Vallée des Pyramides", "lieu": "Plateau des Pyramides", "cat": "sport", "tours": 0, "n": 5, "h": 17.3, "m": "clair", "prix": 4500, "ico": "vitesse", "txt": "Une ligne droite entre le Sphinx et le temple, puis la remontée vers les dunes."},
 	"schuss": {"nom": "Schuss de Cimeblanche", "lieu": "Domaine de Cimeblanche", "cat": "cross", "tours": 0, "n": 4, "h": 10.6, "m": "clair", "prix": 5000, "ico": "neige", "txt": "La piste bleue à fond, du haut du cirque au front de neige de la station. Il n’y a pas de frein à main sur la neige."},
 	"duel": {"nom": "Duel de la piste", "lieu": "Aérodrome", "cat": "duel", "tours": 0, "n": 3, "h": 13.0, "m": "clair", "prix": 2500, "ico": "chrono", "txt": "Huit cents mètres, départ arrêté. Le premier qui respire a perdu."},
@@ -30,6 +30,7 @@ const CAT := {
 	"moto": ["Motos de route", ["faucon", "spectre", "lumen", "vagabonde", "libellule"], "faucon"],
 	"cross": ["Cross et quads", ["criquet", "mule", "scarabee"], "criquet"],
 	"f1": ["Monoplaces", ["monoplace", "tempest"], "monoplace"],
+	"gp": ["Monoplaces", ["monoplace"], "monoplace"], # grand prix : que des F-01, pour le joueur comme pour les adversaires
 	"kart": ["Karts", ["puce"], "puce"],
 	"bateau": ["Bateaux", ["lame", "riviera", "ecume", "raie"], "riviera"],
 	"avion": ["Avions", ["martinet", "alize", "cormoran"], "martinet"],
@@ -71,6 +72,7 @@ func centre(k: int) -> Vector3: var q := posmod(k, int(T.n)) if T.b else clampi(
 func lacet(k: int) -> float: var d := pt(k + 2) - pt(k - 1); return atan2(-d.x, -d.z)
 
 # --- déroulement ---
+var gp: GrandPrix # ambiance de grand prix, seulement au circuit de Nacre
 var jeton := 0 # chaque lancement invalide les attentes du précédent
 func lancer(i: String, n := 1, vid := "", intro := true) -> void:
 	jeton += 1; var j := jeton; etat = "prep"; id = i; niv = n; var c: Dictionary = C[i]; var cat: Array = CAT[c.cat]; veh_id = vid if vid != "" else String(cat[2]); pret = not Sauve.d.poss.has(veh_id); jeu.main_au_joueur(false); jeu.occupe = true; await jeu.hud.fondu(1.0, 0.25); if j != jeton: return
@@ -144,17 +146,19 @@ func _clair(c: Vector3, b: Vector3) -> bool: ## rien entre la caméra et le véh
 	return true
 func _sol_cam(p: Vector3) -> Vector3: p.y = maxf(p.y, maxf(World.height(p.x, p.z), World.water_y(p.x, p.z)) + 0.6); return p
 func _feux() -> void:
-	var j := jeton; etat = "feux"; jeu.hud.sobre(false); jeu.main.cam.fixe = false; jeu.main.cam.coupe = true; jeu.souris(true); var air: bool = T.g == "air"; hud.feux(0)
+	var j := jeton; etat = "feux"; jeu.hud.sobre(false); jeu.main.cam.fixe = false; jeu.main.cam.coupe = true; jeu.souris(true); var air: bool = T.g == "air"; hud.feux(0); if gp: gp.patrouille() # les avions passent au-dessus de la grille quand les feux s'éteignent
 	for P: Pil in pilotes: P.v.figer = false; P.v.freeze = false; P.v.main = 1.0
 	for P: Pil in pilotes:
 		if air: var q := P.p if P.p else prof_j; q.toujours_rail = true; q.en_rail(true); q.vr = 46.0; q.vmax = 46.0; q.actif = true
 		if T.g == "mer": P.v.main = 0.0
-	for i in 4:
+	for i in 5 if gp else 4:
 		await get_tree().create_timer(0.72).timeout; if etat != "feux" or j != jeton: return
-		hud.feux(i + 1); if Sons.I: Sons.I.jouer("bip")
+		hud.feux(i + 1); if gp: gp.feux(i + 1)
+		if Sons.I: Sons.I.jouer("bip")
 	await get_tree().create_timer(randf_range(0.5, 1.0)).timeout
 	if etat != "feux" or j != jeton: return
-	hud.feux(9); if Sons.I: Sons.I.jouer("depart")
+	hud.feux(9); if gp: gp.feux(0)
+	if Sons.I: Sons.I.jouer("depart")
 	etat = "course"; t = 0.0; jeu.main_au_joueur(true); jeu.libre = not auto; moi.v.main = 0.0; var g := Input.get_action_strength("avancer") + float(Cmd.tact.gaz)
 	if air:
 		prof_j.toujours_rail = false; prof_j.en_rail(false); prof_j.actif = auto; prof_j.vmax = 999.0
@@ -178,6 +182,7 @@ func maj(dt: float) -> void:
 	if etat in ["course", "arrivee"]:
 		for P: Pil in pilotes: if is_instance_valid(P.v): _avance(P, dt)
 		_classe(); _allure(); if etat == "course" and not moi.fin >= 0.0: _surveille(dt)
+	if gp: gp.maj(dt)
 	_fleches(); _portes(dt); hud.maj(dt)
 	if bouees and World.hq or bouees and Engine.get_process_frames() % 3 == 0:
 		var cp: Vector3 = jeu.main.cam.global_position; for i in bq.size(): var b: Vector3 = bq[i]; if b.distance_squared_to(cp) < 160000.0: bouees.set_instance_transform(i, Transform3D(Basis(Vector3(0.08 * sin(jeu.main.atmos.time * 1.3 + i), 1, 0.08 * cos(jeu.main.atmos.time * 1.1 + i * 2.0)).normalized(), i), Vector3(b.x, World.vague(b.x, b.z) - 0.15, b.z)))
@@ -223,6 +228,7 @@ func _arrive(P: Pil) -> void:
 	if not P.joueur: return
 	_classe(); etat = "arrivee"; jeu.libre = false; jeu.main.cam.arriere = false; prof_j.i = moi.k; prof_j.tour = moi.tour; prof_j.mult = 0.5; prof_j.vmax = 22.0; prof_j.actif = true; var c := moi.v.global_position; for i in 3: jeu.effets.confettis(c + Vector3(randf_range(-6, 6), 5, randf_range(-6, 6)), 60)
 	if Sons.I: Sons.I.jouer("victoire" if moi.place <= 3 else "fin")
+	if gp: gp.arrivee()
 	resultat = _gains(); hud.arrivee(moi.place, pilotes.size()); terminee.emit(moi.place)
 	if auto: return
 	await get_tree().create_timer(2.6).timeout
@@ -248,11 +254,12 @@ func _nettoie() -> void:
 	for P: Pil in pilotes: if is_instance_valid(P.v) and not P.joueur: jeu.retirer(P.v)
 	pilotes = []; moi = null; prof_j = null; anneaux = []; fleches = null; bouees = null; bq = []
 	if is_instance_valid(decor): decor.queue_free()
-	decor = null
+	decor = null; gp = null
 
 # --- décor ---
 func _decor() -> void:
-	decor = Node3D.new(); add_child(decor); var g: String = T.g; var d: Dictionary = T; var k0: int = 0 if T.b else int(T.d); var rng := RandomNumberGenerator.new(); rng.seed = hash(id); _init_fleches()
+	decor = Node3D.new(); add_child(decor); gp = null; if C[id].cat == "gp": gp = GrandPrix.new(self); decor.add_child(gp)
+	var g: String = T.g; var d: Dictionary = T; var k0: int = 0 if T.b else int(T.d); var rng := RandomNumberGenerator.new(); rng.seed = hash(id); _init_fleches()
 	if g == "route":
 		if id != "cala" and id != "formule": _arche(k0, "depart", Color(1.0, 0.22, 0.14)); if not T.b: _arche(int(T.f), "arrivee", Color(0.2, 0.75, 1.0))
 		if not T.b and id in ["royale", "corniche", "nuit", "cratere", "brumes"]: for k: int in d.por: _arche(k, "controle", Color(0.98, 0.62, 0.16) if id != "royale" else Color(0.30, 0.62, 1.0))
@@ -290,6 +297,7 @@ func _au_sol(p: Vector3) -> Vector3: ## pose un objet au bord : refusé si le te
 	var h := World.height(p.x, p.z); if absf(h - p.y) > 1.3: return Vector3.INF
 	p.y = h; return p
 func _public(k0: int) -> void: ## spectateurs derrière les panneaux
+	if id.begins_with("nacre"): return # Grand Prix : le public est dans les tribunes, personne entre la piste et le muret
 	var rng := RandomNumberGenerator.new(); rng.seed = k0 + 7; var F: Foule = jeu.foule; var L := {} # par modèle et par tronçon de piste : on ne dessine que ce qui est devant
 	var nb := 150 if World.hq else 26; var circuit: bool = id in ["cala", "formule"]
 	for i in nb:

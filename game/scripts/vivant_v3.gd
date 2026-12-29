@@ -13,6 +13,13 @@ var wag: Array[MeshInstance3D] = []
 var ms := 0.0
 var mt := 0.0
 var bat := [] # [nœud, position, phase]
+var lisses := [] # barrières du col : [nœud, angle]
+var at: Atmos
+var den := [] # chasse-neige : [corps, tracé, longueurs, neige projetée, gyrophare]
+var ds := 0.0 # distance parcourue, aller puis retour
+var dv := 0.0
+var barre: Array[Vector3] = [] # milieu de chaque voie, sous les barrières
+var ferme := 0.0 # 0 : col ouvert, 1 : barrières baissées
 func _part(n: String, vis := 0.0) -> MeshInstance3D:
 	var m := MeshInstance3D.new(); m.mesh = Bati.part(n); m.material_override = bati.mat; m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; m.visibility_range_end = vis; add_child(m); return m
 func _multi(n: String, nb: int, box: AABB, coul := false) -> MultiMesh:
@@ -49,7 +56,27 @@ func setup(b: Bati, J: Dictionary) -> void:
 		(g3[k] as Array).append([Transform3D(Basis(Vector3.UP, float(q[3]) + r.randf_range(-0.3, 0.3)).scaled(Vector3.ONE * r.randf_range(0.93, 1.05)), Vector3(q[0], q[1], q[2])), -1])
 	var kk := 0
 	for k: Vector2i in g3: kk += 1; add_child(Cartes.neuf(g3[k], kk + 90, 0.30))
+	for q: Array in J.get("barrieres", []): var n := _part("lisse", 900.0); n.position = Vector3(q[0], q[1], q[2]); n.scale = Vector3(1.0, 1.0, float(q[4]) / 5.0); lisses.append([n, float(q[3])]); barre.append(n.position + Basis(Vector3.UP, float(q[3]) + PI) * Vector3(0, 0, -2.9))
+	for q: Array in J.get("cascades", []): _cascade(Vector3(q[0], q[1], q[2]), Vector3(q[3], 0, q[4]), q[5], q[6])
+	if J.has("deneige"): # chasse-neige de la route du Grand Vent
+		var q := _ligne(J.deneige); var co := AnimatableBody3D.new(); co.sync_to_physics = false; co.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(co)
+		var fo := CollisionShape3D.new(); var bo := BoxShape3D.new(); bo.size = Vector3(2.7, 2.9, 7.6); fo.shape = bo; fo.position = Vector3(0, 1.75, 0); co.add_child(fo); var me := _part("deneige", 900.0); me.reparent(co, false)
+		var ne := GPUParticles3D.new(); ne.amount = 60 if World.hq else 24; ne.lifetime = 1.3; ne.local_coords = false; ne.visibility_aabb = AABB(Vector3(-14, -4, -14), Vector3(28, 12, 28)); ne.position = Vector3(1.7, 0.5, -4.2); var pm := ParticleProcessMaterial.new(); pm.direction = Vector3(0.8, 0.7, -0.2); pm.spread = 16.0; pm.initial_velocity_min = 4.0; pm.initial_velocity_max = 7.5; pm.scale_min = 0.6; pm.scale_max = 1.7
+		var g := Gradient.new(); g.set_color(0, Color(1, 1, 1, 0.75)); g.set_color(1, Color(1, 1, 1, 0.0)); var gt := GradientTexture1D.new(); gt.gradient = g; pm.color_ramp = gt; ne.process_material = pm; var qm := QuadMesh.new(); qm.size = Vector2(0.8, 0.8); if not ver.is_empty(): qm.material = (sable.draw_pass_1 as QuadMesh).material.duplicate(); (qm.material as StandardMaterial3D).albedo_color = Color(0.93, 0.96, 1.0, 0.8)
+		ne.draw_pass_1 = qm; co.add_child(ne); var gy := OmniLight3D.new(); gy.light_color = Color(1.0, 0.55, 0.12); gy.omni_range = 16.0; gy.position = Vector3(0, 3.7, -1.4); co.add_child(gy); den = [co, q[0], q[1], ne, gy]
 	for q: Array in J.get("voiliers", []): var n := _part("voilier%d" % int(q[4]), 1800.0); n.position = Vector3(q[0], q[1], q[2]); bat.append([n, n.position, float(q[3])])
+func _cascade(o: Vector3, t: Vector3, w: float, h: float) -> void: ## petite chute d'eau : deux nappes qui tombent de o vers t, et des embruns au pied (même matière que la grande cascade de water.gd)
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var N := 36; var M := 8; var s := t.cross(Vector3.UP)
+	for layer in 2:
+		for j in N + 1:
+			var f := pow(float(j) / N, 0.75); var drop := h * f; var fwd := 2.3 * sqrt(2.0 * drop / 9.81) * (0.85 + 0.25 * layer) - 0.3
+			for i in M + 1: var e := float(i) / M * 2.0 - 1.0; var la := w * 0.5 * lerpf(1.0, 2.0, smoothstep(0.0, 0.6, f)); st.set_uv(Vector2(e * la * 2.0 + layer * 37.0 + o.x, drop)); st.set_uv2(Vector2(absf(e) * 0.8, f * 0.8)); st.set_normal(t); st.add_vertex(o + s * e * la + t * (fwd + 0.4 * sin(e * 5.0 + layer * 2.0) * f) + Vector3(0, 0.1 - drop, 0))
+	for layer in 2: for j in N: for i in M: var q := (layer * (N + 1) + j) * (M + 1) + i; for x: int in [q, q + 1, q + M + 2, q, q + M + 2, q + M + 1]: st.add_index(x)
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/fall.gdshader"); m.set_shader_parameter("wtex", Donnees.tex("res://assets/world/water.png")); var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = 2200.0; add_child(mi)
+	var em := MultiMesh.new(); em.transform_format = MultiMesh.TRANSFORM_3D; em.mesh = QuadMesh.new(); var ne := 6 if World.hq else 3; em.instance_count = ne; var rg := RandomNumberGenerator.new(); rg.seed = 9; var pied := o + t * 7.0 + Vector3.DOWN * h
+	for i in ne: var g := rg.randf_range(9.0, 17.0); em.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * g), pied + Vector3(rg.randf_range(-4.0, 4.0), g * 0.25, rg.randf_range(-4.0, 4.0))))
+	var me := ShaderMaterial.new(); me.shader = load("res://shaders/embruns.gdshader"); me.render_priority = 20; if not World.hq: me.set_shader_parameter("force", 0.6)
+	var ei := MultiMeshInstance3D.new(); ei.multimesh = em; ei.material_override = me; ei.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; ei.layers = 1 << 5; ei.custom_aabb = AABB(pied - Vector3(25, 10, 25), Vector3(50, 40, 50)); ei.visibility_range_end = 900.0; add_child(ei)
 func update(t: float, c: Vector3) -> void:
 	for l: Array in lifts:
 		var p: PackedVector3Array = l[1]; if c.distance_to(p[p.size() >> 1]) > 2600.0: continue
@@ -68,6 +95,14 @@ func update(t: float, c: Vector3) -> void:
 	if not man.is_empty() and c.distance_to(man[0][0]) < 1200.0:
 		var L: float = man[1][-1]; var hh: float = _sur(man[0], man[1], fposmod(ms, L))[0].y; ms += clampf(t - mt, 0.0, 0.1) * clampf(sqrt(maxf(2.0 * 9.8 * (62.0 - hh), 1.0)) * 0.8, 5.0, 28.0)
 		for i in wag.size(): var s := _sur(man[0], man[1], fposmod(ms - i * 2.6, L)); wag[i].transform = Transform3D(Basis.looking_at(s[1], Vector3.UP), s[0] + Vector3(0, 0.15, 0))
+	if not lisses.is_empty() and at != null: # le col ferme dans la tempête et rouvre après
+		ferme = move_toward(ferme, 1.0 if at.rain > 0.45 or at.storm > 0.5 else 0.0, clampf(t - mt, 0.0, 0.1) * 0.22); for l: Array in lisses: l[0].basis = Basis(Vector3.UP, l[1] + PI) * Basis(Vector3.RIGHT, deg_to_rad(84.0) * (1.0 - smoothstep(0.0, 1.0, ferme))) * Basis.from_scale(Vector3(1, 1, l[0].scale.z))
+	if not den.is_empty():
+		var L: float = den[2][-1] - 60.0; var pt: Vector3 = den[1][den[1].size() >> 1]; den[0].visible = c.distance_to(pt) < 1700.0
+		if den[0].visible:
+			var va := fmod(ds, 2.0 * L) < L; var d := fmod(ds, 2.0 * L); d = 30.0 + (d if va else 2.0 * L - d); var s := _sur(den[1], den[2], d); var f: Vector3 = s[1] if va else -s[1]; var co: Vector3 = (s[0] as Vector3) + f.cross(Vector3.UP).normalized() * 1.9
+			var de := c - co; var gene := de.length() < 15.0 and de.dot(f) > 0.0; dv = move_toward(dv, 0.0 if gene else 6.0, clampf(t - mt, 0.0, 0.1) * 3.0); ds += dv * clampf(t - mt, 0.0, 0.1) # il laisse passer le joueur
+			var b := Basis.looking_at(f, Vector3.UP); den[0].transform = Transform3D((den[0].basis as Basis).orthonormalized().slerp(b, clampf((t - mt) * 2.2, 0.0, 1.0)), co); den[3].emitting = dv > 1.0; den[4].light_energy = 2.2 * pow(maxf(sin(t * 7.0), 0.0), 3.0)
 	mt = t
 	for l: Array in lib: var a: float = t * 0.075 + l[3]; l[0].position = l[1] + Vector3(cos(a) * l[2], 14.0 * sin(t * 0.21 + l[3]), sin(a) * l[2]); l[0].rotation = Vector3(-0.06, PI - a, -0.22)
 	for l: Array in bat: l[0].position.y = l[1].y + 0.12 * sin(t * 0.8 + l[2] * 7.0); l[0].rotation = Vector3(0.02 * sin(t * 0.7 + l[2]), l[2], 0.03 * sin(t * 0.55 + l[2] * 3.0))

@@ -26,6 +26,8 @@ func setup(b: Bati) -> void:
 	bati = b; J = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/monuments.json"))
 	for t: Array in J.turbines: rot.append([_part("rotor", _v(t), 9000.0), Basis(Vector3.UP, t[3]), Vector3.BACK, -0.95])
 	for t: Array in J.moulins: rot.append([_part("ailes", _v(t), 2500.0), Basis(Vector3.UP, t[3]), Vector3.BACK, 0.45])
+	for t: Array in J.get("tournants", []): rot.append([_part(t[0], _v(t.slice(1)), 700.0), Basis(Vector3.UP, t[4]).scaled(Vector3.ONE * float(t[6])), Vector3.BACK, t[5]]) # roues à aubes
+	for t: Array in J.get("grues", []): rot.append([_part("grue", _v(t), 1600.0), Basis(Vector3.UP, t[3]), Vector3.UP, t[4]]) # grues de chantier
 	if J.has("astro"): var a := _v(J.astro); rot.append([_part("astro0", a), Basis(Vector3.RIGHT, 0.42), Vector3.UP, 0.16]); rot.append([_part("astro1", a), Basis(Vector3.BACK, 1.05), Vector3.UP, -0.27])
 	hub = _v(J.roue); roue = _part("roue", hub)
 	for i in 20: nac.append(_part("nacelle", hub, 2600.0))

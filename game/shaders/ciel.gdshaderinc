@@ -43,7 +43,7 @@ const float CB = 1500.0; const float CT = 3700.0;
 float dens(vec3 p, float lod) {
 	float h = (p.y - CB) / (CT - CB); if (h < 0.0 || h > 1.0) return 0.0; vec2 q = p.xz - CLD.xy; float c = cov(q), top = mix(0.28, 1.0, smoothstep(0.35, 0.85, c)); float g = smoothstep(0.0, 0.07, h) * smoothstep(top, top * 0.45, h);
 	float s = textureLod(noise3, vec3(q.x, p.y * 1.25, q.y) * 0.000235, lod).r; float x = s * g - (1.0 - c) * 0.86; if (x <= 0.0) return 0.0;
-	if (lod < 1.0) { float f = textureLod(noise3, vec3(q.x, p.y, q.y).zxy * 0.00142 + t * 0.0004, 0.0).g; x -= mix(1.0 - f, f, clamp(h * 4.0, 0.0, 1.0)) * 0.17 * (1.0 - clamp(x * 2.2, 0.0, 1.0)); }
+	if (lod < 1.0) { float f = textureLod(noise3, vec3(q.x, p.y, q.y).zxy * 0.00142 + t * 0.0004, 0.0).g * 0.62 + textureLod(noise3, vec3(q.x, p.y, q.y).yzx * 0.0047, 0.0).g * 0.38; x -= mix(1.0 - f, f, clamp(h * 4.0, 0.0, 1.0)) * 0.24 * (1.0 - clamp(x * 1.7, 0.0, 1.0)); }
 	return clamp(x * 3.4, 0.0, 1.0);
 }
 vec4 clouds(vec3 d, float jit, int N) {
@@ -51,9 +51,9 @@ vec4 clouds(vec3 d, float jit, int N) {
 	float b = d.y * r, a0 = -b + sqrt(b * b + 2.0 * r * (CB - y0)), a1 = -b + sqrt(b * b + 2.0 * r * (CT - y0)); a1 = min(a1, a0 + 13000.0); float st = (a1 - a0) / float(N), T = 1.0; vec3 c = vec3(0.0); vec3 L = sd.y > -0.06 ? sd : md; float m = dot(d, L), ph = mix(hg(m, 0.72), hg(m, -0.18), 0.45) * 1.15 + 0.022; if (a0 > 90000.0) return vec4(0.0, 0.0, 0.0, 1.0);
 	float x = a0 + st * jit; for (int i = 0; i < N; i++) {
 		vec3 p = d * x; p.y = y0 + d.y * x + x * x / (2.0 * r); float v = dens(p, x > 26000.0 ? 1.0 : 0.0);
-		if (v > 0.002) { float s = 0.0, l = 70.0; vec3 q = p; for (int j = 0; j < 5; j++) { q += L * l; s += dens(q, 1.0) * l; l *= 1.75; } float h = (p.y - CB) / (CT - CB); float be = exp(-s * 0.0052) * 0.78 + exp(-s * 0.0011) * 0.22; float pw = 1.0 - exp(-v * 7.0 - 0.35); vec3 EE = light_c * be * pw * ph * 10.5 + amb_c * (0.34 + 0.72 * h) * (1.0 - dark * 0.55); float e = exp(-v * st * 0.0088); c += T * (1.0 - e) * EE; T *= e; if (T < 0.012) { T = 0.0; break; } }
+		if (v > 0.002) { float s = 0.0, l = 70.0; vec3 q = p; for (int j = 0; j < 5; j++) { q += L * l; s += dens(q, 1.0) * l; l *= 1.75; } float h = (p.y - CB) / (CT - CB); float be = exp(-s * 0.0085) * 0.80 + exp(-s * 0.0016) * 0.20; float pw = 1.0 - exp(-v * 7.0 - 0.35); vec3 EE = light_c * be * pw * ph * 10.5 + amb_c * (0.30 + 0.80 * h) * (1.0 - dark * 0.55); float e = exp(-v * st * 0.0088); c += T * (1.0 - e) * EE; T *= e; if (T < 0.012) { T = 0.0; break; } }
 		x += st;
 	}
 	float f = smoothstep(9000.0, 60000.0, a0); return vec4(c * (1.0 - f), mix(T, 1.0, f));
 }
-vec2 voute_uv(vec3 d, vec2 dep) { d = normalize(vec3(d.x - dep.x * d.y, d.y, d.z - dep.y * d.y)); float r = 1.0 - sqrt(clamp(d.y, 0.0, 1.0)); return 0.5 + normalize(d.xz + vec2(1e-6, 0.0)) * r * 0.49; } // plus de détail vers l'horizon
+vec2 voute_uv(vec3 d, vec2 dep) { d = normalize(vec3(d.x - dep.x * d.y, d.y, d.z - dep.y * d.y)); float r = sqrt(1.0 - pow(clamp(d.y, 0.0, 1.0), 0.7)); return 0.5 + normalize(d.xz + vec2(1e-6, 0.0)) * r * 0.49; } // finesse répartie : un peu plus vers l'horizon, sans flou au-dessus de la tête (l'inverse est dans voute.gdshader)

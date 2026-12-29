@@ -140,9 +140,9 @@ P, ba = ville([(520, 2340), (680, 2340), (930, 2338), (930, 2587), (930, 2811), 
 P, ba = ville([(430, 2463), (680, 2463), (680, 2703), (552, 2703), (552, 2587), (430, 2587)], True); ajoute('kart', P, True, bar=ba)
 P, ba = ville([(-60, 2360), (300, 2345)]); ajoute('royale', route('pont') + [list(q) for q in P[1:]], False, 20, 62, [b for b in ba])
 P, ba = ville([(500, 2338), (1171, 2338)]); ajoute('corniche', [list(q) for q in P] + route('cote'), False, 22, 14, [b for b in ba])
-ajoute('cratere', route('cratere'), False, 20, 12); km = milieu('col'); ajoute('couronne', route('col', km), False, 20, 14); ajoute('dunes', route('piste_desert'), False, 20, 14); ajoute('erables', route('piste_dorees'), False, 20, 14)
-pj = route('piste_jungle'); ajoute('lianes', pj[:int(len(pj) * .62)], False, 20, 14); ajoute('brumes', route('lac') + route('academie')[1:30], False, 20, 30); ajoute('selene', route('balcon'), False, 20, 14)
-ajoute('regate', rom([(2170, 0, 3100), (2400, 0, 3108), (2560, 0, 3040), (2760, 0, 3052), (2960, 0, 3062), (3090, 0, 3022), (3235, 0, 3075), (3270, 0, 3230), (3110, 0, 3330), (2830, 0, 3330), (2700, 0, 3450), (2610, 0, 3580), (2440, 0, 3620), (2220, 0, 3500), (2040, 0, 3320), (1990, 0, 3200), (2040, 0, 3110)], True), True, gen='mer')
+ajoute('cratere', route('cratere'), False, 20, 12); km = milieu('col'); ajoute('couronne', route('col', km), False, 20, 14); ajoute('dunes', route('piste_desert'), False, 20, 28); ajoute('erables', route('piste_dorees'), False, 20, 14)
+pj = route('piste_jungle'); ajoute('lianes', pj[:int(len(pj) * .58)], False, 20, 14); ajoute('brumes', route('lac') + route('academie')[1:30], False, 20, 30); ajoute('selene', route('balcon'), False, 20, 14)
+ajoute('regate', rom([(2170, 0, 3090), (2400, 0, 3104), (2540, 0, 3034), (2680, 0, 2996), (2820, 0, 3034), (2930, 0, 3070), (3030, 0, 3076), (3130, 0, 3066), (3222, 0, 3100), (3262, 0, 3230), (3110, 0, 3330), (2830, 0, 3330), (2700, 0, 3450), (2610, 0, 3580), (2440, 0, 3620), (2230, 0, 3490), (2040, 0, 3320), (1975, 0, 3200), (2030, 0, 3096)], True), True, gen='mer')
 # entre l'enceinte du château et les quatre pitons, au-dessus des ponts
 ajoute('ciel', rom([(-1700, 135, -60), (-2030, 120, 150), (-2330, 145, 210), (-2570, 185, 168), (-2900, 192, 182), (-3178, 196, -80), (-3192, 196, -420), (-2970, 200, -672), (-2650, 190, -708), (-2330, 165, -620), (-2060, 130, -560), (-1840, 125, -330)], True), True, gen='air'); ajoute('canyon', canyon(), False, 20, 14, gen='air')
 # --- V3
@@ -192,6 +192,6 @@ for i, s in S.items():
     print(f"{i:9s} {g:5s} {'boucle' if b else 'sprint'} {L:6.0f} m, {n} points, virage mini {1 / max(np.abs(rayon(Q, b)).max(), 1e-6):5.0f} m, {len(pan)} chevrons, {len(fre)} panneaux, {len(por)} portiques, {len(s['bar'])} barrières")
 json.dump(O, open(W + 'courses.json', 'w'), separators=(',', ':')); print('courses.json', os.path.getsize(W + 'courses.json') // 1024, 'Ko')
 from PIL import Image, ImageDraw
-I = Image.open('build/course_plan.png').convert('RGB'); d = ImageDraw.Draw(I); f = 1500 / 8192; col = [(255, 60, 60), (60, 255, 90), (90, 200, 255), (255, 230, 60), (255, 120, 255), (255, 160, 40)]
+I = Image.open('build/course_plan.png').convert('RGB') if os.path.exists('build/course_plan.png') else Image.new('RGB', (1500, 1500), (30, 34, 40)); d = ImageDraw.Draw(I); f = 1500 / 8192; col = [(255, 60, 60), (60, 255, 90), (90, 200, 255), (255, 230, 60), (255, 120, 255), (255, 160, 40)]
 for k, (i, o) in enumerate(O.items()): p = np.array(o['p']).reshape(-1, 3) / 100; d.line([((x + 4096) * f, (z + 4096) * f) for x, y, z in p], fill=col[k % 6], width=3); q = p[o['d']]; d.text(((q[0] + 4096) * f + 6, (q[2] + 4096) * f), i, fill=(255, 255, 255)); d.ellipse([(q[0] + 4096) * f - 4, (q[2] + 4096) * f - 4, (q[0] + 4096) * f + 4, (q[2] + 4096) * f + 4], fill=(255, 255, 255))
 I.save('build/courses.png')

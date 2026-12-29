@@ -1,0 +1,38 @@
+[
+{
+"tod": 15.5
+},
+{
+"meteo": "clair"
+},
+{
+"code": "jeu.main.qualite.auto = false\njeu.mettre_au_volant('kairos', Vector3(-2439.81,29.62,-1338.35), 1.0573)\njeu.cam.coupe = true"
+},
+{
+"w": 1.5
+},
+{
+"code": "jeu.veh.linear_velocity = -jeu.veh.global_basis.z * 13.0"
+},
+{
+"w": 2.2
+},
+{
+"code": "print('GUE ', jeu.veh.global_position.round(), ' ', snappedf(jeu.veh.linear_velocity.length() * 3.6, 1.0), ' km/h, eau ', World.water_y(jeu.veh.global_position.x, jeu.veh.global_position.z))"
+},
+{
+"shot": "gue1"
+},
+{
+"w": 0.7
+},
+{
+"shot": "gue2"
+},
+{
+"w": 0.8
+},
+{
+"shot": "gue3"
+}
+]

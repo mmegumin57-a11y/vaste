@@ -15,11 +15,13 @@ func _ready() -> void:
 	dau = MultiMesh.new(); dau.transform_format = MultiMesh.TRANSFORM_3D; dau.use_custom_data = true; dau.mesh = Vmsh.load_mesh("f_dauphin_0" if World.hq else "f_dauphin_1"); dau.instance_count = 5; dau.visible_instance_count = 0; var md := ShaderMaterial.new(); md.shader = load("res://shaders/faune.gdshader")
 	for k: Array in [["poil_a", Vector3(0.085, 0.105, 0.125)], ["poil_b", Vector3(0.075, 0.092, 0.110)], ["clair", Vector3(0.42, 0.44, 0.45)], ["sombre", Vector3(0.05, 0.06, 0.07)]]: md.set_shader_parameter(k[0], k[1])
 	nd = MultiMeshInstance3D.new(); nd.multimesh = dau; nd.material_override = md; nd.custom_aabb = AABB(Vector3(-4500, -20, -4500), Vector3(9000, 60, 9000)); nd.visible = false; add_child(nd); hors.resize(5)
+var sal := Vector3.INF; var salt := 0.0 # tir demandé (arrivée d'un grand prix) : lieu, durée restante
+func salve(p: Vector3, d: float) -> void: sal = p; salt = d; tf = 0.0
 func maj(dt: float) -> void: _feu(dt); _dauphins(dt)
 func _feu(dt: float) -> void:
-	var a: Atmos = jeu.main.atmos; var cp: Vector3 = jeu.cam.global_position; var h := a.tod; var ouvert := h > 21.3 and h < 22.6 and a.rain < 0.3; var p: Vector3 = TIRS[0] if TIRS[0].distance_to(cp) < TIRS[1].distance_to(cp) else TIRS[1]; tf -= dt
+	var a: Atmos = jeu.main.atmos; var cp: Vector3 = jeu.cam.global_position; var h := a.tod; var ouvert := h > 21.3 and h < 22.6 and a.rain < 0.3; var p: Vector3 = TIRS[0] if TIRS[0].distance_to(cp) < TIRS[1].distance_to(cp) else TIRS[1]; tf -= dt; salt -= dt; if salt > 0.0: ouvert = true; p = sal
 	if ouvert and tf < 0.0 and p.distance_to(cp) < 3200.0:
-		tf = rng.randf_range(0.45, 1.5) if fmod(h, 0.25) < 0.17 else 3.0 # des bouquets, puis une pause
+		tf = rng.randf_range(0.25, 0.9) if salt > 0.0 else rng.randf_range(0.45, 1.5) if fmod(h, 0.25) < 0.17 else 3.0 # des bouquets, puis une pause
 		for f: Array in fus:
 			if f[2] < 5.6: continue
 			f[2] = 0.0; f[3] = false; var n: Node3D = f[0]; n.position = p + Vector3(rng.randf_range(-110, 110), 0, rng.randf_range(-70, 70)); var m: ShaderMaterial = f[1]; var c: Color = COUL[rng.randi() % COUL.size()]; var d: Color = COUL[rng.randi() % COUL.size()]

@@ -1,0 +1,8 @@
+[
+ {"nom": "Val-Clair", "route": "lac", "s0": 545, "s1": 1245, "large": 62, "garder": [["lac", 700, 27, 17]]},
+ {"nom": "Val-Clair, piste", "route": "piste_plaines", "s0": 45, "s1": 275, "large": 40},
+ {"nom": "Haut-Blé", "route": "plateau", "s0": 4640, "s1": 5100, "large": 62, "garder": [["plateau", 4850, -30, 17]]},
+ {"nom": "Combe-Rouge", "route": "desert", "s0": 915, "s1": 1295, "large": 60},
+ {"nom": "Rive-Grise", "route": "lac", "s0": 3180, "s1": 3500, "large": 60},
+ {"nom": "Cala Dorada", "route": "cote", "s0": 1390, "s1": 2075, "large": 50, "garder": [["x", 2960, 2138, 36], ["x", 3068, 2090, 32]]}
+]

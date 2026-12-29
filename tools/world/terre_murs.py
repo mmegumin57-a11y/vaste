@@ -40,8 +40,10 @@ def bords(vpak): # accotements et murs : arêtes libres (un seul triangle), là 
         P.append(np.frombuffer(b, '<f4', nv * 3, off).reshape(-1, 3)); Mt.append(np.frombuffer(b, np.uint8, nv * 4, off + nv * 36).reshape(-1, 4)[:, 0]); I.append(np.frombuffer(b, '<u4', ni, off + nv * 40).reshape(-1, 3).astype(np.int64) + n); n += nv
     P, I, Mt = np.concatenate(P).astype(float), np.concatenate(I), np.concatenate(Mt); inv = np.unique(np.round(P * 50).astype(np.int64), axis=0, return_inverse=True)[1].ravel(); V = np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]])
     _, ix, c = np.unique(np.sort(inv[V], 1), axis=0, return_index=True, return_counts=True); B = V[ix[c == 1]]; B = B[(Mt[B[:, 0]] == 3) | (Mt[B[:, 0]] == 6)]; A, C = P[B[:, 0]], P[B[:, 1]]; ok = np.hypot(A[:, 0] - C[:, 0], A[:, 2] - C[:, 2]) > .3; return A[ok], C[ok], P[Mt != 6], P[I[Mt[I[:, 0]] != 6]]
-def appuyer(H, vpak, dire=True): # un accotement sans mur dessous ne reste pas suspendu : le sol remonte juste sous son bord, sans jamais recouvrir une route plus basse
-    M = len(H); pas = 8192. / M; A, C, S, T = bords(vpak); W = murs(vpak); a, b = W[:, 3], W[:, 2]; cel = {}; av = H.copy(); n = 0; reste = 0
+def appuyer(H, vpak, dire=True, voisins=()): # voisins : les autres paquets de routes, dont les chaussées ne doivent pas être recouvertes non plus ; un accotement sans mur dessous ne reste pas suspendu : le sol remonte juste sous son bord, sans jamais recouvrir une route plus basse
+    M = len(H); pas = 8192. / M; A, C, S, T = bords(vpak); W = murs(vpak)
+    for f in voisins: q = bords(f); S = np.concatenate([S, q[2]]); T = np.concatenate([T, q[3]])
+    a, b = W[:, 3], W[:, 2]; cel = {}; av = H.copy(); n = 0; reste = 0
     for k in range(len(W)):
         for i in range(int((min(a[k, 0], b[k, 0]) - 1) // 8), int((max(a[k, 0], b[k, 0]) + 1) // 8) + 1):
             for j in range(int((min(a[k, 2], b[k, 2]) - 1) // 8), int((max(a[k, 2], b[k, 2]) + 1) // 8) + 1): cel.setdefault((i, j), []).append(k)
@@ -86,7 +88,7 @@ def raboter(H, vpak, dire=True): # ce qui dépasse encore devant la pierre : on 
         H = np.maximum(H - B, av - 6)
     if dire: print('pointes rabotées (%d m) : %d points, %.1f m au plus' % (pas, (av - H > .02).sum(), (av - H).max()))
     return H
-def tout(H, vpak): return appuyer(raboter(corriger(H, vpak), vpak), vpak)
+def tout(H, vpak, voisins=()): return appuyer(raboter(corriger(H, vpak), vpak), vpak, voisins=voisins)
 if __name__ == '__main__': # essai sans rien écrire
     import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import verif_murs as v
     T, A = v.murs()

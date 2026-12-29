@@ -135,22 +135,22 @@ func _tour(moi: int, nb: int, seule: String) -> void: ## une voiture parcourt ch
 	var L: Array = []; var R: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/roads.json"))
 	for r: Dictionary in R:
 		if seule != "" and r.id != seule: continue
-		for sens in 2:
+		for sens in (1 if r.has("br") or r.has("rond") else 2): # bretelles et ronds-points : sens unique
 			var B := PackedVector3Array(); for q: Array in r.p: B.append(Vector3(q[0], q[1], q[2]))
 			if sens: B.reverse()
 			for bout in 2: # départ et arrivée à 5 m du bout
 				var d0 := B[1] - B[0]; if d0.length() > 6.0: B[0] += d0.normalized() * 5.0
 				B.reverse()
-			var V := PackedVector3Array(); var s := 0.0; var piste: bool = r.t == "dirt"; var e: float = float(r.w) * (0.12 if piste else 0.25)
+			var V := PackedVector3Array(); var s := 0.0; var piste: bool = r.t == "dirt"; var sent: bool = r.has("sent"); var e: float = 6.65 if r.has("dc") else 0.0 if sent or r.has("br") or r.has("rond") else float(r.w) * (0.12 if piste else 0.25); var genre := "criquet" if sent else "nomade" if piste else "mistral"
 			for i in B.size():
 				var d := B[mini(i + 1, B.size() - 1)] - B[maxi(i - 1, 0)]; d.y = 0.0; V.append(B[i] + d.normalized().cross(Vector3.UP) * e); if i: s += B[i].distance_to(B[i - 1])
-				if s > 1100.0 or (i == B.size() - 1 and V.size() > 3): L.append([r.id + ("<" if sens else ">"), V, piste, s]); V = PackedVector3Array([V[V.size() - 1]]); s = 0.0
+				if s > 1100.0 or (i == B.size() - 1 and V.size() > 3): L.append([r.id + ("<" if sens else ">"), V, piste, s, genre, 32.0 if r.has("dc") else 7.0 if sent else 9.0 if r.has("rond") else 16.0 if piste else 25.0]); V = PackedVector3Array([V[V.size() - 1]]); s = 0.0
 	var file: Array = []; for i in L.size(): if i % nb == moi: file.append(L[i])
 	var act: Array = []; var vu := {}; var km := 0.0; var tt := 0
 	while not file.is_empty() or not act.is_empty():
 		while act.size() < 6 and not file.is_empty():
-			var j: Array = file.pop_front(); var W: PackedVector3Array = j[1]; var d := W[1] - W[0]; var v := _v("nomade" if j[2] else "mistral", W[0] + Vector3(0, 0.7, 0), atan2(-d.x, -d.z)); v.joueur = false; v.collision_layer = 0; v.collision_mask = 1 | 4
-			var p := Pilote.neuf(v, W, false, 0.7); p.vmax = 16.0 if j[2] else 25.0; var o := {v = v, p = p, n = j[0], t = 0.0, y = 0.0, c = 0.0, r = 0, lim = 30.0 + j[3] / 5.0}; v.choc.connect(func(f: float, _q: Vector3) -> void: o.c = maxf(o.c, f)); act.append(o); km += j[3] / 1000.0
+			var j: Array = file.pop_front(); var W: PackedVector3Array = j[1]; var d := W[1] - W[0]; var v := _v(j[4], W[0] + Vector3(0, 0.7, 0), atan2(-d.x, -d.z)); v.joueur = false; v.collision_layer = 0; v.collision_mask = 1 | 4
+			var p := Pilote.neuf(v, W, false, 0.7); p.vmax = j[5]; var o := {v = v, p = p, n = j[0], t = 0.0, y = 0.0, c = 0.0, r = 0, lim = 30.0 + j[3] / (3.0 if j[5] < 10.0 else 5.0)}; v.choc.connect(func(f: float, _q: Vector3) -> void: o.c = maxf(o.c, f)); act.append(o); km += j[3] / 1000.0
 		await get_tree().physics_frame; tt += 1
 		for o: Dictionary in act.duplicate():
 			var v: Vehicule = o.v; var p: Pilote = o.p; o.t += 1.0 / 120.0; var g := v.global_position; var q := p.pt(p.i); var f := ""

@@ -2,6 +2,39 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 29/12/2026 : étape 2 « Un monde vivant » (Megumin)
+
+- **Pour le joueur** :
+  - **Neige** : la Couronne Blanche a sept sommets reconnaissables, un glacier avec sa Nef bleue, et la route du Grand Vent (1,6 km, de 622 à 725 m d'altitude, lacets, congères, verglas, balises). Un chasse-neige y passe. Dans la tempête, les barrières du col se ferment et les voitures font la queue.
+  - **Citadelle** : ville basse avec quartiers et marchés, douves, pont-levis, salle du trône, bibliothèque, crypte, jardins, camp et tournoi.
+  - **Désert** : Sérak, une cité creusée dans la falaise, avec ses rues abritées, ses toiles et ses puits.
+  - **Circuit de Nacre** : drapeaux, postes de commissaires, tribunes pleines, survol des avions et feu d'artifice pendant le Grand Prix.
+  - **Port-Solane** : marché de nuit, toits aménagés (jardins, terrasses, piscines), trottoirs meublés (étals, bistros, abribus, vélos).
+  - **Cinq villages** refaits, chacun avec son plan et ses matériaux, et des hameaux qui ont chacun leur métier.
+  - **Un lieu géant par région** : Ombreval (cité dans l'arbre), Forges Noires, Grand Aqueduc.
+  - **Petites structures** : 26 variantes choisies selon la région, au lieu des mêmes copies.
+  - **Forêts** : âges et espèces mélangés, arbres morts, troncs tombés, souches, champignons. Chaque espèce bouge à sa façon dans le vent.
+  - **Son** : murmure de voix dans les marchés et les rues animées. Personne ne l'a encore écouté.
+  - **Port** : les remorques à quai ont de vraies roues, des essieux, des béquilles et un groupe froid, au lieu d'un cube.
+- **Pour Livio, dans sa zone** : `vehicule.gd` (une ligne : l'adhérence baisse sur le verglas), `courses.gd`, `main.gd`, `evenements.gd` (ambiance du Grand Prix, plus de spectateurs au bord de la piste de Nacre), `trafic.gd` (file d'attente au col), `sons.gd` (murmure).
+- **Défauts trouvés et corrigés par le contrôle** : une maison dans la rivière, une tour d'église sur la route de la côte, un vieux panneau au milieu d'un carrefour, une centaine d'anciennes maisons coupées dont il restait des morceaux en l'air, des cordes à linge et des guirlandes qui ne tenaient à rien, des arches dont une pierre flottait.
+- **Outils** : `debris.py` ôte les anciennes maisons en entier. `ancrer()` (`rues.mjs`) prolonge chaque corde jusqu'au mur ou lui plante un mât. `verif_pose.py` et `verif_riviere.py` connaissent la matière « tissu ». `terre_murs.py` regarde toutes les routes avant de relever la terre au bord d'un sentier : une bosse coupait la route du col.
+- **Trouvé en regardant les photos, puis corrigé** : l'érosion vidait la montagne par le bord de sa fenêtre et laissait des crevasses droites, jusqu'à 380 m de profondeur, loin des routes ; des tables d'auberge flottaient à la hauteur du plancher ; des spectateurs se tenaient sur la piste du Grand Prix ; les cadrans des beffrois et les cinémas de toit étaient de simples ronds et rectangles blancs. `verif_droites.py` fait maintenant partie de `tout_verifier.sh`.
+- **Vérifié** : contrôle complet à zéro (0 grave, 0 gênant, 0 léger), 367 km de routes parcourus sans défaut, 21 courses sur 21 terminées. Photos de toute la carte de jour, puis au volant de jour (PC) et de nuit (rendu du téléphone).
+- **Fluidité**, en alternant avec l'étape 1 : PC 98 à 184 images par seconde, les 1 % d'images les plus lentes restent sous 12 ms. Le temps de carte graphique monte surtout dans trois lieux très remplis : place de Port-Solane +37 %, Grand Vent +48 %, Citadelle +32 % ; ailleurs, −7 à +15 %. Rendu du téléphone sur PC : 202 à 285. Version web avec la petite puce graphique : 66 images par seconde (68 à l'étape 1). Données de carte du téléphone : 91 Mo contre 61.
+- **Reste à faire** : A9, les régions ont chacune un lieu géant mais leur taille n'a pas changé ; A11, les feuillages du téléphone sont encore pointillés.
+- **À savoir** : pas essayé sur un vrai iPhone. Le murmure des marchés n'a été écouté par personne.
+
+## 29/12/2026 : étape 1 « Les bases » (Megumin)
+
+- **Pour le joueur** : le Grand Prix de Nacre se court en monoplace, sur un circuit nettoyé (murs, bordures, tribunes, stands, vibreurs). Une autoroute de 21 km fait le tour de la carte, avec échangeurs, tunnels, viaducs, péages et aires de repos, et on fait le grand tour sans la quitter, au milieu du trafic. Chaque village a au moins deux accès. Trois pistes ou plus par région : bosses, gués dans le lac, ponts et clôtures de bois. Le GPS connaît toutes les routes. La rivière coule enfin librement : quatre digues de terre, deux maisons, un camping et deux vaches étaient dedans.
+- **Rendu** : ciel, mer, roche et bâtiments retravaillés ; sur téléphone, les montagnes font de l'ombre au-delà de la portée des ombres.
+- **Vérifié** : trois contrôles complets de la carte livrée. Au départ : 5 défauts graves, 476 gênants, 511 légers. Un premier contrôle affichait zéro à tort : cinq vérifications s'étaient arrêtées faute de mémoire. `bilan.py` refuse maintenant un contrôle incomplet, et `tout_verifier.sh` relance ce qui s'est arrêté. Le suivant, complet, a trouvé une marche de 8 m au bout d'un pont de la piste des plaines : les ponts vont désormais jusqu'à la terre ferme. Un autre, avec `verif_droites.py`, a trouvé des murs de terre droits au bord de cinq petites routes : les talus rejoignent maintenant la pente. Le dernier contrôle est complet et à zéro ([DEFAUTS_CARTE.md](DEFAUTS_CARTE.md)). Sur cette carte finale : 364 km parcourus par la voiture d'essai, 21 courses terminées, circulation regardée en 12 endroits (aucune voiture bloquée), physique inchangée, guidage essayé.
+- **Fluidité (G5)**, en alternant avec la V3.2 : PC +2,8 % de temps de carte graphique, 133 à 234 images par seconde. Rendu téléphone : environ +4 %, images par seconde inchangées. Mémoire des textures : 679 Mo contre 674 (PC), 392 contre 385 (téléphone). Données du téléphone : 61 Mo. Version iPhone jouée dans un navigateur, avec la petite puce graphique du PC : 68 images par seconde.
+- **Pour Livio, dans sa zone** : quatre lignes dans `effets.gd`, pour les gerbes d'eau des roues dans un gué. D1 à D5 restent à faire de son côté.
+- **Réuni avec `main`** (demandes 22 à 25 de Livio, le nouveau Rato) : un conflit, dans `perso.gdshader`, les deux ajouts sont gardés (ombre des montagnes et lumière de l'habitacle). Rejoué ensuite : `rato_marche`, `nav_depart`, PC et rendu du téléphone, et quatre courses.
+- **À savoir** : pas essayé sur un vrai iPhone. Carte livrée produite sur le PC de Jules (`build/v3`).
+
 ## 28/12/2026 : travail de Livio réuni, voiture qui file droit (Jules)
 
 - **Pour le joueur** : les cinq engins insolites de Livio et ses nouveaux dérapages sur la carte corrigée. En ligne droite, la voiture ne zigzague plus après un petit coup de volant. Après un gros choc, la direction tire un instant puis revient droite toute seule. Sur une route penchée, la voiture glisse moins vers le bas.

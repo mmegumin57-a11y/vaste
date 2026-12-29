@@ -103,7 +103,7 @@ func _route(dt: float) -> void:
 	var kk := mass * g / (n * det * R.det); var zz := 2.0 * R.amorti * sqrt(kk * mass / n); au_sol = 0; var N: Array[float] = []; for i in n: N.append(_susp(dt, i, kk, zz))
 	if not bike: for i in range(0, n - 1, 2): var a := (comp[i] - comp[i + 1]) * kk * R.barre; if N[i] > 0.0: N[i] = maxf(N[i] + a, 0.0); if N[i + 1] > 0.0: N[i + 1] = maxf(N[i + 1] - a, 0.0)
 	# surface
-	var gp := global_position; var rd := World.route(gp.x, gp.z); var bio := World.biome(gp.x, gp.z); surface = 0 if rd < 0.3 or dur else (2 if bio in [2, 6] else (3 if bio == 3 and gp.y > 300.0 else 1)); var sg: float = [1.0 - 0.14 * mouille, lerpf(0.66, 1.0, c.off), lerpf(0.52, 0.95, c.off), lerpf(0.46, 0.84, c.off)][surface]; var res: float = [0.010, lerpf(0.085, 0.02, c.off), lerpf(0.16, 0.03, c.off), lerpf(0.10, 0.03, c.off)][surface]
+	var gp := global_position; var rd := World.route(gp.x, gp.z); var bio := World.biome(gp.x, gp.z); surface = 0 if rd < 0.3 or dur else (2 if bio in [2, 6] else (3 if bio == 3 and gp.y > 300.0 else 1)); var sg: float = [(1.0 - 0.14 * mouille) * (1.0 - 0.27 * World.verglas(gp)), lerpf(0.66, 1.0, c.off), lerpf(0.52, 0.95, c.off), lerpf(0.46, 0.84, c.off)][surface]; var res: float = [0.010, lerpf(0.085, 0.02, c.off), lerpf(0.16, 0.03, c.off), lerpf(0.10, 0.03, c.off)][surface]
 	var lac := 0.0 # moto : vitesse de lacet voulue
 	if bike:
 		var lm: float = c.grip * sg * g; amax = minf(lm * 0.98, vit * vit * 0.55 / emp); penche = lerpf(penche, clampf(atan(dir * amax / g), -R.incl, R.incl) if vit > 0.0 else 0.0, 1.0 - exp(-dt * R.couche)); var ad := g * tan(penche); lac = ad / maxf(vit, 1.5) if vit > 0.5 else vit * tan(dir * 0.5) / emp

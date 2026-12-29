@@ -7,6 +7,7 @@ static var A := {} # nœud → [[voisin, longueur, route, i0, i1]]
 static var gr := {}
 static var ponts: Array = [] # [tracé vu de dessus, largeur, piste ?, centre, rayon] : ponts, digues et tunnels, absents de l’image des routes
 static var interdit := {} # sens uniques : (de, vers) refusés
+static var isoles := {} # circuits fermés, sans liaison avec le reste du réseau : le guidage vise la route voisine
 static func _ouvrages(p: PackedVector3Array, ou: PackedByteArray, w: float, terre: bool) -> void: ## découpe chaque ouvrage en bouts d’environ 80 m, pour la carte
 	var i := 0
 	while i < p.size():
@@ -19,33 +20,53 @@ static func _ouvrages(p: PackedVector3Array, ou: PackedByteArray, w: float, terr
 			if L.size() == 5 or k == b: if L.size() > 1: ponts.append([L, w, terre, (L[0] + L[L.size() - 1]) * 0.5, L[0].distance_to(L[L.size() - 1]) * 0.5 + 12.0]); L = PackedVector2Array([L[L.size() - 1]])
 			if k == b: break
 			k = mini(k + 4, b)
-static func init() -> void:
+static var LR := {} # route → [[nœud de départ, lien]]
+static var deg := {} # nombre de branches de chaque nœud, sens interdits compris
+static var _g := {} # cellule de 96 m → [numéro de route, indice, …]
+static var _ids: Array[String] = []
+static func init() -> void: ## le graphe est calculé d'avance par tools/world/graphe.py
 	if not R.is_empty(): return
 	for r: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/roads.json")):
 		var p := PackedVector3Array(); var ou := PackedByteArray(); for q: Array in r.p: p.append(Vector3(q[0], q[1], q[2])); ou.append(1 if q.size() > 3 and q[3] else 0)
-		R[r.id] = {"nom": r.name, "t": r.t, "w": r.w, "p": p, "o": ou}; _ouvrages(p, ou, r.w, r.t == "dirt")
+		R[r.id] = {"nom": r.name, "t": r.t, "w": r.w, "p": p, "o": ou, "dc": r.has("dc"), "tour": r.has("dc") or r.has("rond"), "rond": r.has("rond"), "br": r.has("br"), "sent": r.has("sent")}; _ouvrages(p, ou, r.w, r.t == "dirt"); LR[r.id] = []; var n := _ids.size(); _ids.append(r.id)
+		for i in p.size():
+			var c := Vector2i(floori(p[i].x / 96.0), floori(p[i].z / 96.0)); if not _g.has(c): _g[c] = []
+			_g[c].append_array([n, i])
 	V = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/ville.json"))
 	for n: Array in V.nodes: N.append(Vector3(n[0], V.y, n[1]))
 	for e: Array in V.edges:
-		_lien(int(e[0]), int(e[1]), "", 0, 0, N[int(e[0])].distance_to(N[int(e[1])]))
-		if e.size() > 4: interdit[Vector2i(int(e[1]), int(e[0]))] = true
-	for id: String in R: # points de rencontre entre routes : extrémités raccordées au plus proche
-		var p: PackedVector3Array = R[id].p; var c: Array[int] = [0, p.size() - 1]
-		for o: String in R:
-			if o == id: continue
-			for e: Vector3 in [R[o].p[0], R[o].p[-1]]: var k := proche(p, e); if p[k].distance_to(e) < 26.0: c.append(k)
-		c.sort(); var pk := -1; var pn := -1
-		for k in c:
-			if k == pk: continue
-			var n := _noeud(p[k]); if pk >= 0 and n != pn: _lien(pn, n, id, pk, k, longueur(p, pk, k) * (1.0 if R[id].t in ["hwy", "road"] else 1.6))
-			pk = k; pn = n
-static func _noeud(p: Vector3) -> int:
-	for i in N.size(): if N[i].distance_to(p) < 30.0: return i
-	N.append(p); return N.size() - 1
-static func _lien(a: int, b: int, id: String, i: int, j: int, l: float) -> void:
+		var a := int(e[0]); var b := int(e[1]); var l := N[a].distance_to(N[b]); _lien(a, b, "", 0, 0, l, l); _lien(b, a, "", 0, 0, l, l)
+		if e.size() > 4: interdit[Vector2i(b, a)] = true
+	var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/reseau.json"))
+	for n: Array in J.noeuds: N.append(Vector3(n[0], n[1], n[2]))
+	for l: Array in J.liens: _lien(int(l[0]), int(l[1]), l[2], int(l[3]), int(l[4]), l[5], l[6]); LR[l[2]].append([int(l[0]), A[int(l[0])][-1]])
+	var vu := {}
+	for n: int in A: for l: Array in A[n]: var k := [mini(n, l[0]), maxi(n, l[0]), l[2], mini(l[3], l[4])]; if not vu.has(k): vu[k] = true; deg[n] = deg.get(n, 0) + 1; deg[l[0]] = deg.get(l[0], 0) + 1
+	var vois := {}; for n: int in A: for l: Array in A[n]: vois.get_or_add(n, []).append(l[0]); vois.get_or_add(l[0], []).append(n)
+	var relie := {0: true}; var F := [0]
+	while not F.is_empty(): for x: int in vois.get(F.pop_back(), []): if not relie.has(x): relie[x] = true; F.append(x)
+	for id: String in LR: if not (LR[id] as Array).any(func(e: Array) -> bool: return relie.has(e[0])): isoles[id] = true
+static func _lien(a: int, b: int, id: String, i: int, j: int, l: float, cout: float) -> void: ## se parcourt de a vers b seulement
 	if not A.has(a): A[a] = []
-	if not A.has(b): A[b] = []
-	A[a].append([b, l, id, i, j]); A[b].append([a, l, id, j, i])
+	A[a].append([b, l, id, i, j, cout])
+static func sens(l: Array) -> int: ## sens de parcours du tracé ; sur la boucle, une chaussée fait le tour complet dans chaque sens
+	return (1 if l[4] > l[3] else -1) if not R[l[2]].tour else l[6] if l.size() > 6 else _sens_boucle(l)
+static func _sens_boucle(l: Array) -> int: # le lien qui referme la boucle a des indices inversés : la longueur tranche
+	var p: PackedVector3Array = R[l[2]].p; var direct := longueur(p, l[3], l[4]); var s := 1 if l[4] > l[3] else -1; if absf(longueur(p, 0, p.size() - 1) - direct - l[1]) < absf(direct - l[1]): s = -s
+	l.append(s); return s
+static func indices(id: String, i: int, j: int, s: int) -> PackedInt32Array: ## suite des points de i à j ; la boucle se referme sur elle-même
+	var o := PackedInt32Array([i]); var n: int = R[id].p.size(); var k := i
+	while k != j and o.size() <= n:
+		k += s; if k < 0: k = n - 2
+		elif k >= n: k = 1
+		o.append(k)
+	return o
+static func trace(l: Array, i := -1, j := -1) -> PackedVector3Array: ## points d'un lien, de l'indice i à l'indice j ; sur l'autoroute, au milieu de la bonne chaussée
+	var r: Dictionary = R[l[2]]; var s := sens(l); var o := PackedVector3Array(); var p: PackedVector3Array = r.p; var n := p.size()
+	for k in indices(l[2], l[3] if i < 0 else i, l[4] if j < 0 else j, s):
+		if r.dc: var d := (p[mini(k + 1, n - 1)] - p[maxi(k - 1, 0)]) * s; d.y = 0.0; o.append(p[k] + d.normalized().cross(Vector3.UP) * 4.85)
+		else: o.append(p[k])
+	return o
 static func proche(p: PackedVector3Array, q: Vector3) -> int:
 	var b := 0; var d := 1e18
 	for i in p.size(): var e := p[i].distance_squared_to(q); if e < d: d = e; b = i
@@ -53,39 +74,61 @@ static func proche(p: PackedVector3Array, q: Vector3) -> int:
 static func longueur(p: PackedVector3Array, i: int, j: int) -> float:
 	var s := 0.0; for k in range(mini(i, j), maxi(i, j)): s += p[k].distance_to(p[k + 1])
 	return s
-static func pres(q: Vector3, types := ["hwy", "road", "track", "pave", "dirt"]) -> Dictionary: ## route la plus proche : {id, i, p, d, dir}
-	var b := {"d": 1e9}
-	for id: String in R:
-		if not R[id].t in types: continue
-		var p: PackedVector3Array = R[id].p
-		for i in range(0, p.size(), 6): var d := p[i].distance_to(q); if d < b.d + 30.0: for k in range(maxi(0, i - 3), mini(p.size(), i + 4)): var e := p[k].distance_to(q); if e < b.d: b = {"d": e, "id": id, "i": k, "p": p[k], "dir": (p[mini(k + 1, p.size() - 1)] - p[maxi(k - 1, 0)]).normalized()}
-	for i in N.size():
-		if i >= V.nodes.size(): break
+static func pres(q: Vector3, types := ["hwy", "road", "track", "pave", "dirt"], reliees := false) -> Dictionary: ## route la plus proche : {id, i, p, d, dir} ; reliees : seulement celles que le guidage peut rejoindre
+	var b := {"d": 1e9}; var bd := 1e18; var bn := -1; var bk := 0; var c0 := Vector2i(floori(q.x / 96.0), floori(q.z / 96.0)); var ok := {}
+	for r in 60: # cercles de cellules de plus en plus larges
+		if bn >= 0 and bd < pow((r - 1) * 96.0, 2.0): break
+		for j in range(-r, r + 1):
+			for i in (range(-r, r + 1) if absi(j) == r else [-r, r]):
+				var L: Variant = _g.get(c0 + Vector2i(i, j)); if L == null: continue
+				for m in range(0, L.size(), 2):
+					var n: int = L[m]; if not ok.has(n): ok[n] = R[_ids[n]].t in types and not (reliees and isoles.has(_ids[n]))
+					if not ok[n]: continue
+					var e := (R[_ids[n]].p as PackedVector3Array)[L[m + 1]].distance_squared_to(q); if e < bd: bd = e; bn = n; bk = L[m + 1]
+	if bn >= 0: var p: PackedVector3Array = R[_ids[bn]].p; b = {"d": sqrt(bd), "id": _ids[bn], "i": bk, "p": p[bk], "dir": (p[mini(bk + 1, p.size() - 1)] - p[maxi(bk - 1, 0)]).normalized()}
+	var hv := Vector2(maxf(absf(q.x - 470.0) - 960.0, 0.0), maxf(absf(q.z - 2430.0) - 960.0, 0.0)).length(); if hv > b.d: return b # la ville est plus loin
+	for i in mini(N.size(), V.nodes.size()):
 		for l: Array in A.get(i, []):
 			if l[2] != "" or l[0] < i: continue
-			var c := Geometry3D.get_closest_point_to_segment(q, N[i], N[l[0]]); var e := c.distance_to(q); if e < b.d: b = {"d": e, "id": "", "i": i, "p": c, "dir": (N[l[0]] - N[i]).normalized()}
+			var c := Geometry3D.get_closest_point_to_segment(q, N[i], N[l[0]]); var e := c.distance_to(q); if e < b.d: b = {"d": e, "id": "", "i": i, "j": l[0], "p": c, "dir": (N[l[0]] - N[i]).normalized()}
 	return b
-static func chemin(a: Vector3, b: Vector3) -> PackedVector3Array: ## itinéraire GPS le long des routes
-	var na := _pn(a); var nb := _pn(b); var D := {na: 0.0}; var P := {}; var Q: Array = [[0.0, na]]; var vu := {}
-	while not Q.is_empty():
-		var m := 0; for i in Q.size(): if Q[i][0] < Q[m][0]: m = i
-		var c: Array = Q[m]; Q.remove_at(m); if vu.has(c[1]): continue
-		vu[c[1]] = true; if c[1] == nb: break
-		for l: Array in A.get(c[1], []): var d: float = c[0] + l[1]; if d < D.get(l[0], 1e18) and not (l[2] == "" and interdit.has(Vector2i(c[1], l[0]))): D[l[0]] = d; P[l[0]] = [c[1], l]; Q.append([d, l[0]])
-	var S: Array[PackedVector3Array] = []; var n := nb
-	while P.has(n):
-		var l: Array = P[n][1]; var s := PackedVector3Array()
-		if l[2] == "": s = [N[P[n][0]], N[n]]
-		else: s = R[l[2]].p.slice(mini(l[3], l[4]), maxi(l[3], l[4]) + 1); if l[3] > l[4]: s.reverse()
-		S.push_front(s); n = P[n][0]
-	var o := PackedVector3Array(); for s in S: o.append_array(s)
-	if o.size() > 3: # commence et finit au point le plus proche du départ et de l'arrivée
-		var i := proche(o, a); var j := proche(o, b); if j > i: o = o.slice(i, j + 1)
+static func _ancre(q: Vector3, arrivee: bool) -> Array: ## accroche un point au réseau : [[nœud, coût, tracé, lien, indice]]
+	var r := pres(q, ["hwy", "road", "track", "pave", "dirt"], true); var o := []; if not r.has("id"): return o
+	if r.id == "":
+		for n: int in [r.i, r.j]: var a: int = r.j if n == r.i else r.i; if not interdit.has(Vector2i(n, a) if arrivee else Vector2i(a, n)): o.append([n, N[n].distance_to(r.p), PackedVector3Array([N[n], r.p] if arrivee else [r.p, N[n]]), null, 0])
+		return o
+	var k: int = r.i; if R[r.id].tour: k = k % (R[r.id].p.size() - 1) # boucle fermée : le dernier point est aussi le premier
+	var cote := signf((q - r.p).dot((r.dir as Vector3).cross(Vector3.UP)))
+	for e: Array in LR[r.id]:
+		var l: Array = e[1]; var s := sens(l); if R[r.id].dc and cote * s < 0.0: continue
+		var I := indices(l[2], l[3], l[4], s); if not k in I: continue
+		var T := trace(l, l[3], k) if arrivee else trace(l, k, l[4]); o.append([e[0] if arrivee else l[0], longueur(T, 0, T.size() - 1) * l[5] / l[1], T, l, k])
 	return o
-static func _pn(q: Vector3) -> int:
-	var b := 0; var d := 1e18
-	for i in N.size(): var e := N[i].distance_squared_to(q); if e < d and A.has(i): d = e; b = i
-	return b
+static func chemin(a: Vector3, b: Vector3) -> PackedVector3Array: ## itinéraire GPS le long des routes, dans le bon sens
+	var da := _ancre(a, false); var fi := _ancre(b, true); if da.is_empty() or fi.is_empty(): return PackedVector3Array()
+	var D := {}; var P := {}; var Q: Array = []; var vu := {}; var mieux := 1e18; var bout: Array = []; var direct := PackedVector3Array()
+	for x: Array in da: # départ et arrivée sur le même tronçon
+		for y: Array in fi:
+			if x[3] == null or not is_same(x[3], y[3]): continue
+			var l: Array = x[3]; var I := indices(l[2], l[3], l[4], sens(l)); if I.find(x[4]) <= I.find(y[4]): direct = trace(l, x[4], y[4]); mieux = longueur(direct, 0, direct.size() - 1) * l[5] / l[1]
+	for x: Array in da: if x[1] < D.get(x[0], 1e18): D[x[0]] = x[1]; P[x[0]] = [-1, x[2]]; Q.append([x[1], x[0]])
+	var cmp := func(u: Array, v: Array) -> bool: return u[0] > v[0]
+	Q.sort_custom(cmp)
+	while not Q.is_empty():
+		var c: Array = Q.pop_back(); if c[0] >= mieux: break
+		if vu.has(c[1]): continue
+		vu[c[1]] = true
+		for y: Array in fi: if y[0] == c[1] and c[0] + y[1] < mieux: mieux = c[0] + y[1]; bout = y
+		for l: Array in A.get(c[1], []):
+			var d: float = c[0] + l[5]; if d < D.get(l[0], 1e18) and not (l[2] == "" and interdit.has(Vector2i(c[1], l[0]))): D[l[0]] = d; P[l[0]] = [c[1], l]; var e := [d, l[0]]; Q.insert(Q.bsearch_custom(e, cmp), e)
+	if bout.is_empty(): return direct
+	var S: Array[PackedVector3Array] = [bout[2]]; var n: int = bout[0]
+	while n >= 0:
+		var x: Array = P[n]; if x[0] < 0: S.push_front(x[1])
+		else: S.push_front(PackedVector3Array([N[x[0]], N[n]]) if x[1][2] == "" else trace(x[1]))
+		n = x[0]
+	var o := PackedVector3Array(); for s in S: for q in s: if o.is_empty() or o[-1].distance_squared_to(q) > 0.5: o.append(q)
+	return o
 static func rue(q: Vector3) -> String: ## nom de la rue ou de la route la plus proche
 	var b := 22.0; var n := ""
 	if q.y < 60.0 and q.x > -500.0 and q.x < 1400.0 and q.z > 1500.0:

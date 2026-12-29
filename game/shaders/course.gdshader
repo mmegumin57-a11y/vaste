@@ -2,10 +2,11 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
 // Décor de course : portiques, panneaux, barrières, bouées, drapeaux. UV : atlas ; COLOR : teinte ; UV2.x : lumière propre ; UV2.y : souplesse au vent.
 #include "res://shaders/world.gdshaderinc"
+#include "res://shaders/monts.gdshaderinc"
 uniform sampler2D atlas : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float allume = 1.0;
 varying float em;
-void vertex() {
+void vertex() { MONTS((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 	em = UV2.x; vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (UV2.y > 0.001) { float ph = wtime * 5.2 + w.x * 0.7 + w.z * 0.9 - UV2.y * 3.0; vec3 d = vec3(wind.x, 0.0, wind.y) * (0.10 * sin(ph) + 0.05 * sin(ph * 2.3 + 1.0)) * UV2.y * (0.6 + wind.z); VERTEX += (inverse(MODEL_MATRIX) * vec4(d, 0.0)).xyz; }
 }

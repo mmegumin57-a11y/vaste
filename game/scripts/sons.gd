@@ -80,7 +80,7 @@ func choc(f: float, p: Vector3, v: Vehicule) -> void: ## appelé par la physique
 func _b(n: String, v: float, h := 1.0) -> void: ## volume voulu d'une boucle pour cette image
 	if not B.has(n):
 		if v < 0.01: return
-		var p := AudioStreamPlayer.new(); p.stream = flux(n); p.bus = "Ambiance" if n in ["oiseaux", "grillons", "mer", "ville", "jungle", "cascade", "lave", "foule", "pluie", "vent_froid", "cigales", "grenouilles"] else "Effets"; add_child(p); B[n] = [p, 0.0, 0.0, h]
+		var p := AudioStreamPlayer.new(); p.stream = flux(n); p.bus = "Ambiance" if n in ["oiseaux", "grillons", "mer", "ville", "jungle", "cascade", "lave", "foule", "pluie", "vent_froid", "cigales", "grenouilles", "marche"] else "Effets"; add_child(p); B[n] = [p, 0.0, 0.0, h]
 	B[n][2] = maxf(B[n][2], v); B[n][3] = h
 func _process(dt: float) -> void: Mes.deb(); _m_process(dt); Mes.fin("sons")
 func _m_process(dt: float) -> void:
@@ -101,13 +101,26 @@ func _m_process(dt: float) -> void:
 	_voix(dt); _musique(dt)
 	if hq:
 		var sous: float = jeu.main.atmos.under; tun = lerpf(tun, 1.0 if tunc else 0.0, 1.0 - exp(-dt * 5.0)); rv.wet = tun * 0.42 + 0.05 * jeu.main.meteo.W[1]; lp.cutoff_hz = lerpf(lp.cutoff_hz, 480.0 if sous > 0.5 else 20500.0, 1.0 - exp(-dt * 9.0)); var ferme: bool = v != null and jeu.cam.mode == 2 and v.genre in ["voiture", "avion", "helico", "sousmarin"] and v.id != "monoplace"; lpm.cutoff_hz = lerpf(lpm.cutoff_hz, 2600.0 if ferme else 20500.0, 1.0 - exp(-dt * 8.0))
+var gens := {} # personnes prévues par case de 32 m : [au jour, la nuit, altitude]
+var rum := 0.0
+func _rumeur(c: Vector3) -> void: ## murmure des marchés et des rues animées, selon le nombre de passants autour
+	if gens.is_empty():
+		var J: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/gens.json"))
+		for q: Array in (J if J is Array else []): var k := Vector2i(floori(q[0] / 32.0), floori(q[2] / 32.0)); var e: Array = gens.get(k, [0.0, 0.0, q[1]]); e[0] += q[4]; e[1] += q[4] * q[5]; gens[k] = e
+		if gens.is_empty(): gens[Vector2i.MAX] = [0.0, 0.0, 0.0]
+	var a: Atmos = jeu.main.atmos; var h := a.tod; var pl := smoothstep(6.5, 9.0, h) * (1.0 - smoothstep(19.5, 22.5, h)); var o := Vector2i(floori(c.x / 32.0), floori(c.z / 32.0)); var t := 0.0
+	for i in 25:
+		var k := o + Vector2i(i % 5 - 2, floori(i / 5.0) - 2); if not gens.has(k): continue
+		var e: Array = gens[k]; if absf(c.y - e[2]) > 26.0: continue
+		var d := Vector2((k.x + 0.5) * 32.0 - c.x, (k.y + 0.5) * 32.0 - c.z).length(); t += lerpf(e[1], e[0], pl) * pow(clampf(1.0 - d / 84.0, 0.0, 1.0), 1.5)
+	rum = lerpf(rum, clampf((t - 3.0) / 22.0, 0.0, 1.0) * (1.0 - 0.8 * a.rain), 0.35)
 func _lieu() -> void: ## mer, tunnel : mesurés trois fois par seconde
 	var c: Vector3 = jeu.cam.global_position; tunc = jeu.souterrain(c) and World.height(c.x, c.z) > c.y + 1.0; var s := 0.0; var n := 0.0
 	for r: float in [25.0, 90.0, 220.0]:
 		for a in 6:
 			var q := c + Vector3(cos(a * 1.0472 + r), 0, sin(a * 1.0472 + r)) * r; var w := 1.0 / (1.0 + r * 0.02); n += w; var y := World.water_y(q.x, q.z)
 			if y < 8.0 and World.height(q.x, q.z) < y - 0.2: s += w
-	mer = clampf(s / n * 1.9, 0.0, 1.0) * clampf(1.0 - (c.y - 25.0) / 130.0, 0.0, 1.0)
+	mer = clampf(s / n * 1.9, 0.0, 1.0) * clampf(1.0 - (c.y - 25.0) / 130.0, 0.0, 1.0); _rumeur(c)
 func _couche(p: AudioStreamPlayer, v: float, h: float) -> void:
 	if v < 0.005:
 		if p.playing: p.stop()
@@ -177,7 +190,7 @@ func _nature(v: Vehicule) -> void:
 	var a: Atmos = jeu.main.atmos; var W: PackedFloat32Array = jeu.main.meteo.W; var c: Vector3 = jeu.cam.global_position; var s := v.linear_velocity.length() if v else 0.0
 	if a.under > 0.5: _b("sousleau", 0.85); return
 	var h := maxf(c.y - maxf(World.height(c.x, c.z), 0.0), 0.0); var pr := clampf(1.0 - (h - 25.0) / 160.0, 0.0, 1.0) * (1.0 - tun) * (1.0 - 0.62 * clampf(s / 30.0, 0.0, 1.0)) * (0.6 if v and jeu.cam.mode == 2 and v.genre == "voiture" else 1.0); var jour := (1.0 - a.nightf) * (1.0 - a.rain * 0.8); var nuit := a.nightf * (1.0 - a.rain * 0.8)
-	_b("oiseaux", (W[0] + W[4] * 0.9 + W[5] * 0.8 + W[1] * 0.18 + W[6] * 0.25) * jour * pr * 0.40); _b("grillons", (W[0] + W[4] + W[5] + W[2] * 0.6 + W[7] * 0.5) * nuit * pr * 0.42); _b("ville", W[1] * pr * (0.46 - 0.14 * a.nightf)); _b("cigales", (W[6] + W[0] * 0.35 + W[2] * 0.30) * jour * smoothstep(0.25, 0.6, a.sd.y) * pr * 0.34); _b("grenouilles", (W[4] + W[7] * 0.5 + W[0] * 0.15) * nuit * pr * 0.40); _heures(a, c, W, nuit); _b("jungle", W[7] * pr * (1.0 - 0.4 * a.nightf) * 0.62); _b("mer", mer * pr * 0.62); _b("lave", W[8] * pr * 0.6)
+	_b("oiseaux", (W[0] + W[4] * 0.9 + W[5] * 0.8 + W[1] * 0.18 + W[6] * 0.25) * jour * pr * 0.40); _b("grillons", (W[0] + W[4] + W[5] + W[2] * 0.6 + W[7] * 0.5) * nuit * pr * 0.42); _b("ville", W[1] * pr * (0.46 - 0.14 * a.nightf)); _b("marche", rum * pr * 0.42); _b("cigales", (W[6] + W[0] * 0.35 + W[2] * 0.30) * jour * smoothstep(0.25, 0.6, a.sd.y) * pr * 0.34); _b("grenouilles", (W[4] + W[7] * 0.5 + W[0] * 0.15) * nuit * pr * 0.40); _heures(a, c, W, nuit); _b("jungle", W[7] * pr * (1.0 - 0.4 * a.nightf) * 0.62); _b("mer", mer * pr * 0.62); _b("lave", W[8] * pr * 0.6)
 	_b("vent_froid", clampf(W[3] * (0.55 + 0.45 * a.rain) + float(h > 90.0) * 0.2 + smoothstep(320.0, 620.0, c.y) * 0.4, 0.0, 1.0) * (1.0 - tun) * 0.6); _b("vent", (W[2] * 0.30 + W[5] * 0.12 + W[8] * 0.2 + a.storm * 0.35 + 0.05) * pr); var dc := c.distance_to(chute); _b("cascade", pow(clampf(1.0 - dc / 420.0, 0.0, 1.0), 2.2) * 0.95 * (1.0 - tun))
 	var toit: bool = v != null and jeu.cam.mode == 2 and v.genre in ["voiture", "avion", "helico"] and v.id != "monoplace"; var pl := a.rain * (1.0 - tun) * clampf(1.0 - (h - 60.0) / 400.0, 0.2, 1.0); _b("pluie", pl * (0.20 if toit else 0.46))
 	if toit: _b("pluie_toit", pl * 0.5)

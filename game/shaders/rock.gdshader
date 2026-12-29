@@ -1,13 +1,14 @@
 shader_type spatial;
 render_mode cull_front, world_vertex_coords; // les maillages de rochers sont orientés à l’envers
 #include "res://shaders/world.gdshaderinc"
+#include "res://shaders/monts.gdshaderinc"
 uniform sampler2DArray g_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray g_nrm : filter_linear_mipmap, repeat_enable;
 uniform vec4 lod = vec4(-10.0, -5.0, 80.0, 92.0);
 varying float ao_l; // ombre douce, pour light()
 #define AOL ao_l
 varying vec3 wp; varying vec3 wn; varying flat vec2 ly; varying float fade; varying float csh; varying flat vec3 rg;
-void vertex() { vec3 o = MODEL_MATRIX[3].xyz; float d = distance(cam_pos, o); bool sh = PROJECTION_MATRIX[3][3] > 0.5; fade = max(sh ? 0.0 : 1.0 - clamp((d - lod.x) / (lod.y - lod.x), 0.0, 1.0), clamp((d - lod.z) / (lod.w - lod.z), 0.0, 1.0)); 
+void vertex() { MONTS(VERTEX); vec3 o = MODEL_MATRIX[3].xyz; float d = distance(cam_pos, o); bool sh = PROJECTION_MATRIX[3][3] > 0.5; fade = max(sh ? 0.0 : 1.0 - clamp((d - lod.x) / (lod.y - lod.x), 0.0, 1.0), clamp((d - lod.z) / (lod.w - lod.z), 0.0, 1.0)); 
 #ifndef HQ
 	fade = step(0.5, fade); // téléphone : passage net
 #endif

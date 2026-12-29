@@ -3,7 +3,7 @@
 import json, os, struct, sys
 import numpy as np
 from verif_carte import W, sol, eau
-NOMS = ['infra', 'ville', 'monuments', 'decors', 'v3', 'v3n', 'v3o']; STY = 'ASPHALT PAINT YELLOW GRAVEL CONCRETE METAL STONE FACADE GLASS SHOP ROOF LAMP NEON PAVING SANDSTONE BASALT WOOD PAINTED TILES BRICK MARBLE GOLD SNOWROCK GRASS WATER BONE LIMESTONE TUNNELLAMP SIGN FEU MIRROR PANEL GOTHIC LAVA THATCH'.split()
+NOMS = ['infra', 'voies', 'ville', 'monuments', 'decors', 'v3', 'v3n', 'v3o', 'vie', 'vie2', 'vie3', 'vie4']; STY = 'ASPHALT PAINT YELLOW GRAVEL CONCRETE METAL STONE FACADE GLASS SHOP ROOF LAMP NEON PAVING SANDSTONE BASALT WOOD PAINTED TILES BRICK MARBLE GOLD SNOWROCK GRASS WATER BONE LIMESTONE TUNNELLAMP SIGN FEU MIRROR PANEL GOTHIC LAVA THATCH TISSU'.split()
 def charger(): # sommets, triangles, matière, paquet
     P, I, M, Q = [], [], [], []; n = 0
     for q, f in enumerate(NOMS):
@@ -35,6 +35,18 @@ class Grille: # triangles rangés par cases de 4 m, pour lancer des rayons vers 
             np.maximum.at(R, i[ok], y[ok])
         return R
 PLAT = [STY.index(k) for k in ('PAINT', 'YELLOW')]
+def nuage(V, pas, n): # points répartis sur des triangles
+    e1, e2 = V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]; L = np.maximum(np.maximum(np.linalg.norm(e1, axis=1), np.linalg.norm(e2, axis=1)), np.linalg.norm(e1 - e2, axis=1)); m = np.clip(np.ceil(L / pas).astype(int), 1, 60); O = []
+    for mm in np.unique(m): t = m == mm; ij = np.array([(i, j) for i in range(mm + 1) for j in range(mm + 1 - i)]) / mm; O.append((V[t, 0][:, None] + e1[t][:, None] * ij[None, :, :1] + e2[t][:, None] * ij[None, :, 1:]).reshape(-1, 3))
+    O = np.concatenate(O); return O if len(O) <= n else O[np.linspace(0, len(O) - 1, n).astype(int)]
+def ecart(V, A, l, u): # distance d'un groupe à ce qui l'entoure (son support, son câble, son mur) ; A : les autres triangles
+    lo, hi = A.min(1), A.max(1); A = A[((lo < u + 1.5) & (hi > l - 1.5)).all(1)]
+    if not len(A): return 9.
+    a, b = nuage(V, .3, 4000), nuage(A, .3, 400000); b = b[((b < u + 1.5) & (b > l - 1.5)).all(1)]; b = b[np.linspace(0, len(b) - 1, min(len(b), 40000)).astype(int)] if len(b) else b
+    if not len(b): return 9.
+    k = lambda c: ((c[..., 0] << 24) + (c[..., 1] << 12) + c[..., 2]); o = l - 3; ca, cb = np.unique(np.floor((a - o) / .25).astype(np.int64), axis=0), np.unique(k(np.floor((b - o) / .25).astype(np.int64))); D = np.stack(np.meshgrid(*[np.arange(-2, 3)] * 3), -1).reshape(-1, 3)
+    if np.isin(k(ca[:, None] + D[None]), cb).any(): return .25 # à moins d'un demi-mètre environ : il est accroché
+    a = a[np.linspace(0, len(a) - 1, min(len(a), 700)).astype(int)]; b = b[np.linspace(0, len(b) - 1, min(len(b), 9000)).astype(int)]; return min(float(np.sqrt(((q[:, None] - b[None]) ** 2).sum(-1).min())) for q in np.array_split(a, len(a) // 200 + 1))
 def tuile(a): # une tuile de 1024 m, avec 60 m de marge
     tx, tz = a; P, I, M, Q = (np.load('build/audit/%s.npy' % k, mmap_mode='r') for k in 'PIMQ'); G = np.load('build/audit/G.npy', mmap_mode='r'); x0, z0 = tx * 1024 - 4096, tz * 1024 - 4096
     I = np.array(I[(G[:, 0] > x0 - 60) & (G[:, 0] < x0 + 1084) & (G[:, 1] > z0 - 60) & (G[:, 1] < z0 + 1084)])
@@ -47,13 +59,13 @@ def tuile(a): # une tuile de 1024 m, avec 60 m de marge
             X = V[q, 0][:, None] + e1[q][:, None] * ij[None, :, :1] + e2[q][:, None] * ij[None, :, 1:]
             for d in (0, 1): k = np.floor((X + d * .3 - [x0 - 200, -200, z0 - 200]) / .6).astype(np.int64); K.append(np.unique((((k[..., 0] << 11 | k[..., 2]) << 12 | k[..., 1]) << 1 | d) << 24 | ct[q][:, None]))
     K = np.unique(np.concatenate(K)); a, b = K[:-1], K[1:]; s = (a >> 24) == (b >> 24); R = racines(nc, (a[s] & 0xffffff).astype(int), (b[s] & 0xffffff).astype(int))
-    lo = np.full((nc, 3), 1e9); hi = -lo; np.minimum.at(lo, ct, V.min(1)); np.maximum.at(hi, ct, V.max(1)); mat = np.zeros((nc, 35), int); np.add.at(mat, (ct, M[I[:, 0]]), 1); pq = np.zeros(nc, int); pq[ct] = Q[I[:, 0]]
+    lo = np.full((nc, 3), 1e9); hi = -lo; np.minimum.at(lo, ct, V.min(1)); np.maximum.at(hi, ct, V.max(1)); mat = np.zeros((nc, len(STY)), int); np.add.at(mat, (ct, M[I[:, 0]]), 1); pq = np.zeros(nc, int); pq[ct] = Q[I[:, 0]]
     Gr = Grille(P, I); Gr.g = R[ct]; X = V.reshape(-1, 3); gx = np.repeat(R[ct], 3); bas = np.maximum(sol(X[:, 0], X[:, 2]), eau(X[:, 0], X[:, 2]) - .3); h = X[:, 1] - bas; mn = np.full(nc, 1e9); np.minimum.at(mn, gx, h); VO, OU = [], []; dans = lambda p: x0 <= p[0] < x0 + 1024 and z0 <= p[2] < z0 + 1024
     for g in np.nonzero((mn > .12) & (mn < 1e8))[0]: # groupe sans contact avec le sol : est-il posé sur une surface ?
         q = np.nonzero(R == g)[0]; l, u_ = lo[q].min(0), hi[q].max(0); ta = u_ - l
         if not dans((l + u_) / 2) or max(ta) < .5: continue
         x = X[gx == g]; x = x[np.argsort(x[:, 1])[:400]]; d = (x[:, 1] - Gr.dessous(x, .12, g, True)).min(); d = min(d, float(mn[g]))
-        if d > .1: VO.append(dict(paquet=NOMS[pq[q[0]]], vide=round(float(d), 2), sol=round(float(mn[g]), 2), en=[round(float(v), 1) for v in (l + u_) / 2], taille=[round(float(v), 1) for v in ta], n=len(q), mat=STY[mat[q].sum(0).argmax()]))
+        if d > .1: VO.append(dict(paquet=NOMS[pq[q[0]]], vide=round(float(d), 2), ecart=round(ecart(V[R[ct] == g], V[R[ct] != g], l, u_), 2) if d > .25 and max(ta) > 1.2 else 0., sol=round(float(mn[g]), 2), en=[round(float(v), 1) for v in (l + u_) / 2], taille=[round(float(v), 1) for v in ta], n=len(q), mat=STY[mat[q].sum(0).argmax()]))
     E = np.concatenate([J[:, [0, 1]], J[:, [1, 2]], J[:, [2, 0]]]); T3 = np.tile(np.arange(len(I)), 3); I3 = np.concatenate([I[:, [0, 1, 2]], I[:, [1, 2, 0]], I[:, [2, 0, 1]]]); k = np.minimum(E[:, 0], E[:, 1]).astype(np.int64) * n + np.maximum(E[:, 0], E[:, 1]); _, iv, cn = np.unique(k, return_inverse=True, return_counts=True); m = cn[iv] == 1; e, tt = I3[m], T3[m]; A, B, C = P[e[:, 0]], P[e[:, 1]], P[e[:, 2]]; X = (A + B) / 2; l = np.hypot(A[:, 0] - B[:, 0], A[:, 2] - B[:, 2]); plat = (np.abs(C[:, 1] - X[:, 1]) < .06 * np.linalg.norm(C - X, axis=1)); mur = C[:, 1] > np.maximum(A[:, 1], B[:, 1]) + .5
     hs = X[:, 1] - np.maximum(sol(X[:, 0], X[:, 2]), eau(X[:, 0], X[:, 2]) - 1.5); m = (plat | mur) & (l > .6) & (np.abs(A[:, 1] - B[:, 1]) < l * .5) & (hs > .15) & (hs < 40) & ~np.isin(M[e[:, 0]], PLAT); X, tt, l, e, hs, plat = X[m], tt[m], l[m], e[m], hs[m], plat[m]
     if len(X):

@@ -4,7 +4,7 @@ const CIV := ["solane", "mistral", "atlas", "vesta", "livreur", "taxi", "buchero
 const PM := [20, 16, 15, 9, 8, 11, 7, 5, 5, 4, 5, 4, 3, 1, 1, 1]
 const COUL := ["d8dadc", "0d0e10", "5a5e64", "a8acb2", "16243c", "5a0f12", "ece8de", "24362c", "1c4a7a", "7a5a30", "c0c4c8", "2c3036", "8a1a14", "d0d4d8"]
 class Auto:
-	var id := ""; var c := Color.WHITE; var P := PackedVector3Array(); var i := 0; var u := 0.0; var v := 0.0; var v0 := 14.0; var nd := -1; var lk: Array = []; var stops: Array = []; var pos := Vector3.ZERO; var dir := Vector3.FORWARD; var veh: Vehicule; var gare := false; var phys := false; var acc := 0.0; var tph := 0.0; var gap := 999.0; var vg := 0.0; var fr := false; var cl := 0; var tk := 0.0; var L := 4.5; var bloc := 0.0; var file := 0; var X := Transform3D.IDENTITY; var braq := 0.0; var k := 0
+	var id := ""; var c := Color.WHITE; var P := PackedVector3Array(); var i := 0; var u := 0.0; var v := 0.0; var v0 := 14.0; var nd := -1; var lk: Array = []; var stops: Array = []; var pos := Vector3.ZERO; var dir := Vector3.FORWARD; var veh: Vehicule; var gare := false; var phys := false; var acc := 0.0; var tph := 0.0; var gap := 999.0; var vg := 0.0; var fr := false; var cl := 0; var tk := 0.0; var L := 4.5; var bloc := 0.0; var file := 0; var fac := 1.0; var X := Transform3D.IDENTITY; var braq := 0.0; var k := 0
 var jeu: Node
 var autos: Array[Auto] = []
 var gares := {} # cellule 64 m → [Auto]
@@ -17,6 +17,7 @@ var larg := {}
 var trim := {}
 var ech := {} # cellule 128 m → [[nœud, lien]]
 var gr := {} # obstacles par cellule 32 m
+var ronds := {} # nœuds des ronds-points : on y laisse passer ceux qui tournent
 var occ := {}
 var rng := RandomNumberGenerator.new()
 var tg := 0.0; var tn := 0.0; var tp := 0.0; var ts := 0.0; var img := 0
@@ -26,7 +27,8 @@ var actif := true
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; rng.seed = 7; if not World.hq: cible_n = 12; rnear = 26.0; maxnear = 4; rgare = 120.0
 	for e: Array in Reseau.V.edges: larg[Vector2i(mini(e[0], e[1]), maxi(e[0], e[1]))] = e[2]
-	for n: int in Reseau.A: var w := 0.0; for l: Array in Reseau.A[n]: w = maxf(w, larg.get(Vector2i(mini(n, l[0]), maxi(n, l[0])), 9.0)); trim[n] = w * 0.5 + 6.2 if Reseau.A[n].size() > 2 else 1.0
+	for id: String in Reseau.LR: if Reseau.R[id].rond: for e: Array in Reseau.LR[id]: ronds[e[0]] = (Reseau.R[id].p[0] + Reseau.R[id].p[Reseau.R[id].p.size() / 2]) * 0.5
+	for n: int in Reseau.A: var w := 0.0; for l: Array in Reseau.A[n]: w = maxf(w, larg.get(Vector2i(mini(n, l[0]), maxi(n, l[0])), 9.0)); trim[n] = w * 0.5 + 6.2 if Reseau.deg[n] > 2 and not Reseau.A[n].any(func(l: Array) -> bool: return l[2] == "boucle") else 1.0
 	for n: int in Reseau.A:
 		for l: Array in Reseau.A[n]:
 			if not _bon(l) or l[1] < 30.0 or l[2] == "" and Reseau.interdit.has(Vector2i(n, l[0])): continue
@@ -59,30 +61,34 @@ func _voie(n: int, l: Array, file: int) -> PackedVector3Array: ## tracé de la v
 	if l[2] == "":
 		var A_ := Reseau.N[n]; var B_ := Reseau.N[l[0]]; var d := B_ - A_; d.y = 0.0; var L := d.length(); d /= L; var w: float = larg.get(Vector2i(mini(n, l[0]), maxi(n, l[0])), 12.0); var r := d.cross(Vector3.UP); var e := (2.05 if file == 0 else 5.6) if w >= 20.0 else ((w * 0.5 - 2.3) * 0.5 if w >= 14.0 else w * 0.25); if ta + tb > L * 0.8: var k := L * 0.8 / (ta + tb); ta *= k; tb *= k
 		o.append(A_ + d * ta + r * e); o.append(B_ - d * tb + r * e); return o
-	var R: Dictionary = Reseau.R[l[2]]; var p: PackedVector3Array = R.p; var s := 1 if l[4] > l[3] else -1; var e: float = R.w * 0.25 if R.w < 15.0 else (2.1 if file == 0 else 5.6); var lo: float = l[1]; if ta + tb > lo * 0.8: var k := lo * 0.8 / (ta + tb); ta *= k; tb *= k
-	var ac := 0.0; var k: int = l[3]; var pq := p[k]
-	while true:
+	var R: Dictionary = Reseau.R[l[2]]; var p: PackedVector3Array = R.p; var s := Reseau.sens(l); var e: float = (2.95 if file == 0 else 6.65) if R.dc else (0.0 if R.br or R.rond else (R.w * 0.25 if R.w < 15.0 else (2.1 if file == 0 else 5.6))); var lo: float = l[1]; if ta + tb > lo * 0.8: var k := lo * 0.8 / (ta + tb); ta *= k; tb *= k
+	var ac := 0.0; var pq := p[l[3]]
+	for k in Reseau.indices(l[2], l[3], l[4], s):
 		var q := p[k]; ac += q.distance_to(pq); pq = q
 		if ac >= ta and ac <= lo - tb + 4.0: var a := p[clampi(k - 1, 0, p.size() - 1)]; var b := p[clampi(k + 1, 0, p.size() - 1)]; var d := (b - a) * s; d.y = 0.0; o.append(q + d.normalized().cross(Vector3.UP) * e)
-		if k == l[4]: break
-		k += s
 	if o.size() < 2: o = PackedVector3Array([p[l[3]], p[l[4]]])
 	return o
 func _suite(a: Auto) -> bool: ## choisit la route suivante et prolonge le trajet
 	var L: Array = Reseau.A.get(a.nd, []); var C: Array = []; var de := a.P[-1] - a.P[-2]; de.y = 0.0; de = de.normalized()
 	for l: Array in L:
 		if not _bon(l) or l[1] < 14.0 or (l[2] == "" and Reseau.interdit.has(Vector2i(a.nd, l[0]))) or (l[2] == a.lk[2] and l[3] == a.lk[4] and l[4] == a.lk[3] and (l[2] != "" or l[0] == int(a.get_meta("dep", -1)))): continue
-		var V := _voie(a.nd, l, a.file); if V.size() < 2: continue
+		var bo: bool = l[2] == "boucle"; var sort_: bool = a.lk[2] == "boucle" and not bo; if sort_ and a.file == 0: continue # on ne quitte l'autoroute que par la voie de droite
+		var V := _voie(a.nd, l, 1 if bo and a.lk[2] != "boucle" else a.file); if V.size() < 2: continue
 		var d := V[1] - V[0]; d.y = 0.0; if de.dot(d.normalized()) < -0.55: continue
-		C.append([l, V, 1.0 + 1.6 * maxf(de.dot(d.normalized()), 0.0)])
+		C.append([l, V, (1.0 + 1.6 * maxf(de.dot(d.normalized()), 0.0)) * (0.4 if sort_ else 1.0)])
 	if C.is_empty(): return false
 	var s := 0.0; for c: Array in C: s += c[2]
 	var r := rng.randf() * s; var ch: Array = C[0]; for c: Array in C: r -= c[2]; if r <= 0.0: ch = c; break
-	var V: PackedVector3Array = ch[1]; var E := a.P[-1]; var S := V[0]; var d2 := (V[1] - V[0]).normalized(); var deg := L.size(); var feu := false
+	var V: PackedVector3Array = ch[1]; var E := a.P[-1]; var S := V[0]; var d2 := (V[1] - V[0]).normalized(); var deg: int = Reseau.deg.get(a.nd, 2); var feu := false; var auto_: bool = ch[0][2] == "boucle"
 	if deg > 3 and a.lk[2] == "" and larg.get(Vector2i(mini(a.nd, int(a.get_meta("dep", 0))), maxi(a.nd, int(a.get_meta("dep", 0)))), 0.0) >= 16.0: feu = true
-	if deg > 2: a.stops.append([a.P.size() - 1, a.nd, 0 if absf(de.x) > absf(de.z) else 1, feu, signf(de.cross(d2).y) if absf(de.cross(d2).y) > 0.4 else 0.0])
+	if deg > 2 and not auto_ and a.lk[2] != "boucle" and not (a.lk[2] != "" and Reseau.R[a.lk[2]].rond): a.stops.append([a.P.size() - 1, a.nd, 0 if absf(de.x) > absf(de.z) else 1, feu, signf(de.cross(d2).y) if absf(de.cross(d2).y) > 0.4 else 0.0])
 	var ds := E.distance_to(S); if ds > 1.5: var c1 := E + de * ds * 0.40; var c2 := S - d2 * ds * 0.40; var n := clampi(int(ds / 2.6), 2, 12); for k in range(1, n): var t := float(k) / n; a.P.append(E.bezier_interpolate(c1, c2, S, t))
-	a.P.append_array(V); a.set_meta("dep", a.nd); a.nd = ch[0][0]; a.lk = ch[0]; return true
+	a.P.append_array(V); a.set_meta("dep", a.nd); if auto_ and a.lk[2] != "boucle": a.file = 1
+	a.nd = ch[0][0]; a.lk = ch[0]; a.v0 = _vit(a); return true
+func _vit(a: Auto) -> float: ## allure selon la route : ville, bretelle, route, autoroute (voie de gauche plus rapide)
+	var l: Array = a.lk; var v := 14.0
+	if l[2] != "": var R: Dictionary = Reseau.R[l[2]]; v = (33.5 if a.file == 0 else 27.0) if R.dc else (8.5 if R.rond else 19.0 if R.br else (28.5 if R.t == "hwy" else 19.5))
+	return v * a.fac * (0.82 if a.id in ["bus", "camion"] else 1.0)
 func _pt(a: Auto, d: float) -> Vector3:
 	var i := a.i; var r := a.u + d; var n := a.P.size()
 	while i < n - 1:
@@ -93,7 +99,7 @@ func _pt(a: Auto, d: float) -> Vector3:
 func _place(a: Auto) -> void: ## position et orientation d'après les deux essieux
 	var e := a.L * 0.60; var r := _pt(a, 0.0); var f := _pt(a, e); var d := f - r; d = d.normalized() if d.length() > 0.1 else a.dir; var g := _pt(a, e + 2.4) - f; a.braq = clampf(-d.signed_angle_to(g, Vector3.UP), -0.5, 0.5) if g.length() > 0.2 else 0.0; a.dir = d; a.pos = r + d * e * 0.5; a.X = Transform3D(Basis.looking_at(d, Vector3.UP), a.pos)
 func ajouter(n: int, l: Array, q: Vector3, id := "") -> Auto:
-	var a := Auto.new(); a.id = id if id != "" else _tire(PM if l[2] == "" else [18, 14, 14, 9, 7, 3, 9, 8, 5, 4, 9, 2, 2, 1.5, 1.5, 1.5]); a.c = _coul(a.id); a.L = Modele.data()[a.id].l; a.file = rng.randi() % 2; a.P = _voie(n, l, a.file); a.nd = l[0]; a.lk = l; a.set_meta("dep", n); a.k = rng.randi() % 8; var hw: bool = l[2] != "" and Reseau.R[l[2]].t == "hwy"; a.v0 = rng.randf_range(12.0, 16.0) if l[2] == "" else (rng.randf_range(25.0, 32.0) if hw else rng.randf_range(16.0, 23.0)); if a.id in ["bus", "camion"]: a.v0 *= 0.8
+	var a := Auto.new(); a.id = id if id != "" else _tire(PM if l[2] == "" else [18, 14, 14, 9, 7, 3, 9, 8, 5, 4, 9, 2, 2, 1.5, 1.5, 1.5]); a.c = _coul(a.id); a.L = Modele.data()[a.id].l; a.file = 1 if a.id in ["bus", "camion"] else rng.randi() % 2; a.P = _voie(n, l, a.file); a.nd = l[0]; a.lk = l; a.set_meta("dep", n); a.k = rng.randi() % 8; a.fac = rng.randf_range(0.87, 1.13); a.v0 = _vit(a)
 	var b := 0; var d := 1e9; for i in a.P.size() - 1: var c := Geometry3D.get_closest_point_to_segment(q, a.P[i], a.P[i + 1]); if c.distance_to(q) < d: d = c.distance_to(q); b = i; a.u = c.distance_to(a.P[i])
 	a.i = b; a.v = a.v0 * 0.8; _place(a); autos.append(a); return a
 func _naitre(loin: bool) -> void:
@@ -144,6 +150,7 @@ func _vider(_p: Vector3) -> void:
 	autos.clear(); occ.clear()
 func _grille(p: Vector3, vp: Vector3) -> void:
 	gr.clear(); for a in autos: _obs(a.pos, a.dir * a.v, a.L * 0.5, a)
+	if jeu.main.vivant.v3.ferme > 0.25: for bq: Vector3 in jeu.main.vivant.v3.barre: _obs(bq, Vector3.ZERO, 0.4, null) # col fermé : la file attend devant la barrière
 	if jeu.veh: _obs(p, vp, jeu.veh.d.l * 0.5, null)
 	else: _obs(p, Vector3.ZERO, 0.4, null)
 	for v: Variant in dehors: if is_instance_valid(v) and v != jeu.veh: _obs(v.global_position, v.linear_velocity, v.d.l * 0.5, null)
@@ -166,6 +173,12 @@ func _regarde(a: Auto) -> void: ## distance et vitesse du premier obstacle sur l
 				var r: Vector3 = o[0] - a.pos; var s := r.dot(a.dir); if s < 0.5 or s > h + 8.0 or absf(r.y) > 4.0: continue
 				var m := _pt(a, a.L * 0.3 + s); var e := Vector2(m.x - o[0].x, m.z - o[0].z).length(); if e > 1.75 + (0.5 if o[3] == null else 0.0): continue
 				var g: float = s - a.L * 0.5 - o[2]; if g < a.gap: a.gap = g; a.vg = maxf((o[1] as Vector3).dot(a.dir), 0.0)
+func _tourne(q: Vector3, c: Vector3, moi: Auto) -> bool: ## une voiture arrive-t-elle sur l'anneau (centre c), juste avant ce point ?
+	var ray := q.distance_to(c)
+	for b in autos:
+		if b == moi or b.pos.distance_squared_to(q) > 280.0 or absf(b.pos.distance_to(c) - ray) > 3.5: continue
+		var r := q - b.pos; if r.dot(b.dir) > -3.5: return true
+	return false
 func _conduit(a: Auto, dt: float) -> void:
 	a.tk -= dt; var att := a.gap
 	if a.tk < 0.0: a.tk = 0.16 + 0.01 * a.k; _regarde(a)
@@ -184,7 +197,9 @@ func _conduit(a: Auto, dt: float) -> void:
 		if s[4] != 0.0 and d < 34.0: a.cl = 2 if s[4] > 0.0 else 4
 		if d < 45.0:
 			var arret := false; if s[3]: arret = fmod(jeu.main.atmos.time + (15.0 if s[2] == 1 else 0.0), 30.0) >= 12.0
-			if not arret and d < 11.0:
+			if ronds.has(s[1]):
+				if d < 11.0: arret = _tourne(Reseau.N[s[1]], ronds[s[1]], a)
+			elif not arret and d < 11.0:
 				var o: Array = occ.get(s[1], []); var tps: float = jeu.main.atmos.time
 				if o.is_empty() or o[0] == a or tps - o[1] > 4.5 or tps < o[1] or o[2] == a.get_meta("dep"): occ[s[1]] = [a, tps, a.get_meta("dep")]
 				else: arret = true

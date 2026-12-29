@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, world_vertex_coords;
 #include "res://shaders/world.gdshaderinc"
+#define MONT_CSH
+#include "res://shaders/monts.gdshaderinc"
 #ifdef HQ
 const float OMB_A = 58.0; // au-delà, l'ombre d'un arbre vient de sa version plate
 #else
@@ -16,7 +18,7 @@ uniform float bark_id = 0.0;
 uniform vec3 tint_a = vec3(1.0);
 uniform vec3 tint_b = vec3(1.0);
 uniform float snowy = 0.0;
-uniform float sway = 1.0;
+uniform float sway = 1.0; uniform float frem = 1.0; // balancement du tronc, frémissement des feuilles : propres à chaque espèce (VENT dans veg.gd)
 uniform float bake = 0.0;
 varying float ao_l; // ombre douce, pour light()
 #define AOL ao_l
@@ -34,11 +36,11 @@ void vertex() {
 		vec2 w = wind.xy * wind.z; float ph = dot(o.xz, vec2(0.071, 0.053)), gust = 0.45 + 1.1 * textureLod(w_noise, o.xz / 310.0 - wind.xy * wtime * 0.018, 0.0).r; float bend = COLOR.b * sway * gust; float s = sin(wtime * 1.25 + ph) * 0.35 + 0.65;
 		VERTEX.xz += w * bend * s * 0.55;
 #ifndef OMBRE
-		float fl = COLOR.g * gust * wind.z * smoothstep(140.0, 40.0, d); VERTEX += (vec3(sin(wtime * 5.1 + COLOR.a * 17.0 + VERTEX.x * 1.3), sin(wtime * 6.3 + COLOR.a * 29.0 + VERTEX.z * 1.7) * 0.7, cos(wtime * 4.7 + COLOR.a * 23.0 + VERTEX.y)) * 0.065) * fl;
+		float fl = COLOR.g * frem * gust * wind.z * smoothstep(140.0, 40.0, d); VERTEX += (vec3(sin(wtime * 5.1 + COLOR.a * 17.0 + VERTEX.x * 1.3), sin(wtime * 6.3 + COLOR.a * 29.0 + VERTEX.z * 1.7) * 0.7, cos(wtime * 4.7 + COLOR.a * 23.0 + VERTEX.y)) * 0.065) * fl;
 #endif
 	}
 #ifndef OMBRE
-	float r = fract(sin(dot(floor(o.xz), vec2(12.9898, 78.233))) * 43758.5453); tint = mix(tint_a, tint_b, r) * (0.86 + 0.28 * fract(r * 57.0)) * mix(vec3(1.0), reg_sol(o.xz).rgb, 0.7); csh = cloud_shadow(o); snw = snowy * smoothstep(250.0, 390.0, o.y); if (bake > 0.0) { tint = vec3(1.0); snw = 0.0; }
+	float r = fract(sin(dot(floor(o.xz), vec2(12.9898, 78.233))) * 43758.5453); tint = mix(tint_a, tint_b, r) * (0.86 + 0.28 * fract(r * 57.0)) * mix(vec3(1.0), reg_sol(o.xz).rgb, 0.7); csh = cloud_shadow(o) * OMBRE_MONT(o); snw = snowy * smoothstep(250.0, 390.0, o.y); if (bake > 0.0) { tint = vec3(1.0); snw = 0.0; }
 #endif
 }
 #ifdef OMBRE

@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode world_vertex_coords, ambient_light_disabled, cull_disabled, depth_draw_always;
 #include "res://shaders/world.gdshaderinc"
+#include "res://shaders/monts.gdshaderinc"
 #ifdef HQ
 uniform sampler2D mirror : filter_linear, repeat_disable;
 #endif
@@ -18,7 +19,7 @@ uniform sampler2D voute_b : filter_linear, repeat_disable;
 uniform float voute_k = 0.0;
 uniform vec2 dep_a;
 uniform vec2 dep_b;
-vec2 vuv(vec3 d, vec2 dn) { d = normalize(vec3(d.x - dn.x * d.y, d.y, d.z - dn.y * d.y)); return 0.5 + normalize(d.xz + vec2(1e-6, 0.0)) * (1.0 - sqrt(clamp(d.y, 0.0, 1.0))) * 0.49; }
+vec2 vuv(vec3 d, vec2 dn) { d = normalize(vec3(d.x - dn.x * d.y, d.y, d.z - dn.y * d.y)); return 0.5 + normalize(d.xz + vec2(1e-6, 0.0)) * sqrt(1.0 - pow(clamp(d.y, 0.0, 1.0), 0.7)) * 0.49; }
 #endif
 uniform vec3 absorb = vec3(0.40, 0.085, 0.062);
 uniform vec3 scat = vec3(0.0028, 0.0140, 0.0215);
@@ -37,7 +38,7 @@ const vec4 WV[6] = { vec4(0.92, 0.39, 61.0, 0.42), vec4(0.66, 0.75, 37.0, 0.26),
 vec3 gerst(vec2 p, float a, float t, out vec2 sl) { vec3 o = vec3(0.0); sl = vec2(0.0); for (int i = 0; i < 6; i++) { float k = TAU / WV[i].z, f = k * dot(WV[i].xy, p) - sqrt(9.81 * k) * t, A = WV[i].w * a; float c = cos(f), s = sin(f); o += vec3(-WV[i].xy * s * A * 0.9, c * A).xzy; sl += WV[i].xy * k * A * -s; } return o; }
 
 vec2 pente(vec2 p, float a, float t, float fp) { vec2 sl = vec2(0.0); for (int i = 0; i < 6; i++) { float k = TAU / WV[i].z, f = k * dot(WV[i].xy, p) - sqrt(9.81 * k) * t, A = WV[i].w * a * (1.0 - smoothstep(WV[i].z * 0.10, WV[i].z * 0.34, fp)); sl += WV[i].xy * k * A * -sin(f); } return sl; }
-void vertex() {
+void vertex() { MONTS(VERTEX);
 	vec2 p = VERTEX.xz;
 	if (flow < 0.5 && amp > 0.3) { float s = MODEL_MATRIX[0].x, q = s / grid; vec2 o = MODEL_MATRIX[3].xz, g = floor((p - o) / q + 0.5); p = o + g * q; float d = distance(cam_pos, vec3(p.x, level, p.y)), r = s * lodk; p -= fract(g * 0.5) * 2.0 * q * clamp((d - r * 0.66) / (r * 0.27), 0.0, 1.0); }
 	dph = (flow > 0.5 ? VERTEX.y : level) - wh(p); vec2 sl; float a = amp * swell * mix(0.10, 1.0, smoothstep(0.5, 11.0, dph)) * smoothstep(5200.0, 900.0, distance(cam_pos.xz, p)); if (abs(p.x) > 4090.0 || abs(p.y) > 4090.0) dph = 60.0; vec3 w = gerst(p, a, wtime, sl); w.xz *= smoothstep(0.3, 4.0, dph);
@@ -56,7 +57,7 @@ void fragment() {
 	float dist = length(wp - cam_pos), t = wtime; vec2 p = wp.xz, sl = vec2(0.0); vec3 V = normalize(cam_pos - wp); bool below = !FRONT_FACING; vec2 fl = flow > 0.5 ? UV2 : vec2(0.0);
 	if (flow < 0.5) sl = pente(p, amp * swell * mix(0.10, 1.0, smoothstep(0.5, 11.0, dph)) * smoothstep(1500.0, 200.0, dist), t, max(length(dFdx(p)), length(dFdy(p))));
 	float k1 = smoothstep(220.0, 20.0, dist), k2 = smoothstep(1500.0, 120.0, dist), rough_w = mix(0.55, 1.0, clamp(amp * swell, 0.0, 1.4));
-	vec2 d1 = texture(wtex, p / 6.7 + vec2(0.031, 0.017) * t - fl * t * 0.5).rg - 0.5, d2 = texture(wtex, p.yx / 17.3 + vec2(-0.013, 0.021) * t - fl.yx * t * 0.24).gr - 0.5, d3 = texture(wtex, p / 71.0 + vec2(0.006, -0.004) * t).rg - 0.5; { float k3 = smoothstep(500.0, 2000.0, dist); vec2 pr = mat2(vec2(0.82, 0.57), vec2(-0.57, 0.82)) * p; d3 = mix(d3, (texture(wtex, pr / 437.0 + vec2(0.0011, 0.0007) * t).rg - 0.5) * 0.55 + (texture(wtex, pr.yx / 1370.0).rg - 0.5) * 0.35, k3); }
+	vec2 d1 = texture(wtex, p / 6.7 + vec2(0.031, 0.017) * t - fl * t * 0.5).rg - 0.5, d2 = texture(wtex, (flow > 0.5 ? mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80)) * p.yx * (17.3 / 26.9) + 9.0 * texture(w_noise, p / 210.0).rg : p.yx) / 17.3 + vec2(-0.013, 0.021) * t - fl.yx * t * 0.24).gr - 0.5, d3 = texture(wtex, p / 71.0 + vec2(0.006, -0.004) * t).rg - 0.5; { float k3 = smoothstep(500.0, 2000.0, dist); vec2 pr = mat2(vec2(0.82, 0.57), vec2(-0.57, 0.82)) * p; d3 = mix(d3, (texture(wtex, pr / 437.0 + vec2(0.0011, 0.0007) * t).rg - 0.5) * 0.55 + (texture(wtex, pr.yx / 1370.0).rg - 0.5) * 0.35, k3); }
 	sl += (d1 * 0.52 * k1 + d2 * 0.42 * k2 + d3 * 0.24) * rough_w * (0.75 + 0.5 * texture(w_noise, p / 390.0 + t * 0.001).r); sl += (texture(wtex, p / 1.1 + t * vec2(0.4, -0.7)).rg - 0.5) * 0.35 * wet * k1;
 	float crete = 0.0; if (n_ondes > 0 && dist < 140.0) for (int i = 0; i < n_ondes; i++) { vec4 o = ondes[i]; float a = t - o.z; if (a < 0.0 || a > 4.0) continue; vec2 dv2 = p - o.xy; float l = length(dv2), x = l - 0.25 - 1.9 * a; if (abs(x) > 1.6) continue; float e = exp(-x * x * 2.2) * exp(-a * 0.75) * o.w * smoothstep(4.0, 3.0, a); sl += dv2 / max(l, 0.05) * cos(x * 6.5) * e * 0.62; crete += e * smoothstep(0.55, 1.0, cos(x * 6.5 - 0.9)) * 0.16 * smoothstep(1.1, 0.1, a) * smoothstep(0.35, 0.75, texture(wtex, p / 2.3 + t * 0.03).b); }
 	sl *= mix(1.0, 0.30, smoothstep(900.0, 5000.0, dist)); vec3 N = normalize(vec3(-sl.x, 1.0, -sl.y)); if (below) N = -N; float nv = clamp(dot(N, V), 0.0, 1.0), vz = -VERTEX.z, sc = length(VERTEX) / max(vz, 0.01);
@@ -83,7 +84,7 @@ void light() {
 #ifdef HQ
 	DIFFUSE_LIGHT += di; SPECULAR_LIGHT += sp;
 #else
-	if (LIGHT_IS_DIRECTIONAL) SPECULAR_LIGHT += soleil_tel(ALBEDO * di + sp, base_); else { DIFFUSE_LIGHT += di; SPECULAR_LIGHT += sp; }
+	if (LIGHT_IS_DIRECTIONAL) SPECULAR_LIGHT += soleil_tel((ALBEDO * di + sp) * MONT, base_); else { DIFFUSE_LIGHT += di; SPECULAR_LIGHT += sp; }
 #endif
 
 }

@@ -1,5 +1,5 @@
 # V3, étape 1 : nouveau relief et nouvelles routes. Part toujours de la V2 corrigée (build/v3/base, build/v3/h4096_base.f32), donc relançable.
-# Écrit build/v3/w/h4096.f32, build/v3/w/roads.json, build/v3/neuf.u8 (zones refaites), build/v3/bio.npy (régions) et tools/world/v3/routes.json (routes ajoutées).
+# Écrit build/v3/h4096_relief.f32, build/v3/w/roads.json, build/v3/neuf_relief.u8 (zones refaites), build/v3/bio.npy (régions) et build/v3/routes_relief.json (routes ajoutées) ; voies.py y ajoute ensuite l'autoroute, les liaisons et les pistes.
 import json, math, os, sys
 import numpy as np
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')); sys.path.insert(0, 'tools/world/v3')
@@ -7,6 +7,8 @@ from bruit import bruit, dedans, dist, edt, fbm, spline, ss
 from sites import ABYSSE, CHATEAU, CAPITALE, ILE, PERCHOIRS, SITES, TERRASSES
 M = 4096; H0 = np.fromfile('build/v3/h4096_base.f32', np.float32).reshape(M, M); S0 = np.fromfile('build/v3/base/height_hi.bin', np.uint16).reshape(M, M) / 65535 * 1600 - 310; H = H0.copy().astype(np.float64); BIO = {}; NEUF = np.zeros((M, M), np.uint8); L = []; log = lambda s: print('  ' + s)
 R0 = {r['id']: r for r in json.load(open('build/v3/roads_base.json', encoding='utf8'))}; RF = {r['id']: r for r in json.load(open('build/v3/base/roads.json', encoding='utf8'))}
+from replis import couper
+for r in R0.values(): couper(r)
 OC = np.fromfile('build/v3/occupe.u8', np.uint8).reshape(2048, 2048) > 0; rm = np.zeros((2048, 2048), bool)
 for r in RF.values():
     for a, b in zip(r['p'][:-1], r['p'][1:]):
@@ -39,7 +41,7 @@ h = h + (np.minimum(h, np.minimum(v, -5.5)) - h) * mf # la fine crête de sable 
 r = np.hypot(X + 900, Z - 3700); h = np.where(r < 330, np.minimum(h, -7 - 6 * ss(150, 330, r)), h + np.minimum(0, -13 - h) * (1 - ss(330, 560, r)) * ss(-1, -5, h)); h = np.where((r >= 330) & (h > -5), np.minimum(h, np.maximum(-5, -13 + np.maximum(0, r - 330 + 26 * fbm(X / 60, Z / 60, 3, 21) + 8 * fbm(X / 17, Z / 17, 2, 22)) * 1.7)), h) # falaise de la jungle : pente rocheuse, pas une coupe au couteau
 # l'îlot de jungle laisse la place à l'île ; plus loin, le fond remonte en pente douce au lieu d'une marche de 7 m
 d = dist(GP, X, Z, 420); ins = dedans(GP, X, Z); n = 16 * fbm(X / 190, Z / 190, 3, 5) + 5 * fbm(X / 40, Z / 40, 2, 6); sud = ss(3420, 3700, Z); t = np.where(ins, np.maximum(d, 60), 0) + np.where(ins, 0, 78 + 62 * sud - d) + n # distance signée au rivage
-bas = np.array([[ILE['x0'] + a, ILE['z0'] + b] for a, b in ILE['bassin']]); db = dist(np.vstack([bas, bas[:1]]), X, Z, 260); ib = dedans(bas, X, Z); port = np.where(ib, db, -db); ch = dist([[ILE['x0'] + a, ILE['z0'] + b] for a, b in ILE['chenal']], X, Z, 200); port = np.maximum(port, 19 - ch); pad = np.array([[ILE['x0'] + a, ILE['z0'] + b] for a, b in ILE['paddock']]); dp = dist(np.vstack([pad, pad[:1]]), X, Z, 300); t = np.maximum(t, np.where(dedans(pad, X, Z), dp, -dp) + 30)
+bas = np.array([[ILE['x0'] + a, ILE['z0'] + b] for a, b in ILE['bassin']]); db = dist(np.vstack([bas, bas[:1]]), X, Z, 260); ib = dedans(bas, X, Z); port = np.where(ib, db, -db); ch = dist([[ILE['x0'] + a, ILE['z0'] + b] for a, b in ILE['chenal']], X, Z, 200); port = np.maximum(port, 19 - ch); pad = np.array([[ILE['x0'] + a, ILE['z0'] + b] for a, b in ILE['paddock']]); dp = dist(np.vstack([pad, pad[:1]]), X, Z, 300); t = np.maximum(t, np.where(dedans(pad, X, Z), dp, -dp) + 30); AC = spline([[ILE['x0'] + a, ILE['z0'] + b] for a, b in ILE['acces']], 5.); t = np.maximum(t, np.where(X < 850, 46 + 9 * fbm(X / 70, Z / 70, 3, 7) - dist(AC, X, Z, 200), -400)) # de la terre des deux côtés de la digue : elle enfermait un trou d'eau au milieu de l'île
 t = np.where(port > -40, np.minimum(t, -port), t); plage = ss(3500, 3750, Z) * ss(500, 100, X) * (port < -40); y0 = ILE['y']; terre = np.where(t > 0, y0 * (1 - plage * ss(46, 0, t) * .75), np.maximum(y0 + t * np.where(plage > .3, .13, .95), -400)); terre = np.where((t <= 0) & (plage > .3), y0 * .25 + t * .10, terre); terre = np.where(t < -45, terre + (t + 45) * 2.2, terre)
 ph = ss(858, 900, X) * ss(3380, 3420, Z); g = np.maximum(h, terre); H[s] = np.where(S0[s] > .5, np.where(X > 840, np.maximum(H0[s], np.where(t > 0, terre, -99)), g), g); L_ILE = (t > -2) & (H[s] > -1) & (X < 850); BIO['ile'] = (s, L_ILE); NEUF[s] |= (np.abs(H[s] - H0[s]) > .05).astype(np.uint8); log('île du grand prix : %.2f km², tour de %d m' % (L_ILE.sum() * 4e-6, sum(math.dist(a, b) for a, b in zip(GP[:-1], GP[1:]))))
 route('nacre', 'Circuit de l’Île de Nacre', 'track', 14, [[x, y0 + .45, z] for x, z in GP], v3=1)
@@ -97,6 +99,10 @@ h = H[s]; gz, gx = np.gradient(flou(h, 5), 2.); pe = np.hypot(gx, gz); lo = np.m
 qa = X * .975 + Z * .22 + 16 * fbm(X / 90, Z / 90, 3, 140); cou = lambda f, g, k_: np.maximum(0, 1 - np.abs(fbm(qa / f, Z / g, 3, k_)) / .30); re_ = 84 * cou(74, 620, 141) ** 1.4 + 34 * cou(27, 340, 142) ** 1.2 - 40 - 10 * fbm(X / 30, Z / 30, 3, 143); H[s] = h - mk * re_ + mk * 7 * np.sin(h / 8.5 + 4 * fbm(X / 70, Z / 70, 3, 144)); log('paroi sculptée : %.2f km²' % ((mk > .4).sum() * 4e-6)); del h, gx, gz, pe, lo, mk, qa, re_
 NEUF[s] |= (np.abs(H[s] - av) > .05).astype(np.uint8); BIO['ski'] = (s, (np.abs(H[s] - av) > .5) & (X < 110) & (H[s] > 2)); log('montagne : sommet %.0f m, pente médiane du cirque %.0f %%, neuf %.1f km²' % (H[s].max(), 100 * np.median(np.hypot(*np.gradient(H[s], 2.))[cir & ~rp]), (np.abs(H[s] - av) > .5).sum() * 4e-6))
 
+# ---------- 5 ter. sept sommets reconnaissables et un glacier (sommets.py)
+import sommets, os
+if os.environ.get('AVANT'): H.astype(np.float32).tofile(os.environ['AVANT']) # pour essayer les sommets seuls
+so_, mk_ = sommets.sommets(H, fen, agr, DO, DR, [([[float(v) for v in p[:3]] for p in r['p']], r['w'] / 2) for r in list(R0.values()) + L if any(-3500 < float(p[0]) < 100 and float(p[2]) < -1800 for p in r['p'])] + [(d['p'], d['l'] / 2) for d in PI_.values()], log); NEUF[so_] |= mk_.astype(np.uint8); BIO['sommets'] = (so_, mk_ & (H[so_] > 2)); del mk_
 # ---------- 5 bis. la mer profonde
 import abysse
 s, X, Z = fen(1200, 4096, 2700, 4096); av = H[s].copy(); H[s] = abysse.mer(X, Z, av, ABYSSE); NEUF[s] |= (np.abs(H[s] - av) > .05).astype(np.uint8); log('fosse : %.0f m, %.1f km² sous -100 m' % (H[s].min(), (H[s] < -100).sum() * 4e-6))
@@ -123,18 +129,21 @@ for q in ROUTES:
     for b, k in ((0, 'de'), (-1, 'vers')):
         if k in q: g = RF.get(q[k]) or next(r for r in L if r['id'] == q[k]); e = min(g['p'], key=lambda v: math.dist((v[0], v[2]), (C[b][0], C[b][-1]))); C[b] = [e[0], e[2]]; f[b] = e[1] - .02
     P = spline(np.array(C, float), 5.); P = profil(P, q.get('pente', .10), tuple(f), 6) if 'y' not in q else np.stack([P[:, 0], np.interp(np.linspace(0, 1, len(P)), *zip(*q['y'])), P[:, 1]], 1); route(q['id'], q['nom'], q['t'], q['w'], P, v3=1); y = P[:, 1]; log('%s : %d m, de %.0f à %.0f m' % (q['id'], 5 * len(P), y.min(), y.max()))
-RV = [p for p in json.load(open('game/assets/world/river.json', encoding='utf8'))['p']][340:384]; rx, rz = [p[0] for p in RV], [p[2] for p in RV]; s, X, Z = fen(min(rx) - 150, max(rx) + 150, min(rz), max(rz)) # la rivière butait contre une colline de 80 m sous l'autoroute : une gorge l'ouvre, et la route passe en pont
-dr_ = np.full(X.shape, 1e9); wy = np.zeros(X.shape); hw = np.zeros(X.shape)
-for a, b in zip(RV[:-1], RV[1:]):
-    vx, vz = b[0] - a[0], b[2] - a[2]; t = np.clip(((X - a[0]) * vx + (Z - a[2]) * vz) / (vx * vx + vz * vz), 0, 1); d_ = np.hypot(X - a[0] - vx * t, Z - a[2] - vz * t); m = d_ < dr_; dr_[m] = d_[m]; wy[m] = (a[1] + (b[1] - a[1]) * t)[m]; hw[m] = (a[3] + (b[3] - a[3]) * t)[m]
-av = H[s].copy(); e_ = dr_ - hw + 3 * fbm(X / 34, Z / 34, 3, 41); fond_ = wy - 3.1 + 3.6 * ss(-5, 2.5, e_) + 1.25 * np.maximum(0, e_ - 2.5) + .55 * np.maximum(0, e_ - 30) + 2.2 * fbm(X / 13, Z / 13, 2, 42) * ss(4, 14, e_); H[s] = np.minimum(H[s], fond_); NEUF[s] |= (np.abs(H[s] - av) > .05).astype(np.uint8)
-for r_ in R0.values():
-    for q_ in r_['p']:
-        i_ = int((float(q_[2]) + 4096) / 2), int((float(q_[0]) + 4096) / 2); u_ = i_[0] - s[0].start, i_[1] - s[1].start
-        if 0 <= u_[0] < X.shape[0] and 0 <= u_[1] < X.shape[1] and av[u_] - H[i_] > .4 and float(q_[1]) - H[i_] > .4:
-            if len(q_) > 3: q_[3] = q_[3] or 'bridge'
-            else: q_.append('bridge')
-log('gorge : %.0f m creusés au plus' % (av - H[s]).max())
+RIV_ = json.load(open('game/assets/world/river.json', encoding='utf8'))['p']
+for n0, n1, fondu in ((340, 384, 0), (138, 168, 5), (229, 259, 5)): # la rivière butait contre une colline de 80 m sous l'autoroute, et contre deux remblais de la Piste des Moulins : une gorge l'ouvre, et la route passe en pont
+    RV = RIV_[n0:n1]; rx, rz = [p[0] for p in RV], [p[2] for p in RV]; bo_ = 150 if not fondu else 70; s, X, Z = fen(min(rx) - bo_, max(rx) + bo_, min(rz) - (bo_ if fondu else 0), max(rz) + (bo_ if fondu else 0))
+    dr_ = np.full(X.shape, 1e9); wy = np.zeros(X.shape); hw = np.zeros(X.shape); ix = np.zeros(X.shape)
+    for k_, (a, b) in enumerate(zip(RV[:-1], RV[1:])):
+        vx, vz = b[0] - a[0], b[2] - a[2]; t = ((X - a[0]) * vx + (Z - a[2]) * vz) / (vx * vx + vz * vz); ho_ = t if k_ in (0, len(RV) - 2) else np.clip(t, 0, 1); t = np.clip(t, 0, 1); d_ = np.hypot(X - a[0] - vx * t, Z - a[2] - vz * t); m = d_ < dr_; dr_[m] = d_[m]; wy[m] = (a[1] + (b[1] - a[1]) * t)[m]; hw[m] = (a[3] + (b[3] - a[3]) * t)[m]; ix[m] = (k_ + ho_)[m]
+    av = H[s].copy(); e_ = dr_ - hw + 3 * fbm(X / 34, Z / 34, 3, 41); fond_ = wy - 3.1 + 3.6 * ss(-5, 2.5, e_) + 1.25 * np.maximum(0, e_ - 2.5) + .55 * np.maximum(0, e_ - 30) + 2.2 * fbm(X / 13, Z / 13, 2, 42) * ss(4, 14, e_)
+    f_ = ss(0, fondu, ix) * ss(len(RV) - 1, len(RV) - 1 - fondu, ix) if fondu else 1.; H[s] = av + (np.minimum(av, fond_) - av) * f_; NEUF[s] |= (np.abs(H[s] - av) > .05).astype(np.uint8)
+    for r_ in R0.values():
+        for q_ in r_['p']:
+            i_ = int((float(q_[2]) + 4096) / 2), int((float(q_[0]) + 4096) / 2); u_ = i_[0] - s[0].start, i_[1] - s[1].start
+            if 0 <= u_[0] < X.shape[0] and 0 <= u_[1] < X.shape[1] and av[u_] - H[i_] > .4 and float(q_[1]) - H[i_] > .4:
+                if len(q_) > 3: q_[3] = q_[3] or 'bridge'
+                else: q_.append('bridge')
+    log('gorge : %.0f m creusés au plus' % (av - H[s]).max())
 # ---------- 9. rivages : une plage basse passait de +1 à -0,8 m d'une case à l'autre, ce qui dessinait des dents de scie dans l'eau
 def ext(A, f):
     for ax in (0, 1):
@@ -152,8 +161,11 @@ for j_ in range(0, M, 512):
         if not ((h_ > z_ - 14) & (d_ < 70) & (h_ > 6)).any(): continue
         X_, Z_ = np.meshgrid(np.arange(i_, i_ + 512) * 2. - 4096, np.arange(j_, j_ + 512) * 2. - 4096); z_ = z_ + (12 * fbm(X_ / 30, Z_ / 30, 4, 150) + 5 * fbm(X_ / 9, Z_ / 9, 3, 151)) * ss(2, 12, d_); u_ = ss(9, 24, agr(lb4, s_)) * ss(6, 10, h_); g_ = h_ + (np.minimum(h_, np.maximum(z_, 1.)) - h_) * u_; n_ += (h_ - g_ > .5).sum(); H[s_] = g_
 log('pieds de falaise : %.2f km²' % (n_ * 4e-6)); del mer4, dm4, rt4, lb4
-H = np.clip(H, -309, 1285); H.astype(np.float32).tofile('build/v3/w/h4096.f32'); NEUF.tofile('build/v3/neuf.u8'); np.save('build/v3/bio.npy', {k: (np.array([v[0][0].start, v[0][0].stop, v[0][1].start, v[0][1].stop]), v[1]) for k, v in BIO.items()}, allow_pickle=True)
+# ---------- 10. citadelle : la crypte sous la terrasse de l'arbre et les douves autour de la vieille enceinte (constructions : vie.mjs)
+cx, cz = CAPITALE['c']; s, X, Z = fen(cx - 300, cx + 300, cz - 300, cz + 300); r = np.hypot(X - cx, Z - cz); av = H[s].copy(); plein = ss(18, 22, np.maximum(np.abs(X - cx), (cz + 43 - Z) + 20)) # 0 sous l'avenue, qui reste sur la terre pleine
+cr = 470.35 + (473.65 - 470.35) * ss(105.5, 113, r); H[s] = np.where(r < 114.6, av + (np.minimum(av, cr) - av) * plein, H[s]); do = ss(254.4, 257.6, r) * ss(273.4, 270.2, r); H[s] = np.where((r > 254) & (r < 274), H[s] + (np.minimum(H[s], 465.) - H[s]) * do, H[s]); NEUF[s] |= (np.abs(H[s] - av) > .05).astype(np.uint8); log('citadelle : %.0f m creusés au plus' % (av - H[s]).max())
+H = np.clip(H, -309, 1285); H.astype(np.float32).tofile('build/v3/h4096_relief.f32'); NEUF.tofile('build/v3/neuf_relief.u8'); np.save('build/v3/bio.npy', {k: (np.array([v[0][0].start, v[0][0].stop, v[0][1].start, v[0][1].stop]), v[1]) for k, v in BIO.items()}, allow_pickle=True)
 for i_, b_ in (('plateau', -1), ('col', 0)): # la place du Soleil est plate : les routes qui s'y rejoignent arrivent à la même hauteur
     p0 = R0[i_]['p'][b_]; c0 = (float(p0[0]), float(p0[2]))
     for q_ in R0[i_]['p']: d_ = math.dist((float(q_[0]), float(q_[2])), c0); q_[1] = float(q_[1]) + (460.62 - float(q_[1])) * float(ss(46, 20, d_)) if d_ < 46 else q_[1]
-json.dump(list(R0.values()), open('build/v3/w/roads.json', 'w', encoding='utf8'), ensure_ascii=False); json.dump(L, open('tools/world/v3/routes.json', 'w', encoding='utf8', newline='\n'), ensure_ascii=False, separators=(',', ':')); print('relief écrit : %.1f km² modifiés' % ((NEUF > 0).sum() * 4e-6))
+json.dump(list(R0.values()), open('build/v3/w/roads.json', 'w', encoding='utf8'), ensure_ascii=False); json.dump(L, open('build/v3/routes_relief.json', 'w', encoding='utf8', newline='\n'), ensure_ascii=False, separators=(',', ':')); print('relief écrit : %.1f km² modifiés' % ((NEUF > 0).sum() * 4e-6))

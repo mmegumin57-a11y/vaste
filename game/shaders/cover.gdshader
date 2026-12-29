@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, world_vertex_coords;
 #include "res://shaders/world.gdshaderinc"
+#define MONT_CSH
+#include "res://shaders/monts.gdshaderinc"
 // Couvert végétal placé par le GPU : chaque instance lit la carte et décide de sa présence, sa taille et sa teinte.
 uniform sampler2DArray g_alb : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D splat0 : filter_linear, repeat_disable;
@@ -44,7 +46,7 @@ void vertex() {
 		int id = s0.g > 0.4 ? 2 : s0.b > 0.4 ? 3 : 0; vec3 gc = clin4(textureLod(g_alb, vec3(p / 2.4, float(id)), 5.0)).rgb; vec3 gr = clin4(textureLod(g_alb, vec3(p / 2.4, s0.g > 0.4 ? 1.0 : float(id)), 6.0)).rgb;
 		if (kind == 0) { vec3 ba = s0.g > 0.4 ? vec3(0.155, 0.115, 0.042) : gr; if (s0.a + s1.r > 0.5) ba = vec3(0.26, 0.22, 0.12); if (s1.b > 0.6) ba = vec3(0.10, 0.10, 0.045); ba *= 0.80 + 0.45 * n1; col0 = mix(gc, ba, 0.5) * 0.55; col1 = mix(ba * vec3(1.75, 1.72, 1.45), vec3(0.30, 0.27, 0.13), smoothstep(0.55, 0.9, r2.y * 0.6 + n1 * 0.5) * 0.55); nn = normalize(mix(nn, tn, 0.72)); col0 *= rg.rgb; col1 *= rg.rgb; }
 		else { vec3 t = kind == 2 ? (s0.g > 0.4 ? mix(vec3(1.35, 0.92, 0.45), vec3(1.0, 1.0, 0.75), r.y) : mix(vec3(0.85, 0.95, 0.8), vec3(1.15, 1.08, 0.85), r.y)) : mix(vec3(0.86, 0.92, 0.84), vec3(1.14, 1.10, 0.96), r.y); t *= mix(vec3(1.0), rg.rgb, 0.8); if (kind == 7) t = mix(vec3(1.35, 1.20, 1.00), vec3(1.95, 1.66, 1.20), r.y) * (rg.a < 0.05 ? vec3(0.52, 0.66, 0.62) : vec3(1.0)); col0 = t; col1 = kind == 6 ? clin4(textureLod(g_alb, vec3(p, s1.r > 0.4 ? 10.0 : s1.a > 0.4 ? 12.0 : 9.0), 5.0)).rgb : t; }
-		NORMAL = nn; occ = so.r; csh = cloud_shadow(vec3(p.x, y, p.y));
+		NORMAL = nn; occ = so.r; csh = cloud_shadow(vec3(p.x, y, p.y)) * OMBRE_MONT(vec3(p.x, y, p.y));
 	}
 }
 void fragment() {

@@ -19,14 +19,23 @@ func _ready() -> void:
 	mat = ShaderMaterial.new(); mat.shader = load("res://shaders/terrain.gdshader")
 	mat.set_shader_parameter("grid", float(grid)); mat.set_shader_parameter("lodk", lodk)
 	mat.set_shader_parameter("g_alb", Donnees.tex("res://assets/textures/ground_albedo.png")); mat.set_shader_parameter("g_nrm", Donnees.tex("res://assets/textures/ground_normal.png"))
+	var rv: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/river.json")); var pc: Array = rv.p[int(rv.pool)]; var pl: Array = rv.p[int(rv.lip)]; mat.set_shader_parameter("chute", Vector4((pc[0] + pl[0]) * 0.5, pc[1], (pc[2] * 2.0 + pl[2]) / 3.0, 120.0))
 	for k: String in ["splat0", "splat1", "macro"]: mat.set_shader_parameter(k, World.tex[k])
 	mesh.surface_set_material(0, mat)
 	if not World.hq: # téléphone : tuiles proches (avec ombres) et lointaines, un seul dessin chacune
 		mat.render_priority = 2; mtr = mat.duplicate(); var s := Shader.new(); s.code = "#define TROUS\n" + mat.shader.code; mtr.shader = s # seules les tuiles des bouches de tunnel découpent des pixels, ce qui coûte cher
 		for i in 3: var l := Vue.lot(self, mesh, mat if i < 2 else mtr); l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if i == 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON; lots.append(l)
-	var hj: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/holes.json")); mat.set_shader_parameter("holes", [Vector4(hj[0][0], hj[0][1], hj[0][2], hj[0][3]), Vector4(hj[1][0], hj[1][1], hj[1][2], hj[1][3])]); mat.set_shader_parameter("hole_y", Vector4(hj[0][4], hj[1][4], hj[0][5], hj[1][5]))
-	for h: Array in hj: bouches.append(Rect2(Vector2(h[0], h[1]), Vector2.ZERO).expand(Vector2(h[0] + h[2] * 72.0, h[1] + h[3] * 72.0)).grow(9.0))
-	if mtr: for k: String in ["holes", "hole_y"]: mtr.set_shader_parameter(k, mat.get_shader_parameter(k))
+	trous = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/holes.json"))
+	for h: Array in trous: bouches.append(Rect2(Vector2(h[0], h[1]), Vector2.ZERO).expand(Vector2(h[0] + h[2] * h[9], h[1] + h[3] * h[9])).grow(h[6] + 3.0 + absf(h[8]) * h[9] * h[9]))
+	_percer(Vector3.ZERO)
+var trous: Array = [] # bouches de tunnel : x, z, axe, altitude, pente, demi-largeur, hauteur, courbure, longueur
+var _pres: Array = [] # numéros des bouches données au shader
+func _percer(c: Vector3) -> void: # le shader ne perce que les bouches les plus proches de la caméra
+	var o := range(trous.size()); o.sort_custom(func(a: int, b: int) -> bool: return Vector2(trous[a][0] - c.x, trous[a][1] - c.z).length_squared() < Vector2(trous[b][0] - c.x, trous[b][1] - c.z).length_squared()); o.resize(4 if World.hq else 2)
+	if o == _pres: return
+	_pres = o; var a := []; var y := []; var l := []
+	for i in 4: var h: Array = trous[o[mini(i, o.size() - 1)]]; a.append(Vector4(h[0], h[1], h[2], h[3])); y.append(Vector4(h[4], h[5], h[6], h[8])); l.append(Vector2(h[7], h[9]))
+	for m: ShaderMaterial in [mat, mtr]: if m: m.set_shader_parameter("holes", a); m.set_shader_parameter("hole_y", y); m.set_shader_parameter("hole_l", l)
 
 static func patch(g: int, jupe := false) -> ArrayMesh: # jupe : bande verticale sous les quatre bords (y = 1), que le shader descend pour fermer les fentes entre tuiles de précisions différentes
 	var v := PackedVector3Array(); var ix := PackedInt32Array(); var nn := PackedVector3Array()
@@ -53,13 +62,13 @@ func _lots(c: Vector3) -> void:
 		if lv == 0 and Vector3(maxf(maxf(x - cam.x, cam.x - x - s), 0.0), maxf(maxf(lo - cam.y, cam.y - hi), 0.0), maxf(maxf(z - cam.z, cam.z - z - s), 0.0)).length() < 32.0 * lodk: # à moins de 96 m : quatre tuiles de 32 m, un point tous les 2 m comme sur PC, pour que le sol ne recouvre pas les bords de route
 			t.clear(); for i in 4: var x2 := x + 32.0 * (i & 1); var z2 := z + 32.0 * (i >> 1); if Vue.voit(Vector3(x2 + 16.0, (lo + hi) * 0.5, z2 + 16.0), Vector2(22.7, (hi - lo) * 0.5).length()) or Vector2(x2 + 16.0 - c.x, z2 + 16.0 - c.z).length() < 100.0: t.append_array([32.0, 0.0, 0.0, x2, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 32.0, z2])
 		var R := Rect2(x, z, s, s)
-		if R.intersects(bouches[0]) or R.intersects(bouches[1]): tr.append_array(t)
+		if R.intersects(bouches[_pres[0]]) or R.intersects(bouches[_pres[1]]): tr.append_array(t)
 		elif lv < 2: b.append_array(t)
 		else: l.append_array(t)
 	Vue.remplir(lots[2], tr, 12, AABB(Vector3(-4096, -400, -4096), Vector3(8192, 1900, 8192))); Vue.remplir(lots[0], b, 12, AABB(c - Vector3(700, 1600, 700), Vector3(1400, 3200, 1400))); Vue.remplir(lots[1], l, 12, AABB(Vector3(-4096, -400, -4096), Vector3(8192, 1900, 8192)))
 func update(c: Vector3, force := false) -> void:
 	var bouge := force or c.distance_squared_to(last) >= 36.0
-	if bouge: last = c; cam = c; want.clear(); _sel(7, 0, 0)
+	if bouge: last = c; cam = c; want.clear(); _percer(c); _sel(7, 0, 0)
 	if not World.hq:
 		if bouge or Vue.neuf: _lots(c)
 		return
