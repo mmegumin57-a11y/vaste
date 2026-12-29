@@ -118,7 +118,7 @@ func monter(v: Vehicule, doux := false) -> void: ## doux : après l'animation, l
 	if emb and emb.actif(): emb.oublier()
 	if doux and cam.mode != 2: cam.enchainer(0.70); cam.yaw = 0.0; cam.pit = 0.0
 	if is_instance_valid(veh): veh.joueur = false
-	if not v.has_meta("senti"): v.set_meta("senti", true); v.choc.connect(_senti.bind(v)); v.en_feu.connect(func() -> void: if v == veh: hud.annonce("Moteur en feu", "Descends ou répare" if Cmd.tactile else "E pour descendre · R pour réparer", "info", UI.ORANGE, 5.0)); v.culbute.connect(func() -> void: if v == veh: cam.secouer(0.5); ralentir()); v.roue_perdue.connect(func() -> void: if v == veh: hud.annonce("Roue arrachée", "" if Cmd.tactile else "R pour réparer", "info", UI.ORANGE)); v.atterri.connect(func(q: float) -> void: _choc_ressenti(v, q * 0.8))
+	if not v.has_meta("senti"): v.set_meta("senti", true); v.choc.connect(_senti.bind(v)); v.en_feu.connect(func() -> void: if v == veh: hud.annonce("Moteur en feu", "Descends, ou bouton ↻ pour réparer" if Cmd.tactile else "E pour descendre · R pour réparer", "info", UI.ORANGE, 5.0)); v.culbute.connect(func() -> void: if v == veh: cam.secouer(0.5); ralentir()); v.roue_perdue.connect(func() -> void: if v == veh: hud.annonce("Roue arrachée", "Bouton ↻ pour réparer" if Cmd.tactile else "R pour réparer", "info", UI.ORANGE)); v.atterri.connect(func(q: float) -> void: _choc_ressenti(v, q * 0.8))
 	if joueur.visible: mode_pied = cam.mode
 	if v.has_meta("auto"): trafic.prendre(v)
 	veh = v; v.joueur = true; v.figer = false; v.freeze = false; v.moteur_on = true; joueur.visible = false; joueur.process_mode = Node.PROCESS_MODE_DISABLED; joueur.collision_layer = 0; main.sol.foyers.erase(joueur)
