@@ -13,6 +13,7 @@ uniform float metal = 0.6; // 0 laque, 1 métallisé
 uniform float mat_ = 0.0; // peinture mate
 uniform float nacre = 0.0; // reflet changeant
 uniform float sale = 0.0;
+uniform vec3 sale_c = vec3(0.17, 0.135, 0.10); // couleur de la saleté : boue, poussière, sable, neige, sel
 uniform float phares = 0.0;
 uniform float feux = 0.0;
 uniform float frein = 0.0;
@@ -122,7 +123,7 @@ void fragment() {
 			em = mix(em, vec3(1.0, 0.95, 0.88) * 7.0, step(0.26, t) * step(t, 0.50) * recul * sain); if (ambre.y < 0.5) em = mix(em, vec3(1.0, 0.30, 0.015) * 8.0, step(0.68, t) * step(t, 1.05) * cl * sain); }
 		if (m == 7 && lp.z < 0.0 && lp.y < 1.4 && ambre.x < 0.5 && lampes.w > 0.3) { float t = (ax - lampes.z) / max(lampes.w - lampes.z, 0.01); em = mix(em, vec3(1.0, 0.30, 0.015) * 8.0, step(0.62, t) * step(t, 1.05) * cl * (1.0 - (lp.x < 0.0 ? casse.x : casse.y))); } }
 	if (m == 23 && fp > 0.5) em += al * vec3(1.0, 0.80, 0.55) * 0.16 * on * night; // fond des manomètres, la nuit
-	float ds = dirt * sale; if (ds > 0.0) { float low = smoothstep(0.95, 0.15, lp.y) * 0.75 + 0.18, k = clamp(ds * low * (0.5 + 1.2 * n1) * (0.6 + 0.8 * n2), 0.0, 0.92); al = mix(al, vec3(0.17, 0.135, 0.10), k); ro = mix(ro, 0.9, k); cc *= 1.0 - k; me *= 1.0 - k; }
+	float ds = dirt * sale; if (ds > 0.0) { float low = smoothstep(0.75 + 0.65 * sale, 0.15, lp.y) * 0.80 + 0.12 + 0.16 * sale, k = clamp(ds * low * (0.5 + 1.2 * n1) * (0.6 + 0.8 * n2), 0.0, 0.92); al = mix(al, sale_c * (0.8 + 0.4 * n2), k); ro = mix(ro, 0.9, k); cc *= 1.0 - k; me *= 1.0 - k; }
 	if (wet > 0.02 && m != 10 && m != 11 && m < 26 && dedans < 0.5) { vec3 wn_ = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); vec2 q = abs(wn_.y) > 0.55 ? lp.xz : vec2(lp.z + lp.x, lp.y * 0.55 + (wn_.y < 0.5 ? wtime * 0.05 : 0.0)); vec2 g = q * 62.0, id = floor(g); vec3 r = h33(vec3(id, 7.0)); vec2 d = fract(g) - 0.5 - (r.xy - 0.5) * 0.6; float R = 0.10 + 0.26 * r.z, b = smoothstep(R, R * 0.5, length(d)) * step(0.35, r.z) * wet * (1.0 - smoothstep(0.004, 0.02, px)); n = normalize(n + (VIEW_MATRIX * vec4(normalize(vec3(d.x, 0.25, d.y)), 0.0)).xyz * b * 0.9); ro = mix(ro, 0.06, max(b, wet * 0.35)); cc = max(cc, wet * 0.8); al *= 1.0 - 0.18 * wet * (1.0 - cc * 0.5); }
 	if (foyer.w > 0.01 && m != 26) { // peinture cloquée, suie, braises au bord
 		vec3 d_ = (lp - foyer.xyz) * vec3(0.75, 0.8, 0.9); float t_ = texture(w_noise, lp.xz * 0.9 + lp.y * 0.6).r * 0.6 + texture(w_noise, lp.zx * 3.7 + lp.yy * 2.0).g * 0.4, R_ = 0.35 + 1.55 * foyer.w, b_ = smoothstep(R_, R_ - 0.65, length(d_) + (t_ - 0.5) * 1.1) * min(foyer.w * 5.0, 1.0);

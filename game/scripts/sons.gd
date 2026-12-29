@@ -99,6 +99,9 @@ func _m_process(dt: float) -> void:
 	for n: String in B: B[n][2] = 0.0
 	if Feu.I and Feu.I.pres > 0.02: _b("brasier", clampf(Feu.I.pres * 0.85, 0.0, 0.8))
 	if te < 0.0: te = 0.35; _lieu()
+	if jeu.ent and jeu.ent.tache == "lavage": _b("pluie_toit", 0.55, 1.15); _b("frotte", 0.10, 0.55)
+	elif jeu.ent and jeu.ent.tache == "plein": _b("cascade", 0.10, 2.2)
+	elif is_instance_valid(jeu.veh) and jeu.veh.creve.has(true) and jeu.veh.au_sol > 0: _b("pneu_terre", clampf(absf(jeu.veh.vit) * 0.05, 0.0, 0.6), 0.55)
 	var v: Vehicule = jeu.veh if is_instance_valid(jeu.veh) else null; _moteur(v, dt); _route(v, dt); _nature(v)
 	if v and jeu.libre and Input.is_action_pressed("klaxon"): _b("corne" if v.genre in ["bateau", "sousmarin"] else ("camion" if v.id in ["bucheron", "atlas", "livreur", "bus", "camion"] else ("klaxon2" if v.c.etoiles >= 4 else "klaxon")), 0.55)
 	if v == null and jeu.joueur.visible and jeu.joueur.al.etat == "glisse": var vg: float = jeu.joueur.velocity.length(); _b("pneu_neige", clampf(vg * 0.055 + jeu.joueur.freine * 0.25, 0.0, 0.7), 0.85 + vg * 0.03)
