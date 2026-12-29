@@ -2,6 +2,20 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 29/12/2026 : des motos avec du risque et des figures (Livio, B5)
+
+- **Roue arrière** : gaz + flèche du bas (ou joystick vers soi). Elle se dose avec les gaz, l'espace la repose. Trop longtemps à fond, la moto se retourne.
+- **Roue avant** : frein + flèche du haut.
+- **Chute** : frein à fond en plein virage, les pneus crient puis lâchent. La moto se couche et glisse avec des étincelles, Rato roule à côté.
+- **Repartir** : Rato se relève, E relève la moto et il remonte.
+- **En l'air** : salto (flèches), moto couchée (gauche, droite), plané (espace). Mal reçu, il tombe.
+- **À l'arrêt** : le pied gauche se pose par terre.
+- **Déjà là** : frein arrière seul sur la barre d'espace, l'arrière glisse un peu (dérive de 5 à 8° à l'essai).
+- **Conduite simple et courses** : ces chutes sont coupées. Rato ne tombe que sur un gros choc, et jamais en course.
+- **Fait** : `deuxroues.gd` (nouveau), réglages « motos » dans `conduite.gd`, essai `bash tools/essai.sh moto:faucon`.
+- **Vérifié** : les six motos à l'essai, trois en photo sur PC et une en rendu téléphone, 21 courses, plus de 110 images/s sur les deux rendus.
+- **Pas vérifié** : les gestes au doigt sur l'écran (glisser le pouce vers le bas ou le haut), la difficulté ressentie en jouant.
+
 ## 29/12/2026 : une caméra qui donne la vitesse (Livio)
 
 Idées prises dans trois vidéos choisies par Livio (liste et liens dans l'artefact « La route de Vaste », partie « Solutions à retenir »).

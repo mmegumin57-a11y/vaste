@@ -127,7 +127,7 @@ func _route(dt: float) -> void:
 	else: sg = 0.8; pk = PK
 	var lac := 0.0 # moto : vitesse de lacet voulue
 	if bike:
-		var lm: float = c.grip * sg * g; amax = minf(lm * 0.98, vit * vit * 0.55 / emp); penche = lerpf(penche, (clampf(atan(dir * amax / g), -R.incl, R.incl) * (1.0 - 0.7 * minf(absf(dr.ang) * 3.0, 1.0)) if vit > 0.0 else 0.0) - 0.075 * dr.pied, 1.0 - exp(-dt * R.couche)); var ad := g * tan(penche); lac = ad / maxf(vit, 1.5) if vit > 0.5 else vit * tan(dir * 0.5) / emp
+		var lm: float = c.grip * sg * g; amax = minf(lm * 0.98, vit * vit * 0.55 / emp); penche = lerpf(penche, (clampf(atan(dir * amax / g), -R.incl, R.incl) * (1.0 - 0.7 * minf(absf(dr.ang) * 3.0, 1.0)) if vit > 0.0 else 0.0), 1.0 - exp(-dt * R.couche)); var ad := g * tan(penche); lac = ad / maxf(vit, 1.5) if vit > 0.5 else vit * tan(dir * 0.5) / emp
 		if vit > 4.0: lac += (pk * 0.6366 * asin(clampf(ad / (lm * 1.03), -0.96, 0.96)) + derive) * 3.6 * smoothstep(4.0, 12.0, vit) * (1.0 - 0.75 * main)
 	if bike and OS.has_environment("DIAG") and Engine.get_physics_frames() % 24 == 0 and vit > 22.0 and diag.size() < 40: diag.append("dir%.2f am%.1f pen%.2f roul%.2f lac%.2f w%.2f der%.3f braq%.3f v%.0f N%.0f/%.0f" % [dir, amax, penche, atan2(-B.x.y, up.y), lac, -w.y, derive, braq, vit, N[0], N[1]]); if diag.size() == 40: print("\n".join(diag))
 	if bike:
@@ -190,7 +190,7 @@ func _route(dt: float) -> void:
 		if so > 0.0: ld = lerpf(ld, 3.2, so) # sonnée : plus rien ne redresse la voiture, elle peut partir en toupie
 		if absf(derive) > ld and vit > 2.0: _couple(up, -(derive - signf(derive) * ld) * (16.0 if pil < 2 else 10.0) * kt - w.dot(up) * 2.2 * kt)
 		if bike: # équilibre : la moto se couche dans le virage
-			var la := penche; var tu := (pente.lerp(Vector3.UP, 0.75).normalized()).rotated(fwd, la); var ax := up.cross(tu); var ew := Vector3.UP * -yr - w; _couple(fwd, ax.dot(fwd) * 150.0 + ew.dot(fwd) * 20.0); var pi := B.x.dot(up.cross(pente.rotated(B.x.normalized(), dr.ang) if dr.leve != 0 else pente)); _couple(B.x, clampf(pi, -0.5, 0.5) * 60.0 + (ew.dot(B.x) + dr.va) * 9.0 + dr.ff); _couple(up, ew.dot(up) * 7.0)
+			var la := penche - 0.075 * dr.pied; var tu := (pente.lerp(Vector3.UP, 0.75).normalized()).rotated(fwd, la); var ax := up.cross(tu); var ew := Vector3.UP * -yr - w; _couple(fwd, ax.dot(fwd) * 150.0 + ew.dot(fwd) * 20.0); var pi := B.x.dot(up.cross(pente.rotated(B.x.normalized(), dr.ang) if dr.leve != 0 else pente)); _couple(B.x, clampf(pi, -0.5, 0.5) * 60.0 + (ew.dot(B.x) + dr.va) * 9.0 + dr.ff); _couple(up, ew.dot(up) * 7.0)
 		elif tonneau <= 0.0: _tremplin(up, w.dot(fwd), kt, vs); _couple(fwd, -w.dot(fwd) * 2.2); _couple(B.x, -w.dot(B.x) * 1.6)
 	else:
 		derape = 0.0; if joueur and air > 0.3: chute = clampf(-v.y / 14.0, 0.12, 1.0)
