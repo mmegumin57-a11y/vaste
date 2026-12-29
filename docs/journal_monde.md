@@ -2,7 +2,7 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
-## 29/12/2026 : monde de 12 km et étape 3, en cours (Megumin)
+## 29/12/2026 : monde de 12 km et étape 3, version V3.4 (Megumin)
 
 - **Pour le joueur** :
   - **Carte** : 12 km de côté au lieu de 8, avec six terres nouvelles (Val des Pétales, Champs de Cendre, Désert de Sel, Rizières de Céladon, Delta de la Sylve, Landes d'Argent).
@@ -12,7 +12,14 @@ Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour 
   - **Montagne** : piste de bobsleigh, tremplin, village de glace et thermes.
   - **Saisons** : printemps, été, automne, hiver, réglables dans le menu Monde.
   - **Vie autour du joueur** (`alentours.gd`) : vols d'oiseaux, chauves-souris la nuit, papillons, buissons qui roulent dans le désert.
-- **Reste à contrôler avant de fermer cette entrée** : trois check-ups complets, courses, fluidité, rendu du téléphone. Jamais essayé sur un vrai iPhone.
+  - **Vie** : huit animaux refaits, 147 troupeaux, promeneurs et joggeurs sur les chemins, parfois avec un chien. Mesuré de jour en 44 endroits : quelque chose bouge partout.
+  - **Ciel** : arc-en-ciel après la pluie, étoiles filantes, lanternes, tourbillons de sable, gerbes de lave.
+  - **Boutiques** : 69 commerces sur 112 s'ouvrent dans le quartier test (61 %).
+- **Défaut signalé par Megumin** : le parvis du stade recouvrait 15 des 18 mètres de la Corniche. Le contrôle ne connaissait pas les rues de la ville. Deux contrôles ajoutés : `verif_rues.py` et `verif_chevauche.py`.
+- **Trouvé ensuite et corrigé** : portique du Val et piliers du casino sur la chaussée, poteau de 12 m au milieu d'un carrefour, deux maisons coupées par une tour, deux cubes de verre sur la place de l'Académie, sable en zigzag au bord des bretelles, rizières couleur sable, Val trop sombre à l'ombre en plein jour.
+- **Vérifié** : contrôle complet à zéro ; 486 km de routes sans défaut ; 21 courses sur 21 terminées ; photos de toute la carte, routes de jour (PC) et de nuit (rendu du téléphone), 32 lieux à hauteur de joueur de jour et de nuit (PC). V3.4 lancée et regardée.
+- **Fluidité, dix lieux** : PC de 82 (jungle) à 192 images par seconde. Rendu du téléphone sur PC, huit lieux mesurés : 179 à 262. Version web pas remesurée. Jamais essayé sur un vrai iPhone.
+- **Reste** : feuillages du téléphone encore pointillés (A11) ; `Vaste - iPhone` pas refait.
 - **Pour Livio** : fichiers de sa zone touchés : `hud.gd`, `pose.gd`, `sons.gd`, `menu.gd`, `garage.gd`, `effets.gd`, `courses.gd`, et le chef d'orchestre `jeu.gd`. À relire ensemble avant la fusion.
 
 ## 29/12/2026 : étape 2 « Un monde vivant » (Megumin)

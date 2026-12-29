@@ -9,7 +9,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 - **Version PC** : complète et jouable. Les 21 courses se terminent et la physique est contrôlée.
 - **Version iPhone** : page web complète, jouée au doigt dans un navigateur réglé comme un iPhone. **Jamais essayée sur un vrai iPhone** : c'est la première chose à faire.
 - **Règles pour rendre le monde vivant** (reproches des joueurs, idées à suivre) : `docs/INSPIRATIONS.md`, à lire avant d'ajouter un lieu.
-- **Monde de 12 km** (branche `agrandir-regions`) : Val des Pétales, Champs de Cendre, Désert de Sel, Rizières de Céladon, Delta de la Sylve, Landes d'Argent ; casino, stade, musée, opéra, saisons. Refait sur le PC de Jules seulement (`build/v4`).
+- **Monde de 12 km** (branche `agrandir-regions`) : Val des Pétales, Champs de Cendre, Désert de Sel, Rizières de Céladon, Delta de la Sylve, Landes d'Argent ; casino, stade, musée, opéra, saisons. Refait sur le PC de Jules seulement (`build/v4`). Version jouable : V3.4.
 - **Carte V3** : autoroute en boucle, pistes, domaine skiable, circuit de Nacre, désert agrandi, océan profond, structures dans tous les biomes. Tout est dans `docs/V3.md`.
 - **Adresse publique** : https://mmegumin57-a11y.github.io/vaste-iphone/ (dépôt `vaste-iphone`). `bash tools/en_ligne.sh` la met à jour, avec l'accord de la personne.
 - **La suite** : les tâches prêtes, partagées en deux zones, sont dans `docs/EQUIPE.md`. Si la personne ne sait pas par quoi commencer, propose-lui la première tâche libre de sa zone.
@@ -70,6 +70,8 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Contrôler que chaque morceau de décor est rangé dans la bonne case (sinon : ni sol solide ni détails de près) | `python tools/world/verif_cellules.py` (déjà dans `tout_verifier.sh`) |
 | Compter ce qui bouge en 44 endroits (passants, animaux, voitures, vols) | `bash tools/jeu.sh tools/jeux/vie_mesure0.json` et `vie_mesure1.json`, lignes `VIE` |
 | Contrôler les arbres et rochers sur les routes | `python tools/world/verif_arbres.py` |
+| Contrôler que rien n'est posé sur une rue de Port-Solane, et que deux structures ne se rentrent pas dedans (déjà dans `tout_verifier.sh`) | `python tools/world/verif_rues.py`, `python tools/world/verif_chevauche.py` |
+| Se promener à hauteur de joueur dans 32 lieux, quatre regards chacun | `bash tools/jeu.sh tools/jeux/visite_joueur_jour0.json` (puis `jour1`, `nuit0`, `nuit1`) |
 | Contrôler que rien ne dépasse sur les routes | `python tools/world/verif_obst.py` |
 | Contrôler toute la carte (eau, vide, routes superposées, objets qui flottent) | `python tools/world/verif_carte.py`, `verif_pose.py`, `verif_surface.py`, `verif_terre.py` (dans `tools/world`) |
 | Refaire seulement les routes (`infra.mjs`) dans la carte livrée | `bash tools/world/refaire_routes.sh`, `python tools/world/courses.py`, puis `python tools/alleger.py`. Sur le PC de Jules seulement (il faut son `build/world`) |
@@ -123,6 +125,7 @@ Repère du monde : x vers l'est, z vers le sud, de −6144 à 6144. Altitudes co
 - Shaders : une valeur `out` ou une variable jamais remplie donne un pixel au hasard, que le halo change en éclair blanc. Attention aux paires `if (x < a)` / `if (x > a)` : le cas `x == a` est oublié.
 - La rivière n'est ni dans le lac ni dans la mer pour les outils : `tools/world/v3/riviere.py` dit où elle est.
 - Relief V3 : une altitude « plancher » doit descendre sous le sol naturel avant le bord de la fenêtre `fen(...)`, sinon elle laisse un mur droit.
+- `monuments.vpak` et `decors.vpak` (ancienne carte) ne sont pas refaits par `tout.sh` : pour y ôter un objet, le faire dans `assembler.py` (étape `fin`).
 - Terrain : `lodk` doit rester au-dessus de 2,83, sinon des fentes apparaissent entre les tuiles.
 - Les modèles regardent vers −Z. Dans `tools/vehicles`, x va vers l'avant, y vers le haut, z vers la droite.
 - Shaders : si `POSITION` est écrit dans une seule branche, l'objet disparaît dans les autres. L'écrire au début pour tous les cas.

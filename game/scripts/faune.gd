@@ -66,7 +66,7 @@ func _compagnie() -> void: ## vaches au pré ; poules, chats, chiens et chèvres
 		var e: String = "poule" if x < 0.10 else "chat" if x < 0.19 else "chien" if x < 0.28 else "chevre"; var p := Vector3(z[0] + cos(an) * ra, 0, z[2] + sin(an) * ra); p.y = World.height(p.x, p.z)
 		if absf(p.y - float(z[1])) < 1.2 and p.y > World.water_y(p.x, p.z) + 0.4: B.append([p.x, p.y, p.z, {"poule": 3.2, "chat": 2.4, "chien": 2.6, "chevre": 5.0}[e], e])
 	for q: Array in B:
-		var d := World.route(q[0], q[2]) - 2.5; q[3] = minf(q[3], d); if d < 2.0 or World.normal(q[0], q[2], 3.0).y < 0.93: continue
+		var d := World.route(q[0], q[2]) - 2.5; q[3] = minf(q[3], d); if d < 2.0 or World.normal(q[0], q[2], 3.0).y < 0.93 or World.height(q[0], q[2]) < World.water_y(q[0], q[2]) + 0.4: continue
 		var k := Vector2i(floori(float(q[0]) / CASE), floori(float(q[2]) / CASE)); enclos[k] = enclos.get(k, []) + [q]
 func _mat(e: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/faune.gdshader"); var d: Dictionary = J["oiseau" if TAILLE.has(e) else e]; m.set_shader_parameter("pivots", Vector3(d.hy, d.zf, d.zb)); m.set_shader_parameter("cou", Vector2(d.cou[0], d.cou[1])); m.set_shader_parameter("bas", d.bas)

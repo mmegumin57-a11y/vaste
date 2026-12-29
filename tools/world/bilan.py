@@ -5,7 +5,7 @@ import sys; sys.stdout.reconfigure(encoding="utf8"); import collections, json, m
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); D = 'build/controle/'; R = {r['id']: r for r in json.load(open('game/assets/world/roads.json', encoding='utf8'))}
 lire = lambda f: open(D + f + '.txt', encoding='utf8', errors='replace').read().splitlines() if os.path.exists(D + f + '.txt') else []
 nom = lambda i: '%s (`%s`)' % (R[i]['name'], i) if i in R and R[i].get('name') else '`%s`' % i
-ATTENDUS = ('tour', 'gabarit', 'carte', 'trous', 'marches', 'obst', 'terre', 'surface', 'arbres', 'pose', 'riviere', 'villages', 'droites')
+ATTENDUS = ('tour', 'gabarit', 'carte', 'trous', 'marches', 'obst', 'terre', 'surface', 'arbres', 'pose', 'riviere', 'villages', 'droites', 'rues', 'chevauche')
 rates = [k for k in ATTENDUS if not lire(k) or any('Traceback' in l or 'MemoryError' in l for l in lire(k))] # un contrôle arrêté en route (mémoire pleine, erreur) ne vaut pas « zéro défaut »
 if rates: print('CONTRÔLE INCOMPLET : ' + ', '.join(rates) + ' : aucune liste écrite, relancer bash tools/tout_verifier.sh'); raise SystemExit(1)
 L = []; vus = set()
@@ -62,6 +62,12 @@ if os.path.exists('build/audit/pose.json') and lire('pose'):
         if any(q['p'] == v['paquet'] and q['m'] == v['mat'] and (q['x'] - v['en'][0]) ** 2 + (q['z'] - v['en'][2]) ** 2 < q['r'] ** 2 for q in VUS): nv += 1; continue
         if v['mat'] in ('TISSU', 'LAMP', 'PAINTED') and tenu(v['en']): continue
         if max(v['taille']) > 1.2 and v['vide'] > .25 and v['ecart'] > .5: note(2 if v['vide'] > .6 else 1, v['paquet'], 'objet qui flotte', *v['en'], '%s, %.1f m au-dessus du sol, à %.1f m de tout support' % (v['mat'].lower(), v['vide'], v['ecart']))
+for l in lire('rues'): # une structure sur une rue de la ville
+    q = l.split()
+    if q and q[0] == 'RUE': note(3 if int(q[5]) > 6 else 2, 'ville', 'structure sur une rue', float(q[2]), float(q[3]), float(q[4]), '%s, %s m², paquet %s' % (q[1].replace('_', ' '), q[5], q[6]))
+for l in lire('chevauche'): # deux structures l'une dans l'autre
+    q = l.split()
+    if q and q[0] == 'CHEV': note(2, q[1], 'structures l’une dans l’autre', float(q[2]), float(q[3]), float(q[4]), q[5] + ' cases')
 L.sort(key=lambda a: (-a[0], a[1], a[2])); C = collections.Counter(a[0] for a in L); T = {3: 'Graves : à réparer avant tout', 2: 'Gênants', 1: 'Légers'}
 o = ['# Défauts de la carte', '', 'Liste écrite par `python tools/world/bilan.py` après `bash tools/tout_verifier.sh`. Ne pas la remplir à la main : relancer les deux commandes.', '', '**%d graves, %d gênants, %d légers.** Pour voir un endroit : `python tools/vues.py nom x,y,z,25`.' % (C[3], C[2], C[1]), '']
 for g in (3, 2, 1):

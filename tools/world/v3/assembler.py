@@ -39,6 +39,15 @@ def purger(nom): # ôte les triangles de collision sans surface et les morceaux 
             if len(lv):
                 c = np.frombuffer(b, '<f4', nv * 3, off).reshape(-1, 3)[I[lv]].mean(1); d = np.array([((RV[:, [0, 2]] - q[[0, 2]]) ** 2).sum(1).min() for q in c]) ** .5; ot = lv[d < 12]
                 if len(ot): I[ot] = I[ot][:, :1]; b[off + nv * 40:off + nv * 40 + ni * 4] = I.astype('<u4').tobytes(); print('lave ôtée sous la route', len(ot))
+        if nom in ('vie', 'vie2', 'monuments'): # deux maisons de la capitale prises dans une tour du rempart, un ancien panneau du pont Royal dont le poteau descendait au milieu du carrefour, et deux cubes de verre au milieu de la place de l'Académie : ôtées en entier, collisions comprises
+            c = np.frombuffer(b, '<f4', nv * 3, off).reshape(-1, 3); I = np.arange(nv, dtype='<u4').reshape(-1, 3) if i == 3 else np.frombuffer(b, '<u4', ni, off + nv * 40).reshape(-1, 3).copy(); ce = c[I].mean(1)
+            if nom == 'vie': ot = (ce[:, 0] > 719.5) & (ce[:, 0] < 748.5) & (ce[:, 2] > -1728.6) & (ce[:, 2] < -1708) & (ce[:, 1] > 455) & (ce[:, 1] < 500) & ~((ce[:, 0] > 743) & (ce[:, 2] < -1724.5))
+            elif nom == 'monuments': ot = (np.abs(ce[:, 0] + 187.3) < 1.2) & (np.abs(ce[:, 2] - 2357.8) < 2.4) & (ce[:, 1] > 3) & (ce[:, 1] < 19)
+            else: ot = (((ce[:, 0] > -2613.2) & (ce[:, 0] < -2608.4) & (ce[:, 2] > -51.7) & (ce[:, 2] < -47.0)) | ((ce[:, 0] > -2600.4) & (ce[:, 0] < -2595.7) & (ce[:, 2] > -61.3) & (ce[:, 2] < -56.7))) & (ce[:, 1] > 95.9) & (ce[:, 1] < 101)
+            if ot.any():
+                print('ôté :', nom, i, int(ot.sum()))
+                if i == 3: v = c.copy(); v[I[ot].ravel()] = v[I[ot][:, 0]].repeat(3, 0); b[off:off + nv * 12] = v.astype('<f4').tobytes()
+                else: I[ot] = I[ot][:, :1]; b[off + nv * 40:off + nv * 40 + ni * 4] = I.astype('<u4').tobytes()
         if nom == 'decors': # grange à moitié coupée par la terre, près du garage : ses toits restaient en l'air
             c = np.frombuffer(b, '<f4', nv * 3, off).reshape(-1, 3); I = np.arange(nv, dtype='<u4').reshape(-1, 3) if i == 3 else np.frombuffer(b, '<u4', ni, off + nv * 40).reshape(-1, 3).copy(); ce = c[I].mean(1); ot = (ce[:, 0] > 21) & (ce[:, 0] < 51) & (ce[:, 2] > 466) & (ce[:, 2] < 515) & (ce[:, 1] > 107)
             if ot.any() and i == 3: c = c.copy(); c[I[ot]] = c[I[ot]][:, :1]; b[off:off + nv * 12] = c.astype('<f4').tobytes()

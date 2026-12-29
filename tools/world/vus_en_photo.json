@@ -50,7 +50,6 @@
 {"p": "val_tunnel", "m": "ROUTE", "x": 90, "z": -2950, "r": 8, "raison": "passerelle du sentier au-dessus de l'entrée du tunnel"},
 {"p": "p_amont", "m": "ROUTE", "x": -146, "z": -750, "r": 8, "raison": "bord du talus, à côté de la piste"},
 {"p": "s_ambre", "m": "PAINTED", "x": 1052, "z": -238, "r": 6, "raison": "panneau de virage au bout du sentier, on passe à côté"},
-{"p": "val_tour", "m": "PAINTED", "x": -1460, "z": -4808, "r": 8, "raison": "grand portique rouge : la route passe entre ses pieds"},
 {"p": "haltes", "m": "PAINTED", "x": -3769, "z": -65, "r": 8, "raison": "rive du toit de l'auvent, sur ses poteaux"},
 {"p": "haltes", "m": "PAINTED", "x": -223, "z": -794, "r": 8, "raison": "rive du toit de l'auvent, sur ses poteaux"},
 {"p": "landes", "m": "WOOD", "x": -3829, "z": -29, "r": 8, "raison": "balcon de bois d'une maison"},
@@ -62,5 +61,15 @@
 {"p": "cendre_ouest", "m": "ROUTE", "x": 2489, "z": -2106, "r": 10, "raison": "côté de l'entrée du tunnel"},
 {"p": "val_descente", "m": "ROUTE", "x": -523, "z": -3845, "r": 8, "raison": "pied du portique, au bord"},
 {"p": "delta_nord", "m": "ROUTE", "x": -3705, "z": 2886, "r": 12, "raison": "raccord des deux routes, à plat en photo"},
-{"p": "v3n", "m": "MARBLE", "x": 366, "z": -1409, "r": 8, "raison": "flamme dorée sur sa colonne"}
+{"p": "v3n", "m": "MARBLE", "x": 366, "z": -1409, "r": 8, "raison": "flamme dorée sur sa colonne"},
+{"p": "chevauche", "m": "", "x": 421, "z": -2320, "r": 9, "raison": "adossé au rempart, normal en photo"},
+{"p": "chevauche", "m": "", "x": 381, "z": -1910, "r": 9, "raison": "adossé au rempart, normal en photo"},
+{"p": "chevauche", "m": "", "x": 1139, "z": -2250, "r": 9, "raison": "adossé au rempart, normal en photo"},
+{"p": "chevauche", "m": "", "x": 1053, "z": -1797, "r": 9, "raison": "adossé au rempart, normal en photo"},
+{"p": "chevauche", "m": "", "x": -2868, "z": -223, "r": 9, "raison": "adossé au rempart, normal en photo"},
+{"p": "chevauche", "m": "", "x": 1084, "z": -2328, "r": 9, "raison": "adossé au rempart, normal en photo"},
+{"p": "chevauche", "m": "", "x": 774, "z": -2384, "r": 9, "raison": "adossé au rempart, normal en photo"},
+{"p": "chevauche", "m": "", "x": 1165, "z": -2025, "r": 9, "raison": "adossé au rempart, normal en photo"},
+{"p": "rue", "m": "NEON", "x": 432, "z": 2412, "r": 14, "raison": "arche de néon sur le parvis de la Flèche, hors de la chaussée"},
+{"p": "rue", "m": "WOOD", "x": 364, "z": 2874, "r": 6, "raison": "abribus sur le trottoir"}
 ]

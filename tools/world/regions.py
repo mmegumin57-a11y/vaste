@@ -25,7 +25,14 @@ for a, b in zip(GP, GP[1:] + GP[:1]): (x0, z0), (x1, z1) = (float(a[0]), float(a
 I = I % 2
 for p in GP[::4]: I = np.maximum(I, np.hypot(GX - float(p[0]), GZ - float(p[2])) < 60)
 I = np.clip(flou(I.astype(float), 2), 0, 1)[..., None]
-def carte(c, k): V = np.array([[*t[c], 2 * t[k]] for t in T]) * 127.5; Q = P @ V; Q = Q * (1 - I) + np.array([.80, 1.10, .62, 0]) * 127.5 * I if c == 1 else Q; return np.clip(np.rint(Q), 0, 255).astype('u1')
+# Les Rizières de Céladon sont irriguées : herbe grasse, sans sable, jusqu'à la plage
+def dedans(PO):
+    M = np.zeros((768, 768))
+    for (x0, z0), (x1, z1) in zip(PO, PO[1:] + PO[:1]): c = (GZ < z0) != (GZ < z1); M[c & (GX < x0 + (GZ - z0) * (x1 - x0) / ((z1 - z0) or 1e-9))] += 1
+    return M % 2
+hb = (np.fromfile(W + 'height_lo.bin', '<u2').reshape(768, 4, 768, 4) / 65535 * 1600 - 310).mean((1, 3))
+RZ = np.clip(flou(dedans(json.load(open('tools/world/v3/terres.json', encoding='utf8'))['rizieres']['poly']) * (hb > 2.5), 2.5) * 1.15, 0, 1)[..., None]
+def carte(c, k): V = np.array([[*t[c], 2 * t[k]] for t in T]) * 127.5; Q = P @ V; Q = Q * (1 - I) + np.array([.80, 1.10, .62, 0]) * 127.5 * I if c == 1 else Q; Q = Q * (1 - RZ) + np.array([.84, 1.24, .66, 0]) * 127.5 * RZ if c == 1 else Q; return np.clip(np.rint(Q), 0, 255).astype('u1')
 def ecrire(f, b): # l'antivirus tient parfois un fichier une seconde : on insiste
     import time
     for k in range(20):
@@ -37,5 +44,5 @@ ecrire(W + 'regions.bin', carte(1, 2).tobytes() + carte(3, 4).tobytes()); print(
 # Où chercher les oyats des dunes et les roseaux du lac (bits 14 et 15 de cover.bin, les autres plantes ne changent pas)
 h = np.fromfile(W + 'height_lo.bin', '<u2').reshape(768, 4, 768, 4) / 65535 * 1600 - 310; lac = np.fromfile(W + 'lake.bin', 'u1').reshape(768, 768) > 0
 for ax in (0, 1): lac = lac | np.roll(lac, 1, ax) | np.roll(lac, -1, ax)
-rive = lac & (h.min((1, 3)) < 27.2) & (h.max((1, 3)) > 25.3); dune = (P[..., 6] > .06) & (h.max((1, 3)) > 1); c = np.fromfile(W + 'cover.bin', '<u2').reshape(768, 768) & 0x3fff
+rive = lac & (h.min((1, 3)) < 27.2) & (h.max((1, 3)) > 25.3); dune = (P[..., 6] > .06) & (RZ[..., 0] < .5) & (h.max((1, 3)) > 1); c = np.fromfile(W + 'cover.bin', '<u2').reshape(768, 768) & 0x3fff
 ecrire(W + 'cover.bin', (c | (np.where(rive, 3, np.where(dune, 3, 0)) << 14).astype('<u2')).astype('<u2').tobytes()); print('rives', rive.sum(), 'dunes', dune.sum())
