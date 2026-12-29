@@ -181,14 +181,20 @@ func _route(dt: float) -> void:
 		if absf(derive) > ld and vit > 2.0: _couple(up, -(derive - signf(derive) * ld) * (16.0 if pil < 2 else 10.0) * kt - w.dot(up) * 2.2 * kt)
 		if bike: # équilibre : la moto se couche dans le virage
 			var la := penche; var tu := (pente.lerp(Vector3.UP, 0.75).normalized()).rotated(fwd, la); var ax := up.cross(tu); var ew := Vector3.UP * -yr - w; _couple(fwd, ax.dot(fwd) * 150.0 + ew.dot(fwd) * 20.0); var pi := B.x.dot(up.cross(pente)); _couple(B.x, clampf(pi, -0.5, 0.5) * 60.0 + ew.dot(B.x) * 9.0); _couple(up, ew.dot(up) * 7.0)
-		else: _couple(fwd, -w.dot(fwd) * 2.2); _couple(B.x, -w.dot(B.x) * 1.6)
+		elif tonneau <= 0.0: _tremplin(up, w.dot(fwd), kt, vs); _couple(fwd, -w.dot(fwd) * 2.2); _couple(B.x, -w.dot(B.x) * 1.6)
 	else:
 		derape = 0.0; if joueur and air > 0.3: chute = clampf(-v.y / 14.0, 0.12, 1.0)
-		air += dt; _couple(B.x, (gaz - frein) * -1.6 * (1.0 if joueur else 0.0) - w.dot(B.x) * 1.4); _couple(fwd, dir * 2.4 * (1.0 if joueur else 0.0) - w.dot(fwd) * 1.4); _couple(up, -w.dot(up) * 0.8)
-		if air > 0.25: var nn := World.normal(gp.x + v.x * 0.4, gp.z + v.z * 0.4, 4.0); var a2 := up.cross(nn.lerp(Vector3.UP, 0.4)); _couple(a2.normalized(), a2.length() * (3.2 if not bike else 9.0))
-	if up.y < 0.25 and vs < 4.0: retourne += dt
+		air += dt; if not bike and tonneau <= 0.0 and air < 0.1: _tremplin(up, w.dot(fwd), 0.0, vs)
+		if tonneau <= 0.0: _couple(B.x, (gaz - frein) * -1.6 * (1.0 if joueur else 0.0) - w.dot(B.x) * 1.4); _couple(fwd, dir * 2.4 * (1.0 if joueur else 0.0) - w.dot(fwd) * 1.4); _couple(up, -w.dot(up) * 0.8)
+		if air > 0.25 and tonneau <= 0.0: var nn := World.normal(gp.x + v.x * 0.4, gp.z + v.z * 0.4, 4.0); var a2 := up.cross(nn.lerp(Vector3.UP, 0.4)); _couple(a2.normalized(), a2.length() * (3.2 if not bike else 9.0))
+	if tonneau > 0.0: _roule(dt, w.dot(fwd), vs)
+	elif not bike and genre == "voiture" and kt > 0.4 and vs > 17.0 and absf(derive) > 1.15 and absf(v.dot(B.x)) > Conduite.TONNEAU * 1.3 and surface > 0 and smo[0] > 0.0: _faucher(signf(v.dot(B.x)), v) # en travers dans la terre : les roues s'enfoncent
+	if releve > 0.0: _relever(dt, up)
+	elif up.y < 0.25 and vs < 4.0: retourne += dt
 	else: retourne = 0.0
-	if retourne > 1.6: redresser()
+	if retourne > (1.6 if bike or solide else 2.4):
+		if bike or solide: redresser()
+		else: retourne = 0.0; releve = 2.2
 func _transfert(dt: float, vs: float) -> void: ## l'arrière s'allège quand le poids part vers l'avant ou d'un côté à l'autre : freiner en tournant, lever le pied, ou donner un coup de volant à l'opposé puis dans le virage
 	gaz_f = lerpf(gaz_f, gaz, 1.0 - exp(-dt * 2.2)); dir_f = lerpf(dir_f, dir, 1.0 - exp(-dt * 1.8)); var ap := maxf(maxf(frein * 0.62, clampf(gaz_f - gaz, 0.0, 1.0) * 0.75), clampf(absf(dir - dir_f) - 0.75, 0.0, 1.0) * 1.3)
 	var t := clampf(ap, 0.0, 1.0) * smoothstep(0.35, 0.9, absf(dir)) * smoothstep(9.0, 16.0, vs) * R.tenue * (1.0 if Conduite.pilotage > 0 else 0.35); allege = lerpf(allege, t, 1.0 - exp(-dt * (9.0 if t > allege or absf(dir) < 0.3 or dir * -derive < -0.05 else 2.4)))
@@ -212,8 +218,35 @@ func _derape(dt: float, up: Vector3, kt: float, vs: float, adh: float, glis: boo
 		for i in wp.size(): if N_sol(i) and (c.trans == 2 or wd[i] == (c.trans == 0)): pat[i] = maxf(pat[i], pa * 0.7); rot[i] += pa * 22.0 * dt
 	elif not glis: but_f = derive
 func N_sol(i: int) -> bool: return comp[i] > 0.002
+# --- tonneaux ---
+var tonneau := 0.0; var tours := 0.0; var releve := 0.0; var toit := 0.0; var v_av := Vector3.ZERO # temps restant sans aide à l'équilibre ; tours faits ; temps restant pour se relever ; toit enfoncé, en mètres ; vitesse juste avant le choc
+signal culbute
+var racle := Vector3.ZERO; var racle_t := 0.0 # endroit où la caisse frotte par terre pendant un tonneau
+var elan := Vector3.ZERO; var elan_w := Vector3.ZERO; var elan_t := 0.0 # le temps de passer par-dessus l'obstacle, la caisse garde sa vitesse
+func _peut_rouler() -> bool: return genre == "voiture" and eng == null and not en_vol and not solide and tonneau <= 0.0 and releve <= 0.0 and immerge <= 0.0
+func _faucher(sg: float, va: Vector3) -> void: ## les roues butent de côté : la caisse passe par-dessus
+	if not _peut_rouler(): return
+	var r := global_basis.x * sg; var l := va.dot(r); var f := -global_basis.z; tonneau = 5.0; tours = 0.0; retourne = 0.0
+	linear_velocity = r * l * 0.66 + f * va.dot(f) * 0.85 + Vector3.UP * clampf(1.6 + l * 0.085, 2.2, 4.6); angular_velocity = f * sg * clampf(l * 0.23, 3.4, 6.8) + f.cross(Vector3.UP) * randf_range(-0.5, 0.5) + Vector3.UP * randf_range(-0.6, 0.6); elan = linear_velocity; elan_w = angular_velocity; elan_t = 0.16; culbute.emit()
+func _tremplin(up: Vector3, rw: float, kt: float, vs: float) -> void: ## deux roues d'un même côté montées haut et vite : la voiture bascule
+	if vs < 17.0 or kt > 0.5 or not _peut_rouler(): return
+	var f := -global_basis.z; var p := global_position; var nn := World.normal(p.x, p.z, 4.0) if sol_essai < 0 else Vector3.UP; var pen := up.cross(nn).dot(f) * -1.0 # penchée par rapport au terrain, vers la droite si positif
+	if absf(pen) < 0.24 or rw * pen < 0.0 or absf(rw) < 0.7: return
+	tonneau = 5.0; tours = 0.0; angular_velocity += f * signf(pen) * 2.4; linear_velocity.y = maxf(linear_velocity.y, 2.6); culbute.emit()
+func _roule(dt: float, rw: float, vs: float) -> void: ## pendant le tonneau, rien ne redresse ; la tôle accroche le sol et freine peu à peu
+	if elan_t > 0.0: elan_t -= dt; linear_velocity = Vector3(elan.x, elan.y - (0.16 - elan_t) * 9.8, elan.z); angular_velocity = elan_w * smoothstep(0.17, 0.03, elan_t) # elle monte d'abord, sinon le flanc plonge et reste contre la bordure
+	linear_velocity.y = minf(linear_velocity.y, 5.2); angular_velocity = angular_velocity.limit_length(9.0) # les ressorts des roues ne catapultent pas la voiture
+	tours += rw * dt / TAU; tonneau -= dt; physics_material_override.friction = 0.55 if global_basis.y.y > -0.6 else 0.95; if elan_t <= 0.0 and (vs < 2.0 and absf(rw) < 0.8 or au_sol >= 3 and global_basis.y.y > 0.85 and absf(rw) < 1.6): tonneau = 0.0
+	if tonneau <= 0.0: tonneau = 0.0; physics_material_override.friction = 0.25
+func _relever(dt: float, up: Vector3) -> void: ## couchée ou sur le toit : elle se remet sur ses roues en roulant, sans saut d'image
+	releve -= dt; var a := up.angle_to(Vector3.UP); var f := -global_basis.z; if a < 0.22: releve = 0.0; angular_velocity *= 0.3; return
+	if releve <= 0.0: redresser(); return
+	if joueur and (gaz > 0.3 or frein > 0.3): releve -= dt
+	var ax := up.cross(Vector3.UP); if ax.length() < 0.25: ax = f
+	var p := global_position; q.from = p + Vector3.UP * 1.2; q.to = p - Vector3.UP * 4.0; var h := get_world_3d().direct_space_state.intersect_ray(q); var so: float = h.position.y if not h.is_empty() else p.y - 0.5
+	angular_velocity = ax.normalized() * clampf(a * 3.2, 0.9, 3.0); linear_velocity = Vector3(linear_velocity.x * 0.9, clampf((so + 0.2 + float(d.la) * 0.5 * sin(minf(a, PI)) + float(d.h) * 0.8 * float(a > PI * 0.5) * -cos(a) - p.y) * 6.0, -3.0, 3.0), linear_velocity.z * 0.9)
 func redresser() -> void:
-	retourne = 0.0; var f := -global_basis.z; f.y = 0.0; f = f.normalized() if f.length() > 0.1 else Vector3.FORWARD; var p := global_position; p.y = (p.y if World.en_tunnel(p) else maxf(p.y, World.height(p.x, p.z))) + 1.0; linear_velocity *= 0.2; angular_velocity = Vector3.ZERO; global_transform = Transform3D(Basis.looking_at(f), p); reset_physics_interpolation()
+	releve = 0.0; tonneau = 0.0; retourne = 0.0; var f := -global_basis.z; f.y = 0.0; f = f.normalized() if f.length() > 0.1 else Vector3.FORWARD; var p := global_position; p.y = (p.y if World.en_tunnel(p) else maxf(p.y, World.height(p.x, p.z))) + 1.0; linear_velocity *= 0.2; angular_velocity = Vector3.ZERO; global_transform = Transform3D(Basis.looking_at(f), p); reset_physics_interpolation()
 
 # --- eau ---
 func _flotte(k_amort: float, prof: float) -> float:
@@ -295,21 +328,32 @@ func voler(o: bool) -> void: en_vol = o; cap_h = 0.0; m.replier(o)
 
 func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
 	if freeze: return
+	var va := v_av; v_av = s.linear_velocity; racle_t -= s.step; if genre == "voiture" and s.get_contact_count() > 0 and (tonneau > 0.0 or s.transform.basis.y.y < 0.4): racle = s.get_contact_local_position(0); racle_t = 0.05
 	var som := Vector3.ZERO; var pt := Vector3.ZERO; var pd := 0.0
 	for i in s.get_contact_count(): var J := s.get_contact_impulse(i); var j := J.length(); som += J; pt += s.get_contact_local_position(i) * j; pd += j
 	var mx := som.length() / mass; if mx < 0.9: return
-	pt /= pd; var large := 0.0; for i in s.get_contact_count(): large = maxf(large, s.get_contact_local_position(i).distance_to(pt) * float(s.get_contact_impulse(i).length() > pd * 0.08))
+	pt /= pd; if genre == "voiture" and tonneau <= 0.0: _bute(s, va, som, pt)
+	var large := 0.0; for i in s.get_contact_count(): large = maxf(large, s.get_contact_local_position(i).distance_to(pt) * float(s.get_contact_impulse(i).length() > pd * 0.08))
 	var now := Engine.get_physics_frames() * s.step; if now - dernier_choc <= 0.12 and mx < dern_f * 1.3: return
 	var suite := now - dernier_choc <= 0.12; var plus := mx - (dern_f if suite else 0.0); dernier_choc = now; dern_f = mx; var p := s.transform.affine_inverse() * pt; choc.emit.call_deferred(mx, pt)
 	if mx <= 2.2: return
 	var e := (s.transform.basis.transposed() * som).normalized(); var dessous := genre in ["voiture", "quad", "moto"] and e.y > 0.6 # retombée sur le ventre : pas un accident
-	degats = minf(degats + plus * (0.0025 if dessous else Conduite.CHOC_DEGATS), 1.0); bosse += 1; e.y *= 0.35
+	degats = minf(degats + plus * (0.0025 if dessous else Conduite.CHOC_DEGATS), 1.0); bosse += 1; var dessus := genre == "voiture" and e.y < -0.35 and p.y > float(d.h) * 0.55
+	if dessus: # le poids de la voiture écrase le toit et fait éclater les vitres
+		var fo := minf(mx * 0.030, Conduite.TOIT_MAX - toit); toit += maxf(fo, 0.0); m.fend = maxf(m.fend, minf(0.45 + mx * 0.05, 0.85))
+		if fo > 0.01: m.cabosser(Vector3(p.x * 0.8, float(d.h), clampf(p.z, -float(d.l) * 0.12, float(d.l) * 0.22)), Vector3(e.x * 0.5, -1.0, e.z * 0.15).normalized(), fo, 0.0, 0.8)
+		return
+	e.y *= 0.35
 	m.cabosser(p, e.lerp((center_of_mass - p).normalized(), 0.3).normalized(), minf(mx * Conduite.CHOC_TOLE * (0.4 if dessous else 1.0), Conduite.CHOC_TOLE_MAX), mx if not dessous else 0.0, minf(large, 1.1))
 	if not dessous: _heurte_roue.call_deferred(p, plus)
 	if mx > 3.0 and not dessous:
 		var t := minf((mx - 3.0) * Conduite.CHOC_SONNE, 1.9) * (1.0 if joueur or has_meta("auto") else 0.3); if t > sonne: sonne = t; sonne_t = t
 		if joueur and mx > 9.0: tire = clampf(tire + signf(p.x + 0.001) * 0.0012 * mx, -0.035, 0.035)
 var dern_f := 0.0
+func _bute(s: PhysicsDirectBodyState3D, va: Vector3, som: Vector3, pt: Vector3) -> void: ## bordure, glissière ou talus pris de côté : assez bas pour passer par-dessus
+	var X := s.transform.basis; var l := va.dot(X.x); if absf(l) < Conduite.TONNEAU * (1.25 if joueur and Conduite.pilotage == 0 else 1.0) or absf(som.dot(X.x)) < som.length() * 0.45 or som.dot(X.x) * l > 0.0 or not _peut_rouler(): return
+	var o := s.transform.origin + Vector3.UP * float(d.h) * 0.62; var r := PhysicsRayQueryParameters3D.create(o, o + X.x * signf(l) * (float(d.la) * 0.5 + 1.2), 1 | 2, [get_rid()]); if not s.get_space_state().intersect_ray(r).is_empty(): return # mur ou autre voiture : on ne passe pas dessus
+	_faucher.call_deferred(signf(l), va)
 # --- roues tordues ou arrachées ---
 static var solide := false # pendant une course, les roues se tordent mais ne partent pas : on peut toujours finir
 var voile: Array[float] = []; var sans: Array[bool] = []; var coups_r: Array[float] = []; var abime := false; var fausse := 0.0 # par roue : tordue de 0 à 1, partie, force reçue ; direction faussée jusqu'à la réparation
@@ -368,7 +412,7 @@ func regler(p: Dictionary) -> void: ## applique les améliorations au véhicule
 		if p0_app < 0.0: p0_app = appui
 		appui = p0_app + appui_pieces(p, c.off)
 var haut := 0.0; var p0_app := -1.0 # caisse levée (+) ou baissée (-), appui d'origine
-func reparer() -> void: fuite = 0.0; bidon = 1.0; chauffe = 0.0; feu = 0.0; brule = 0.0; abime = false; fausse = 0.0; voile.fill(0.0); sans.fill(false); coups_r.fill(0.0); degats = 0.0; sonne = 0.0; tire = 0.0; m.neuf_etat()
+func reparer() -> void: fuite = 0.0; bidon = 1.0; chauffe = 0.0; feu = 0.0; brule = 0.0; toit = 0.0; abime = false; fausse = 0.0; voile.fill(0.0); sans.fill(false); coups_r.fill(0.0); degats = 0.0; sonne = 0.0; tire = 0.0; m.neuf_etat()
 
 func _process(dt: float) -> void: Mes.deb(); _m_process(dt); Mes.fin("vehic image")
 func _m_process(dt: float) -> void:

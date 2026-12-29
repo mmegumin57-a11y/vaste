@@ -2,6 +2,19 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 29/12/2026 : tonneaux, éclats au sol et ralenti (Livio, B4 partie 3)
+
+- **Pour le joueur, tonneaux** : une voiture qui part de côté et bute sur une bordure, une glissière ou un talus passe par-dessus et roule sur elle-même. Pareil avec deux roues sur un tremplin, ou en travers dans la terre à grande vitesse. Avant, aucune voiture ne se retournait. Les lourds, comme le Titan, restent debout.
+- **Pour le joueur, toit** : il s'enfonce à chaque appui, jusqu'à 24 cm, avec le plafond et les montants de l'habitacle. Les vitres se fendent. Ensuite la voiture se remet sur ses roues en roulant, sans saut d'image.
+- **Pour le joueur, éclats** : verre, plastique et peinture de la bonne couleur restent plus d'une minute sur la route. La tôle qui racle fait des étincelles.
+- **Pour le joueur, ralenti** : une demi-seconde, seulement sur les plus gros chocs, 12 s au moins entre deux. Il se coupe dans Réglages, Conduite.
+- **En course** : ni tonneau, ni ralenti, pour pouvoir toujours finir.
+- **Fait** : section « tonneaux » de `vehicule.gd`, seuils `TONNEAU`, `TOIT_MAX`, `RALENTI` (`conduite.gd`), `ralentir` (`jeu.gd`), `eclats` (`effets.gd`), `eclat.gdshader`, `Habitacle.toit` (aussi utilisé par `auvolant.gd`).
+- **Vérifié** : bordure prise à 125 km/h, quatre passages sur Mistral, Sélène, Nomade et Vesta, 0,8 à 4,1 tours, toutes debout à la fin ; à 80 km/h, cela dépend de la voiture ; petite bosse, jamais de tonneau (`essai.sh chocston:mistral`). Dix chocs, feu, `accident:mistral`, `route route2 bosse`, les 21 courses. Images PC et rendu téléphone (`tonneau`). Réglage du ralenti cliqué.
+- **Fluidité** : sur PC, 100 images/s pendant le tonneau contre 104 et 114 juste avant ; rendu téléphone sur PC, 138 contre 144. Mesures prises pendant qu'un autre jeu tournait, donc variables : à reprendre au calme.
+- **Pas vérifié** : sons à l'oreille ; tonneau en pleine circulation ; motos (elles gardent leur propre chute) ; vrai iPhone et manette (mis de côté).
+- **Suite** : passe sur les détails (feu, huile, message « Roue arrachée » du téléphone, passants trop clairs près des phares la nuit).
+
 ## 29/12/2026 : feu, huile et fumée, vrais sons de casse (Livio, B4 partie 2)
 
 - **Pour le joueur, huile** : un gros choc à l'avant perce le moteur. Il goutte, laisse une traînée, puis une flaque qui s'étale à l'arrêt. Une flaque fait vraiment glisser. Les voitures électriques n'ont pas de fuite (Kryos).
