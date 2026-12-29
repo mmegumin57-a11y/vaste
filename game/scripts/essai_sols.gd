@@ -1,5 +1,5 @@
 class_name EssaiSols
-## Essais de conduite par nature de sol, sur un plateau plat ou penché : sols:mistral,nomade (chaque sol, sec et mouillé), pente:nomade (côtes), saut:mistral (réceptions), nature (sol trouvé le long des routes).
+## Essais de conduite par nature de sol, sur un plateau plat ou penché : sols:mistral,nomade (chaque sol, sec et mouillé), pente:nomade (côtes), saut:mistral (réceptions), niveaux:mistral (effet mesuré de chaque niveau d'amélioration), nature (sol trouvé le long des routes).
 var E: Essai
 const CAS := [["route sèche", 0, 0.0], ["route mouillée", 0, 1.0], ["pavés", 5, 0.0], ["piste sèche", 4, 0.0], ["piste boueuse", 4, 1.0], ["herbe", 1, 0.0], ["herbe mouillée", 1, 1.0], ["sable", 2, 0.0], ["neige", 3, 0.0]]
 func lancer(e: Essai, q: String) -> void:
@@ -7,6 +7,7 @@ func lancer(e: Essai, q: String) -> void:
 	if q.begins_with("sols"): for id in ids: await _sols(id)
 	elif q.begins_with("pente:"): for id in ids: await _pente(id)
 	elif q.begins_with("modes"): for id in ids: await _modes(id)
+	elif q.begins_with("niveaux"): for id in ids: await _niveaux(id)
 	elif q.begins_with("pentevraie"): await _vraie(ids[0])
 	elif q.begins_with("saut"): for id in ids: await _saut(id)
 	else: _nature()
@@ -15,6 +16,20 @@ func _sol(k: float) -> StaticBody3D: ## plateau en l'air, incliné de k radians
 func _pose(v: Vehicule, b: StaticBody3D, v0 := 0.0) -> void: v.gaz = 0.0; v.frein = 0.0; v.dir = 0.0; v.main = 0.0; v.poser(b.global_transform * Vector3(0, 2.6, 0), 0.0); v.global_basis = b.global_basis; v.linear_velocity = -b.global_basis.z * v0
 func _v(id: String, t: int) -> Vehicule:
 	var v := Vehicule.neuf(id); E.main.add_child(v); v.joueur = true; v.aide = Conduite.AIDE_CONTRE[Conduite.pilotage]; v.sol_essai = t; return v
+func _niveaux(id: String) -> void: ## moteur, freins et pneus montés ensemble, niveau par niveau : ce que le joueur gagne vraiment
+	var b := _sol(0.0)
+	for n in 4:
+		var v := _v(id, 0); v.regler({"moteur": n, "freins": n, "pneus": 0}); _pose(v, b); await E._att(1.0); v.gaz = 1.0; var t := 0.0
+		while v.vit < 27.78 and t < 25.0: await E.get_tree().physics_frame; t += 1.0 / 120.0
+		_pose(v, b, 27.78); await E._att(0.4); var p0 := v.global_position; v.frein = 1.0; var tf := 0.0
+		while v.vit > 0.6 and tf < 12.0: await E.get_tree().physics_frame; tf += 1.0 / 120.0
+		var df := v.global_position.distance_to(p0); v.queue_free(); v = _v(id, 0); v.regler({"pneus": n}); _pose(v, b, 22.0); v.gaz = 0.4; await E._att(0.4); v.dir = 1.0; var gm := 0.0; var l0 := v.linear_velocity; var k := 0
+		for i in 240:
+			await E.get_tree().physics_frame; v.gaz = clampf((22.0 - v.linear_velocity.length()) * 0.5 + 0.2, 0.0, 1.0)
+			if i > 80: gm += absf(l0.signed_angle_to(v.linear_velocity, Vector3.UP)) * 120.0 * v.linear_velocity.length() / 9.81; k += 1
+			l0 = v.linear_velocity
+		print("%-9s niveau %d | 0-100 %.2f s | 100-0 %.1f m | virage %.2f g" % [id, n, t, df, gm / k]); v.queue_free(); await E._att(0.05)
+	b.queue_free()
 func _sols(id: String) -> void:
 	var b := _sol(0.0)
 	for c: Array in CAS:

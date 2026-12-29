@@ -32,9 +32,19 @@ func _decor(o: Vehicule) -> void: ## vue de l'extérieur, la voiture conduite re
 	deco = null; var manche: bool = o.id in ["foudre", "martinet"]; if (not o.d.has("volant") and not manche) or o.eng: return # manche visible à travers la verrière
 	deco = Node3D.new(); deco.set_meta("v", o); o.m.corps.add_child(deco); dmat = o.m.mat_dedans(); vu_b = -1; ang_ = 0.0
 	if manche: _manches(o); dvol = null; return
-	for n in o.m.habillage(): _piece(n, deco)
+	for n in o.m.habillage(): _piece(n, deco, o.id)
 	dvol = Node3D.new(); dvol.position = Embarque.v3(o.d.volant.p); deco.add_child(dvol); _piece(o.d.volant.m, dvol)
-func _piece(n: String, p: Node3D) -> void: var i := MeshInstance3D.new(); i.mesh = Vmsh.load_mesh(n); i.material_override = dmat; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; p.add_child(i)
+static var cou_ := {}
+func _coupe(n: String, vid: String) -> Mesh: ## la cabine détaillée descend plus bas que la caisse : vue de dehors, elle s'arrête au plancher
+	if cou_.has(n): return cou_[n]
+	var m := Vmsh.load_mesh(n); var B: Array = Modele.cotes().get("bas", {}).get(vid, []); var r: Mesh = m
+	if not B.is_empty() and m.get_aabb().position.y < float(B[0]) + 0.02:
+		var y := float(B[0]) + 0.02; var a := ArrayMesh.new(); r = a
+		for s in m.get_surface_count():
+			var A := m.surface_get_arrays(s); var V: PackedVector3Array = A[Mesh.ARRAY_VERTEX]; for i in V.size(): if V[i].y < y: V[i].y = y
+			A[Mesh.ARRAY_VERTEX] = V; a.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A)
+	cou_[n] = r; return r
+func _piece(n: String, p: Node3D, vid := "") -> void: var i := MeshInstance3D.new(); i.mesh = Vmsh.load_mesh(n) if vid == "" else _coupe(n, vid); i.material_override = dmat; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; p.add_child(i)
 static var man_ := {}
 func _manches(o: Vehicule) -> void: ## seulement les manches de la cabine détaillée : le reste dépasserait du fuselage
 	if not man_.has(o.id):

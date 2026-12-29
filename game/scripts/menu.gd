@@ -223,12 +223,21 @@ const JANTES := [["etoile", "Étoile"], ["forgee", "Forgée"], ["treillis", "Tre
 const JANTES_TT := [["acier", "Acier"], ["cercle", "Cerclée"], ["monobloc", "Monobloc"]]
 const TEINTES_J := ["9ea1a6", "e8e6de", "2c3036", "101114", "8a5a24", "b08a3a", "b3121a", "1f6fd8"]
 const ETRIERS := ["b3121a", "f0b010", "1f6fd8", "63a50c", "e8720c", "101114"]
-var essai := {} # pièce essayée sur la voiture, pas encore achetée : k, v, nom, prix, code
+var essai := {} # pièce essayée sur la voiture, pas encore achetée : k, v, nom, prix, code ; muet : proposée après un achat, sans la monter tout de suite
 var rayon := "" # famille de pièces ouverte
 var champ := "" # ligne choisie : amélioration, couleur, finition…
 var carte_ouverte := -1 # fiche du véhicule dépliée : -1 au choix du jeu, 0 non, 1 oui
 const ICONES := {"Moteur": "vitesse", "Carrosserie": "voiture", "Intérieur": "volant", "Roues": "pneu", "Peinture": "peinture", "Néon": "neon"}
-const MOTEUR_VU := ["Moteur d’origine", "Admission directe et durites", "Collecteurs et cache-culasses", "Préparation course complète"]
+const NIVEAU_VU := {"moteur": ["admission directe, caches rouges", "turbo et collecteurs, caches bleus", "préparation course, carbone et or"], "pneus": ["gomme sport, liseré blanc", "semi-lisses, liseré jaune", "pneus de course, liseré rouge"], "freins": ["disques rainurés, étriers rouges", "disques percés, grands étriers bleus", "carbone-céramique, étriers jaunes"], "turbo": ["une petite bouteille", "une grande bouteille", "deux grandes bouteilles"]} # ce que chaque niveau change à l'œil
+func _perfs() -> Array: ## améliorations possibles sur ce véhicule
+	var g: String = Catalogue.fiche(sel).genre; return PERF.filter(func(q: Array) -> bool: return not ((g in Engin.MANCHE or g == "vis") and q[0] in ["pneus", "freins"]) and not (q[0] == "turbo" and Catalogue.nitro(sel) == 0 and int(Sauve.perso(sel).get("turbo", 0)) == 0))
+func _a_ameliorer(p: Dictionary) -> String: ## première amélioration qui n'est pas au maximum
+	var L := _perfs(); for q: Array in L: if int(p.get(q[0], 0)) < 3: return q[0]
+	return L[0][0]
+func _suivant(k: String, p: Dictionary, muet := false) -> Dictionary: ## niveau suivant à acheter ; vide au maximum
+	var n := int(p.get(k, 0)); if n >= 3: return {}
+	var nom := ""; for q: Array in PERF: if q[0] == k: nom = q[1]
+	return {"k": k, "v": n + 1, "nom": "%s niveau %d" % [nom, n + 1], "prix": int(roundf(float({3: 4000, 4: 9000, 5: 18000}[Catalogue.fiche(sel).etoiles]) * [1.0, 2.2, 4.0][n] / 100.0) * 100.0), "code": "", "muet": muet}
 func _onglets() -> Array: return ["Moteur", "Carrosserie", "Intérieur", "Roues", "Peinture", "Néon"] if not Modele.atelier(sel).is_empty() else ["Moteur", "Peinture", "Néon"]
 func _rayons() -> Array: ## familles de pièces de ce véhicule : [clé, nom, détail, [[valeur, nom, prix], …]]
 	var A := Modele.atelier(sel); var tt := A.has("tt"); var S := []
@@ -269,8 +278,10 @@ func _p_atelier(neuf := true) -> void: ## à gauche : onglets, une liste courte,
 	_zone(); if sel == "" or not Sauve.d.poss.has(sel): sel = Sauve.d.actif
 	var T := _onglets(); onglet = clampi(onglet, 0, T.size() - 1); var o: String = T[onglet]; var f := Catalogue.fiche(sel); var p := Sauve.perso(sel); var A := Modele.atelier(sel); var complet := not A.is_empty()
 	if champ == "": champ = {"Peinture": "c1", "Néon": "neon"}.get(o, "")
+	if o == "Moteur" and champ == "": champ = _a_ameliorer(p)
+	if o == "Moteur" and essai.is_empty(): essai = _suivant(champ, p, true)
 	G.montrer(sel); var q2 := {}
-	if not essai.is_empty(): q2 = p.duplicate(); q2[essai.k] = essai.v; G.essayer(q2)
+	if not essai.is_empty(): q2 = p.duplicate(); q2[essai.k] = essai.v; if not essai.get("muet", false): G.essayer(q2)
 	var vue_p: String = rayon if rayon != "" else champ; if vue_p in ["", "c1", "c2", "finition"]: vue_p = {"Moteur": "moteur", "Roues": "roues", "Carrosserie": "caisse", "Intérieur": "interieur"}.get(o, "atelier")
 	if G.plan.get("n", "") != vue_p: G.cadrer(vue_p); G._sol()
 	_haut("Atelier", f.nom); var l := 330.0 if bas() else 392.0; var y := 98.0 if bas() else 100.0; var C := UI.colonne(10); C.add_child(_barre_onglets(T, l)); C.position = Vector2(30, y); C.custom_minimum_size.x = l
@@ -282,9 +293,8 @@ func _p_atelier(neuf := true) -> void: ## à gauche : onglets, une liste courte,
 				if (f.genre in Engin.MANCHE or f.genre == "vis") and q[0] in ["pneus", "freins"]: continue # ni pneus ni freins sur ces engins
 				var n := int(p.get(q[0], 0)); var on: bool = champ == q[0]
 				if q[0] == "turbo" and Catalogue.nitro(sel) == 0 and n == 0: L.add_child(_rang("Nitro", false, func() -> void: pass, ["Sportives seulement"], false)); continue
-				var prix := int(roundf(float({3: 4000, 4: 9000, 5: 18000}[f.etoiles]) * [1.0, 2.2, 4.0, 0.0][n] / 100.0) * 100.0)
-				L.add_child(_rang(q[1], on, func() -> void: champ = q[0]; essai = {"k": q[0], "v": n + 1, "nom": "%s niveau %d" % [q[1], n + 1], "prix": prix, "code": ""} if n < 3 else {}; _rafraichir(), [_points(n, on)]))
-				if on: note = ("Niveau maximum" if n >= 3 else MOTEUR_VU[n + 1]) if q[0] == "moteur" and complet else q[3]
+				L.add_child(_rang(q[1], on, func() -> void: champ = q[0]; essai = _suivant(q[0], p); _rafraichir(), [_points(n, on)]))
+				if on: note = "Niveau maximum" if n >= 3 else ("Niveau %d : %s" % [n + 1, NIVEAU_VU[q[0]][n]] if complet else q[3])
 		"Carrosserie", "Intérieur":
 			for q: Array in (_rayons() if o == "Carrosserie" else _dedans()):
 				var nom := "Origine"; for z: Array in q[3]: if _pose(p, q[0], z[0]): nom = z[1]
@@ -301,8 +311,10 @@ func _p_atelier(neuf := true) -> void: ## à gauche : onglets, une liste courte,
 		"Néon":
 			L.add_child(_rang("Sous la caisse", true, func() -> void: pass, [_pastille(p.neon, true)] if p.has("neon") else ["Éteint"])); note = "Il éclaire la route la nuit et se reflète sur la chaussée mouillée."
 	if note != "": var t := UI.long(note, 16, 500, UI.GRIS); t.custom_minimum_size.x = l - 40.0; L.add_child(UI.ligne(0, [UI.vide(13), t]))
-	var P := UI.verre(24, 8, 8); var dispo := R.size.y - y - (54.0 if bas() else 64.0) - 12.0 - 10.0 - 16.0 - 24.0 - (0.0 if essai.is_empty() else 70.0); var S := UI.defile(L); P.add_child(S); C.add_child(P); R.add_child(C); S.custom_minimum_size = Vector2(l - 16.0, minf(L.get_combined_minimum_size().y, dispo))
-	if not essai.is_empty(): var b := UI.bouton("Installer  %s" % UI.nombre(essai.prix), "credit", _installer, "plein", 58); b.custom_minimum_size.x = l; C.add_child(b)
+	var achat := o == "Moteur" or rayon != ""; var P := UI.verre(24, 8, 8); var dispo := R.size.y - y - (54.0 if bas() else 64.0) - 12.0 - 10.0 - 16.0 - 24.0 - (70.0 if achat else 0.0); var S := UI.defile(L); P.add_child(S); C.add_child(P); R.add_child(C); S.custom_minimum_size = Vector2(l - 16.0, minf(L.get_combined_minimum_size().y, dispo))
+	if achat: # le bouton d'achat reste toujours à la même place
+		var pris := essai.is_empty(); var b := UI.bouton(("Niveau maximum" if o == "Moteur" and rayon == "" else "Installé") if pris else ("Niveau %d   %s" % [essai.v, UI.nombre(essai.prix)] if essai.code == "" else "Installer   %s" % UI.nombre(essai.prix)), "coche" if pris else "credit", _installer, "verre" if pris else "plein", 58); b.name = "achat"; b.custom_minimum_size.x = l; b.disabled = pris; if pris: b.modulate.a = 0.6
+		C.add_child(b)
 	if champ != "" and o != "Moteur": _bande(p, f, l)
 	_carte_auto(p, q2); if neuf: UI.apparait(C, 0.0)
 const BANDES := ["Aucune", "Deux bandes", "Décalée", "Bas de caisse"]
@@ -322,6 +334,7 @@ func _liste_pieces(L: VBoxContainer, q: Array, p: Dictionary) -> String: ## une 
 			essai = {"k": k, "v": N[i - 1][0], "nom": "%s %s" % [q[1], nom if nom.length() < 3 else nom.to_lower()], "prix": prix, "code": code}; _rafraichir(), ["@coche"] if i == act else (["Acquis"] if acquis else [UI.nombre(prix), "@credit"])))
 	return q[2]
 func _installer() -> void:
+	if essai.is_empty(): return
 	if not Sauve.payer(essai.prix): _bulle("Pas assez de crédits", "Il manque %s" % UI.nombre(essai.prix - int(Sauve.d.credits)), "credit", UI.ORANGE); Sons.son("refus", 0.6); return
 	var p: Dictionary = Sauve.d.poss[sel]
 	if essai.code != "": if not p.has("achats"): p["achats"] = []

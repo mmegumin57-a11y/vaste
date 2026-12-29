@@ -169,9 +169,9 @@ func _route(dt: float) -> void:
 		if main > 0.1 and not av_ and not bike: fx = -signf(vl) * minf(mu * N[i] * 0.42 * (1.0 - 0.55 * gaz * float(joueur)), absf(vl) * mw / dt * 0.4); lat = 0.56
 		elif main > 0.1 and bike and not av_: fx = -signf(vl) * minf(mu * N[i] * 0.6, absf(vl) * mw / dt * 0.4); lat = 0.75
 		fx -= signf(vl) * minf((sre[i] + 0.10 * sfl[i] * smoothstep(8.0, 30.0, vs)) * N[i], absf(vl) * mw / dt * 0.4); var mx := mu * N[i]
-		if pil == 0 and main < 0.1 and derape < 0.05: var cap := mx * (0.80 if absf(dir) > 0.15 else 0.96); fx = clampf(fx, -cap, cap) # conduite simple : ni roues bloquées, ni patinage
+		if pil == 0 and main < 0.1 and derape < 0.05: var cap := mx * (0.80 if absf(dir) > 0.15 else 0.96) * (kfrein if fr > 0.0 else 1.0); fx = clampf(fx, -cap, cap) # conduite simple : ni roues bloquées, ni patinage
 		elif pil == 2 and fr > 0.92 and main < 0.1 and vs > 4.0: lat *= 0.45; fx *= 0.86 # conduite réaliste : frein à fond, les roues se bloquent et la voiture file tout droit
-		var ux := absf(fx) / maxf(mx * (1.0 if fr > 0.0 or main > 0.1 else (1.30 if tr == 2 else 1.55) * R.motrice), 1.0); pat[i] = 0.0
+		var ux := absf(fx) / maxf(mx * (kfrein if fr > 0.0 else 1.0 if main > 0.1 else (1.30 if tr == 2 else 1.55) * R.motrice), 1.0); pat[i] = 0.0
 		if ux > 1.0: pat[i] = minf(ux - 1.0, 2.0); fx = fx / ux * 0.96; ux = 0.94; if pil == 2 and mot and fr <= 0.0: lat *= 1.0 - 0.30 * minf(pat[i], 1.0)
 		lat *= sqrt(maxf(1.0 - ux * ux * 0.80, 0.12)) * lerpf(1.0, Conduite.DERAPE_FREIN, derape) * (1.0 - 0.45 * so); var fy := -signf(vt) * minf(mx * cv * lat, absf(vt) * mw / dt * 0.42); if s > 1.1 and absf(vt) > 1.6: glisse = maxf(glisse, minf((s - 1.0) * 0.5, 1.0) * minf(absf(vt) / 5.0, 1.0))
 		if pat[i] > 0.15 and vs > 0.5: glisse = maxf(glisse, minf(pat[i], 1.0) * 0.8)

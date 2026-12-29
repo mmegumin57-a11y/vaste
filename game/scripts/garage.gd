@@ -128,9 +128,11 @@ func montrer(v: String, silhouette := false) -> void:
 func _poser() -> void: modele.position = Vector3(0, SOL_Y + _garde(id) + Modele.hauteur(id, modele.perso), 1.75 if Catalogue.fiche(id).genre == "attelage" else 0.0) # l'attelage est centré entre le char et les motos
 func essayer(p: Dictionary) -> void: modele.equiper(p); _poser(); _cabine() ## pièce essayée avant l'achat
 var lampe: OmniLight3D # baladeuse au-dessus du moteur
+func _baladeuse() -> void: lampe = OmniLight3D.new(); lampe.omni_range = 2.6; lampe.light_color = Color(1.0, 0.96, 0.90); lampe.light_specular = 0.12; lampe.omni_attenuation = 1.2; add_child(lampe)
 var k_capot := 0.0; var but_capot := 0.0; var but_yaw := NAN
 func _garde(v: String) -> float: ## hauteur de pose : les bateaux et engins volants reposent sur le plateau
 	var g: String = Catalogue.fiche(v).genre; return 0.55 if g in ["bateau", "sousmarin"] else (0.25 if g == "motovolante" else (-3.2 if g == "marcheur" else 0.0))
+const ROUES_ := ["roues", "jante", "cjante", "pneus", "etrier", "freins"] # vues de près d’une roue
 const DEDANS := ["interieur", "siege", "volant", "cpt", "arceau", "sellerie"] # vues prises depuis l'intérieur de la voiture
 func _cabine() -> void: if modele: modele.cabine(plan.get("n", "") in DEDANS)
 func taille() -> Vector3: var d: Dictionary = Modele.data()[id]; return Vector3(d.get("la", 1.9), d.get("h", 1.3), d.get("l", 4.5))
@@ -146,6 +148,7 @@ func cadrer(n: String, net := false) -> void: ## cadrages : accueil, liste, rato
 		"banniere": plan.x = -0.15; plan.y = 0.0; plan.e = 0.09
 		_: if n != "accueil": _vue_piece(n, s, L, A)
 	if rato: rato.visible = n == "rato" or n == "accueil" and (id == "" or Catalogue.fiche(id).genre != "marcheur")
+	if modele: modele.demonter(n in ["freins", "etrier"])
 	if net: vu = plan.duplicate()
 	_cabine()
 var local := Vector3.INF # point de la voiture suivi par la caméra, dans le repère de la voiture
@@ -158,7 +161,7 @@ func _vue_piece(n: String, s: Vector3, L: float, A: Dictionary) -> void: ## la c
 	match n:
 		"atelier": but_yaw = f
 		"caisse": plan.e = 0.15; but_yaw = f
-		"moteur": if not A.is_empty(): var arr: bool = A.mo[6] == 1; but_capot = 1.0; V = [Vector3(0, s.y * 0.55, -float(A.mo[1]) * 0.80), 4.1 + s.z * 0.12, 0.54, 0.55 if arr else PI - 0.55]
+		"moteur": if not A.is_empty(): var arr: bool = A.mo[6] == 1; but_capot = 1.0; V = [Vector3(0, float(A.mo[2]) + 0.30, -float(A.mo[1])), 2.75, 0.80, 0.50 if arr else PI - 0.50]
 		"ail": V = [Vector3(0, s.y * 0.70, ar * 0.80), 4.0, 0.26, d]
 		"diff": V = [Vector3(0, 0.36, ar * 0.95), 3.3, 0.035, 0.42]
 		"echap": V = [Vector3(-s.x * 0.18, 0.36, ar * 0.96), 2.7, 0.05, 0.50]
@@ -168,8 +171,9 @@ func _vue_piece(n: String, s: Vector3, L: float, A: Dictionary) -> void: ## la c
 		"ailes": V = [rav + Vector3(0, 0.22, 0.1), 3.5, 0.10, PI - 0.78]
 		"toit": V = [Vector3(0, s.y * 0.92, -s.z * 0.03), 4.2, 0.17, PI - 0.50]
 		"garde": V = [Vector3(0, s.y * 0.40, 0), L * 1.12 + 2.0, 0.03, PI - 1.28]
-		"roues", "jante", "cjante", "pneus": V = [rav, 2.9, 0.035, PI - 1.06]
-		"etrier", "freins": V = [rav, 2.1, 0.06, PI - 1.22]
+		"roues", "jante", "cjante": V = [rav, 2.9, 0.035, PI - 1.06]
+		"pneus": V = [rav, 2.2, 0.05, PI - 0.95]
+		"etrier", "freins": V = [rav + Vector3(0, 0, 0.16), 2.25, 0.10, PI - 1.16]
 		"vitres": V = [Vector3(0, s.y * 0.74, 0), 4.7, 0.13, PI - 1.02]
 		"motif": V = [Vector3(0, s.y * 0.5, av * 0.2), L * 0.95 + 2.4, 0.34, PI - 0.45]
 		"neon": V = [Vector3(0, s.y * 0.36, 0), L * 1.12 + 2.7, 0.10, PI - 0.80]
@@ -180,7 +184,9 @@ func _vue_piece(n: String, s: Vector3, L: float, A: Dictionary) -> void: ## la c
 				"cpt": V = [W2 + Vector3(0.16, 0.06, -0.20), 0.92, 0.26, -0.24, 52.0]
 				"arceau": V = [Vector3(0, S.y + 0.46, S.z + 0.40), 1.22, 0.10, PI + 0.10, 66.0]
 				_: V = [Vector3(0, S.y + 0.27, S.z + 0.08), 1.0, 0.36, PI + 0.16, 60.0]
-		"turbo": V = [Vector3(0, 0.42, ar * 0.9), 3.9, 0.10, 0.55]
+		"turbo":
+			if A.is_empty(): V = [Vector3(0, 0.42, ar * 0.9), 3.9, 0.10, 0.55]
+			else: var arr: bool = A.mo[6] == 1; var ab := Vmsh.surface("a_" + id, "nitro3").get_aabb(); but_capot = 1.0; V = [Vector3(ab.end.x - 0.20, ab.end.y - 0.10, ab.get_center().z), 2.0, 0.80, -0.30 if arr else PI + 0.45] # la bouteille est près de l’habitacle, à droite
 	if not V.is_empty(): local = V[0]; plan.r = V[1] * (maxf(s.z / 4.4, 1.0) if n not in ["neon", "garde", "motif"] + DEDANS else 1.0); plan.e = V[2]; but_yaw = V[3]; plan.f = V[4] if V.size() > 4 else 32.0; plan.v = Basis(Vector3.UP, but_yaw) * local + Vector3(0, modele.position.y if modele else 0.0, 0)
 	var et := clampf(1600.0 / maxf(get_viewport().get_visible_rect().size.x, 1.0), 1.0, 1.6); plan.r *= 1.0 + (et - 1.0) * (0.5 if V.is_empty() else (0.25 if V.size() < 5 else 0.0)) # petit écran : le menu prend plus de place
 func lumiere(k: float) -> void: jour = k; b = Vector3.ONE * k
@@ -192,16 +198,19 @@ func _process(dt: float) -> void:
 	elif not is_nan(but_yaw): yaw = lerp_angle(yaw, but_yaw, 1.0 - exp(-dt * 4.0))
 	if modele and k_capot != but_capot: k_capot = move_toward(k_capot, but_capot, dt * 1.25); modele.capot(smoothstep(0.0, 1.0, k_capot))
 	if k_capot > 0.0 and modele:
-		if lampe == null: lampe = OmniLight3D.new(); lampe.omni_range = 2.6; lampe.light_color = Color(1.0, 0.96, 0.90); lampe.light_specular = 0.5; lampe.omni_attenuation = 1.2; add_child(lampe)
-		var M: Array = Modele.atelier(id).get("mo", []); if not M.is_empty(): lampe.position = plateau.basis * Vector3(0, taille().y * 0.55 + 0.95, -float(M[1]) * 1.12); lampe.light_energy = 1.3 * k_capot
+		if lampe == null: _baladeuse()
+		var M: Array = Modele.atelier(id).get("mo", []); if not M.is_empty(): lampe.position = plateau.basis * Vector3(0.25, float(M[2]) + 1.25, -float(M[1]) * 1.10) + Vector3(0, modele.position.y, 0); lampe.light_energy = 3.0 * k_capot
 	if plan.get("n", "") in DEDANS and modele:
-		if lampe == null: lampe = OmniLight3D.new(); lampe.omni_range = 2.6; lampe.light_color = Color(1.0, 0.96, 0.90); lampe.light_specular = 0.5; lampe.omni_attenuation = 1.2; add_child(lampe)
+		if lampe == null: _baladeuse()
 		var se: Array = modele.d.siege; lampe.position = plateau.basis * Vector3(0.0, taille().y - 0.16, float(se[2]) - 0.35) + Vector3(0, modele.position.y, 0); lampe.light_energy = 0.55; lampe.visible = true
+	elif modele and plan.get("n", "") in ROUES_ and local != Vector3.INF:
+		if lampe == null: _baladeuse()
+		lampe.position = plateau.basis * (local + Vector3(-1.05, 0.55, -0.45)) + Vector3(0, modele.position.y, 0); lampe.light_energy = 2.2; lampe.visible = true
 	elif lampe: lampe.visible = k_capot > 0.0 and is_nan(but_yaw) == false
 	if local != Vector3.INF and modele: plan.v = Basis(Vector3.UP, yaw) * local + Vector3(0, modele.position.y, 0) # la caméra reste sur la pièce, même quand on tourne la voiture
 	yaw += vyaw * dt; plateau.rotation.y = yaw; for m in [sols, dalle]: m.set_shader_parameter("caisse", Vector4(m.get_shader_parameter("caisse").x, m.get_shader_parameter("caisse").y, m.get_shader_parameter("caisse").z, yaw))
 	tamis = lerpf(tamis, 0.30 if plan.n == "neon" else 1.0, 1.0 - exp(-dt * 3.5)); if absf(tamis - 1.0) < 0.004: tamis = 1.0
-	var e: float = clampf(float(vu.e) + el - 0.13, 0.015, 0.75); var r: float = vu.r * zoom; var a: float = vu.a; var v: Vector3 = vu.v
+	var e: float = clampf(float(vu.e) + el - 0.13, 0.015, 1.05); var r: float = vu.r * zoom; var a: float = vu.a; var v: Vector3 = vu.v
 	secousse = maxf(secousse - dt * 1.8, 0.0); var tr := Vector3(sin(tem * 71.0), sin(tem * 63.0 + 1.0), 0) * 0.035 * secousse * secousse
 	cam.position = v + Vector3(sin(a) * cos(e), sin(e), cos(a) * cos(e)) * r + tr; cam.position.y = clampf(cam.position.y, 0.16, 4.15); cam.look_at(O + v, Vector3.UP); cam.fov = vu.f; cam.h_offset = float(vu.x) * r * 0.62; cam.v_offset = float(vu.y) * r * 0.62
 	if rato and rato.visible: rato.maj(dt); rato.regard = lerpf(rato.regard, clampf(sin(tem * 0.35) * 0.5, -0.4, 0.4), dt)
