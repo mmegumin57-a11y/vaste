@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import * as M_ from './outils.mjs';
 import { G, J, trees, glow, keep, out, J3, gens, sols } from './outils.mjs';
-const Z = process.env.ZONES ? process.env.ZONES.split(',') : ['capitale', 'chateau', 'desert', 'ski', 'ile', 'ocean', 'nature'], ESSAI = Z.length === 1 && Z[0] === 'ocean'; // ZONES=ocean : ne refait que la mer profonde
+const Z = process.env.ZONES ? process.env.ZONES.split(',') : ['equipement', 'capitale', 'chateau', 'desert', 'ski', 'ile', 'ocean', 'nature'], ESSAI = Z.length === 1 && Z[0] === 'ocean'; // ZONES=ocean : ne refait que la mer profonde
 G.m.clear(); G.lamps.length = 0; G.tris = 0; trees.length = glow.length = keep.length = 0;
 const CO = JSON.parse(fs.readFileSync(new URL('courses.json', out))); for (const [n, c] of Object.entries(CO)) if (c.g !== 'route' || n === 'schuss') for (let i = 0; i < c.p.length; i += 12) M_.reserver(c.p[i] / 100, c.p[i + 2] / 100, n === 'schuss' ? 24 : 20);
 let paq = 'v3'; const suivant = n => { if (!(ESSAI && paq === 'v3')) console.log(paq + ' : ' + G.save(new URL(paq + '.vpak', out))); G.m.clear(); paq = n; }; // trois paquets : les grandes zones, la mer profonde (affichée seulement de près), la nature. GitHub refuse les fichiers de plus de 100 Mo

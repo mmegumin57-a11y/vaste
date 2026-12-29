@@ -2,7 +2,7 @@
 import struct, sys
 import numpy as np
 W = 'game/assets/world/'; A0 = float(sys.argv[1]) if len(sys.argv) > 1 else 6.; tot = []
-for f in ('infra', 'ville', 'monuments', 'decors', 'v3', 'v3n', 'v3o'):
+for f in ('infra', 'voies', 'ville', 'monuments', 'decors', 'v3', 'v3n', 'v3o'):
     b = open(W + f + '.vpak', 'rb').read()
     for k in range(struct.unpack_from('<I', b, 4)[0]):
         i, cx, cz, nv, ni, off, lo, hi, sz = struct.unpack_from('<IiiIIIffI', b, 8 + k * 36)

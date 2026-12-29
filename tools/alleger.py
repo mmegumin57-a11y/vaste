@@ -111,7 +111,7 @@ def forets(D): # forêts lointaines : secteurs de 1024 m, arbres mélangés avec
             a = np.concatenate(S[k]).copy(); a = a[r.permutation(len(a))]; a[:, 15] = (np.arange(len(a)) + .5) / max(len(a), 1); f.write(struct.pack('<Iff', len(a), a[:, 7].min() if len(a) else 0, a[:, 7].max() if len(a) else 0) + a.astype('<f4').tobytes())
 def tel():
     t = time.time(); D = 'build/leger_tel/'; os.makedirs(D, exist_ok=True); open(D + 'project.godot', 'w').write('config_version=5\n[application]\nconfig/name="tel"\n[compression]\nformats/zstd/compression_level=17\n'); C = {}
-    for f in ('infra', 'ville', 'monuments', 'decors', 'v3', 'v3n'): lire_vpak(A + f'world/{f}.vpak', C)
+    for f in ('infra', 'voies', 'ville', 'monuments', 'decors', 'v3', 'v3n'): lire_vpak(A + f'world/{f}.vpak', C)
     R = {}; G = {}
     for (id_, cx, cz, sz), L in C.items():
         q = reunir(L); lo, hi = min(e[1] for e in L), max(e[2] for e in L); R[(id_, cx, cz, sz)] = (q, lo, hi)

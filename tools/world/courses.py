@@ -140,9 +140,9 @@ P, ba = ville([(520, 2340), (680, 2340), (930, 2338), (930, 2587), (930, 2811), 
 P, ba = ville([(430, 2463), (680, 2463), (680, 2703), (552, 2703), (552, 2587), (430, 2587)], True); ajoute('kart', P, True, bar=ba)
 P, ba = ville([(-60, 2360), (300, 2345)]); ajoute('royale', route('pont') + [list(q) for q in P[1:]], False, 20, 62, [b for b in ba])
 P, ba = ville([(500, 2338), (1171, 2338)]); ajoute('corniche', [list(q) for q in P] + route('cote'), False, 22, 14, [b for b in ba])
-ajoute('cratere', route('cratere'), False, 20, 12); km = milieu('col'); ajoute('couronne', route('col', km), False, 20, 14); ajoute('dunes', route('piste_desert'), False, 20, 14); ajoute('erables', route('piste_dorees'), False, 20, 14)
-pj = route('piste_jungle'); ajoute('lianes', pj[:int(len(pj) * .62)], False, 20, 14); ajoute('brumes', route('lac') + route('academie')[1:30], False, 20, 30); ajoute('selene', route('balcon'), False, 20, 14)
-ajoute('regate', rom([(2170, 0, 3100), (2400, 0, 3108), (2560, 0, 3040), (2760, 0, 3052), (2960, 0, 3062), (3090, 0, 3022), (3235, 0, 3075), (3270, 0, 3230), (3110, 0, 3330), (2830, 0, 3330), (2700, 0, 3450), (2610, 0, 3580), (2440, 0, 3620), (2220, 0, 3500), (2040, 0, 3320), (1990, 0, 3200), (2040, 0, 3110)], True), True, gen='mer')
+ajoute('cratere', route('cratere'), False, 20, 12); km = milieu('col'); ajoute('couronne', route('col', km), False, 20, 14); ajoute('dunes', route('piste_desert'), False, 20, 28); ajoute('erables', route('piste_dorees'), False, 20, 14)
+pj = route('piste_jungle'); ajoute('lianes', pj[:int(len(pj) * .58)], False, 20, 14); ajoute('brumes', route('lac') + route('academie')[1:30], False, 20, 30); ajoute('selene', route('balcon'), False, 20, 14)
+ajoute('regate', rom([(2170, 0, 3090), (2400, 0, 3104), (2540, 0, 3034), (2680, 0, 2996), (2820, 0, 3034), (2930, 0, 3070), (3030, 0, 3076), (3130, 0, 3066), (3222, 0, 3100), (3262, 0, 3230), (3110, 0, 3330), (2830, 0, 3330), (2700, 0, 3450), (2610, 0, 3580), (2440, 0, 3620), (2230, 0, 3490), (2040, 0, 3320), (1975, 0, 3200), (2030, 0, 3096)], True), True, gen='mer')
 # entre l'enceinte du château et les quatre pitons, au-dessus des ponts
 ajoute('ciel', rom([(-1700, 135, -60), (-2030, 120, 150), (-2330, 145, 210), (-2570, 185, 168), (-2900, 192, 182), (-3178, 196, -80), (-3192, 196, -420), (-2970, 200, -672), (-2650, 190, -708), (-2330, 165, -620), (-2060, 130, -560), (-1840, 125, -330)], True), True, gen='air'); ajoute('canyon', canyon(), False, 20, 14, gen='air')
 # --- V3

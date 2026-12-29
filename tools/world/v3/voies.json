@@ -1,0 +1,786 @@
+{
+ "boucle": {
+  "nom": "Grande Boucle",
+  "w": 22,
+  "p": [
+   [
+    330,
+    985
+   ],
+   [
+    618.5,
+    1040.3
+   ],
+   [
+    1235.1,
+    972.7
+   ],
+   [
+    1490,
+    1088
+   ],
+   [
+    1650,
+    1114
+   ],
+   [
+    1800,
+    1127
+   ],
+   [
+    1950,
+    1146
+   ],
+   [
+    2090,
+    1127
+   ],
+   [
+    2230,
+    1074
+   ],
+   [
+    2400,
+    1020
+   ],
+   [
+    2649.6,
+    968.4
+   ],
+   [
+    2793.6,
+    683.4
+   ],
+   [
+    2771.5,
+    177.2
+   ],
+   [
+    2688.1,
+    -472.7
+   ],
+   [
+    2757.2,
+    -945.0
+   ],
+   [
+    2496.0,
+    -1224.3
+   ],
+   [
+    2105.9,
+    -1532.9
+   ],
+   [
+    2031.9,
+    -1782.4
+   ],
+   [
+    1874.5,
+    -1944.3
+   ],
+   [
+    1560,
+    -2350
+   ],
+   [
+    1348.0,
+    -2768.6
+   ],
+   [
+    1227.1,
+    -2918.0
+   ],
+   [
+    1048.6,
+    -2977.8
+   ],
+   [
+    429.3,
+    -2717.3
+   ],
+   [
+    272.4,
+    -2622.4
+   ],
+   [
+    188,
+    -2310
+   ],
+   [
+    172,
+    -2140
+   ],
+   [
+    158,
+    -1986
+   ],
+   [
+    112,
+    -1767.5
+   ],
+   [
+    -241.2,
+    -1570.8
+   ],
+   [
+    -1075.8,
+    -1359.5
+   ],
+   [
+    -1432.3,
+    -1426.7
+   ],
+   [
+    -2461.5,
+    -1599.5
+   ],
+   [
+    -3050.6,
+    -1494.1
+   ],
+   [
+    -3534.5,
+    -808.3
+   ],
+   [
+    -3432.1,
+    -91.3
+   ],
+   [
+    -3227.3,
+    684.1
+   ],
+   [
+    -2790,
+    930
+   ],
+   [
+    -2560,
+    1130
+   ],
+   [
+    -2300,
+    1290
+   ],
+   [
+    -2010,
+    1420
+   ],
+   [
+    -1645.0,
+    1512.6
+   ],
+   [
+    -897.9,
+    1439.3
+   ],
+   [
+    -684.8,
+    1188.3
+   ],
+   [
+    -429.0,
+    1118.3
+   ],
+   [
+    -117.6,
+    1012.2
+   ]
+  ],
+  "gene": [
+   [
+    -3249,
+    653,
+    167.6
+   ],
+   [
+    -1532,
+    -1436,
+    365,
+    14
+   ],
+   [
+    158,
+    -1987,
+    408,
+    16.5
+   ]
+  ],
+  "haubans": [
+   [
+    3746,
+    4344
+   ]
+  ]
+ },
+ "echangeurs": [
+  {
+   "id": "solane",
+   "n": 1,
+   "nom": "Port-Solane",
+   "amont": "nord",
+   "aval": "nord",
+   "x": 294,
+   "z": 983,
+   "dir": [
+    "Port-Solane",
+    "Garage Hélios",
+    "Aérodrome"
+   ],
+   "s": 18443
+  },
+  {
+   "id": "ambre",
+   "n": 2,
+   "nom": "Mer d’Ambre",
+   "amont": "pyramides",
+   "aval": "sables",
+   "x": 2400,
+   "z": 1015,
+   "dir": [
+    "Pyramides",
+    "Circuit de la Cala"
+   ],
+   "d": 180,
+   "par": 100,
+   "s": 2060
+  },
+  {
+   "id": "levant",
+   "n": 3,
+   "nom": "Arkaïne",
+   "amont": "levant",
+   "aval": "levant",
+   "x": 2786,
+   "z": 326,
+   "dir": [
+    "Arkaïne",
+    "Grand Canyon",
+    "Volcan"
+   ],
+   "par": 100,
+   "s": 3079,
+   "pente": 0.108,
+   "g": 0.09
+  },
+  {
+   "id": "dorees",
+   "n": 4,
+   "nom": "Hautes-Dorées",
+   "amont": "col",
+   "aval": "col",
+   "x": 147,
+   "z": -1986,
+   "dir": [
+    "Arbre-Soleil",
+    "Cimeblanche",
+    "Col de la Couronne"
+   ],
+   "s": 8619
+  },
+  {
+   "id": "etoiles",
+   "n": 5,
+   "nom": "Lac Sélène",
+   "amont": "etoiles",
+   "aval": "etoiles",
+   "x": -3249,
+   "z": 653,
+   "dir": [
+    "Académie des Étoiles"
+   ],
+   "e": 44,
+   "sol": 60,
+   "pont": 1,
+   "s": 14492
+  },
+  {
+   "id": "sylve",
+   "pars": {"4": 98},
+   "n": 6,
+   "nom": "Sylve d’Émeraude",
+   "amont": "balcon",
+   "aval": "balcon",
+   "x": -2362,
+   "z": 1256,
+   "dir": [
+    "Jungle de Sélène",
+    "Lac des Brumes"
+   ],
+   "s": 15577
+  },
+  {
+   "id": "royale",
+   "n": 7,
+   "nom": "Grand Pont",
+   "amont": "pont",
+   "aval": "pont",
+   "x": -952,
+   "z": 1462,
+   "dir": [
+    "Port-Solane par le Grand Pont",
+    "Plaines d’Émeline"
+   ],
+   "s": 17040
+  }
+ ],
+ "aires": {
+  "erables": "Aire des Érables",
+  "couronne": "Aire de la Couronne",
+  "lac": "Belvédère du Lac Sélène"
+ },
+ "ouvrages": {
+  "canyon": [
+   "Viaduc du Grand Canyon",
+   "186 m au-dessus du fleuve"
+  ],
+  "corniche": [
+   "Corniche des Hautes-Dorées"
+  ],
+  "couronne": [
+   "Viaducs de la Couronne"
+  ],
+  "sylve": [
+   "Viaduc de la Canopée"
+  ],
+  "ambre": [
+   "Tunnel d’Ambre"
+  ],
+  "soleil": [
+   "Tunnel du Berger"
+  ],
+  "racines": [
+   "Tunnel des Orchidées"
+  ],
+  "etoiles": [
+   "Pont des Étoiles"
+  ]
+ },
+ "directions": {
+  "levant_o": [
+   [
+    "Arkaïne",
+    "1 km",
+    0
+   ],
+   [
+    "Autoroute A1",
+    "150 m",
+    0
+   ],
+   [
+    "Côte Céladon",
+    "5 km",
+    0
+   ]
+  ],
+  "arkaine": [
+   [
+    "Côte Céladon",
+    "4 km",
+    0
+   ],
+   [
+    "Autoroute A1",
+    "600 m",
+    -90
+   ],
+   [
+    "Mer de sable",
+    "2 km",
+    90
+   ]
+  ],
+  "cote_n": [
+   [
+    "Arkaïne",
+    "4 km",
+    0
+   ],
+   [
+    "Circuit de la Cala",
+    "1 km",
+    -90
+   ]
+  ],
+  "etoiles": [
+   [
+    "Académie des Étoiles",
+    "1 km",
+    0
+   ]
+  ],
+  "erables_o": [
+   [
+    "Arbre-Soleil par le nord",
+    "3 km",
+    0
+   ],
+   [
+    "Autoroute A1",
+    "2 km",
+    90
+   ]
+  ],
+  "erables_e": [
+   [
+    "Cimeblanche",
+    "3 km",
+    0
+   ],
+   [
+    "Haut-Blé",
+    "1 km",
+    -90
+   ]
+  ],
+  "hangars": [
+   [
+    "Côte Céladon",
+    "1,3 km",
+    0
+   ],
+   [
+    "Aérodrome",
+    "400 m",
+    -90
+   ]
+  ],
+  "hangars_s": [
+   [
+    "Aérodrome",
+    "1,3 km",
+    0
+   ],
+   [
+    "Port-Solane",
+    "500 m",
+    -90
+   ]
+  ],
+  "moulins_o": [
+   [
+    "Moulins d’Émeline",
+    "600 m",
+    0
+   ],
+   [
+    "Plateau d’Or",
+    "2 km",
+    0
+   ]
+  ],
+  "moulins_e": [
+   [
+    "Val-Clair",
+    "1 km",
+    0
+   ],
+   [
+    "Lac des Brumes",
+    "2,5 km",
+    0
+   ]
+  ],
+  "sylve_o": [
+   [
+    "Corniche d’Émeraude",
+    "3,5 km",
+    0
+   ],
+   [
+    "Grand Pont",
+    "4 km",
+    0
+   ]
+  ],
+  "sylve_e": [
+   [
+    "Jungle de Sélène",
+    "3,5 km",
+    0
+   ],
+   [
+    "Grand Pont",
+    "300 m",
+    90
+   ]
+  ],
+  "littoral_n": [
+   [
+    "Phare",
+    "1,2 km",
+    0
+   ],
+   [
+    "Île de Nacre",
+    "2 km",
+    0
+   ]
+  ],
+  "littoral_s": [
+   [
+    "Côte Céladon",
+    "1,2 km",
+    0
+   ],
+   [
+    "Circuit de la Cala",
+    "2 km",
+    45
+   ]
+  ],
+  "b_p_riviere": [
+   [
+    "Piste de la Rivière",
+    "",
+    0
+   ]
+  ],
+  "b_p_bocage": [
+   [
+    "Chemin du Bocage",
+    "",
+    0
+   ]
+  ],
+  "b_p_bles": [
+   [
+    "Chemin des Blés",
+    "",
+    0
+   ]
+  ],
+  "b_p_delta": [
+   [
+    "Piste du Delta",
+    "",
+    0
+   ]
+  ],
+  "b_p_pistes": [
+   [
+    "Piste des Avions",
+    "",
+    0
+   ]
+  ],
+  "b_p_dunes": [
+   [
+    "Piste des Grandes Dunes",
+    "",
+    0
+   ]
+  ],
+  "b_p_corniche": [
+   [
+    "Corniche du Canyon",
+    "",
+    0
+   ]
+  ],
+  "b_p_bergers": [
+   [
+    "Chemin des Bergers",
+    "",
+    0
+   ]
+  ],
+  "b_p_glacier": [
+   [
+    "Piste du Glacier",
+    "",
+    0
+   ]
+  ],
+  "b_p_estuaire": [["Piste de l’Estuaire", "", 0]],
+  "b_p_collines": [["Chemin des Collines", "", 0]],
+  "b_p_pins": [["Chemin des Pins", "", 0]],
+  "b_p_lac": [["Tour du Lac", "", 0]],
+  "b_p_rive": [
+   [
+    "Rive des Brumes",
+    "",
+    0
+   ]
+  ],
+  "b_p_selene": [
+   [
+    "Crête de Sélène",
+    "",
+    0
+   ]
+  ],
+  "b_p_rousse": [
+   [
+    "Piste Rousse",
+    "",
+    0
+   ]
+  ],
+  "b_p_falaise": [
+   [
+    "Piste de la Falaise",
+    "",
+    0
+   ]
+  ],
+  "b_p_pinede": [
+   [
+    "Piste de la Pinède",
+    "",
+    0
+   ]
+  ],
+  "b_p_sel": [
+   [
+    "Piste du Sel",
+    "",
+    0
+   ]
+  ],
+  "b_p_celadon": [
+   [
+    "Chemin des Vignes",
+    "",
+    0
+   ]
+  ],
+  "b_p_idoles": [
+   [
+    "Piste des Idoles",
+    "",
+    0
+   ]
+  ],
+  "b_p_cascades": [
+   [
+    "Piste des Cascades",
+    "",
+    0
+   ]
+  ],
+  "b_p_forges": [
+   [
+    "Piste des Forges",
+    "",
+    0
+   ]
+  ],
+  "b_p_cendre": [
+   [
+    "Piste de Cendre",
+    "",
+    0
+   ]
+  ],
+  "b_p_noire": [
+   [
+    "Côte Noire",
+    "",
+    0
+   ]
+  ],
+  "b_s_ermites": [
+   [
+    "Sentier des Ermites",
+    "",
+    0
+   ]
+  ],
+  "b_s_phare": [
+   [
+    "Sentier du Phare",
+    "",
+    0
+   ]
+  ],
+  "b_s_lac": [
+   [
+    "Sentier des Roseaux",
+    "",
+    0
+   ]
+  ],
+  "b_s_canopee": [
+   [
+    "Sentier de la Canopée",
+    "",
+    0
+   ]
+  ],
+  "b_s_cratere": [
+   [
+    "Sentier du Cratère",
+    "",
+    0
+   ]
+  ],
+  "b_s_canyon": [
+   [
+    "Sentier du Grand Canyon",
+    "",
+    0
+   ]
+  ],
+  "b_s_ambre": [
+   [
+    "Sentier des Colosses",
+    "",
+    0
+   ]
+  ],
+  "b_s_neige": [
+   [
+    "Sentier des Neiges",
+    "",
+    0
+   ]
+  ]
+ },
+ "peage": {
+  "s": 620,
+  "large": 15
+ },
+ "sites_aires": {
+  "erables": {
+   "s0": 7480,
+   "s1": 7521,
+   "cote": [
+    -1
+   ]
+  },
+  "couronne": {
+   "s0": 9400,
+   "s1": 9441,
+   "cote": [
+    1
+   ]
+  },
+  "lac": {
+   "s0": 13600,
+   "s1": 13900,
+   "large": 18
+  }
+ },
+ "ronds": [
+  {
+   "id": "rp_arkaine",
+   "nom": "Rond-point d’Arkaïne",
+   "c": [
+    3200,
+    158
+   ],
+   "r": 17
+  },
+  {
+   "id": "rp_etoiles",
+   "nom": "Rond-point des Étoiles",
+   "sur": "etoiles",
+   "bretelle": "b_etoiles",
+   "cote": 1,
+   "r": 17
+  }
+ ]
+}

@@ -12,5 +12,10 @@ def grille(L): # distance au bord de la route la plus proche, seulement près de
             x, z = np.meshgrid(np.arange(i0, i1 + 1) * 4. - 4096, np.arange(j0, j1 + 1) * 4. - 4096); d = c - a; t = np.clip(((x - a[0]) * d[0] + (z - a[2]) * d[2]) / (d[0] ** 2 + d[2] ** 2 or 1), 0, 1); q = b[j0:j1 + 1, i0:i1 + 1]; np.minimum(q, np.hypot(x - a[0] - d[0] * t, z - a[2] - d[2] * t) - r['w'] / 2, out=q)
     return b
 def corriger():
-    R = json.load(open(W + 'roads.json', encoding='utf8')); T, D = grille([r for r in R if r['t'] == 'dirt']), grille([r for r in R if r['t'] != 'dirt']); im = np.array(Image.open(W + 'road.png')); m = (T < 14) & (T < D + 6); n = int((im[m, 1] < 255).sum()); im[m, 1] = 255; im[(D < T - 6) & (D < 16), 1] = 0; Image.fromarray(im).save(W + 'road.png'); print('masque : %d points de piste rendus à la terre' % n)
+    R = json.load(open(W + 'roads.json', encoding='utf8')); T, D = grille([r for r in R if r['t'] == 'dirt']), grille([r for r in R if r['t'] != 'dirt']); im = np.array(Image.open(W + 'road.png')); m = (T < 14) & (T < D + 6); n = int((im[m, 1] < 255).sum()); im[m, 1] = 255; im[(D < T - 6) & (D < 16), 1] = 0
+    A = np.minimum(T, D); d = im[..., 0] / 255. * 24 - 8; g = (d < 2) & (A > d + 6); k = int(g.sum()) # trace d'une route qui n'existe plus : le sol naturel revient
+    if k:
+        for _ in range(6): g |= np.roll(g, 1, 0) | np.roll(g, -1, 0) | np.roll(g, 1, 1) | np.roll(g, -1, 1)
+        g &= A > d + 1.5; im[g, 0] = np.round((np.minimum(A[g], 16) + 8) / 24 * 255).astype(np.uint8); print('routes disparues effacées : %d cases' % k)
+    Image.fromarray(im).save(W + 'road.png'); print('masque : %d points de piste rendus à la terre' % n)
 if __name__ == '__main__': os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); corriger()
