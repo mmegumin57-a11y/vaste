@@ -2,6 +2,19 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 29/12/2026 : monde de 12 km et étape 3, en cours (Megumin)
+
+- **Pour le joueur** :
+  - **Carte** : 12 km de côté au lieu de 8, avec six terres nouvelles (Val des Pétales, Champs de Cendre, Désert de Sel, Rizières de Céladon, Delta de la Sylve, Landes d'Argent).
+  - **Port-Solane** : casino géant (monnaie du jeu seulement), musée, opéra, rues commerçantes, grand stade aux étoiles lumineuses.
+  - **Intérieurs** : on entre dans une salle à part quand il y a quelque chose à y faire. Les cafés et les stations sont ouverts sur la rue. Les autres bâtiments ont une façade, sans porte.
+  - **Routes** : arrivées de ville, stations-service et haltes, au style de chaque région.
+  - **Montagne** : piste de bobsleigh, tremplin, village de glace et thermes.
+  - **Saisons** : printemps, été, automne, hiver, réglables dans le menu Monde.
+  - **Vie autour du joueur** (`alentours.gd`) : vols d'oiseaux, chauves-souris la nuit, papillons, buissons qui roulent dans le désert.
+- **Reste à contrôler avant de fermer cette entrée** : trois check-ups complets, courses, fluidité, rendu du téléphone. Jamais essayé sur un vrai iPhone.
+- **Pour Livio** : fichiers de sa zone touchés : `hud.gd`, `pose.gd`, `sons.gd`, `menu.gd`, `garage.gd`, `effets.gd`, `courses.gd`, et le chef d'orchestre `jeu.gd`. À relire ensemble avant la fusion.
+
 ## 29/12/2026 : étape 2 « Un monde vivant » (Megumin)
 
 - **Pour le joueur** :
