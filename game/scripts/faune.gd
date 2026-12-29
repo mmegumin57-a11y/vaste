@@ -30,12 +30,13 @@ enum { REPOS, VA, FUIT, NAGE }
 class Bete:
 	var e := ""; var p := Vector3.ZERO; var cap := 0.0; var et := 0; var t := 0.0; var b := Vector3.ZERO; var ph := 0.0; var al := 0.0; var tete := 0.0; var broute := false; var g := 0.0; var s := 1.0; var n := Vector3.UP; var vu := false; var v := 0.0; var bl: Bande
 class Bande:
-	var e := ""; var c := Vector3.ZERO; var B: Array[Bete] = []; var teste := false; var cri := 0.0; var vol := false
+	var e := ""; var c := Vector3.ZERO; var B: Array[Bete] = []; var teste := false; var cri := 0.0; var vol := false; var enc := 0.0 # rayon de l'enclos, 0 : en liberté
 class Envol:
 	var p := Vector3.ZERO; var v := Vector3.ZERO; var t := 0.0; var g := 0.0; var s := 1.0; var e := ""
 var jeu: Node
 var J: Dictionary
 var L := {} # espèce → [proche, loin, ombre]
+var enclos := {} # case → [[x, y, z, rayon, espèce]] : bêtes gardées dans une clôture (monuments.json)
 var A := {} # espèce → oiseaux en vol
 var C := {} # case → [Bande]
 var partis := {} # cases dont les oiseaux se sont envolés → heure de retour
@@ -43,6 +44,7 @@ var env: Array[Envol] = []
 var rayon := 330.0; var max_b := 110; var dn := 32.0; var tn := 0.0; var nuit := false; var rng := RandomNumberGenerator.new(); var der := Vector3.INF
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; rng.seed = 23; J = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/faune.json")); if not World.hq: rayon = 170.0; max_b = 36; dn = 14.0
+	for q: Array in Lieux.mon().get("enclos", []): var k := Vector2i(floori(float(q[0]) / CASE), floori(float(q[2]) / CASE)); enclos[k] = enclos.get(k, []) + [q]
 	for e: String in E:
 		var m := _mat(e); var f := "oiseau" if TAILLE.has(e) else e; L[e] = [_lot(Vmsh.load_mesh("f_%s_0" % f), m, 24), _lot(Vmsh.load_mesh("f_%s_1" % f), m, 72)]
 		if World.hq: var o := _lot(Vmsh.load_mesh("f_%s_1" % f), m, 40); (o.get_meta("n") as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; L[e].append(o)
@@ -66,8 +68,18 @@ func _sol_ok(e: String, p: Vector3) -> bool:
 	if e == "goeland" and (p.y > 5.0 or World.in_lake(p.x, p.z)): return false # sur le sable, au bord de la mer
 	if e == "cygne": return World.in_lake(p.x, p.z) and World.height(p.x, p.z) < World.LAKE_Y - 0.7
 	return p.y > World.water_y(p.x, p.z) + 0.6 and World.route(p.x, p.z) > (1.6 if e == "pigeon" else 9.0) and World.normal(p.x, p.z, 3.0).y > (0.80 if e == "bouquetin" else 0.93)
+func _parquer(q: Array, r: RandomNumberGenerator) -> Bande: ## quelques bêtes dans leur enclos
+	var b := Bande.new(); b.e = q[4]; b.c = Vector3(q[0], q[1], q[2]); b.enc = q[3]; b.cri = r.randf_range(2.0, 14.0); var ec: float = E[b.e][9]; var n := clampi(int(b.enc * b.enc / (ec * ec * 9.0)), 2, 9 if World.hq else 5)
+	for i in n * 3:
+		if b.B.size() >= n: break
+		var an := r.randf() * TAU; var p := b.c + Vector3(cos(an), 0, sin(an)) * b.enc * sqrt(r.randf()); p.y = World.height(p.x, p.z); var trop := false
+		for o in b.B: if o.p.distance_squared_to(p) < ec * ec * 3.0: trop = true
+		if trop: continue
+		var a := Bete.new(); a.e = b.e; a.bl = b; a.p = p; a.b = p; a.cap = r.randf() * TAU; a.g = r.randf(); a.ph = r.randf(); a.s = r.randf_range(0.88, 1.06); a.t = r.randf_range(0.5, 9.0); a.broute = r.randf() < float(E[b.e][7]); a.tete = 1.0 if a.broute else 0.0; a.n = _pente(a); b.B.append(a)
+	return b
 func _peupler(k: Vector2i) -> Array:
 	var O: Array = []; var r := RandomNumberGenerator.new(); r.seed = hash(k) + 77; var x0 := k.x * CASE; var z0 := k.y * CASE
+	if enclos.has(k): for q: Array in enclos[k]: O.append(_parquer(q, r))
 	for essai in 3:
 		var c := Vector3(x0 + r.randf() * CASE, 0, z0 + r.randf() * CASE); if absf(c.x) > 4000.0 or absf(c.z) > 4000.0: continue
 		var x := r.randf(); var u := r.randf()
@@ -137,6 +149,10 @@ func _cases(p: Vector3) -> void:
 		C[k] = _peupler(k); faits += 1; for b: Bande in C[k]: n += b.B.size()
 func _peur(a: Bete, q: Array) -> void: ## court à l'opposé, sans traverser la route
 	if TAILLE.has(a.e): return
+	if a.bl.enc > 0.0: # ne peut pas sortir : s'écarte vers le fond de l'enclos, sans panique
+		var f: Vector3 = a.bl.c - q[0]; f.y = 0.0; var c := a.bl.c + f.normalized().rotated(Vector3.UP, randf_range(-0.9, 0.9)) * a.bl.enc * randf_range(0.5, 0.95); c.y = World.height(c.x, c.z)
+		if a.et != VA: a.b = c; a.et = VA; a.broute = false
+		return
 	var d: Vector3 = a.p - q[0]; d.y = 0.0; d = d.normalized() if d.length() > 0.1 else Vector3.RIGHT; var v: Vector3 = q[1]; v.y = 0.0
 	if v.length() > 4.0: var w := v.normalized(); var lat := d - w * d.dot(w); if lat.length() > 0.05: d = (lat.normalized() * 1.6 + d).normalized()
 	for i in 8:
@@ -150,7 +166,8 @@ func _vit(a: Bete, dt: float, D: Array) -> void:
 			if a.t < 0.0:
 				a.t = randf_range(3.0, 11.0); a.broute = randf() < float(q[7]) and not (nuit and nage)
 				if randf() < (0.8 if nage else 0.45):
-					var an := randf() * TAU; var c := a.bl.c + Vector3(cos(an), 0, sin(an)) * (2.0 + 1.6 * sqrt(a.bl.B.size()) * float(q[9])) * randf_range(0.3, 1.5); c.y = World.height(c.x, c.z); if _sol_ok(a.e, c): a.b = c; a.et = VA; a.broute = false
+					var an := randf() * TAU; var c := a.bl.c + Vector3(cos(an), 0, sin(an)) * (2.0 + 1.6 * sqrt(a.bl.B.size()) * float(q[9])) * randf_range(0.3, 1.5); if a.bl.enc > 0.0: c = a.bl.c + (c - a.bl.c).limit_length(a.bl.enc)
+					c.y = World.height(c.x, c.z); if a.bl.enc > 0.0 or _sol_ok(a.e, c): a.b = c; a.et = VA; a.broute = false
 		VA:
 			vv = q[4]; if l < 0.4: a.et = NAGE if nage else REPOS; a.t = randf_range(3.0, 11.0); a.broute = randf() < float(q[7])
 		FUIT:

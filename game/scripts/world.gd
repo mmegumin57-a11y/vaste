@@ -71,6 +71,10 @@ func en_tunnel(p: Vector3) -> bool: ## ce point est-il dans le tunnel ? Le relie
 func biome(x: float, z: float) -> int:
 	return surf[clampi(int((z + HALF) / 16.0), 0, 511) * 512 + clampi(int((x + HALF) / 16.0), 0, 511)]
 
+func verglas(p: Vector3) -> float: ## plaques de glace des routes de montagne, de 0 à 1 : même calcul que verglas() dans bati.gdshader
+	if p.y < 470.0 or biome(p.x, p.z) != 3: return 0.0
+	var v := smoothstep(0.62, 0.86, sin(p.x * 0.043 + p.z * 0.019) * sin(p.z * 0.037 - p.x * 0.023) + 0.42 * sin(p.x * 0.117 + p.z * 0.071)) * smoothstep(470.0, 520.0, p.y)
+	return 0.0 if v > 0.0 and en_tunnel(p) else v
 func route(x: float, z: float) -> float: ## distance au bord de la route (négatif : sur la chaussée)
 	var fx := clampf((x + HALF) / 4.0, 0.0, 2046.99); var fz := clampf((z + HALF) / 4.0, 0.0, 2046.99); var ix := int(fx); var iz := int(fz); fx -= ix; fz -= iz; var o := 262144 + iz * 2048 + ix
 	return lerpf(lerpf(surf[o], surf[o + 1], fx), lerpf(surf[o + 2048], surf[o + 2049], fx), fz) / 8.0 - 8.0

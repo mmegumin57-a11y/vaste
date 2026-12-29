@@ -6,6 +6,7 @@ var veg: Veg
 var bati: Bati
 var lampes: Lampes
 var vivant: Vivant
+var souffle: Souffle # neige soufflée, sable, cheminées
 var sol: Sol
 var meteo: Meteo
 var cam: CamJeu
@@ -33,7 +34,7 @@ func _ready() -> void:
 	await _souffle("bati", 0.14)
 	lampes = Lampes.new(); add_child(lampes)
 	await _souffle("lampes", 0.16)
-	vivant = Vivant.new(); add_child(vivant); vivant.setup(bati)
+	vivant = Vivant.new(); add_child(vivant); vivant.setup(bati); vivant.v3.at = atmos; lampes.salles = vivant.J.get("salles", []); souffle = Souffle.new(atmos, vivant.J.get("feux", [])); add_child(souffle)
 	await _souffle("vivant", 0.18)
 	sol = Sol.new(); add_child(sol); sol.setup(bati, veg)
 	await _souffle("sol", 0.20)
@@ -109,17 +110,17 @@ func _chauffe_garage() -> void: ## le garage s'ouvre juste après l'écran-titre
 	for k in 4: await _souffle("garage %d" % k, 0.985)
 	g.fermer(); monde(true); if c: c.make_current()
 func monde(o: bool) -> void: ## affiche ou masque le monde (garage)
-	for n: Node3D in [terrain, water, veg, bati, lampes, vivant, meteo, atmos, fond]: n.visible = o
+	for n: Node3D in [terrain, water, veg, bati, lampes, vivant, souffle, meteo, atmos, fond]: n.visible = o
 	if water.vp and not o: water.vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	for n: Node in get_children(): if n is Vehicule or n is Joueur or n is Trafic or n is Foule or n is Courses or n is Effets: (n as Node3D).visible = o
 	cinema.visible = o
 func _process(dt: float) -> void:
 	var vw := get_viewport(); RenderingServer.global_shader_parameter_set("jit", float(Engine.get_frames_drawn() % 8) * 5.588 if vw.use_taa or vw.scaling_3d_mode == Viewport.SCALING_3D_MODE_FSR2 else 0.0)
 	var c := get_viewport().get_camera_3d()
-	if c: RenderingServer.global_shader_parameter_set("cam_pos", c.global_position); World.sous = move_toward(World.sous, 1.0 if World.en_tunnel(c.global_position) else 0.0, dt * 3.0); _monde_maj(c, dt)
+	if c: RenderingServer.global_shader_parameter_set("cam_pos", c.global_position); World.sous = move_toward(World.sous, 1.0 if World.en_tunnel(c.global_position) or lampes.dedans > 0.5 else 0.0, dt * 3.0); _monde_maj(c, dt)
 func _monde_maj(c: Camera3D, dt: float) -> void:
 	if not World.hq: Vue.maj(c)
-	var p := c.global_position; Mes.image(dt); Mes.deb(); terrain.update(p); Mes.fin("terrain"); water.update(p, atmos.time, c); Mes.fin("eau"); veg.update(p); Mes.fin("vegetation"); bati.update(p); Mes.fin("batiments"); lampes.update(p, atmos.nightf, atmos.hum); vivant.update(atmos.time, atmos.nightf); Mes.fin("vivant"); fond.maj(p, atmos); Mes.fin("fond"); meteo.update(p, dt); Mes.fin("meteo"); cinema.maj(dt); _route(c, dt); Mes.fin("route")
+	var p := c.global_position; Mes.image(dt); Mes.deb(); terrain.update(p); Mes.fin("terrain"); water.update(p, atmos.time, c); Mes.fin("eau"); veg.update(p); Mes.fin("vegetation"); bati.update(p); Mes.fin("batiments"); lampes.update(p, atmos.nightf, atmos.hum); vivant.update(atmos.time, atmos.nightf); Mes.fin("vivant"); souffle.maj(dt, p); Mes.fin("souffle"); fond.maj(p, atmos); Mes.fin("fond"); meteo.update(p, dt); Mes.fin("meteo"); cinema.maj(dt); _route(c, dt); Mes.fin("route")
 
 func _route(c: Camera3D, dt: float) -> void: ## plan du miroir pour la route mouillée la plus proche
 	if water.mcam == null: return

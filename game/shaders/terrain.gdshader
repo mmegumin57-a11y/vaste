@@ -11,6 +11,7 @@ uniform sampler2DArray g_nrm : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D splat0 : filter_linear_mipmap, repeat_disable;
 uniform sampler2D splat1 : filter_linear_mipmap, repeat_disable;
 uniform sampler2D macro : filter_linear_mipmap, repeat_disable;
+uniform vec4 chute = vec4(0.0, -9999.0, 0.0, 1.0); // pied de la grande cascade et portée des embruns : roche mouillée et moussue
 uniform vec4 holes[4]; // les bouches de tunnel les plus proches : centre xz, axe xz (vers l'intérieur)
 uniform vec4 hole_y[4]; // altitude de la chaussée à l'entrée, pente, demi-largeur, courbure
 uniform vec2 hole_l[4]; // hauteur et longueur du percement
@@ -92,6 +93,7 @@ void fragment() {
 #endif
 		} }
 	float bo = rd.r * 24.0 - 8.0, pied = 0.0; if (bo < 9.0 && dist < 320.0) { vec2 nl = textureLod(w_normal, w_uv(p, 4096.0), 2.0).rg * 2.0 - 1.0; nl = textureLod(w_normal, w_uv(p - nl / max(length(nl), 0.05) * 4.5, 4096.0), 1.0).rg * 2.0 - 1.0; pied = smoothstep(0.16, 0.25, 1.0 - sqrt(max(0.0, 1.0 - dot(nl, nl)))) * smoothstep(0.4, 1.3, bo + n3 * 0.8) * smoothstep(9.0, 5.0, bo); N = normalize(mix(N, vec3(nl.x, sqrt(max(0.004, 1.0 - dot(nl, nl))), nl.y), pied * 0.8)); } // pied d'une paroi au bord d'une route : la roche s'arrête le long de la route, sans dents de scie
+	float glace = smoothstep(0.58, 0.88, min(s1.g, s1.b)); s1.b *= 1.0 - glace; s1.g = mix(s1.g, 1.0, glace); // neige et cendre au même endroit : c'est le glacier (assembler.py)
 	float sand = s1.r + s0.a, snow = s1.g, sl = 1.0 - N.y + (nz.x * 0.5 + n3 * 0.35) * 0.14 + (0.5 - ax.g) * 0.10, th = mix(0.29, 0.20, clamp(sand, 0.0, 1.0)); th = mix(th, 0.33, snow); th = mix(th, 0.24, s1.a);
 	float rk = max(max(smoothstep(th - 0.035, th + 0.06, sl), raide), pied), far = smoothstep(18.0, 85.0, dist) * 0.55 + smoothstep(120.0, 420.0, dist) * 0.45;
 #ifndef HQ
@@ -128,7 +130,11 @@ void fragment() {
 		float pres = smoothstep(95.0, 65.0, dist);
 #endif
 		if (pres > 0.0) rock(id, wp, N, T, bw, dxw, dyw, ra, rn, rr);
-		vec4 rb; vec3 rn2; vec2 rr2; float T2 = T * 5.7; rock(id, wp + 3.1, N, T2, bw, dxw, dyw, rb, rn2, rr2); float fr = smoothstep(30.0, 260.0, dist); {
+		vec4 rb; vec3 rn2; vec2 rr2; float T2 = T * 5.7; vec3 wq = wp + 3.1 + (texture(w_noise, (p + wp.y * vec2(0.61, 0.79)) / 730.0).rgb - 0.5) * 74.0; /* carreaux déformés : le motif ne s'aligne plus sur une haute paroi */ rock(id, wq, N, T2, bw, dxw, dyw, rb, rn2, rr2); float fr = smoothstep(30.0, 260.0, dist);
+#ifdef HQ
+		{ float me2 = smoothstep(200.0, 420.0, dist); if (me2 > 0.0) { vec4 rc; vec3 rn4; vec2 rr4; rock(id, wq.zyx * vec3(1.0, 1.0, -1.0) + 57.0, N.zyx, T2 * 2.7, bw.zyx, dxw.zyx, dyw.zyx, rc, rn4, rr4); float mk = me2 * smoothstep(0.38, 0.62, texture(w_noise, (p + wp.y * vec2(0.83, -0.57)) / 390.0).g); rb = mix(rb, rc, mk); rn2 = mix(rn2, rn4.zyx, mk); rr2 = mix(rr2, rr4, mk); } } // très loin : une seconde échelle, par grandes taches
+#endif
+		{
 #ifdef HQ
 			float pr = smoothstep(46.0, 9.0, dist) * rk; if (pr > 0.01) { vec4 rd3; vec3 rn3; vec2 rr3; rock(id, wp * vec3(1.0, 1.0, 1.0) + 11.3, N, T * 0.173, bw, dxw, dyw, rd3, rn3, rr3); ra.rgb *= mix(1.0, clamp(0.38 + 1.25 * rd3.a, 0.45, 1.55), pr * 0.62); rn += rn3 * 0.62 * pr; rr.x += (0.5 - rd3.a) * 0.10 * pr; rr.y *= mix(1.0, 0.55 + 0.45 * rr3.y, pr); } // de près : grain fin de la roche
 #endif
@@ -138,13 +144,17 @@ void fragment() {
 		float band = texture(w_noise, id == 10 ? vec2(wp.y / 74.0 + n4 * 0.12, 0.31 + p.x * 0.00004) : vec2(p.x * 0.8 + p.y * 0.6, wp.y * 1.7) / 210.0).r; if (id == 9) { float vk = smoothstep(0.12, 0.72, s1.a + nz.x * 0.3); ra.rgb = mix(ra.rgb, mix(ra.rgb, vec3(dot(ra.rgb, vec3(0.333))), 0.5) * vec3(0.40, 0.355, 0.345), vk); rr.x *= 1.0 - 0.18 * vk; } ra.rgb *= id == 10 ? mix(vec3(0.74, 0.66, 0.60), vec3(1.16, 1.10, 1.04), smoothstep(0.3, 0.7, band)) : vec3((0.84 + 0.36 * mc.g) * (0.80 + 0.40 * smoothstep(0.28, 0.72, band))); /* grandes taches : la texture ne se répète plus sur une haute paroi */
 		if (snow > 0.05) { float led = smoothstep(0.42, 0.72, N.y + rn.y * 0.42 + (ra.a - 0.5) * 0.3 + nz.x * 0.2) * snow * smoothstep(0.62, 0.45, sl); ra.rgb = mix(ra.rgb, vec3(0.78, 0.82, 0.88), led); rr.x = mix(rr.x, 0.75, led); }
 		else { float led = smoothstep(0.55, 0.8, N.y + rn.y * 0.35 + (0.5 - ra.a) * 0.3) * (s0.r + s0.b + s0.g) * 0.75 * (1.0 - 0.85 * pied); ra.rgb = mix(ra.rgb, vec3(0.085, 0.10, 0.035), led); }
-		ra.rgb *= rroc.rgb; { float mo = rroc.a * (1.0 - snow) * smoothstep(0.30, 0.62, N.y * 0.55 + rn.y * 0.25 + (0.5 - ra.a) * 0.5 + nz.y * 0.5 + 0.16); ra.rgb = mix(ra.rgb, vec3(0.070, 0.098, 0.030) * (0.7 + 0.7 * ra.a), mo * 0.75); }
+		ra.rgb *= rroc.rgb; { float mo = max(rroc.a, 1.0 - smoothstep(chute.w * 0.4, chute.w * 1.25, length((wp - chute.xyz) * vec3(1.0, 0.36, 1.0)))) * (1.0 - snow) * smoothstep(0.30, 0.62, N.y * 0.55 + rn.y * 0.25 + (0.5 - ra.a) * 0.5 + nz.y * 0.5 + 0.16); ra.rgb = mix(ra.rgb, vec3(0.070, 0.098, 0.030) * (0.7 + 0.7 * ra.a), mo * 0.75); }
 		float t = clamp(rk + (ra.a - grain) * 1.6 * rk * (1.0 - rk), 0.0, 1.0); t = rk > 0.995 ? 1.0 : smoothstep(0.15, 0.85, t); A.rgb = mix(A.rgb, ra.rgb, t); nw = mix(nw, rn * 1.25, t); ro = mix(ro, rr.x, t); ao = mix(ao, rr.y, t); grain = mix(grain, ra.a, t);
 	}
 	vec3 al = A.rgb * (0.78 + 0.30 * mc.r + 0.16 * n4) * mix(vec3(1.0), vec3(1.05, 1.0, 0.92), mc.g - 0.5);
 	if (wp.y < -1.5) al = mix(al, vec3(0.46, 0.40, 0.29) * (0.72 + 0.45 * grain), smoothstep(-2.0, -8.0, wp.y + nz.x * 4.0) * smoothstep(-75.0, -45.0, wp.y) * (1.0 - 0.7 * rk) * (1.0 - raide)); // fond marin : même sable partout, sinon la limite de deux régions dessine un escalier dans l'eau
 	al *= mix(1.0, 0.80 + 0.32 * ax.r, smoothstep(40.0, 400.0, dist));
-	float sea = wp.y, damp = max(1.0 - smoothstep(0.15, 1.3, sea + nz.x * 1.2), smoothstep(6.0, -2.0, rd.b * 40.0 - 8.0) * 0.75), w = max(damp, wet * (0.55 + 0.45 * ax.g) * (1.0 - snow));
+	if (glace > 0.02) { // glacier : neige sur le dessus, glace bleue striée dans les séracs et les crevasses
+		float pe = smoothstep(0.10, 0.42, 1.0 - N.y + nz.x * 0.16 + n3 * 0.06), li = texture(w_noise, vec2((p.x * 0.6 + p.y) / 90.0, wp.y / 7.0)).r, l2 = texture(w_noise, vec2((p.x - p.y) / 6.0, wp.y / 34.0)).g;
+		vec3 ic = mix(vec3(0.10, 0.30, 0.44), vec3(0.44, 0.68, 0.80), clamp(li * 0.75 + l2 * 0.5 - 0.1, 0.0, 1.0)); al = mix(al, mix(vec3(0.74, 0.80, 0.87) * (0.86 + 0.18 * grain), ic, pe), glace * 0.94); ro = mix(ro, mix(0.7, 0.24, pe), glace);
+	}
+	float sea = wp.y, damp = max(1.0 - smoothstep(0.15, 1.3, sea + nz.x * 1.2), smoothstep(6.0, -2.0, rd.b * 40.0 - 8.0) * 0.75), w = max(damp, wet * (0.55 + 0.45 * ax.g) * (1.0 - snow)); w = max(w, 0.95 * (1.0 - smoothstep(chute.w * 0.25, chute.w, length((wp - chute.xyz) * vec3(1.0, 0.42, 1.0)) + n3 * 34.0)));
 	float pud = wet * smoothstep(0.62, 0.8, wet * 0.5 + ax.g * 0.45 + nz.x * 0.6 + (0.5 - grain) * 0.35) * smoothstep(0.03, 0.005, 1.0 - N.y) * (1.0 - snow); al *= mix(1.0, 0.56, w); ro = mix(ro, 0.42, w * 0.8); ro = mix(ro, 0.05, pud); nw *= 1.0 - pud * 0.95;
 	float ns = mix(1.0, 0.45, smoothstep(60.0, 900.0, dist)); vec3 wn = normalize(N + nw * ns * 0.9);
 	al *= sous_lum(wp, wn.y); ALBEDO = cecr(al); NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz); ROUGHNESS = clamp(ro + 0.04, 0.04, 1.0); float sp_t = 0.32; vec3 rf_t = vec3(0.0);

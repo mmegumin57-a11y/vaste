@@ -150,6 +150,7 @@ func _vider(_p: Vector3) -> void:
 	autos.clear(); occ.clear()
 func _grille(p: Vector3, vp: Vector3) -> void:
 	gr.clear(); for a in autos: _obs(a.pos, a.dir * a.v, a.L * 0.5, a)
+	if jeu.main.vivant.v3.ferme > 0.25: for bq: Vector3 in jeu.main.vivant.v3.barre: _obs(bq, Vector3.ZERO, 0.4, null) # col fermé : la file attend devant la barrière
 	if jeu.veh: _obs(p, vp, jeu.veh.d.l * 0.5, null)
 	else: _obs(p, Vector3.ZERO, 0.4, null)
 	for v: Variant in dehors: if is_instance_valid(v) and v != jeu.veh: _obs(v.global_position, v.linear_velocity, v.d.l * 0.5, null)

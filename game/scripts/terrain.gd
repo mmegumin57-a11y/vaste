@@ -19,6 +19,7 @@ func _ready() -> void:
 	mat = ShaderMaterial.new(); mat.shader = load("res://shaders/terrain.gdshader")
 	mat.set_shader_parameter("grid", float(grid)); mat.set_shader_parameter("lodk", lodk)
 	mat.set_shader_parameter("g_alb", Donnees.tex("res://assets/textures/ground_albedo.png")); mat.set_shader_parameter("g_nrm", Donnees.tex("res://assets/textures/ground_normal.png"))
+	var rv: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/river.json")); var pc: Array = rv.p[int(rv.pool)]; var pl: Array = rv.p[int(rv.lip)]; mat.set_shader_parameter("chute", Vector4((pc[0] + pl[0]) * 0.5, pc[1], (pc[2] * 2.0 + pl[2]) / 3.0, 120.0))
 	for k: String in ["splat0", "splat1", "macro"]: mat.set_shader_parameter(k, World.tex[k])
 	mesh.surface_set_material(0, mat)
 	if not World.hq: # téléphone : tuiles proches (avec ombres) et lointaines, un seul dessin chacune
