@@ -13,8 +13,8 @@ var off := PackedInt32Array()
 
 func _ready() -> void:
 	if not World.hq: grid = 16
-	var n := 128; var o := 0
-	while n >= 1: off.append(o); o += n * n * 2; n >>= 1
+	var n := 192; var o := 0
+	while n >= 3: off.append(o); o += n * n * 2; n >>= 1
 	mesh = patch(grid, true)
 	mat = ShaderMaterial.new(); mat.shader = load("res://shaders/terrain.gdshader")
 	mat.set_shader_parameter("grid", float(grid)); mat.set_shader_parameter("lodk", lodk)
@@ -56,7 +56,7 @@ var lots: Array[MultiMeshInstance3D] = []; var mtr: ShaderMaterial; var bouches:
 func _lots(c: Vector3) -> void:
 	var b := PackedFloat32Array(); var l := PackedFloat32Array(); var tr := PackedFloat32Array()
 	for k: int in want:
-		var lv := k >> 16; var ix := (k >> 8) & 255; var iz := k & 255; var s := 64.0 * (1 << lv); var o := off[lv] + (iz * (128 >> lv) + ix) * 2; var x := ix * s - 4096.0; var z := iz * s - 4096.0; var lo := World.minmax[o]; var hi := World.minmax[o + 1]; var m := Vector3(x + s * 0.5, (lo + hi) * 0.5, z + s * 0.5)
+		var lv := k >> 16; var ix := (k >> 8) & 255; var iz := k & 255; var s := 64.0 * (1 << lv); var o := off[lv] + (iz * (192 >> lv) + ix) * 2; var x := ix * s - 6144.0; var z := iz * s - 6144.0; var lo := World.minmax[o]; var hi := World.minmax[o + 1]; var m := Vector3(x + s * 0.5, (lo + hi) * 0.5, z + s * 0.5)
 		if not Vue.voit(m, Vector2(s * 0.71, (hi - lo) * 0.5).length()) and (lv > 1 or Vector2(m.x - c.x, m.z - c.z).length() > 190.0): continue
 		var t := PackedFloat32Array([s, 0.0, 0.0, x, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, s, z])
 		if lv == 0 and Vector3(maxf(maxf(x - cam.x, cam.x - x - s), 0.0), maxf(maxf(lo - cam.y, cam.y - hi), 0.0), maxf(maxf(z - cam.z, cam.z - z - s), 0.0)).length() < 32.0 * lodk: # à moins de 96 m : quatre tuiles de 32 m, un point tous les 2 m comme sur PC, pour que le sol ne recouvre pas les bords de route
@@ -65,10 +65,10 @@ func _lots(c: Vector3) -> void:
 		if R.intersects(bouches[_pres[0]]) or R.intersects(bouches[_pres[1]]): tr.append_array(t)
 		elif lv < 2: b.append_array(t)
 		else: l.append_array(t)
-	Vue.remplir(lots[2], tr, 12, AABB(Vector3(-4096, -400, -4096), Vector3(8192, 1900, 8192))); Vue.remplir(lots[0], b, 12, AABB(c - Vector3(700, 1600, 700), Vector3(1400, 3200, 1400))); Vue.remplir(lots[1], l, 12, AABB(Vector3(-4096, -400, -4096), Vector3(8192, 1900, 8192)))
+	Vue.remplir(lots[2], tr, 12, AABB(Vector3(-6144, -400, -6144), Vector3(12288, 1900, 12288))); Vue.remplir(lots[0], b, 12, AABB(c - Vector3(700, 1600, 700), Vector3(1400, 3200, 1400))); Vue.remplir(lots[1], l, 12, AABB(Vector3(-6144, -400, -6144), Vector3(12288, 1900, 12288)))
 func update(c: Vector3, force := false) -> void:
 	var bouge := force or c.distance_squared_to(last) >= 36.0
-	if bouge: last = c; cam = c; want.clear(); _percer(c); _sel(7, 0, 0)
+	if bouge: last = c; cam = c; want.clear(); _percer(c); for i in 9: _sel(6, i % 3, i / 3) # neuf grandes tuiles de 4 km
 	if not World.hq:
 		if bouge or Vue.neuf: _lots(c)
 		return
@@ -80,8 +80,8 @@ func update(c: Vector3, force := false) -> void:
 		var r: RID
 		if pool.is_empty(): r = RenderingServer.instance_create2(mesh.get_rid(), get_world_3d().scenario)
 		else: r = pool.pop_back(); RenderingServer.instance_set_visible(r, true)
-		var lv := k >> 16; var ix := (k >> 8) & 255; var iz := k & 255; var s := 64.0 * (1 << lv); var o := off[lv] + (iz * (128 >> lv) + ix) * 2
-		RenderingServer.instance_set_transform(r, Transform3D(Basis.from_scale(Vector3(s, 1, s)), Vector3(ix * s - 4096.0, 0, iz * s - 4096.0)))
+		var lv := k >> 16; var ix := (k >> 8) & 255; var iz := k & 255; var s := 64.0 * (1 << lv); var o := off[lv] + (iz * (192 >> lv) + ix) * 2
+		RenderingServer.instance_set_transform(r, Transform3D(Basis.from_scale(Vector3(s, 1, s)), Vector3(ix * s - 6144.0, 0, iz * s - 6144.0)))
 		RenderingServer.instance_set_custom_aabb(r, AABB(Vector3(0, minmax_lo(o), 0), Vector3(1, World.minmax[o + 1] - minmax_lo(o), 1))); live[k] = r
 
 func minmax_lo(o: int) -> float: return World.minmax[o]
@@ -89,7 +89,7 @@ func minmax_lo(o: int) -> float: return World.minmax[o]
 func _sel(lv: int, ix: int, iz: int) -> void:
 	var s := 64.0 * (1 << lv)
 	if lv > 0:
-		var x := ix * s - 4096.0; var z := iz * s - 4096.0; var o := off[lv] + (iz * (128 >> lv) + ix) * 2
+		var x := ix * s - 6144.0; var z := iz * s - 6144.0; var o := off[lv] + (iz * (192 >> lv) + ix) * 2
 		var dx := maxf(maxf(x - cam.x, cam.x - x - s), 0.0); var dz := maxf(maxf(z - cam.z, cam.z - z - s), 0.0); var dy := maxf(maxf(World.minmax[o] - cam.y, cam.y - World.minmax[o + 1]), 0.0); var r := s * 0.5 * lodk
 		if dx * dx + dy * dy + dz * dz < r * r:
 			_sel(lv - 1, ix * 2, iz * 2); _sel(lv - 1, ix * 2 + 1, iz * 2); _sel(lv - 1, ix * 2, iz * 2 + 1); _sel(lv - 1, ix * 2 + 1, iz * 2 + 1); return

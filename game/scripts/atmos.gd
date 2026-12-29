@@ -81,6 +81,7 @@ var _ht := -99.0
 var hor := Vector3.ONE
 var teinte := Vector3.ONE # couleur de brume du biome
 var teintek := 0.0
+var val := 0.0 # lumière bleue du Val des Pétales (meteo.gd)
 var hum := 0.0 # humidité du sol : monte avec la pluie, sèche lentement
 func _horizons(cp: Vector3, hz: float) -> void: # vers le soleil, de côté, à l'opposé
 	var a := atan2(sd.z, sd.x); var tout := absf(tod - _ht) > 0.05 or _h[1] == Vector3.ZERO; _hi = (_hi + 1) % 12
@@ -95,10 +96,12 @@ func apply(cp: Vector3) -> void:
 	var s := _od(Vector3(sd.x, maxf(sd.y, -0.012), sd.z).normalized()); var tr := Vector3(exp(-(5.802e-6 * s.x + 4.4e-6 * hz * s.y + 0.65e-6 * s.z)), exp(-(13.558e-6 * s.x + 4.4e-6 * hz * s.y + 1.881e-6 * s.z)), exp(-(33.1e-6 * s.x + 4.4e-6 * hz * s.y + 0.085e-6 * s.z)))
 	var day := smoothstep(-0.02, 0.035, sd.y); var ov := smoothstep(0.62, 0.95, cover); var e := 3.4 * (1.0 - 0.93 * ov); var lc := tr * e * day; var moon := nightf * (1.0 - 0.8 * ov)
 	var use_sun := sd.y > -0.03; var ld := sd if use_sun else md; var col := lc if use_sun else Vector3(0.52, 0.68, 1.0) * 0.17 * moon * smoothstep(-0.03, -0.12, sd.y)
+	if val > 0.0: var lv := col.dot(Vector3(0.25, 0.60, 0.15)); col = col.lerp(Vector3(0.74, 0.94, 1.16) * lv * lerpf(0.30, 1.0, nightf), val); lc = lc.lerp(Vector3(0.74, 0.94, 1.16) * lc.dot(Vector3(0.25, 0.60, 0.15)) * 0.42, val)
 	var m := maxf(maxf(col.x, col.y), maxf(col.z, 1e-5)); sun.light_color = Color(col.x / m, col.y / m, col.z / m).linear_to_srgb(); sun.light_energy = m; sun.visible = m > 0.002
 	if absf(ld.y) < 0.999: sun.look_at_from_position(Vector3.ZERO, -ld, Vector3.UP)
 	if sol2: sol2.light_color = sun.light_color; sol2.light_energy = sun.light_energy * 0.72; sol2.visible = sun.visible; sol2.basis = sun.basis
 	var amb := Vector3(0.30, 0.42, 0.66).lerp(Vector3(0.44, 0.50, 0.58), ov) * (0.10 + 0.72 * smoothstep(-0.10, 0.45, sd.y)) * smoothstep(-0.2, 0.05, sd.y) * 1.55 + Vector3(0.06, 0.064, 0.088) * exp(-pow((sd.y + 0.03) / 0.08, 2.0)) + Vector3(0.022, 0.032, 0.054) * nightf + Vector3(0.55, 0.62, 0.8) * flash
+	if val > 0.0: amb = amb.lerp(Vector3(0.50, 1.04, 1.62) * amb.dot(Vector3(0.25, 0.60, 0.15)) * 1.22, val)
 	var reb := col * maxf(ld.y, 0.0) * 0.115 + Vector3(0.004, 0.004, 0.005) * nightf + Vector3(0.245, 0.240, 0.290) * exp(-pow((sd.y - 0.045) / 0.095, 2.0)) * (1.0 - 0.5 * ov) + Vector3(0.105, 0.112, 0.138) * smoothstep(0.05, 0.20, sd.y) * smoothstep(0.75, 0.30, sd.y) * (1.0 - 0.6 * ov); env.ambient_light_color = Color(minf(reb.x * 1.04, 1.0), minf(reb.y, 1.0), minf(reb.z * 0.92, 1.0)).linear_to_srgb(); env.ambient_light_energy = 2.0; env.ambient_light_sky_contribution = 0.5 # ciel + soleil renvoyé par le sol et les façades
 	_ciel("sd", sd); _ciel("md", md); _ciel("light_c", lc if use_sun else col * 1.15); _ciel("amb_c", amb); _ciel("nightf", nightf); _ciel("cam_h", clampf(cp.y, 2.0, 1400.0)); _ciel("haze", hz); _ciel("dark", storm); _ciel("t", time)
 	_ciel("aurora", nightf * smoothstep(-1200.0, -2400.0, cp.z) * smoothstep(1500.0, -300.0, cp.x) * (1.0 - ov))
@@ -108,7 +111,7 @@ func apply(cp: Vector3) -> void:
 	else: am_fond = Vector3.ZERO; nuit_mer = Vector3.ZERO; env.background_energy_multiplier = 1.0
 	if not World.hq: env.tonemap_exposure /= PLAGE; _ciel("expo", env.tonemap_exposure); RenderingServer.global_shader_parameter_set("expo_ecran", env.tonemap_exposure); var ac := env.ambient_light_color.srgb_to_linear(); RenderingServer.global_shader_parameter_set("amb_tel", Vector3(ac.r, ac.g, ac.b) + am_fond + amb * Vector3(0.30, 0.25, 0.175)) # éclairement ambiant mesuré sur une carte grise (tools/jeux/amb.json)
 	if World.hq: env.volumetric_fog_density = 0.0005 + 0.0006 * smoothstep(0.35, 0.0, absf(sd.y)) + rain * 0.004; sun.light_volumetric_fog_energy = lerpf(1.0, 0.22, smoothstep(0.50, 0.15, absf(sd.y))) # soleil bas : la brume proche s'allumait comme un écran et cachait le paysage
-	_horizons(cp, hz); var hz_c := (_h[1] * 0.6 + _h[2] * 0.4 + Vector3(0.0085, 0.013, 0.026) * nightf).lerp(amb * 0.80, ov * 0.9) * (1.0 - storm * 0.35); var lum := hz_c.dot(Vector3(0.25, 0.60, 0.15)); hz_c = hz_c.lerp(teinte * lum, teintek); hor = hz_c
+	_horizons(cp, hz); var hz_c := (_h[1] * 0.6 + _h[2] * 0.4 + Vector3(0.0085, 0.013, 0.026) * nightf).lerp(amb * 0.80, ov * 0.9) * (1.0 - storm * 0.35); var lum := hz_c.dot(Vector3(0.25, 0.60, 0.15)); hz_c = hz_c.lerp(teinte * lum, teintek) * lerpf(1.0, 0.62, val); hor = hz_c; _ciel("val", val); _ciel("val_h", hz_c)
 	var hm := maxf(maxf(hz_c.x, hz_c.y), maxf(hz_c.z, 1e-5)); env.fog_light_color = Color(hz_c.x / hm, hz_c.y / hm, hz_c.z / hm).linear_to_srgb(); env.fog_light_energy = hm; env.fog_sun_scatter = clampf((_h[0] - _h[1]).dot(Vector3(0.25, 0.60, 0.15)) / maxf(col.dot(Vector3(0.25, 0.60, 0.15)), 0.01), 0.0, 0.17) * (1.0 - ov) * (1.0 - teintek) if use_sun else 0.02
 	RenderingServer.global_shader_parameter_set("sky_h", Vector4(hz_c.x, hz_c.y, hz_c.z, 0)); RenderingServer.global_shader_parameter_set("sky_z", Vector4(amb.x * 0.55, amb.y * 0.62, amb.z * 0.8, 0))
 	var g := RenderingServer; g.global_shader_parameter_set("sun_dir", ld); g.global_shader_parameter_set("soleil_h", tod if use_sun else -1.0); g.global_shader_parameter_set("heure", tod); g.global_shader_parameter_set("sun_col", col); g.global_shader_parameter_set("sky_amb", amb + nuit_mer); ciel_amb = amb; g.global_shader_parameter_set("night", nightf); hum = maxf(hum, clampf(rain * 1.2, 0.0, 1.0)); g.global_shader_parameter_set("wet", hum); nuage = Vector4(wofs.x, wofs.y, cover, 0.78 * day * (1.0 - ov)); g.global_shader_parameter_set("cloud", nuage)
@@ -145,7 +148,7 @@ func _suite(dt: float) -> void:
 	if c: _adapte(c.global_position, -c.global_transform.basis.z, dt)
 	apply(c.global_position if c else Vector3(0, 100, 0))
 func _couvert(p: Vector3) -> float: ## densité du couvert végétal (0 à 1)
-	var x := clampf((p.x + 4096.0) / 16.0 - 0.5, 0.0, 510.0); var z := clampf((p.z + 4096.0) / 16.0 - 0.5, 0.0, 510.0); var i := int(x); var j := int(z); var a := lerpf(_cano[j * 512 + i], _cano[j * 512 + i + 1], x - i); var b := lerpf(_cano[j * 512 + 512 + i], _cano[j * 512 + 513 + i], x - i); return lerpf(a, b, z - j) / 255.0
+	var x := clampf((p.x + 6144.0) / 16.0 - 0.5, 0.0, 766.0); var z := clampf((p.z + 6144.0) / 16.0 - 0.5, 0.0, 766.0); var i := int(x); var j := int(z); var a := lerpf(_cano[j * 768 + i], _cano[j * 768 + i + 1], x - i); var b := lerpf(_cano[j * 768 + 768 + i], _cano[j * 768 + 769 + i], x - i); return lerpf(a, b, z - j) / 255.0
 func _adapte(p: Vector3, f: Vector3, dt: float) -> void: ## l’œil s’habitue à la pénombre des sous-bois, moins quand la vue est dégagée devant
 	if _cano.is_empty(): _cano = Donnees.lire("res://assets/world/canopee.bin"); if _cano.is_empty(): return
 	var k := smoothstep(0.42, 0.90, _couvert(p)) * lerpf(0.28, 1.0, smoothstep(0.25, 0.65, minf(_couvert(p + f * 45.0), _couvert(p + f * 90.0)))) * (1.0 - smoothstep(7.0, 18.0, p.y - World.height(p.x, p.z))) * smoothstep(0.0, 0.25, sd.y); var but := 1.0 + 1.05 * k

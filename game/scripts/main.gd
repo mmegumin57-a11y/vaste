@@ -109,7 +109,8 @@ func _chauffe_garage() -> void: ## le garage s'ouvre juste après l'écran-titre
 	var c := get_viewport().get_camera_3d(); monde(false); var g: Garage = jeu.hall(); g.ouvrir()
 	for k in 4: await _souffle("garage %d" % k, 0.985)
 	g.fermer(); monde(true); if c: c.make_current()
-func monde(o: bool) -> void: ## affiche ou masque le monde (garage)
+var dedans := false # dans un intérieur « à part » : rien du monde ne se met à jour
+func monde(o: bool) -> void: ## affiche ou masque le monde (garage, intérieurs)
 	for n: Node3D in [terrain, water, veg, bati, lampes, vivant, souffle, meteo, atmos, fond]: n.visible = o
 	if water.vp and not o: water.vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	for n: Node in get_children(): if n is Vehicule or n is Joueur or n is Trafic or n is Foule or n is Courses or n is Effets: (n as Node3D).visible = o
@@ -119,8 +120,9 @@ func _process(dt: float) -> void:
 	var c := get_viewport().get_camera_3d()
 	if c: RenderingServer.global_shader_parameter_set("cam_pos", c.global_position); World.sous = move_toward(World.sous, 1.0 if World.en_tunnel(c.global_position) or lampes.dedans > 0.5 else 0.0, dt * 3.0); _monde_maj(c, dt)
 func _monde_maj(c: Camera3D, dt: float) -> void:
+	if dedans: Mes.image(dt); return
 	if not World.hq: Vue.maj(c)
-	var p := c.global_position; Mes.image(dt); Mes.deb(); terrain.update(p); Mes.fin("terrain"); water.update(p, atmos.time, c); Mes.fin("eau"); veg.update(p); Mes.fin("vegetation"); bati.update(p); Mes.fin("batiments"); lampes.update(p, atmos.nightf, atmos.hum); vivant.update(atmos.time, atmos.nightf); Mes.fin("vivant"); souffle.maj(dt, p); Mes.fin("souffle"); fond.maj(p, atmos); Mes.fin("fond"); meteo.update(p, dt); Mes.fin("meteo"); cinema.maj(dt); _route(c, dt); Mes.fin("route")
+	var p := c.global_position; Mes.image(dt); Mes.deb(); terrain.update(p); Mes.fin("terrain"); water.update(p, atmos.time, c); Mes.fin("eau"); veg.update(p); Mes.fin("vegetation"); bati.update(p); Mes.fin("batiments"); lampes.update(p, maxf(atmos.nightf, atmos.val * 0.3), atmos.hum); vivant.update(atmos.time, atmos.nightf); Mes.fin("vivant"); souffle.maj(dt, p); Mes.fin("souffle"); fond.maj(p, atmos); Mes.fin("fond"); meteo.update(p, dt); Mes.fin("meteo"); cinema.maj(dt); _route(c, dt); Mes.fin("route")
 
 func _route(c: Camera3D, dt: float) -> void: ## plan du miroir pour la route mouillée la plus proche
 	if water.mcam == null: return
@@ -134,6 +136,7 @@ func _route(c: Camera3D, dt: float) -> void: ## plan du miroir pour la route mou
 	water.route = route_k; water.route_y = route_y; bati.mat.set_shader_parameter("miroir_on", route_k * smoothstep(0.1, 0.5, atmos.hum)); terrain.mat.set_shader_parameter("miroir_on", route_k * smoothstep(0.1, 0.5, atmos.hum))
 
 func on_shot(s: Dictionary) -> void:
+	if s.has("saison"): meteo.saison = int(s.saison)
 	if s.has("meteo"): meteo.imposer(s.meteo); meteo.brusque()
 	else: meteo.fixe = true; meteo.cible = Vector4(atmos.cover, atmos.rain, atmos.storm, 1.0)
 	meteo.update(cam.global_position, 0.1, true)

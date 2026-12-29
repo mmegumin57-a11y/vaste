@@ -55,7 +55,7 @@ func _mat(e: String) -> ShaderMaterial:
 	for i in 4: var c: Color = q[i] * k; m.set_shader_parameter(["poil_a", "poil_b", "clair", "sombre"][i], Vector3(c.r, c.g, c.b))
 	return m
 func _lot(mesh: Mesh, m: Material, n: int) -> MultiMesh:
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = false; mm.use_custom_data = true; mm.mesh = mesh; mm.instance_count = n; mm.visible_instance_count = 0; mm.custom_aabb = AABB(Vector3(-4500, -200, -4500), Vector3(9000, 1500, 9000)); var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.material_override = m; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.visible = false; add_child(i); mm.set_meta("n", i); return mm
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = false; mm.use_custom_data = true; mm.mesh = mesh; mm.instance_count = n; mm.visible_instance_count = 0; mm.custom_aabb = AABB(Vector3(-6700, -200, -6700), Vector3(13400, 1500, 13400)); var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.material_override = m; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.visible = false; add_child(i); mm.set_meta("n", i); return mm
 static func _ailes() -> ArrayMesh: ## oiseau en vol, vu des deux côtés
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); st.set_color(Color(0, 0, 1, 0)); var T := [[Vector3(0, 0, -0.55), Vector3(0.10, 0.02, 0), Vector3(-0.10, 0.02, 0)], [Vector3(0.10, 0.02, 0), Vector3(0, 0, 0.62), Vector3(-0.10, 0.02, 0)]]
 	for s: float in [-1.0, 1.0]: T.append_array([[Vector3(s * 0.05, 0.03, -0.20), Vector3(s * 0.62, 0.03, -0.14), Vector3(s * 0.05, 0.03, 0.18)], [Vector3(s * 0.62, 0.03, -0.14), Vector3(s * 0.55, 0.03, 0.15), Vector3(s * 0.05, 0.03, 0.18)], [Vector3(s * 0.62, 0.03, -0.14), Vector3(s * 1.15, 0.03, 0.12), Vector3(s * 0.55, 0.03, 0.15)]])
@@ -64,7 +64,7 @@ static func _ailes() -> ArrayMesh: ## oiseau en vol, vu des deux côtés
 
 # --- peuplement ---
 func _sol_ok(e: String, p: Vector3) -> bool:
-	if absf(p.x) > 4000.0 or absf(p.z) > 4000.0: return false
+	if absf(p.x) > 6050.0 or absf(p.z) > 6050.0: return false
 	if e == "goeland" and (p.y > 5.0 or World.in_lake(p.x, p.z)): return false # sur le sable, au bord de la mer
 	if e == "cygne": return World.in_lake(p.x, p.z) and World.height(p.x, p.z) < World.LAKE_Y - 0.7
 	return p.y > World.water_y(p.x, p.z) + 0.6 and World.route(p.x, p.z) > (1.6 if e == "pigeon" else 9.0) and World.normal(p.x, p.z, 3.0).y > (0.80 if e == "bouquetin" else 0.93)
@@ -81,7 +81,7 @@ func _peupler(k: Vector2i) -> Array:
 	var O: Array = []; var r := RandomNumberGenerator.new(); r.seed = hash(k) + 77; var x0 := k.x * CASE; var z0 := k.y * CASE
 	if enclos.has(k): for q: Array in enclos[k]: O.append(_parquer(q, r))
 	for essai in 3:
-		var c := Vector3(x0 + r.randf() * CASE, 0, z0 + r.randf() * CASE); if absf(c.x) > 4000.0 or absf(c.z) > 4000.0: continue
+		var c := Vector3(x0 + r.randf() * CASE, 0, z0 + r.randf() * CASE); if absf(c.x) > 6050.0 or absf(c.z) > 6050.0: continue
 		var x := r.randf(); var u := r.randf()
 		for l: Array in LIEU[World.biome(c.x, c.z)]:
 			var ch: float = l[4] if nuit else l[3]; x -= ch / 1.8; if x > 0.0: continue

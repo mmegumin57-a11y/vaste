@@ -136,6 +136,10 @@ func maj(dt: float) -> void:
 	if v:
 		var k := absf(v.vit) if v.genre != "avion" else v.linear_velocity.length(); var mph: bool = Sauve.d.reglages.unite == "mph"; vit.text = str(int(k * (2.2369 if mph else 3.6) + 0.4)); unite.text = "mph" if mph else "km/h"; rap.text = "R" if v.vit < -0.8 else (str(v.rapport) if v.ratios.size() > 1 else ("%d m" % int(v.global_position.y - maxf(World.height(v.global_position.x, v.global_position.z), World.water_y(v.global_position.x, v.global_position.z))) if v.genre in ["avion", "helico", "jetpack", "soucoupe"] or v.en_vol else ("%d m" % int(v.global_position.y - 0.5) if v.genre == "sousmarin" and v.global_position.y < -2.0 else ("D" if v.genre != "marcheur" else "")))); rap.label_settings.font_size = (24 if Cmd.tactile else 34) if rap.text.length() < 3 else (15 if Cmd.tactile else 20); kreg = lerpf(kreg, v.regime, 1.0 - exp(-dt * 18.0)); regime.visible = v.ratios.size() > 1 and not v.en_vol; if regime.visible: regime.queue_redraw()
 		nitro.visible = v.a_nitro; nj.anchor_right = v.nitro; nj.modulate = Color(1.6, 1.3, 0.8) if v.pousse else Color.WHITE
+	var da: bool = jeu.inter.actif; if bas_g.visible == da and not t_sobre: bas_g.visible = not da # pas de carte dans une salle
+	if da:
+		if fmod(t, 0.3) < dt: heure.text = "%02d:%02d" % [int(jeu.main.atmos.tod), int(fmod(jeu.main.atmos.tod, 1.0) * 60.0)]; argent.text = UI.nombre(Sauve.d.credits); ecl.text = UI.nombre(Sauve.d.eclats)
+		return
 	var p: Vector3 = jeu.pos(); var s: float = v.linear_velocity.length() if v else 0.0; var vol := v != null and (v.en_vol or v.genre in ["avion", "helico", "jetpack", "soucoupe"]); mini.ech = lerpf(mini.ech, (300.0 if v else 210.0) + minf(s, 90.0) * (11.5 if not vol else 24.0), 1.0 - exp(-dt * 1.3)); mini.angle = lerp_angle(mini.angle, -jeu.cap_cam(), 1.0 - exp(-dt * 8.0)); mini.centre = Vector2(p.x, p.z) + Vector2(0, -0.20 * mini.ech).rotated(mini.angle); im += 1; if World.hq or im & 1: mini.rafraichir() # décalée vers l'avant : on voit mieux ce qui arrive
 	tg -= dt; if tg < 0.0: tg = 0.3; _guide(p)
 	if fmod(t, 0.3) < dt:

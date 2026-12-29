@@ -1,11 +1,11 @@
 extends Node
 ## Données du monde : altitude, routes, constantes. Partagé par le rendu et le jeu.
-const SIZE := 8192.0
-const HALF := 4096.0
+const SIZE := 12288.0
+const HALF := 6144.0
 const LAKE_Y := 26.0
 var hq := true
 var hd: PackedByteArray
-var hn := 4096
+var hn := 6144
 var cell := 2.0
 var minmax: PackedFloat32Array
 var lake: PackedByteArray
@@ -18,21 +18,21 @@ var wt := 0.0
 
 func _enter_tree() -> void:
 	hq = RenderingServer.get_current_rendering_method() != "gl_compatibility"
-	hn = 4096 if hq and FileAccess.file_exists("res://assets/world/height_hi.bin") else 2048
+	hn = 6144 if hq and FileAccess.file_exists("res://assets/world/height_hi.bin") else 3072
 	cell = SIZE / hn
-	hd = Donnees.lire("res://assets/world/height_%s.bin" % ("hi" if hn == 4096 else "lo"))
+	hd = Donnees.lire("res://assets/world/height_%s.bin" % ("hi" if hn == 6144 else "lo"))
 	minmax = Donnees.lire("res://assets/world/minmax.bin").to_float32_array()
 	lake = Donnees.lire("res://assets/world/lake.bin")
 	surf = Donnees.lire("res://assets/world/surf.bin")
 	tex.height = ImageTexture.create_from_image(Image.create_from_data(hn, hn, false, Image.FORMAT_RG8, hd))
 	for k: String in ["normal", "soil", "road", "noise", "splat0", "splat1", "macro", "lampmap"]: tex[k] = Donnees.tex("res://assets/world/%s.png" % k)
 	for k: String in ["height", "normal", "soil", "road", "noise"]: RenderingServer.global_shader_parameter_set("w_" + k, tex[k])
-	RenderingServer.global_shader_parameter_set("w_lamp", tex.lampmap); tex.bio = ImageTexture.create_from_image(Image.create_from_data(512, 512, false, Image.FORMAT_RGBA8, Donnees.lire("res://assets/world/bio.bin"))); RenderingServer.global_shader_parameter_set("w_bio", tex.bio)
+	RenderingServer.global_shader_parameter_set("w_lamp", tex.lampmap); tex.bio = ImageTexture.create_from_image(Image.create_from_data(768, 768, false, Image.FORMAT_RGBA8, Donnees.lire("res://assets/world/bio.bin"))); RenderingServer.global_shader_parameter_set("w_bio", tex.bio)
 	var rg := Donnees.lire("res://assets/world/regions.bin") # couleurs du sol et de la roche de chaque région (tools/world/regions.py)
 	for i in 2:
-		var k: String = ["sol", "roc"][i]; var im := rg.slice(i * 1048576, (i + 1) * 1048576); var mo := i == 1 and not hq
+		var k: String = ["sol", "roc"][i]; var im := rg.slice(i * 2359296, (i + 1) * 2359296); var mo := i == 1 and not hq
 		if mo: im.append_array(Donnees.lire("res://assets/world/monts.bin")) # téléphone : heures de soleil derrière les montagnes, rangées sous les roches
-		tex[k] = ImageTexture.create_from_image(Image.create_from_data(512, 1024 if mo else 512, false, Image.FORMAT_RGBA8, im)); RenderingServer.global_shader_parameter_set("w_" + k, tex[k])
+		tex[k] = ImageTexture.create_from_image(Image.create_from_data(768, 1536 if mo else 768, false, Image.FORMAT_RGBA8, im)); RenderingServer.global_shader_parameter_set("w_" + k, tex[k])
 
 func height(x: float, z: float) -> float:
 	var fx := clampf((x + HALF) / cell, 0.0, hn - 1.001); var fz := clampf((z + HALF) / cell, 0.0, hn - 1.001)
@@ -45,7 +45,7 @@ func normal(x: float, z: float, e := 2.0) -> Vector3:
 
 func in_lake(x: float, z: float) -> bool:
 	var i := int((x + HALF) / 16.0); var j := int((z + HALF) / 16.0)
-	return i >= 0 and j >= 0 and i < 512 and j < 512 and lake[j * 512 + i] > 0
+	return i >= 0 and j >= 0 and i < 768 and j < 768 and lake[j * 768 + i] > 0
 
 func water_y(x: float, z: float) -> float:
 	return LAKE_Y if in_lake(x, z) else 0.0
@@ -69,15 +69,15 @@ func en_tunnel(p: Vector3) -> bool: ## ce point est-il dans le tunnel ? Le relie
 	return false
 
 func biome(x: float, z: float) -> int:
-	return surf[clampi(int((z + HALF) / 16.0), 0, 511) * 512 + clampi(int((x + HALF) / 16.0), 0, 511)]
+	return surf[clampi(int((z + HALF) / 16.0), 0, 767) * 768 + clampi(int((x + HALF) / 16.0), 0, 767)]
 
 func verglas(p: Vector3) -> float: ## plaques de glace des routes de montagne, de 0 à 1 : même calcul que verglas() dans bati.gdshader
 	if p.y < 470.0 or biome(p.x, p.z) != 3: return 0.0
 	var v := smoothstep(0.62, 0.86, sin(p.x * 0.043 + p.z * 0.019) * sin(p.z * 0.037 - p.x * 0.023) + 0.42 * sin(p.x * 0.117 + p.z * 0.071)) * smoothstep(470.0, 520.0, p.y)
 	return 0.0 if v > 0.0 and en_tunnel(p) else v
 func route(x: float, z: float) -> float: ## distance au bord de la route (négatif : sur la chaussée)
-	var fx := clampf((x + HALF) / 4.0, 0.0, 2046.99); var fz := clampf((z + HALF) / 4.0, 0.0, 2046.99); var ix := int(fx); var iz := int(fz); fx -= ix; fz -= iz; var o := 262144 + iz * 2048 + ix
-	return lerpf(lerpf(surf[o], surf[o + 1], fx), lerpf(surf[o + 2048], surf[o + 2049], fx), fz) / 8.0 - 8.0
+	var fx := clampf((x + HALF) / 4.0, 0.0, 3070.99); var fz := clampf((z + HALF) / 4.0, 0.0, 3070.99); var ix := int(fx); var iz := int(fz); fx -= ix; fz -= iz; var o := 589824 + iz * 3072 + ix
+	return lerpf(lerpf(surf[o], surf[o + 1], fx), lerpf(surf[o + 3072], surf[o + 3073], fx), fz) / 8.0 - 8.0
 
 func vague(x: float, z: float) -> float: ## hauteur de l'eau avec la houle (même calcul que le shader)
 	var lac := in_lake(x, z); var lv := LAKE_Y if lac else 0.0; var a := (0.16 if lac else 1.0) * swell * lerpf(0.10, 1.0, smoothstep(0.5, 11.0, lv - height(x, z))); var y := lv

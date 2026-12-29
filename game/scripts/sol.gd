@@ -13,15 +13,15 @@ var cyl := {}
 func setup(b: Bati, v: Veg) -> void:
 	bati = b; veg = v; trous = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/holes.json"))
 func pret(p: Vector3) -> bool: ## la tuile sous ce point est-elle complète ?
-	var k := Vector2i(floori((p.x + 4096.0) / T), floori((p.z + 4096.0) / T))
+	var k := Vector2i(floori((p.x + 6144.0) / T), floori((p.z + 6144.0) / T))
 	if not tuiles.has(k): return false
 	for b: Array in blocs: if b[0] == k: return false
 	return true
 func force(p: Vector3) -> void: ## charge tout de suite autour d'un point (téléportation)
 	_charge(p, 1); while not blocs.is_empty(): _bloc()
 func _charge(p: Vector3, r: int) -> void:
-	var c := Vector2i(floori((p.x + 4096.0) / T), floori((p.z + 4096.0) / T))
-	for j in range(-r, r + 1): for i in range(-r, r + 1): var k := c + Vector2i(i, j); if not tuiles.has(k) and k.x >= 0 and k.y >= 0 and k.x < 64 and k.y < 64: _tuile(k)
+	var c := Vector2i(floori((p.x + 6144.0) / T), floori((p.z + 6144.0) / T))
+	for j in range(-r, r + 1): for i in range(-r, r + 1): var k := c + Vector2i(i, j); if not tuiles.has(k) and k.x >= 0 and k.y >= 0 and k.x < 96 and k.y < 96: _tuile(k)
 func _physics_process(dt: float) -> void: Mes.deb(); _m_physics_process(dt); Mes.fin("sol")
 func _m_physics_process(dt: float) -> void:
 	t -= dt; if not blocs.is_empty(): _bloc()
@@ -31,17 +31,17 @@ func _m_physics_process(dt: float) -> void:
 		if not is_instance_valid(f): continue
 		var p := f.global_position; var v := Vector3.ZERO; if f is RigidBody3D: v = f.linear_velocity
 		for q: Vector3 in [p, p + v * 0.9, p + v * 1.8]:
-			var fx := (q.x + 4096.0) / T; var fz := (q.z + 4096.0) / T
+			var fx := (q.x + 6144.0) / T; var fz := (q.z + 6144.0) / T
 			for o: Vector2 in [Vector2(0, 0), Vector2(0.4, 0.4), Vector2(-0.4, 0.4), Vector2(0.4, -0.4), Vector2(-0.4, -0.4)]:
 				var k := Vector2i(floori(fx + o.x), floori(fz + o.y)); garde[k] = true
-				if not tuiles.has(k) and k.x >= 0 and k.y >= 0 and k.x < 64 and k.y < 64: _tuile(k)
+				if not tuiles.has(k) and k.x >= 0 and k.y >= 0 and k.x < 96 and k.y < 96: _tuile(k)
 	for k: Vector2i in tuiles.keys():
 		if garde.has(k): continue
 		var loin := true
-		for f in foyers: if is_instance_valid(f) and Vector2(f.global_position.x - (k.x + 0.5) * T + 4096.0, f.global_position.z - (k.y + 0.5) * T + 4096.0).length() < 230.0: loin = false
+		for f in foyers: if is_instance_valid(f) and Vector2(f.global_position.x - (k.x + 0.5) * T + 6144.0, f.global_position.z - (k.y + 0.5) * T + 6144.0).length() < 230.0: loin = false
 		if loin: tuiles[k].queue_free(); tuiles.erase(k); blocs = blocs.filter(func(b: Array) -> bool: return b[0] != k)
 func _tuile(k: Vector2i) -> void:
-	var b := StaticBody3D.new(); b.collision_layer = 1; b.collision_mask = 0; b.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var x0 := k.x * T - 4096.0; var z0 := k.y * T - 4096.0
+	var b := StaticBody3D.new(); b.collision_layer = 1; b.collision_mask = 0; b.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var x0 := k.x * T - 6144.0; var z0 := k.y * T - 6144.0
 	var n := int(T / World.cell); var h := PackedFloat32Array(); h.resize((n + 1) * (n + 1)); var o := 0
 	for j in n + 1:
 		var jj := mini(k.y * n + j, World.hn - 1) * World.hn
@@ -71,7 +71,7 @@ func _arbres(k: Vector2i, b: StaticBody3D) -> void:
 	var i0 := veg.off[veg._key(k.x, k.y)]; var i1 := veg.off[veg._key(k.x, k.y) + 1]; var r := veg.rec
 	for i in range(i0, i1):
 		var q := i * 12; var sp := int(r[q + 6]); var s := r[q + 7] / 50.0; if sp >= 19: continue
-		var p := Vector3(r.decode_u16(q) / 8.0 - 4096.0, r.decode_u16(q + 2) / 65535.0 * 1600.0 - 310.0, r.decode_u16(q + 4) / 8.0 - 4096.0) - b.position; var ray := 0.28 * s; if sp == 5: ray = 0.95 * s
+		var p := Vector3(r.decode_u16(q) * 0.1875 - 6144.0, r.decode_u16(q + 2) / 65535.0 * 1600.0 - 310.0, r.decode_u16(q + 4) * 0.1875 - 6144.0) - b.position; var ray := 0.28 * s; if sp == 5: ray = 0.95 * s
 		elif sp >= 16: ray = 0.9 * s
 		ray = snappedf(clampf(ray, 0.1, 2.4), 0.1); if not cyl.has(ray): var n := CylinderShape3D.new(); n.radius = ray; n.height = 5.0 if sp < 16 else ray * 1.6; cyl[ray] = n
 		var c := CollisionShape3D.new(); c.shape = cyl[ray]; c.position = p + Vector3(0, 2.0 if sp < 16 else ray * 0.3, 0)

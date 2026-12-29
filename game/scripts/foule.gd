@@ -2,8 +2,10 @@ class_name Foule extends Node3D
 ## Passants : marchent sur les trottoirs, traversent aux feux, discutent en groupe, s'écartent devant les voitures (jamais touchés).
 const MOD := ["homme", "femme", "homme2", "femme2", "homme3"]
 const AN := {"marche": [24, 1.0], "course": [20, 1.0], "attente": [40, 2.0], "parle": [40, 2.0], "telephone": [40, 2.0], "acclame": [24, 1.0], "applaudit": [16, 1.0], "banc": [8, 1.0], "saut": [4, 1.0]}
+## Gestes des intérieurs, préparés à la première entrée dans une salle : images, tours, accélération (0.5 : deux fois plus vite)
+const AN2 := {"garde": [16, 1.0, 0.0], "croupier": [32, 2.0, 0.0], "mise": [32, 2.0, 0.0], "boit": [32, 1.0, 0.0], "photo": [16, 1.0, 0.0], "sert": [32, 1.0, 0.5], "chante": [24, 1.0, 0.0], "joie": [16, 1.0, 0.5], "danse": [16, 1.0, 0.5], "accoude": [32, 2.0, 0.0], "joue": [32, 2.0, 0.0], "misea": [32, 2.0, 0.0], "joiea": [16, 1.0, 0.5], "boitassis": [32, 1.0, 0.0]}
 static var ZONES: Array = [[100, 112.05, 436, 24, 16], [2590, 7.2, 2192, 22, 14], [812, 38.05, 1268, 26, 8], [955, 5.2, 3540, 12, 5], [2262, 98.5, 1206, 26, 9], [-2703, 104, -236, 16, 8], [760, 486, -2012, 22, 14], [2800, 677.4, -2822, 16, 6], [2450, 6.2, 2578, 9, 8], [2460, 7.0, 2320, 16, 9]]
-enum { MARCHE, ATTEND, SAUTE, COURT, TRAVERSE, FLANE, STATIQUE }
+enum { MARCHE, ATTEND, SAUTE, COURT, TRAVERSE, FLANE, STATIQUE, RONDE }
 class Gens:
 	var m := 0; var s := 0.0; var p := Vector3.ZERO; var cap := 0.0; var v := 1.35; var ph := 0.0; var et := 0; var a := -1; var b := -1; var o := Vector3.ZERO; var t := 0.0; var an := "marche"; var f := Vector3.ZERO; var h := 0.0; var cle := Vector2i.MAX; var z := -1; var lien: Array = []; var vis := 0.0
 var jeu: Node
@@ -21,14 +23,14 @@ func _ready() -> void:
 	if ZONES.size() < 11: ZONES.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/gens.json"))) # décors de campagne (tools/world/poser_decors.py)
 	var k := 0; for a: String in AN: rg[a] = [k, AN[a][0]]; k += AN[a][0]
 	for i in MOD.size():
-		var tx := _cuire(MOD[i], k); var M: Array = []
+		var tx := _cuire(MOD[i], k, AN); var M: Array = []
 		for l in (3 if World.hq else 2):
-			var q: Dictionary = Perso.lire("%s_%d" % [MOD[i], (1 if l == 0 else 2) if World.hq else 2 + l]).surf[0]; var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = Perso.maille(q, false); m.instance_count = 60; m.visible_instance_count = 0; m.custom_aabb = AABB(Vector3(-4500, -200, -4500), Vector3(9000, 1500, 9000)); var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.layers = 1 | (1 << 9)
+			var q: Dictionary = Perso.lire("%s_%d" % [MOD[i], (1 if l == 0 else 2) if World.hq else 2 + l]).surf[0]; var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = Perso.maille(q, false); m.instance_count = 170 if World.hq else 90; m.visible_instance_count = 0; m.custom_aabb = AABB(Vector3(-6600, -300, -6600), Vector3(13200, 4600, 13200)); var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.layers = 1 | (1 << 9)
 			var s := ShaderMaterial.new(); s.shader = load("res://shaders/foule.gdshader"); s.set_shader_parameter("poses", tx); s.set_shader_parameter("tete", Perso.lire(MOD[i] + "_2").J[4] + Vector3(0, 0.098, -0.004)); var v := PackedVector3Array(); for c in 16: var x: Color = Perso.BASE[c]; v.append(Vector3(x.r, x.g, x.b))
 			s.set_shader_parameter("teintes", v); mi.material_override = s; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if l == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visible = false; add_child(mi); M.append(m); m.set_meta("n", mi)
 		mm.append(M)
 	_graphe()
-func _cuire(n: String, h: int) -> ImageTexture: ## poses de toutes les animations dans une texture
+func _cuire(n: String, h: int, AN: Dictionary) -> ImageTexture: ## poses de toutes les animations dans une texture
 	var d := Perso.lire(n + "_2"); var J: PackedVector3Array = d.J; var par: PackedInt32Array = d.par; var nb := J.size(); var D := PackedFloat32Array(); D.resize(nb * 3 * 4 * h); var o := 0
 	for a: String in AN:
 		var N: int = AN[a][0]; var P: float = AN[a][1] * TAU
@@ -120,7 +122,35 @@ func _coin_proche(p: Vector3) -> int:
 	var b := -1; var bd := 1e9; var g := Vector2i(floori(p.x / 64.0), floori(p.z / 64.0))
 	for j in 9: for l: Array in cel.get(g + Vector2i(j % 3 - 1, floori(j / 3.0) - 1), []): for i: int in l: var d := C[i].distance_squared_to(p); if d < bd: bd = d; b = i
 	return b
+# --- salles (interieur.gd) ---
+var dedans := false; var plein := false; var gardes: Array[Gens] = []; var tables: Array = []
+func salle(G: Array, F: Array, o: Vector3) -> void: ## remplace les passants de la rue par les habitués d'une salle ; listes vides : retour à la rue
+	gens.clear(); pose_vue.clear(); der = Vector3.INF; dedans = not (G.is_empty() and F.is_empty()); jeu.traversent.clear()
+	if not dedans: return
+	if not plein:
+		plein = true; var k := 0; for a: String in AN: k += AN[a][0]
+		var T := AN.duplicate(); for a: String in AN2: T[a] = AN2[a]; rg[a] = [k, AN2[a][0] + AN2[a][2]]; k += AN2[a][0]
+		for i in MOD.size(): var tx := _cuire(MOD[i], k, T); for m: MultiMesh in mm[i]: ((m.get_meta("n") as GeometryInstance3D).material_override as ShaderMaterial).set_shader_parameter("poses", tx)
+	var rd := RandomNumberGenerator.new(); rd.seed = 7 + G.size()
+	for i in G.size():
+		if not World.hq and i % 3 == 2 and int(G[i][5]) == 0: continue # un peu moins de monde sur téléphone
+		var q: Array = G[i]; var g := _neuf(o + Vector3(q[0], q[1], q[2])); g.cap = q[3]; g.an = q[4]; g.et = STATIQUE; g.cle = Vector2i.ZERO; g.m = rd.randi() % MOD.size(); g.s = float(q[5]) + rd.randf() * 0.96; g.ph = rd.randf()
+	for i in F.size():
+		for j in (3 if World.hq else 1):
+			var C2: Array = F[i]; var l := []; for q: Array in C2: l.append(o + Vector3(q[0], 0, q[1]))
+			var k := rd.randi() % l.size(); var g := _neuf((l[k] as Vector3).lerp(l[(k + 1) % l.size()], rd.randf())); g.et = RONDE; g.lien = l; g.a = (k + 1) % l.size(); g.b = 1; g.o = Vector3(rd.randf_range(-0.7, 0.7), 0, rd.randf_range(-0.7, 0.7)); g.s = (3.0 if j == 2 else (4.0 if rd.randf() < 0.55 else 0.0)) + rd.randf() * 0.96; g.v = rd.randf_range(0.85, 1.25); g.t = 0.0
+func proches(p: Vector3, n: int) -> Array: ## les pieds des n personnes debout les plus proches (ombres au sol)
+	var B := []; for g in gens: var d := g.p.distance_squared_to(p); if d < 200.0: B.append([d, g.p])
+	B.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0]); return B.slice(0, n).map(func(x: Array) -> Vector3: return x[1])
+func _ronde(g: Gens, dt: float) -> void: ## tour de la salle, avec des arrêts, en contournant le joueur
+	if g.t > 0.0: g.t -= dt; g.an = "attente"; g.ph = fposmod(g.ph + dt / 8.0, 1.0); return
+	var w: Vector3 = g.lien[g.a] + g.o - g.p; w.y = 0.0; if w.length() < 0.5: g.a = (g.a + 1) % g.lien.size(); g.t = rng.randf_range(1.5, 6.0) if rng.randf() < 0.35 else 0.0; return
+	var j: Vector3 = g.p - jeu.joueur.global_position; j.y = 0.0; var d := j.length(); if d < 1.3: w = w.normalized() + j / maxf(d, 0.1) * (1.6 - d) * 1.4 + Vector3(j.z, 0, -j.x) / maxf(d, 0.1) * 0.7
+	g.cap = lerp_angle(g.cap, atan2(-w.x, -w.z), 1.0 - exp(-dt * 4.0)); g.an = "marche"; g.p += Vector3(-sin(g.cap), 0, -cos(g.cap)) * g.v * dt; g.ph = fposmod(g.ph + g.v * dt / 1.45, 1.0)
 func maj(dt: float) -> void:
+	if dedans:
+		dt = minf(dt, 0.1); for g in gens: if g.et == RONDE: _ronde(g, dt)
+		_dessine(); return
 	var p: Vector3 = jeu.pos(); dt = minf(dt, 0.1); var tp := der == Vector3.INF or der.distance_to(p) > 150.0; der = p; tn -= dt; var i := 0; var nm := 0
 	if tp: gens.clear(); pose_vue.clear(); for k in 260: _naitre(p, true); if gens.size() >= n_max * _taux(): break
 	if tn < 0.0 or tp:
@@ -133,13 +163,17 @@ func maj(dt: float) -> void:
 		_figurants(p)
 	var D: Array = []; if jeu.veh: var v: Vehicule = jeu.veh; D.append([v.global_position, v.linear_velocity, v.global_basis, v.d.l * 0.5, v.d.la * 0.5])
 	if jeu.trafic: for a: Trafic.Auto in jeu.trafic.pres_: if a.veh and (a.phys or a.v > 3.0): D.append([a.pos, a.veh.linear_velocity if a.phys else a.dir * a.v, a.X.basis, a.L * 0.5, a.veh.d.la * 0.5])
-	ta -= dt; jeu.traversent.clear(); var cp: Vector3 = jeu.cam.global_position; var nb: Array = []; for k in MOD.size(): nb.append([0, 0, 0])
+	ta -= dt; jeu.traversent.clear()
+	for g in gens: _danger(g, D); _pas(g, dt); if g.et == TRAVERSE: jeu.traversent.append([g.p, Vector3(-sin(g.cap), 0, -cos(g.cap)) * g.v])
+	_dessine()
+func _dessine() -> void:
+	var cp: Vector3 = jeu.cam.global_position; var av: Vector3 = -jeu.cam.global_basis.z; var nb: Array = []; var mx := (170 if World.hq else 70) if dedans else 60; var loin := 110.0 if World.hq else 42.0; var pres := 12.0 if World.hq or not dedans else 7.0; for k in MOD.size(): nb.append([0, 0, 0])
 	for g in gens:
-		_danger(g, D); _pas(g, dt); if g.et == TRAVERSE: jeu.traversent.append([g.p, Vector3(-sin(g.cap), 0, -cos(g.cap)) * g.v])
 		var d := g.p.distance_to(cp); if d < 0.55: continue
-		var l := 0 if d < 12.0 else 1; var N: Array = nb[g.m]; if N[l] >= 60: continue
+		if dedans and (d > loin or d > 4.0 and av.dot(g.p + Vector3.UP - cp) < d * 0.35): continue # hors champ
+		var l := 0 if d < pres else 1; var N: Array = nb[g.m]; if N[l] >= mx: continue
 		var m: MultiMesh = mm[g.m][l]; var e := 0.94 + 0.11 * fposmod(g.s * 17.3, 1.0); m.set_instance_transform(N[l], Transform3D(Basis(Vector3.UP, g.cap).scaled(Vector3.ONE * e), g.p + Vector3.UP * g.h)); var a: Array = rg[g.an]; m.set_instance_custom_data(N[l], Color(a[0], -a[1] if g.et == STATIQUE or g.et == ATTEND else a[1], g.ph, g.s))
-		if d < 38.0 and World.hq and N[2] < 60: var o: MultiMesh = mm[g.m][2]; o.set_instance_transform(N[2], m.get_instance_transform(N[l])); o.set_instance_custom_data(N[2], m.get_instance_custom_data(N[l])); N[2] += 1
+		if d < 38.0 and World.hq and N[2] < 60 and not dedans: var o: MultiMesh = mm[g.m][2]; o.set_instance_transform(N[2], m.get_instance_transform(N[l])); o.set_instance_custom_data(N[2], m.get_instance_custom_data(N[l])); N[2] += 1
 		N[l] += 1
 	for k in MOD.size():
 		for l: int in mm[k].size(): mm[k][l].visible_instance_count = nb[k][l]; (mm[k][l].get_meta("n") as Node3D).visible = nb[k][l] > 0

@@ -24,7 +24,7 @@ void fragment() {
 	if (t < 4) {
 		vec2 u = UV * 0.42 + vec2(ty.y * 7.3, ty.y * 3.1); float n = texture(w_noise, u + k * 0.05).r * 0.6 + texture(w_noise, u * 2.7 - k * 0.08).g * 0.4; a = smoothstep(1.0, 0.15, r + (n - 0.5) * (t == 3 ? 1.5 : 1.1) + k * 0.25) * smoothstep(1.0, 0.55, r); a *= t == 3 ? 0.75 : 1.0; // éteint avant le bord du carré, sinon on voit des triangles
 		 a *= smoothstep(0.0, 0.05, k) * pow(1.0 - k, 1.3) * co.a;
-		vec3 N = normalize(vec3(q.x + (n - 0.5), -q.y + (n - 0.5), 0.9)); vec3 ld = (VIEW_MATRIX * vec4(sun_dir, 0.0)).xyz; float w = clamp(dot(N, ld) * 0.55 + 0.5, 0.0, 1.0); c *= sky_amb * 1.05 + sun_col * 0.42 * w * cloud_shadow(wp) * smoothstep(-0.05, 0.1, sun_dir.y) + lamp_light(wp, 1.0) * 0.6;
+		vec3 N = normalize(vec3(q.x + (n - 0.5), -q.y + (n - 0.5), 0.9)); vec3 ld = (VIEW_MATRIX * vec4(sun_dir, 0.0)).xyz; float w = clamp(dot(N, ld) * 0.55 + 0.5, 0.0, 1.0); vec3 am = t == 0 ? mix(sky_amb, vec3(dot(sky_amb, vec3(0.30, 0.55, 0.15))), 0.85) : sky_amb; /* une fumée reste grise sous le ciel bleu */ c *= am * 1.05 + sun_col * 0.42 * w * cloud_shadow(wp) * smoothstep(-0.05, 0.1, sun_dir.y) + lamp_light(wp, 1.0) * 0.6;
 	} else if (t == 4) { vec2 u = wp.xz * 0.23 + ty.y; float n = texture(w_noise, u).r * 0.55 + texture(w_noise, u * 3.1).g * 0.45; a = smoothstep(0.42 + k * 0.42, 0.75 + k * 0.30, n + 0.30 * (1.0 - r)) * smoothstep(1.0, 0.55, r) * (1.0 - k) * co.a; c *= L; }
 	else if (t == 5) { a = smoothstep(1.0, 0.2, abs(q.x)) * smoothstep(1.0, 0.5, abs(q.y)) * (1.0 - k * k); c *= mix(9.0, 2.0, k); }
 	else if (t == 6) { float n = texture(w_noise, UV * 0.5 + vec2(ty.y * 5.0, k * 0.4)).r; a = smoothstep(1.0, 0.1, r + n * 0.6) * smoothstep(1.0, 0.7, r) * (1.0 - k) * co.a; c = mix(c * 7.0, vec3(1.0, 0.25, 0.04) * 1.6, k); }

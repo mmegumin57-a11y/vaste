@@ -16,6 +16,7 @@ uniform vec3 ring_n = vec3(0.42, 0.62, 0.66);
 uniform vec3 gnd = vec3(0.16, 0.17, 0.12); // sol alentour, vu seulement par les reflets et la lumière ambiante
 uniform vec4 hori = vec4(0.05, 0.08, 0.04, 0.10); // horizon proche : couleur, hauteur
 uniform float ville = 0.0;
+uniform float val = 0.0; uniform vec3 val_h = vec3(0.1, 0.2, 0.3); // Val des Pétales : ciel bleu profond, plus clair à l'horizon
 float h13(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 vec3 stars(vec3 d) { vec3 c = vec3(0.0); for (int k = 0; k < 2; k++) { float s = k == 0 ? 130.0 : 260.0; vec3 p = d * s, i = floor(p), f = p - i - 0.5; float h = h13(i + float(k) * 57.0); if (h > 0.985) { vec3 o = vec3(h13(i + 1.7), h13(i + 5.1), h13(i + 9.4)) - 0.5; float r = length(f - o * 0.55), b = pow(fract(h * 917.0), 5.0) * 2.2 + 0.12; c += mix(vec3(1.0, 0.82, 0.66), vec3(0.72, 0.84, 1.0), fract(h * 3571.0)) * b * smoothstep(0.13, 0.02, r) * (0.8 + 0.2 * sin(t * 5.0 + h * 9000.0)); } } return c; }
 
@@ -35,6 +36,7 @@ void sky() {
 	c += sp * T * up + an * mix(T, vec3(T.g), nightf * 0.85) * up; if (!AT_CUBEMAP_PASS) c += vec3(1.0, 0.95, 0.88) * nightf * pow(max(md_, 0.0), 900.0) * 0.05;
 	float m = dot(d, sd); if (!AT_CUBEMAP_PASS && m > 0.99995) { float r = acos(min(m, 1.0)) / 0.0088; if (r < 1.0) c += T * up * sun_e * 60.0 * (1.0 - 0.6 * (1.0 - sqrt(1.0 - r * r))); }
 	if (aurora > 0.01 && d.y > 0.05) { vec3 a = vec3(0.0); for (int i = 0; i < 14; i++) { float h = 1.0 + float(i) * 0.055; vec2 q = d.xz / d.y * h; float w = abs(texture(w_noise, q * 0.045 + vec2(t * 0.0011, 0.0)).r - 0.5 + 0.09 * sin(q.x * 0.7 + t * 0.05)); float e = smoothstep(0.055, 0.0, w) * (0.4 + 0.6 * texture(w_noise, q * 0.31 + t * 0.004).g); a += e * mix(vec3(0.10, 0.95, 0.42), vec3(0.45, 0.16, 0.85), float(i) / 13.0) * exp(-float(i) * 0.17); } c += a * 0.055 * aurora * smoothstep(0.05, 0.35, d.y); }
+	if (val > 0.001) { float l = dot(c, vec3(0.25, 0.60, 0.15)), lh = dot(val_h, vec3(0.25, 0.60, 0.15)), hh = clamp(d.y, 0.0, 1.0); vec3 g = val_h * mix(vec3(1.0), vec3(0.40, 0.62, 0.74), smoothstep(0.0, 0.55, hh)); c = mix(c, g * (0.62 + 0.34 * smoothstep(0.3, 2.4, l / max(lh, 1e-4))) + sp * T * up * 0.8, val * 0.94); }
 	if (AT_CUBEMAP_PASS) {
 		float l = max(c.r, max(c.g, c.b)); c *= min(1.0, (0.85 + 0.25 * min(l, 3.0)) / max(l, 0.001));
 		vec3 Ld = sd.y > -0.03 ? sd : md; vec3 gl = gnd * (light_c * max(Ld.y, 0.0) * 0.72 + amb_c * 1.1) + vec3(0.05, 0.035, 0.02) * ville * smoothstep(0.02, 0.34, nightf);

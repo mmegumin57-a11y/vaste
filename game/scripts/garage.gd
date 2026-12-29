@@ -93,6 +93,7 @@ func _miroir() -> void:
 
 # --- ouverture ---
 func ouvrir() -> void:
+	if jeu.inter.actif: jeu.inter.fermer()
 	ouvert = true; visible = true; var h: float = jeu.main.atmos.tod; var n := "nuit"
 	if h > 5.6 and h < 9.5: n = "aube"
 	elif h >= 9.5 and h < 17.0: n = "jour"
