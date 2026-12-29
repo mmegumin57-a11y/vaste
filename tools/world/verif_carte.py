@@ -4,12 +4,12 @@ import json, os, sys
 import numpy as np
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); W = 'game/assets/world/'
 R = json.load(open(W + 'roads.json', encoding='utf8')); IX = {r['id']: r for r in R}
-T = np.frombuffer(open(W + 'height_hi.bin', 'rb').read(), np.uint16).reshape(4096, 4096) / 65535 * 1600 - 310
-LAC = np.frombuffer(open(W + 'lake.bin', 'rb').read(), np.uint8).reshape(512, 512); RIV = np.array(json.load(open(W + 'river.json'))['p'])
+T = np.frombuffer(open(W + 'height_hi.bin', 'rb').read(), np.uint16).reshape(6144, 6144) / 65535 * 1600 - 310
+LAC = np.frombuffer(open(W + 'lake.bin', 'rb').read(), np.uint8).reshape(768, 768); RIV = np.array(json.load(open(W + 'river.json'))['p'])
 def sol(x, z):
-    u, v = np.clip((x + 4096) / 2, 0, 4094.9), np.clip((z + 4096) / 2, 0, 4094.9); i, j = u.astype(int), v.astype(int); u, v = u - i, v - j
+    u, v = np.clip((x + 6144) / 2, 0, 6142.9), np.clip((z + 6144) / 2, 0, 6142.9); i, j = u.astype(int), v.astype(int); u, v = u - i, v - j
     return (T[j, i] * (1 - u) + T[j, i + 1] * u) * (1 - v) + (T[j + 1, i] * (1 - u) + T[j + 1, i + 1] * u) * v
-def eau(x, z): i, j = np.clip(((x + 4096) / 16).astype(int), 0, 511), np.clip(((z + 4096) / 16).astype(int), 0, 511); return np.where(LAC[j, i] > 0, 26., 0.)
+def eau(x, z): i, j = np.clip(((x + 6144) / 16).astype(int), 0, 767), np.clip(((z + 6144) / 16).astype(int), 0, 767); return np.where(LAC[j, i] > 0, 26., 0.)
 def trace(r, pas=1.):
     P = np.array([q[:3] for q in r['p']], float); K = [q[3] if len(q) > 3 else '' for q in r['p']]; s = np.r_[0, np.cumsum(np.hypot(np.diff(P[:, 0]), np.diff(P[:, 2])))]; S = np.arange(.5, s[-1], pas); C = np.stack([np.interp(S, s, P[:, i]) for i in range(3)], 1); D = np.gradient(C[:, [0, 2]], axis=0); D /= np.hypot(D[:, 0], D[:, 1])[:, None] + 1e-9; k = np.array(K, object)[np.clip(np.searchsorted(s, S) - 1, 0, len(K) - 1)]
     return S, C, D, k

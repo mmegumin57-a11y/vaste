@@ -1,8 +1,8 @@
 // V3 : tout ce qui équipe l'autoroute et les nouvelles routes : panneaux, bornes, éclairage des échangeurs, gare de péage, aires de repos, chevrons, cédez-le-passage, écriteaux des pistes.
-// Tracés et emplacements : voies.py (build/v3/voies_plan.json). Panneaux : tools/textures/panneaux.py. Appelé par batir.mjs (zone « equipement »).
+// Tracés et emplacements : voies.py (build/v4/voies_plan.json). Panneaux : tools/textures/panneaux.py. Appelé par batir.mjs (zone « equipement »).
 import fs from 'node:fs';
 import { G, K, V, S, H, SG, W3, clamp, lerp, sstep, nz, panel, boxC, tree, roads, lathe, sols, lueur, foule, reserver, keep, UP, R, J3 } from './outils.mjs';
-const lire = p => JSON.parse(fs.readFileSync(new URL('../../../' + p, import.meta.url))), VP = lire('build/v3/voies_plan.json'), VO = lire('tools/world/v3/voies.json'); Object.assign(SG, lire('tools/world/v3/panneaux.json'));
+const lire = p => JSON.parse(fs.readFileSync(new URL('../../../' + p, import.meta.url))), VP = lire('build/v4/voies_plan.json'), VO = lire('tools/world/v3/voies.json'); Object.assign(SG, lire('tools/world/v3/panneaux.json'));
 const ACIER = [150, 154, 158], BLANC = [238, 238, 234], NOIR = [30, 32, 36], ORANGE = [236, 96, 30], VERRE = [236, 236, 232], BETON = [204, 202, 194];
 const axe = id => { const r = roads[id], P = r.p, s = r.s, L = r.L, boucle = id === 'boucle', n = P.length, dir = i => { const a = P[i === 0 ? (boucle ? n - 2 : 0) : i - 1], b = P[i === n - 1 ? (boucle ? 1 : n - 1) : i + 1]; return V.unit([b[0] - a[0], 0, b[2] - a[2]]); }; const T = P.map((_, i) => dir(i));
   const f = d => { if (boucle) d = ((d % L) + L) % L; d = clamp(d, 0, L); let a = 0, b = n - 1; while (b - a > 1) { const m = (a + b) >> 1; s[m] <= d ? a = m : b = m; } const t = clamp((d - s[a]) / (s[b] - s[a] || 1), 0, 1), u = V.unit(V.mix(T[a], T[b], t)); return { c: V.mix(P[a], P[b], t).map(Number), t: u, r: [-u[2], 0, u[0]], k: P[a][3] || '', s: d, hw: r.w / 2 }; };
@@ -38,7 +38,7 @@ function autoroute() {
   // éclairage au milieu, sur 380 m de part et d'autre de chaque échangeur
   let nl = 0; const zones = VO.echangeurs.map(e => e.s); for (let d = 0; d < L; d += 44) { if (!zones.some(s => arcs(s, d) < 380)) continue; const g = f(d); if (g.k === 'tunnel' || dessus(q(g, 0), 2, 15, 3)) continue; mat(g, 0, 10.5, [-1, 1]); nl++; }
   // régions, grands ouvrages
-  const REG = [0, -1, 1, 2, 3, 4, 5, 6, 7], surf = fs.readFileSync(new URL('../../../game/assets/world/surf.bin', import.meta.url)), biome = p => surf[clamp(Math.floor((p[2] + 4096) / 16), 0, 511) * 512 + clamp(Math.floor((p[0] + 4096) / 16), 0, 511)] % 16; let av = biome(f(-40).c), dep = 0; const chg = [];
+  const REG = [0, -1, 1, 2, 3, 4, 5, 6, 7], surf = fs.readFileSync(new URL('../../../game/assets/world/surf.bin', import.meta.url)), biome = p => surf[clamp(Math.floor((p[2] + 6144) / 16), 0, 767) * 768 + clamp(Math.floor((p[0] + 6144) / 16), 0, 767)] % 16; let av = biome(f(-40).c), dep = 0; const chg = [];
   for (let d = 0; d < L; d += 20) { const b = biome(f(d).c); if (b !== av) { if (d - dep > 350 && [40, 80, 120, 200].every(t => biome(f(d + t).c) === b)) { chg.push([d, av, b]); dep = d; av = b; } } } for (const [d, a, b] of chg) { if (REG[b] >= 0) panneau('reg:' + REG[b], f(d), hw + 4, 1.7, 1, 4.2); if (REG[a] >= 0) panneau('reg:' + REG[a], f(d), -(hw + 4), 1.7, -1, 4.2); }
   const OUV = [['ambre', 955, 1144], ['canyon', 3063, 4940], ['corniche', 5011, 6842], ['soleil', 10021, 10179], ['couronne', 10179, 11946], ['racines', 15019, 15192], ['sylve', 15453, 16338]]; for (const [n, a, b] of OUV) { panneau('ouv:' + n, f(a - 70), hw + 4, 1.7, 1, 4.2); panneau('ouv:' + n, f(b + 70), -(hw + 4), 1.7, -1, 4.2); }
   console.log(`  autoroute : ${NP} panneaux, ${NO} sans place, ${nl} lampadaires doubles, ${chg.length} changements de région`);

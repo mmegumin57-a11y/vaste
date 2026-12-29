@@ -1,0 +1,8 @@
+{"s":[{"w":2.0},{"e":"jeu.inter.entrer([100.0, 112.1, 420.0, 3.14, 'casino', 'Casino du Grand Soleil'])"},{"w":3.0},{"shot":"entree"},
+{"e":"jeu.joueur.placer(Vector3(0,4000.05,-13),0.0)"},{"e":"jeu.cam.set('coupe',true)"},{"w":1.0},{"shot":"rotonde"},
+{"e":"jeu.joueur.placer(Vector3(0,4000.05,-55),0.0)"},{"e":"jeu.cam.set('coupe',true)"},{"w":1.0},{"shot":"salle"},
+{"e":"jeu.joueur.placer(Vector3(-14,4000.05,-60),1.2)"},{"e":"jeu.cam.set('coupe',true)"},{"w":1.0},{"shot":"machines"},
+{"e":"jeu.joueur.placer(Vector3(-20,4000.05,-89),0.6)"},{"e":"jeu.cam.set('coupe',true)"},{"w":1.0},{"shot":"roulette"},
+{"e":"jeu.joueur.placer(Vector3(0,4000.05,-117),0.0)"},{"e":"jeu.cam.set('coupe',true)"},{"w":1.0},{"shot":"zenith"},
+{"e":"jeu.joueur.placer(Vector3(-30,4000.05,-20),1.2)"},{"e":"jeu.cam.set('coupe',true)"},{"w":1.0},{"shot":"courses"},
+{"e":"jeu.joueur.placer(Vector3(30,4000.05,-22),-1.0)"},{"e":"jeu.cam.set('coupe',true)"},{"w":1.0},{"shot":"banquet"}]}

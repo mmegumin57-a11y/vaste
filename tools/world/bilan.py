@@ -48,7 +48,7 @@ for l in lire('villages'):
     if '<<<<' in l: L.append((2, 'un seul accès', l.split('  ')[0].strip(), 0, 0, 0, ''))
 if os.path.exists('build/audit/pose.json') and lire('pose'):
     J = json.load(open('build/audit/pose.json', encoding='utf8'))
-    VUS = json.load(open('tools/world/vus_en_photo.json', encoding='utf8')); nv = 0; FILS = json.load(open('build/v3/fils.json')) if os.path.exists('build/v3/fils.json') else [] # cordes, guirlandes et bannières : ancrer() (rues.mjs) a vérifié que chaque bout est tenu
+    VUS = json.load(open('tools/world/vus_en_photo.json', encoding='utf8')); nv = 0; FILS = json.load(open('build/v4/fils.json')) if os.path.exists('build/v4/fils.json') else [] # cordes, guirlandes et bannières : ancrer() (rues.mjs) a vérifié que chaque bout est tenu
     def tenu(p):
         for a in FILS:
             d = [a[k + 3] - a[k] for k in range(3)]; t = max(0, min(1, sum((p[k] - a[k]) * d[k] for k in range(3)) / (sum(v * v for v in d) or 1)))

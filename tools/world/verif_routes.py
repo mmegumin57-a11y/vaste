@@ -1,8 +1,8 @@
 # Contrôle des routes : rayons, pentes, tranchées et raccords. python tools/world/verif_routes.py [fichier]
 import json, math, sys, os, numpy as np
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
-f = sys.argv[1] if len(sys.argv) > 1 else 'build/world/roads.json'; R = json.load(open(f, encoding='utf8')); H = np.fromfile('build/world/h2048.f32', np.float32).reshape(2048, 2048)
-def h(x, z): return float(H[int(np.clip((z + 4096) / 4, 0, 2047)), int(np.clip((x + 4096) / 4, 0, 2047))])
+f = sys.argv[1] if len(sys.argv) > 1 else 'build/v4/monde/roads.json'; R = json.load(open(f, encoding='utf8')); H = np.fromfile('build/v4/monde/h2048.f32', np.float32).reshape(3072, 3072)
+def h(x, z): return float(H[int(np.clip((z + 6144) / 4, 0, 3071)), int(np.clip((x + 6144) / 4, 0, 3071))])
 A = {r['id']: np.array([q[:3] for q in r['p']]) for r in R}
 for r in R:
     p = A[r['id']]; k = [q[3] if len(q) > 3 else '' for q in r['p']]; ser = []
