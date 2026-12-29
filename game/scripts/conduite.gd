@@ -7,6 +7,10 @@ const CAM_VITESSE := 25.0 # élargissement à très grande vitesse : plus haut =
 const CAM_TURBO := 9.0 # élargissement en plus avec le turbo
 const CAM_TREMBLE := 0.018 # tremblement à grande vitesse
 const CAM_SOL := 0.010 # tremblement sur terre, sable et neige
+const CAM_COUP := 11.0 # coup de champ quand le turbo part : la vue s'ouvre d'un coup, puis revient
+const CAM_ECHAPPE := 1.5 # mètres que la voiture prend sur la caméra au même instant
+const CAM_PENCHE := 0.0042 # horizon qui penche en virage, par m/s² (motos : le double)
+const CAM_BASSE := 0.095 # la caméra descend vers la route avec la vitesse (radians)
 const CAM_CHOC := 0.07 # secousse par unité de force de choc
 const CAM_GLISSE := 0.62 # en dérapage, part du regard tournée vers la direction réelle (0 = suit l'avant de la voiture)
 const DERAPE_TENUE := 3.4 # vitesse à laquelle la voiture prend l'angle de dérapage voulu
