@@ -19,12 +19,12 @@ Les bugs et le tracé des routes passent en premier : agrandir ou décorer une r
 | A3 | Autoroutes : bretelles, échangeurs, ponts, tunnels, péages, aires de repos | G | fait |
 | A4 | Routes secondaires : plus de liaisons entre les régions, ronds-points, carrefours, panneaux, glissières | G | fait |
 | A5 | Chemins de terre, pistes, sentiers et raccourcis, pour le tout-terrain et la marche | M | fait |
-| A6 | Neige : montagnes plus hautes et plus variées, crêtes, glaciers, parois | G | |
-| A7 | Neige : routes en lacets, congères, verglas, chasse-neige, tunnels, col fermé par gros temps | M | |
-| A8 | Agrandir la Citadelle (pas de nouveau château) : bien plus grande, avec cour, remparts, tours, salles et souterrains | G | |
-| A9 | Agrandir les régions une par une, avec un lieu marquant dans chacune | G | |
-| A10 | Villages différents selon la région : plan, matériaux, toits, place centrale | G | |
-| A11 | Arbres et plantes plus variés : espèces, âges, tailles, sous-bois, arbres morts | M | |
+| A6 | Neige : montagnes plus hautes et plus variées, crêtes, glaciers, parois | G | fait |
+| A7 | Neige : routes en lacets, congères, verglas, chasse-neige, tunnels, col fermé par gros temps | M | fait |
+| A8 | Agrandir la Citadelle (pas de nouveau château) : bien plus grande, avec cour, remparts, tours, salles et souterrains | G | fait |
+| A9 | Agrandir les régions une par une, avec un lieu marquant dans chacune | G | en partie : un lieu géant par région ; les régions n'ont pas changé de taille |
+| A10 | Villages différents selon la région : plan, matériaux, toits, place centrale | G | fait |
+| A11 | Arbres et plantes plus variés : espèces, âges, tailles, sous-bois, arbres morts | M | en partie : il reste les feuillages du téléphone |
 | A12 | Vie plus dense : passants, animaux, marchés, terrasses, chantiers, trains, bateaux, avions | G | |
 | A13 | Bâtiments visitables, d'abord les plus utiles : garages, magasins, stations, cafés. Puis maisons et monuments | G | |
 | A14 | Météo et saisons qui changent le monde : flaques, neige qui tient, feuilles, brouillard | M | |

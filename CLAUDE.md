@@ -73,7 +73,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Contrôler la rivière, les parcours des courses, les accès des villages, les pistes par région | `python tools/world/verif_riviere.py`, `verif_courses.py`, `villages.py`, `pistes_regions.py` (dans `tools/world`) |
 | Ajouter une route ou une piste | `tools/world/v3/liaisons.json`, puis `bash tools/world/v3/tout.sh` (voir `docs/V3.md`) |
 | Chercher les murs de soutènement recouverts par la terre (`terre_murs.py` les dégage pendant l'assemblage) | `python -W ignore tools/world/verif_murs.py 6` (`lo` à la fin : relief du téléphone) |
-| Chercher les murs droits du relief et les lumières éblouissantes | `python tools/world/verif_droites.py 84`, `python tools/world/verif_lampes.py 6 14` |
+| Chercher les murs droits du relief (déjà dans `tout_verifier.sh`) et les lumières éblouissantes | `python tools/world/verif_droites.py 84`, `python tools/world/verif_lampes.py 6 14` |
 | Photographier toute la carte, carré par carré | `python tools/tournee.py jour` (`TOD=23` : nuit, `GL=1` : téléphone, `ROUTES=1` : au volant). Une ligne `PURGE` signale un pixel au calcul impossible |
 | Photographier des endroits de la carte | `python tools/vues.py nom x,y,z,distance` (`GL=1` : rendu du téléphone) |
 | Véhicules | `cd tools/vehicles && python garage_cars.py && python cockpit.py` |

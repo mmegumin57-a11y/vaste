@@ -2,6 +2,29 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 29/12/2026 : étape 2 « Un monde vivant » (Megumin)
+
+- **Pour le joueur** :
+  - **Neige** : la Couronne Blanche a sept sommets reconnaissables, un glacier avec sa Nef bleue, et la route du Grand Vent (1,6 km, de 622 à 725 m d'altitude, lacets, congères, verglas, balises). Un chasse-neige y passe. Dans la tempête, les barrières du col se ferment et les voitures font la queue.
+  - **Citadelle** : ville basse avec quartiers et marchés, douves, pont-levis, salle du trône, bibliothèque, crypte, jardins, camp et tournoi.
+  - **Désert** : Sérak, une cité creusée dans la falaise, avec ses rues abritées, ses toiles et ses puits.
+  - **Circuit de Nacre** : drapeaux, postes de commissaires, tribunes pleines, survol des avions et feu d'artifice pendant le Grand Prix.
+  - **Port-Solane** : marché de nuit, toits aménagés (jardins, terrasses, piscines), trottoirs meublés (étals, bistros, abribus, vélos).
+  - **Cinq villages** refaits, chacun avec son plan et ses matériaux, et des hameaux qui ont chacun leur métier.
+  - **Un lieu géant par région** : Ombreval (cité dans l'arbre), Forges Noires, Grand Aqueduc.
+  - **Petites structures** : 26 variantes choisies selon la région, au lieu des mêmes copies.
+  - **Forêts** : âges et espèces mélangés, arbres morts, troncs tombés, souches, champignons. Chaque espèce bouge à sa façon dans le vent.
+  - **Son** : murmure de voix dans les marchés et les rues animées. Personne ne l'a encore écouté.
+  - **Port** : les remorques à quai ont de vraies roues, des essieux, des béquilles et un groupe froid, au lieu d'un cube.
+- **Pour Livio, dans sa zone** : `vehicule.gd` (une ligne : l'adhérence baisse sur le verglas), `courses.gd`, `main.gd`, `evenements.gd` (ambiance du Grand Prix, plus de spectateurs au bord de la piste de Nacre), `trafic.gd` (file d'attente au col), `sons.gd` (murmure).
+- **Défauts trouvés et corrigés par le contrôle** : une maison dans la rivière, une tour d'église sur la route de la côte, un vieux panneau au milieu d'un carrefour, une centaine d'anciennes maisons coupées dont il restait des morceaux en l'air, des cordes à linge et des guirlandes qui ne tenaient à rien, des arches dont une pierre flottait.
+- **Outils** : `debris.py` ôte les anciennes maisons en entier. `ancrer()` (`rues.mjs`) prolonge chaque corde jusqu'au mur ou lui plante un mât. `verif_pose.py` et `verif_riviere.py` connaissent la matière « tissu ». `terre_murs.py` regarde toutes les routes avant de relever la terre au bord d'un sentier : une bosse coupait la route du col.
+- **Trouvé en regardant les photos, puis corrigé** : l'érosion vidait la montagne par le bord de sa fenêtre et laissait des crevasses droites, jusqu'à 380 m de profondeur, loin des routes ; des tables d'auberge flottaient à la hauteur du plancher ; des spectateurs se tenaient sur la piste du Grand Prix ; les cadrans des beffrois et les cinémas de toit étaient de simples ronds et rectangles blancs. `verif_droites.py` fait maintenant partie de `tout_verifier.sh`.
+- **Vérifié** : contrôle complet à zéro (0 grave, 0 gênant, 0 léger), 367 km de routes parcourus sans défaut, 21 courses sur 21 terminées. Photos de toute la carte de jour, puis au volant de jour (PC) et de nuit (rendu du téléphone).
+- **Fluidité**, en alternant avec l'étape 1 : PC 98 à 184 images par seconde, les 1 % d'images les plus lentes restent sous 12 ms. Le temps de carte graphique monte surtout dans trois lieux très remplis : place de Port-Solane +37 %, Grand Vent +48 %, Citadelle +32 % ; ailleurs, −7 à +15 %. Rendu du téléphone sur PC : 202 à 285. Version web avec la petite puce graphique : 66 images par seconde (68 à l'étape 1). Données de carte du téléphone : 91 Mo contre 61.
+- **Reste à faire** : A9, les régions ont chacune un lieu géant mais leur taille n'a pas changé ; A11, les feuillages du téléphone sont encore pointillés.
+- **À savoir** : pas essayé sur un vrai iPhone. Le murmure des marchés n'a été écouté par personne.
+
 ## 29/12/2026 : étape 1 « Les bases » (Megumin)
 
 - **Pour le joueur** : le Grand Prix de Nacre se court en monoplace, sur un circuit nettoyé (murs, bordures, tribunes, stands, vibreurs). Une autoroute de 21 km fait le tour de la carte, avec échangeurs, tunnels, viaducs, péages et aires de repos, et on fait le grand tour sans la quitter, au milieu du trafic. Chaque village a au moins deux accès. Trois pistes ou plus par région : bosses, gués dans le lac, ponts et clôtures de bois. Le GPS connaît toutes les routes. La rivière coule enfin librement : quatre digues de terre, deux maisons, un camping et deux vaches étaient dedans.
