@@ -2,6 +2,23 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 29/12/2026 : des bateaux, avions et hélicoptères plus vrais (Livio, B6)
+
+- **Instruments** : les avions et les hélicoptères ont un horizon artificiel, un altimètre, un variomètre, un compas et un écran de vol qui disent vrai. En panne, l'écran s'entoure de rouge. Avant, c'était un écran de voiture, avec un rapport de boîte.
+- **Cadrans ronds** : ils étaient tous écrasés en une fine bande, voitures comprises. Corrigé.
+- **Vent** : il pousse les avions, les hélicoptères et les bateaux, avec des rafales, plus fort dans l'orage.
+- **Pannes** : à partir de 40 % de dégâts, le moteur d'un avion ou d'un hélicoptère a des ratés ; à 72 %, il s'arrête. L'avion plane. L'hélicoptère descend en gardant l'élan du rotor : monter juste avant le sol amortit une seule fois.
+- **Dégâts par famille** : bout d'aile touché, l'avion tire d'un côté ; rotor de queue touché, l'hélicoptère tourne tout seul ; coque percée, le bateau s'alourdit, s'enfonce et ralentit (82 → 30 km/h), sans couler.
+- **Accostage** : arrêté le long d'un ponton, le bateau s'amarre et Rato descend sur le quai. Accélérer le libère.
+- **Toits** : l'hélicoptère ralentit aussi au-dessus d'un immeuble (avant, il ne voyait que le terrain) et son souffle y soulève la poussière.
+- **En course** : ni vent ni panne.
+- **Déjà là** : vagues, sillage, inertie, décollage, décrochage, souffle au ras du sol.
+- **Fait** : `avaries.gd` (nouveau), réglages « pannes » dans `conduite.gd`, `cadran.gdshaderinc`, cabines refaites par `cockpit.py` (six appareils), essais `avaries:helico`, `avaries:avion`, `avaries:bateau`.
+- **Vérifié** : ces essais, `air`, `eau`, `route`, `bosse`, 21 courses, photos sur les deux rendus, au moins 100 images/s sur PC et 250 en rendu téléphone sur le PC.
+- **Pas vérifié** : le ressenti en jouant, le bruit du moteur qui s'arrête, l'atterrissage complet d'un avion en panne.
+- **À voir avec la zone Monde** : le toit-héliport du Vieux-Port est couvert de panneaux solaires qu'on traverse ; l'hélicoptère s'y pose dedans.
+- **À savoir** : après un `git pull` qui change la carte, refaire `python tools/alleger.py`, sinon le rendu téléphone montre l'ancienne carte (les pontons manquaient).
+
 ## 29/12/2026 : des motos avec du risque et des figures (Livio, B5)
 
 - **Roue arrière** : gaz + flèche du bas (ou joystick vers soi). Elle se dose avec les gaz, l'espace la repose. Trop longtemps à fond, la moto se retourne.

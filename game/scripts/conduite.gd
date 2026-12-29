@@ -11,6 +11,10 @@ const CAM_COUP := 11.0 # coup de champ quand le turbo part : la vue s'ouvre d'un
 const CAM_ECHAPPE := 1.5 # mètres que la voiture prend sur la caméra au même instant
 const CAM_PENCHE := 0.0042 # horizon qui penche en virage, par m/s² (motos : le double)
 const CAM_BASSE := 0.095 # la caméra descend vers la route avec la vitesse (radians)
+# pannes : dégâts à partir desquels...
+const TOUSSE := 0.40 # le moteur d'un avion ou d'un hélicoptère se coupe par moments
+const PANNE := 0.72 # il s'arrête
+const VOIE_EAU := 0.35 # la coque d'un bateau prend l'eau
 # motos
 const CABRE_EQ := 0.95 # point d'équilibre en roue arrière (radians)
 const CABRE_MAX := 1.22 # au-delà, la moto se retourne

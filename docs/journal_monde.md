@@ -4,10 +4,12 @@ Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour 
 
 ## 29/12/2026 : réunion avec le travail de Livio (Megumin)
 
-- **Réuni** : le monde de 12 km (V3.4) avec la conduite selon le sol, les accidents, le feu, les tonneaux, les sons enregistrés, la caméra et les motos de Livio (branche `motos`, qui contient déjà `main`).
+- **Réuni** : le monde de 12 km (V3.4) avec la conduite selon le sol, les accidents, le feu, les tonneaux, les sons enregistrés, la caméra et les motos de Livio, puis ses bateaux, avions et hélicoptères (vent, pannes, amarrage).
 - **Six fichiers touchés des deux côtés** : `effets.gd`, `foule.gd`, `sons.gd`, `bouffee.gdshader`, `foule.gdshader`, `CLAUDE.md`. Les deux apports sont gardés.
 - **Corrigé dans `sols.gd` (zone de Livio)** : l'adhérence était calculée pour la carte de 8 km. Elle suit maintenant celle de 12 km (`DEMI`, `COTE`, `NB`). Les Rizières de Céladon comptent comme de l'herbe, plus comme du sable.
 - **À savoir** : si le contour des rizières change dans `terres.json`, changer aussi `RIZ` dans `sols.gd`. `tools/jeux/sols_carte.json` dit la nature du sol en dix endroits et sur toutes les routes.
+- **À surveiller** : dans un lot de 21 courses lancées ensemble, `couronne` n'a pas donné de résultat une fois, cause non trouvée. Ensuite : terminée 3 fois sur 3 seule, puis 21 sur 21 dans un nouveau lot.
+- **Fait avant l'ajout des bateaux et avions, pas refait après** : contrôle complet de la carte, mesure de fluidité et photos. Refaits après : scripts, essais d'air, d'eau et d'avaries, 21 courses.
 - **Vérifié sur le jeu réuni** : 21 courses sur 21, contrôle de la carte à zéro, essais de route, d'avion, de bateau, de dérapage, de moto, de feu et de tonneaux. Feu et choc en ville regardés en photo sur PC, choc de nuit en rendu du téléphone.
 - **Fluidité** : PC de 86 à 204 images par seconde en dix lieux ; rendu du téléphone sur PC de 180 à 261 en huit lieux. Version V3.5 lancée et regardée.
 

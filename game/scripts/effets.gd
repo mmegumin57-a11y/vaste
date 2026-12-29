@@ -125,9 +125,10 @@ func _vehicule(suivi: Array, dt: float) -> void:
 	else:
 		if tic and v.genre == "avion" and v.joueur and v.charge_g > 2.5 and s > 35.0: for sg: float in [-1.0, 1.0]: emettre(0, v.global_transform * Vector3(sg * float(v.d.la) * 0.49, float(v.d.h) * 0.45, 0.5), vel * 0.02, 0.10, 0.45, 1.3, Color(0.95, 0.97, 1.0, 0.55 * clampf((v.charge_g - 2.5) * 0.7, 0.0, 1.0)), 0.0, 1.0)
 		if tic: # souffle au ras du sol
-			var q := v.global_position; var so := maxf(World.height(q.x, q.z), World.water_y(q.x, q.z)); var h := q.y - so; var ea := World.water_y(q.x, q.z) > World.height(q.x, q.z)
+			var q := v.global_position; var so := maxf(World.height(q.x, q.z), World.water_y(q.x, q.z)); var h := q.y - so; var ea := World.water_y(q.x, q.z) > World.height(q.x, q.z); var toit := false
+			if v.genre == "helico" and v.ava and h > 4.0 and v.spool > 0.35: var hs := v.ava.sol_sous(q); if hs < h - 1.5: h = hs; so = q.y - hs; ea = false; toit = true # au-dessus d'un toit
 			if h < 16.0 and v.spool > 0.35 and v.genre in ["helico", "motovolante", "voiture", "moto", "jetpack"]:
-				var a := rng.randf() * TAU; var dr := Vector3(cos(a), 0, sin(a)); var c: Color = Color(0.86, 0.93, 1.0, 0.45) if ea else TON[2 if World.biome(q.x, q.z) in [2, 6] else (3 if World.biome(q.x, q.z) == 3 else 1)]; emettre(3 if ea else 1, Vector3(q.x, so + 0.15, q.z) + dr * rng.randf_range(0.8, 3.5), dr * rng.randf_range(4.0, 9.0) + vel * 0.3, 0.4, 2.2, 1.0, Color(c, c.a * clampf(1.0 - h / 16.0, 0.0, 1.0) * 0.8), 0.2, 1.2)
+				var a := rng.randf() * TAU; var dr := Vector3(cos(a), 0, sin(a)); var c: Color = Color(0.86, 0.93, 1.0, 0.45) if ea else Color(0.55, 0.54, 0.52, 0.30) if toit else TON[2 if World.biome(q.x, q.z) in [2, 6] else (3 if World.biome(q.x, q.z) == 3 else 1)]; emettre(3 if ea else 1, Vector3(q.x, so + 0.15, q.z) + dr * rng.randf_range(0.8, 3.5), dr * rng.randf_range(4.0, 9.0) + vel * 0.3, 0.4, 2.2, 1.0, Color(c, c.a * clampf(1.0 - h / 16.0, 0.0, 1.0) * 0.8), 0.2, 1.2)
 				if ea and h < 6.0: emettre(4, Vector3(q.x, World.vague(q.x, q.z) + 0.05, q.z) + dr * 1.5, dr * 2.5, 0.6, 2.6, 1.6, Color(1, 1, 1, 0.5), 0.0, 1.0)
 	if tic and v.pousse:
 		var T: Array = v.d.get("tuyeres", [[-0.35, v.d.h * 0.30, v.d.l * 0.5], [0.35, v.d.h * 0.30, v.d.l * 0.5]]) if v.genre != "bateau" else []
