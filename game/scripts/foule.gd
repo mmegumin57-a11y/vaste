@@ -117,7 +117,7 @@ func _chemins() -> void:
 	for r: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/roads.json")):
 		if r.has("dc") or r.has("br") or r.has("rond") or float(r.w) > 9.6 or r.id in ["circuit", "record", "val_tunnel"]: continue
 		var P := PackedVector3Array(); var libre := PackedByteArray(); for q: Array in r.p: P.append(Vector3(q[0], q[1], q[2])); libre.append(1 if q.size() < 4 or str(q[3]) in ["", "0", "<null>"] else 0)
-		var e: float = 0.45 if r.has("sent") else float(r.w) * 0.5 + (-0.5 if r.t == "dirt" else 0.25); var t := [P, libre, e]
+		var e: float = 0.45 if r.has("sent") else float(r.w) * 0.5 + (-0.5 if r.t == "dirt" else 0.55); var t := [P, libre, e]
 		for i in P.size() - 1: 
 			if not libre[i]: continue
 			var k := Vector2i(floori(P[i].x / 64.0), floori(P[i].z / 64.0)); if not che.has(k): che[k] = []
@@ -130,7 +130,7 @@ func _promeneurs(p: Vector3, partout: bool) -> void:
 		var c: Array = K[rng.randi() % K.size()]; var P: PackedVector3Array = c[0][0]; var q := P[c[1]]; var d := q.distance_to(p); if d > rayon or d < 12.0 or (not partout and (d < 45.0 or (d < 100.0 and jeu.cam.is_position_in_frustum(q)))): continue
 		var x := rng.randf(); var sens := 1 if rng.randf() < 0.5 else -1; var cote := 1.0 if rng.randf() < 0.5 else -1.0; var v := rng.randf_range(1.1, 1.5); var court := x > 0.80
 		for i in (2 if x < 0.42 else 1):
-			var pl := cote * (float(c[0][2]) + (0.0 if i == 0 else 0.75 * (1.0 if float(c[0][2]) > 2.0 and float(c[0][2]) < 3.0 else -1.0))); var s := _sol(q + _travers(P, c[1]) * pl); if s == Vector3.INF or s.y < World.water_y(s.x, s.z) + 0.1: break
+			var file: bool = float(c[0][2]) > 3.2; var pl := cote * (float(c[0][2]) - (0.75 if i == 1 and not file else 0.0)); var de := (P[clampi(int(c[1]) + sens, 0, P.size() - 1)] - q).normalized() * (-1.15 if i == 1 and file else 0.0); var s := _sol(q + de + _travers(P, c[1]) * pl); if s == Vector3.INF or s.y < World.water_y(s.x, s.z) + 0.1: break
 			var g := _neuf(s); g.cle = PRO; g.et = PROMENE; g.lien = c[0]; g.a = c[1]; g.b = sens; g.pl = pl; g.v = (2.9 if court else v); g.an = "course" if court else "marche"; g.o = Vector3.ZERO; n += 1; var w := P[clampi(g.a + sens, 0, P.size() - 1)] - q; g.cap = atan2(-w.x, -w.z)
 			if i == 0 and x > 0.30 and rng.randf() < 0.45 and jeu.faune: g.ch = Faune.chiot(s, rng.randf())
 func _travers(P: PackedVector3Array, i: int) -> Vector3: var d := P[mini(i + 1, P.size() - 1)] - P[maxi(i - 1, 0)]; d.y = 0.0; return d.normalized().cross(Vector3.UP)

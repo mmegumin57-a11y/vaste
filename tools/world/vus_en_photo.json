@@ -58,5 +58,9 @@
 {"p": "val", "m": "THATCH", "x": -1030, "z": -4330, "r": 10, "raison": "corde de paille autour du Grand Cerisier"},
 {"p": "val", "m": "PAINTED", "x": -1418, "z": -4980, "r": 10, "raison": "dessous d'un toit du palais"},
 {"p": "neige", "m": "METAL", "x": -164, "z": -2469, "r": 10, "raison": "garde-corps du tremplin"},
-{"p": "v3n", "m": "STONE", "x": 1149, "z": -1445, "r": 8, "raison": "arches en ruine"}
+{"p": "v3n", "m": "STONE", "x": 1149, "z": -1445, "r": 8, "raison": "arches en ruine"},
+{"p": "cendre_ouest", "m": "ROUTE", "x": 2489, "z": -2106, "r": 10, "raison": "côté de l'entrée du tunnel"},
+{"p": "val_descente", "m": "ROUTE", "x": -523, "z": -3845, "r": 8, "raison": "pied du portique, au bord"},
+{"p": "delta_nord", "m": "ROUTE", "x": -3705, "z": 2886, "r": 12, "raison": "raccord des deux routes, à plat en photo"},
+{"p": "v3n", "m": "MARBLE", "x": 366, "z": -1409, "r": 8, "raison": "flamme dorée sur sa colonne"}
 ]
