@@ -39,7 +39,9 @@ func _traits() -> void:
 func _dessine() -> void:
 	if jeu == null: return
 	var t := clampf(size.y * 0.115, 20.0, 26.0) if ronde else 34.0; var vers: bool = jeu.but != Vector3.INF
-	for r: Dictionary in jeu.reperes: _pion(r.i, r.p, r.c, t, r.get("bord", false) and not vers and not (ronde and jeu.occupe)) # avec un objectif ou en course, plus rien d'autre au bord
+	for r: Dictionary in jeu.reperes:
+		if r.has("petit"): _pion(r.i, r.p, r.c, t * (0.8 if ronde else clampf(3400.0 / ech, 0.42, 0.8)), false); continue
+		_pion(r.i, r.p, r.c, t, r.get("bord", false) and not vers and not (ronde and jeu.occupe)) # avec un objectif ou en course, plus rien d'autre au bord
 	if ronde: _nord()
 	if is_instance_valid(jeu.mien) and jeu.mien != jeu.veh: _pion("voiture", Vector2(jeu.mien.global_position.x, jeu.mien.global_position.z), UI.BLEU, t)
 	if vers: _pion("epingle", Vector2(jeu.but.x, jeu.but.z), UI.VIOLET, t * 1.35)

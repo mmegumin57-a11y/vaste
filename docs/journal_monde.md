@@ -2,6 +2,20 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 29/12/2026 : exploration et douze grands monuments, version V3.6 (Megumin)
+
+- **Pour le joueur** :
+  - **Exploration récompensée** : lieux à découvrir, coffres, longues-vues et balades à bord, enregistrés dans la partie. Tout est dans [EXPLORATION.md](EXPLORATION.md).
+  - **Douze monuments**, un par grande zone vide, chacun avec son terrain modelé, son allée d'arrivée et ses abords : phare, mont, épaves, château, arènes, bibliothèque, jardins, citadelle d'obsidienne, temple, anneau, monastère, lotus.
+  - **Cimeblanche** agrandi (grand-place, rue des Guides, hauts du village, sentier de glace) et **Bourg des Lanternes** au Val des Pétales, avec boutiques, passants et marché flottant.
+  - **Peu de petits décors** : 22 petits lieux seulement, tous différents. Règle à garder : une belle structure plutôt que plein de petites.
+- **Corrigé en testant** : tentes et coffres posés sous l'eau, tonneaux qui flottaient, cloche sans attache, sapins au milieu d'une rue, monastère bâti sur la piste bleue (la course Schuss ne finissait plus).
+- **Contrôles ajoutés** à `tout_verifier.sh` : `verif_noye.py` (rien sous l'eau) et `verif_obst.py traces` (rien de bâti sur une piste de ski ou une course). `socles.py` refuse un monument posé sur une piste.
+- **À savoir** : le phare, les épaves et le mont n'ont pas de route : on y va en bateau, par les airs ou à pied. `grands.vpak` pèse environ 55 Mo.
+- **Touché dans la zone de Livio** : `hud.gd`. Sur téléphone, l'annonce d'un lieu passait sous les boutons et sur la mini-carte ; le texte passe maintenant à la ligne.
+- **Vérifié** : contrôle complet de la carte à zéro (486 km de routes parcourus), 21 courses sur 21, balades, coffres et arrivées regardés en photo de jour et de nuit.
+- **Fluidité** (quatorze lieux) : 126 images par seconde au moins sur PC, 177 au moins en rendu du téléphone sur ce PC. Jamais essayé sur un vrai iPhone.
+
 ## 29/12/2026 : réunion avec le travail de Livio (Megumin)
 
 - **Réuni** : le monde de 12 km (V3.4) avec la conduite selon le sol, les accidents, le feu, les tonneaux, les sons enregistrés, la caméra et les motos de Livio, puis ses bateaux, avions et hélicoptères (vent, pannes, amarrage).

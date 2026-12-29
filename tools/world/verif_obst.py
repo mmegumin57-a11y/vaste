@@ -18,7 +18,11 @@ for d in range(0, 12):
             k = (lo[m, 0] + d) * 6144 + lo[m, 1] + e; o = np.argsort(k); k = k[o]; m = m[o]; u, s = np.unique(k, return_index=True)
             for a, p, q in zip(u, s, list(s[1:]) + [len(m)]): B.setdefault(int(a), []).append(m[p:q])
 B = {k: np.unique(np.concatenate(v)) for k, v in B.items()}
-R = json.load(open(W + 'roads.json', encoding='utf8')); res = []; vide = []
+R = json.load(open(W + 'roads.json', encoding='utf8'))
+if 'traces' in sys.argv: # pistes de ski et courses au sol, au lieu des routes : rien ne doit être bâti dessus
+    sys.argv.remove('traces'); C_ = json.load(open(W + 'courses.json', encoding='utf8')); R = [{'id': 'course ' + k, 't': 'dirt', 'w': 4, 'p': [[v / 100 for v in c['p'][i:i + 3]] for i in range(0, len(c['p']), 3)]} for k, c in C_.items() if k not in ('regate', 'ciel', 'canyon')]
+    R += [{'id': 'piste ' + k, 't': 'dirt', 'w': 20, 'p': v['p']} for k, v in json.load(open(W + 'monuments.json', encoding='utf8'))['pistes'].items()] if isinstance(next(iter(json.load(open(W + 'monuments.json', encoding='utf8'))['pistes'].values())), dict) else [{'id': 'piste ' + k, 't': 'dirt', 'w': 20, 'p': v} for k, v in json.load(open(W + 'monuments.json', encoding='utf8'))['pistes'].items()]
+res = []; vide = []
 for r in R:
     if len(sys.argv) > 1 and r['id'] not in sys.argv[1:]: continue
     p = np.array([q[:3] for q in r['p']], float); s = np.r_[0, np.cumsum(np.hypot(np.diff(p[:, 0]), np.diff(p[:, 2])))]; S = np.arange(1, s[-1], 1.5); C = np.stack([np.interp(S, s, p[:, i]) for i in range(3)], 1); D = np.gradient(C, axis=0); D /= np.hypot(D[:, 0], D[:, 2])[:, None]; hw = r['w'] / 2 - .5; L = np.linspace(-hw, hw, int(hw * 2 / .7) + 1)

@@ -64,6 +64,10 @@ def purger(nom): # ôte les triangles de collision sans surface et les morceaux 
     b[4:8] = struct.pack('<I', len(G2)); b[8:8 + len(G2) * 36] = b''.join(G2); open(W + nom + '.vpak', 'wb').write(b); print('purge', nom, tot, 'triangles nuls')
 def vpak(b): # morceaux d'un paquet
     for k in range(struct.unpack_from('<I', b, 4)[0]): yield (k, *struct.unpack_from('<IiiIIIffI', b, 8 + k * 36))
+def hors_zones(K, Z): # plantes semées : aucune dans une zone dégagée (rues, monuments)
+    U = np.ascontiguousarray(K).reshape(-1).view(np.uint16).reshape(-1, 6); x = U[:, 0] * .1875 - 6144; z = U[:, 2] * .1875 - 6144; m = np.zeros(len(K), bool)
+    for a, b, r in Z: k = np.abs(x - a) < r + 1.5; k[k] = np.hypot(x[k] - a, z[k] - b) < r + 1.5; m |= k
+    print('semis ôtés des zones dégagées', int(m.sum())); return K[~m]
 if mode == 'sol':
     S = np.fromfile(B + 'height_hi.bin', np.uint16).reshape(M, M) / 65535 * 1600 - 310; a = f32('build/v4/hfinal0_base.f32', M); b = f32(E + 'hfinal0.f32', M); U = np.fromfile('build/v4/neuf.u8', np.uint8).reshape(M, M); x = np.arange(M) * 2. - 6144; X, Z = np.meshgrid(x, x)
     r = np.hypot(X - CHATEAU['c'][0], Z - CHATEAU['c'][1]); r2 = np.hypot(X - CAPITALE['c'][0], Z - CAPITALE['c'][1]); G = np.where((r < 480) | ((r2 > 258) & (r2 < CAPITALE['r'] + 8)), b, S + (b.astype(float) - a)); G.astype(np.float32).tofile(E + 'hfinal.f32')
@@ -205,7 +209,7 @@ if mode == 'fin':
     for x0, z0, r0 in J['zones']: ote |= np.hypot(x - x0, z - z0) < r0 + 1.5
     for o0 in ot: ote |= (np.hypot(x - o0[0], z - o0[1]) < 9)
     bn = np.fromfile(E + 'bw2048.u8', np.uint8).reshape(N, N, 9).argmax(-1); neige = o((bn == 3) & gros) & (A[:, 6] < 9) & (h > 380); A[neige, 6] = np.where(np.arange(neige.sum()) % 3, 9, 10); A[neige, 7] = np.clip(A[neige, 7] * .9, 20, 70) # feuillus des anciennes collines devenues domaine skiable : des sapins
-    K = A[~ote]; U = K.reshape(-1).view(np.uint16).reshape(-1, 6); yy = y + dy; U[:, 1] = np.where(ch[~ote], np.round((yy[~ote] + 310) / 1600 * 65535), U[:, 1]); import semis; K = U.view(np.uint8).reshape(-1, 12); K = np.concatenate([K, semis.semer(G, rd, edt(neuf) < 5, np.fromfile(W + 'lake.bin', np.uint8).reshape(768, 768))]) if semis.C else K; K = ages(K); T = J['arbres']; F = np.zeros((len(T), 12), np.uint8); U = F.view(np.uint16)
+    K = A[~ote]; U = K.reshape(-1).view(np.uint16).reshape(-1, 6); yy = y + dy; U[:, 1] = np.where(ch[~ote], np.round((yy[~ote] + 310) / 1600 * 65535), U[:, 1]); import semis; K = U.view(np.uint8).reshape(-1, 12); K = np.concatenate([K, hors_zones(semis.semer(G, rd, edt(neuf) < 5, np.fromfile(W + 'lake.bin', np.uint8).reshape(768, 768)), J['zones'])]) if semis.C else K; K = ages(K); T = J['arbres']; F = np.zeros((len(T), 12), np.uint8); U = F.view(np.uint16)
     for i, t in enumerate(T): U[i, 0] = int((t[0] + 6144) / .1875 + .5); U[i, 1] = int((t[2] - .1 + 310) / 1600 * 65535 + .5); U[i, 2] = int((t[1] + 6144) / .1875 + .5); F[i, 6] = pv.SP.index(t[3]); F[i, 7] = max(1, min(255, int(t[4] * 50 + .5))); F[i, 8] = i * 97 % 256
     print('plantes ôtées %d, plantées %d, relevées %d' % (ote.sum(), len(F), ch.sum())); Q = np.concatenate([K, F]); g = verif_arbres.gene(Q, .5); print('plantes retirées des routes', g.sum()); K = pv.ecrire_arbres(Q[~g]); shutil.copy(B + 'canopee.bin', W + 'canopee.bin'); pv.canopee(K, (-6050, 6050, -6050, 6050))
     # lampes et lueurs

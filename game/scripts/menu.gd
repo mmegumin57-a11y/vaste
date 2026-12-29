@@ -492,7 +492,7 @@ func _p_carte() -> void:
 			elif e.button_index == MOUSE_BUTTON_LEFT:
 				if e.pressed: bouge[0] = 0.0
 				elif bouge[0] < 9.0: _toucher_carte(e.position)
-		carte.centre = carte.centre.clamp(Vector2(-6000, -6000), Vector2(6000, 6000)); carte.rafraichir()); carte.rafraichir.call_deferred(); R.add_child(UI.fondu_bord(false, 150.0, 0.55)); R.add_child(UI.fondu_bord(true, 130.0, 0.5)); _haut("Carte", "Touche un point pour tracer l’itinéraire")
+		carte.centre = carte.centre.clamp(Vector2(-6000, -6000), Vector2(6000, 6000)); carte.rafraichir()); carte.rafraichir.call_deferred(); R.add_child(UI.fondu_bord(false, 150.0, 0.55)); R.add_child(UI.fondu_bord(true, 130.0, 0.5)); _haut("Carte", jeu.explo.resume())
 	var B := UI.colonne(10, [UI.bouton("", "plus", func() -> void: _zoom_carte(0.7, carte.size * 0.5), "nuit", 56), UI.bouton("", "moins", func() -> void: _zoom_carte(1.42, carte.size * 0.5), "nuit", 56), UI.bouton("", "gps", func() -> void: carte.centre = Vector2(p.x, p.z); carte.rafraichir(), "nuit", 56)]); R.add_child(B); UI.ancre(B, Control.PRESET_CENTER_RIGHT, -30, 0)
 	if dans: return
 	var L := UI.ligne(10); for q: Array in LIEUX: L.add_child(UI.bouton(q[0], q[1], func() -> void: _question("%s" % q[0], "Voyage immédiat, avec ton véhicule." if q.size() < 5 else "Plongée immédiate, à bord du Nautile.", "Y aller", func() -> void: voyager(q)), "nuit", 50))
@@ -526,7 +526,7 @@ func voyager(q: Array) -> void: ## déplacement rapide
 func _p_stats() -> void:
 	if dans: _zone(); R.add_child(_fond())
 	_haut("Statistiques"); var p := UI.verre(28, 28, 12); R.add_child(p); p.custom_minimum_size.x = 800; UI.ancre(p, Control.PRESET_CENTER_TOP, 0, 100); var c := UI.colonne(0); p.add_child(c); var s: Dictionary = Sauve.d.stats; var km := float(s.km)
-	var L: Array = [["gps", "Distance parcourue", "", "%.1f km" % km if km < 100.0 else "%s km" % UI.nombre(int(km))], ["vitesse", "Vitesse maximale", "", UI.vitesse(float(s.vmax))], ["drapeau", "Courses terminées", "", UI.nombre(int(s.courses))], ["trophee", "Victoires", "Chaque première place compte", UI.nombre(int(s.victoires))], ["etoile", "Podiums", "Un seul par course et par niveau", "%d sur %d" % [Sauve.podiums(), Courses.C.size() * Courses.NIV.size()]], ["voiture", "Véhicules possédés", "", "%d sur %d" % [(Sauve.d.poss.size() - Sauve.d.admin.size()), Catalogue.V.size()]]]
+	var L: Array = [["gps", "Distance parcourue", "", "%.1f km" % km if km < 100.0 else "%s km" % UI.nombre(int(km))], ["vitesse", "Vitesse maximale", "", UI.vitesse(float(s.vmax))], ["drapeau", "Courses terminées", "", UI.nombre(int(s.courses))], ["trophee", "Victoires", "Chaque première place compte", UI.nombre(int(s.victoires))], ["etoile", "Podiums", "Un seul par course et par niveau", "%d sur %d" % [Sauve.podiums(), Courses.C.size() * Courses.NIV.size()]], ["carte", "Lieux découverts", "Coffres ouverts : %d sur %d" % [Sauve.d.explo.c.size(), jeu.explo.coffres.size()], "%d sur %d" % [jeu.explo.trouves(), jeu.explo.lieux.size()]], ["voiture", "Véhicules possédés", "", "%d sur %d" % [(Sauve.d.poss.size() - Sauve.d.admin.size()), Catalogue.V.size()]]]
 	for i in L.size():
 		if i > 0: var h := ColorRect.new(); h.color = Color(1, 1, 1, 0.08); h.custom_minimum_size.y = 1; c.add_child(h)
 		var q: Array = L[i]; var t := UI.colonne(-1, [UI.texte(q[1], 20, 600)]); t.alignment = BoxContainer.ALIGNMENT_CENTER; if q[2] != "": t.add_child(UI.texte(q[2], 15, 500, UI.GRIS))

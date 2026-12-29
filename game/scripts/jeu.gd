@@ -18,6 +18,7 @@ var rivaux: Array = []
 var libre := true
 var phares_m := -1 # -1 automatique, 0 éteint, 1 allumé
 var gt := 0.0
+var explo: Exploration
 var autres: Array = [] # modules : trafic, foule, courses... (maj(dt), vehicules())
 var t_msg := 0.0
 var mode_pied := 0
@@ -48,7 +49,7 @@ func _ready() -> void:
 	for r: Array in [["garage", J.garage.door, UI.BLEU, true], ["etoile", J.soleil, UI.OR, false], ["etoile", J.astro, UI.VIOLET, false], ["etoile", J.fort, UI.ROUGE, false], ["avion", J.piste.a, Color(0.35, 0.40, 0.48), false], ["drapeau", [2450, 7, 2105], Color(0.12, 0.13, 0.16), false], ["drapeau", [-130, 5, 3560], Color(0.12, 0.13, 0.16), false], ["neige", [30, 408, -2480], UI.BLEU, false], ["neige", [-700, 720, -2800], UI.BLEU, false], ["ancre", [2060, -44, 3600], UI.BLEU, false], ["ancre", [2760, -150, 3764], UI.BLEU, false], ["ancre", [3240, -122, 3500], UI.BLEU, false], ["etoile", [1960, 106, 800], UI.OR, false], ["etoile", [3130, 101, 15], UI.ROUGE, false]]: reperes.append({"i": r[0], "p": Vector2(r[1][0], r[1][2]), "c": r[2], "bord": r[3]})
 	var g: Array = J.garage.spawn; main.sol.force(Vector3(g[0], g[1], g[2])); joueur.placer(Vector3(g[0] + 3.2, g[1] + 0.2, g[2] + 2.0), PI); livrer(Sauve.d.actif, Vector3(g[0], g[1] + 0.5, g[2]), PI); cam.suivre(joueur); souris(true)
 	Mes.etape("jeu : véhicule")
-	trafic = Trafic.new(); trafic.jeu = self; main.add_child(trafic); foule = Foule.new(); foule.jeu = self; main.add_child(foule); inter = Interieur.new(self); main.add_child(inter); courses = Courses.new(); courses.jeu = self; main.add_child(courses); auv = AuVolant.new(self); faune = Faune.new(); faune.jeu = self; main.add_child(faune); evenements = Evenements.new(); evenements.jeu = self; main.add_child(evenements); alentours = Alentours.new(); alentours.jeu = self; main.add_child(alentours); spectacles = Spectacles.new(); spectacles.jeu = self; main.add_child(spectacles); autres = [trafic, foule, faune, evenements, alentours, spectacles, courses]; menu = Menu.new(); menu.jeu = self; add_child(menu); var so := Sons.new(); so.jeu = self; add_child(so); appliquer_reglages(); var ba := Balises.new(); ba.jeu = self; main.add_child(ba)
+	trafic = Trafic.new(); trafic.jeu = self; main.add_child(trafic); foule = Foule.new(); foule.jeu = self; main.add_child(foule); inter = Interieur.new(self); main.add_child(inter); courses = Courses.new(); courses.jeu = self; main.add_child(courses); auv = AuVolant.new(self); faune = Faune.new(); faune.jeu = self; main.add_child(faune); evenements = Evenements.new(); evenements.jeu = self; main.add_child(evenements); alentours = Alentours.new(); alentours.jeu = self; main.add_child(alentours); spectacles = Spectacles.new(); spectacles.jeu = self; main.add_child(spectacles); explo = Exploration.new(); explo.jeu = self; main.add_child(explo); autres = [trafic, foule, faune, evenements, alentours, spectacles, courses, explo]; menu = Menu.new(); menu.jeu = self; add_child(menu); var so := Sons.new(); so.jeu = self; add_child(so); appliquer_reglages(); var ba := Balises.new(); ba.jeu = self; main.add_child(ba)
 	Mes.etape("jeu : trafic, menu, sons")
 	if Cmd.tactile: tactile = Tactile.new(); tactile.jeu = self; add_child(tactile)
 	if not essai or "--titre" in OS.get_cmdline_user_args(): menu.titre()
@@ -352,6 +353,7 @@ func _activite(peut_voler: bool) -> String: ## départ de course ou porte du gar
 	if courses.etat != "" or occupe: return ""
 	if veh == null: var po: Array = inter.porte_pres(pos()); if not po.is_empty(): hud.proposer("E", "Entrer · " + str(po[5])); return "salle"
 	var p := pos(); var g: Array = Lieux.mon().garage.door; var d := Vector2(p.x - float(g[0]), p.z - float(g[2])).length(); var lent := veh == null or veh.linear_velocity.length() < 22.0
+	var ex := explo.chercher(p); if ex != "": hud.proposer("E", ex); return "explo"
 	if d > 16.0: porte_ok = true
 	if d < 7.0 and porte_ok and lent and absf(p.y - float(g[1])) < 6.0: porte_ok = false; menu.entrer_garage(); return ""
 	if d < 16.0 and lent and not peut_voler: hud.proposer("E", "Entrer au garage"); return "garage"
@@ -361,6 +363,7 @@ func _activite(peut_voler: bool) -> String: ## départ de course ou porte du gar
 	return ""
 func _entrer(l: String) -> void:
 	if l == "garage": menu.entrer_garage(); return
+	if l == "explo": explo.agir(); return
 	if l == "salle": inter.entrer(inter.porte_pres(pos())); return
 	menu.c_id = l; menu.c_vid = ""; menu.ouvrir("courses")
 func _notification(q: int) -> void:

@@ -9,7 +9,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 - **Version PC** : complète et jouable. Les 21 courses se terminent et la physique est contrôlée.
 - **Version iPhone** : page web complète, jouée au doigt dans un navigateur réglé comme un iPhone. **Jamais essayée sur un vrai iPhone** : c'est la première chose à faire.
 - **Règles pour rendre le monde vivant** (reproches des joueurs, idées à suivre) : `docs/INSPIRATIONS.md`, à lire avant d'ajouter un lieu.
-- **Monde de 12 km** (branche `agrandir-regions`) : Val des Pétales, Champs de Cendre, Désert de Sel, Rizières de Céladon, Delta de la Sylve, Landes d'Argent ; casino, stade, musée, opéra, saisons. Refait sur le PC de Jules seulement (`build/v4`). Version jouable : V3.5 (réunie avec les accidents, motos, bateaux et avions de Livio).
+- **Monde de 12 km** (branche `agrandir-regions`) : Val des Pétales, Champs de Cendre, Désert de Sel, Rizières de Céladon, Delta de la Sylve, Landes d'Argent ; casino, stade, musée, opéra, saisons. Refait sur le PC de Jules seulement (`build/v4`). Version jouable : V3.6 (V3.5 plus l'exploration et les douze monuments, branche `exploration`).
 - **Carte V3** : autoroute en boucle, pistes, domaine skiable, circuit de Nacre, désert agrandi, océan profond, structures dans tous les biomes. Tout est dans `docs/V3.md`.
 - **Adresse publique** : https://mmegumin57-a11y.github.io/vaste-iphone/ (dépôt `vaste-iphone`). `bash tools/en_ligne.sh` la met à jour, avec l'accord de la personne.
 - **La suite** : les tâches prêtes, partagées en deux zones, sont dans `docs/EQUIPE.md`. Si la personne ne sait pas par quoi commencer, propose-lui la première tâche libre de sa zone.
@@ -52,6 +52,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Paysage | `terrain.gd`, `water.gd`, `veg.gd`, `bati.gd` (routes, ville, monuments), `fond.gd` (sous la mer), `vivant.gd` et `vivant_v3.gd` (tout ce qui bouge), `abysse.gd` (grand fond), `faune.gd` (animaux), `evenements.gd` (dauphins, feu d'artifice), `alentours.gd` (vols, papillons autour du joueur), `spectacles.gd` (arc-en-ciel, étoiles filantes, lanternes, tourbillons, lave), `lampes.gd` |
 | Ciel, temps, image | `atmos.gd`, `voute.gd`, `meteo.gd`, `cinema.gd`, `occlusion.gd`, `purge.gd`, `qualite.gd` |
 | Véhicules | `vehicule.gd` (physique), `deuxroues.gd` (motos : roues levées, chute, figures), `avaries.gd` (bateaux, avions, hélicoptères : vent, pannes, amarrage), `sols.gd` (adhérence, bosses et nature du sol), `conduite.gd` (réglages de conduite), `modele.gd` (apparence), `habitacle.gd` (vue conducteur), `effets.gd`, `feu.gd` (huile, fumée et feu du moteur), `debris.gd` (pièces arrachées), `catalogue.gd` (fiches) |
+| Exploration | `exploration.gd` (lieux à découvrir, coffres, longues-vues, balades à bord ; partie enregistrée dans `Sauve.d.explo`), voir `docs/EXPLORATION.md` |
 | Circulation, piétons, public | `trafic.gd`, `foule.gd` (ville, villages, promeneurs de campagne), `public.gd`, `pilote.gd` |
 | Courses | `courses.gd`, `course_hud.gd`, `decor.gd`, `balises.gd` |
 | Menus et progression | `menu.gd`, `garage.gd`, `gacha.gd`, `sauve.gd`, `ui.gd`, `hud.gd`, `carte_vue.gd` |
@@ -69,6 +70,8 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Carte V3, sur le PC de Jules seulement | `bash tools/world/v3/tout.sh` (voir `docs/V3.md`) |
 | Contrôler que chaque morceau de décor est rangé dans la bonne case (sinon : ni sol solide ni détails de près) | `python tools/world/verif_cellules.py` (déjà dans `tout_verifier.sh`) |
 | Compter ce qui bouge en 44 endroits (passants, animaux, voitures, vols) | `bash tools/jeu.sh tools/jeux/vie_mesure0.json` et `vie_mesure1.json`, lignes `VIE` |
+| Mesurer les zones vides, puis les remplir de lieux à découvrir | `PYTHONUTF8=1 python tools/world/vides_carte.py`, puis `MONDE=build/v4/w node tools/world/v3/terres_bat.mjs secrets` et `bash tools/world/v3/tout.sh fin tel` |
+| Modeler le terrain autour des douze grands monuments (`grands.json`), puis les bâtir | `bash tools/world/v3/tout.sh socles`, `MONDE=build/v4/w node tools/world/v3/terres_bat.mjs grands`, puis `attraits`, `secrets` et `tout.sh fin tel` (voir `docs/EXPLORATION.md`) |
 | Contrôler les arbres et rochers sur les routes | `python tools/world/verif_arbres.py` |
 | Contrôler que rien n'est posé sur une rue de Port-Solane, et que deux structures ne se rentrent pas dedans (déjà dans `tout_verifier.sh`) | `python tools/world/verif_rues.py`, `python tools/world/verif_chevauche.py` |
 | Se promener à hauteur de joueur dans 32 lieux, quatre regards chacun | `bash tools/jeu.sh tools/jeux/visite_joueur_jour0.json` (puis `jour1`, `nuit0`, `nuit1`) |
