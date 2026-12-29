@@ -110,4 +110,4 @@ func _diriger(v: Vector2) -> void:
 		var q := v.limit_length(62.0) / 62.0; var z := q.normalized() * maxf(q.length() - 0.12, 0.0) / 0.88; Cmd.tact.x = z.x; _socle(ancre, v.limit_length(62.0))
 		if mode == "vol": Cmd.tact.gaz = maxf(-z.y, 0.0); Cmd.tact.frein = maxf(z.y, 0.0)
 		else: Cmd.tact.y = z.y
-	else: var x := clampf(v.x / 80.0, -1.0, 1.0); Cmd.tact.x = signf(x) * maxf(absf(x) - 0.05, 0.0) / 0.95; _socle(ancre, Vector2(x * 80.0, 0.0))
+	else: var x := clampf(v.x / 80.0, -1.0, 1.0); Cmd.tact.x = signf(x) * maxf(absf(x) - 0.05, 0.0) / 0.95; var mo: bool = jeu.veh != null and jeu.veh.genre == "moto"; Cmd.tact.y = signf(v.y) * clampf((absf(v.y) - 50.0) / 40.0, 0.0, 1.0) if mo else 0.0; _socle(ancre, Vector2(x * 80.0, clampf(v.y, -26.0, 26.0) * float(mo and absf(v.y) > 50.0)))

@@ -11,6 +11,12 @@ const CAM_COUP := 11.0 # coup de champ quand le turbo part : la vue s'ouvre d'un
 const CAM_ECHAPPE := 1.5 # mètres que la voiture prend sur la caméra au même instant
 const CAM_PENCHE := 0.0042 # horizon qui penche en virage, par m/s² (motos : le double)
 const CAM_BASSE := 0.095 # la caméra descend vers la route avec la vitesse (radians)
+# motos
+const CABRE_EQ := 0.95 # point d'équilibre en roue arrière (radians)
+const CABRE_MAX := 1.22 # au-delà, la moto se retourne
+const CHUTE_ADHERENCE := [9.0, 1.14, 1.03] # part de l'adhérence demandée qui fait glisser : simple, normale, réaliste
+const FIGURE_TANGAGE := 9.5 # force des saltos
+const RECEPTION := 0.80 # écart avec le sol encore rattrapé à la réception (radians)
 const CAM_CHOC := 0.07 # secousse par unité de force de choc
 const CAM_GLISSE := 0.62 # en dérapage, part du regard tournée vers la direction réelle (0 = suit l'avant de la voiture)
 const DERAPE_TENUE := 3.4 # vitesse à laquelle la voiture prend l'angle de dérapage voulu
