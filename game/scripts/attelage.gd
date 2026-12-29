@@ -18,7 +18,7 @@ func phys(dt: float) -> void:
 	if nus: _debut()
 	pp = pt; pmp = pm; var B := v.global_basis; var up := B.y; var f := -B.z; var fh := avant(); var vel := v.linear_velocity; var w := v.angular_velocity; var g := 9.81; var m := v.mass; var gp := v.global_position; var com := v.global_transform * v.center_of_mass; var on := float(v.joueur and v.moteur_on)
 	var kk := m * g / (2.0 * v.det); var zz := 1.0 * sqrt(kk * m / 2.0); v.au_sol = 0; var N: Array[float] = [v._susp(dt, 0, kk, zz), v._susp(dt, 1, kk, zz)]
-	var rd := World.route(gp.x, gp.z); var bio := World.biome(gp.x, gp.z); v.surface = 0 if rd < 0.3 or v.dur else (2 if bio in [2, 6] else (3 if bio == 3 and gp.y > 300.0 else 1)); var mu: float = [0.80 - 0.14 * v.mouille, 0.58, 0.47, 0.34][v.surface] * v.c.grip; var mt: float = [1.05 - 0.15 * v.mouille, 0.88, 0.74, 0.55][v.surface] * v.c.grip; var res: float = [0.012, 0.030, 0.050, 0.045][v.surface]
+	v._sous(v.sty[0]); var ps: float = v.smu[0] / float(lerpf(Sols.T[v.sol][0], Sols.T[v.sol][1], v.c.off)) * (1.0 if v.sol != Sols.PISTE else 1.12); var mu: float = [0.80, 0.58, 0.47, 0.34][v.surface] * v.c.grip * ps; var mt: float = [1.05, 0.88, 0.74, 0.55][v.surface] * v.c.grip * ps; var res: float = [0.012, 0.030, 0.050, 0.045][v.surface]
 	# motos
 	var P := cap(pt); var pg := -droite(pt); var H := hitch(); var vh := vel + w.cross(H - com); var dp := wrapf(pm - pt, -PI, PI); var av := absf(ut); var pw: float = v.c.kw * 1000.0 * v.facteur; if v.turbo and v.nitro > 0.02 and v.gaz > 0.2: v.pousse = true
 	var F := v.gaz * on * minf(pw / maxf(av, 5.0), mt * MT * g * 0.62) - signf(ut) * v.frein * float(ut > 0.6) * mt * MT * g * 0.85 - ut * av * pw / pow(v.vtop, 3.0) - signf(ut) * minf(res * (MT + m) * g, av * MT / dt * 0.3)

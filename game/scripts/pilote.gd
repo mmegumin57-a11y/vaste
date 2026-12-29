@@ -32,15 +32,18 @@ static func course(ve: Vehicule, T: Dictionary, niv := 0.9) -> Pilote: ## T : tr
 	var p := Pilote.new(); p.v = ve; p.P = T.P; p.W = T.W; p.E = T.E; p.boucle = T.b; p.niveau = niv; p._profil(); ve.add_child(p); return p
 static func neuf(ve: Vehicule, pts: PackedVector3Array, b := false, niv := 0.9) -> Pilote:
 	var p := Pilote.new(); p.v = ve; p.P = Reseau.lisse(pts, 4.0, b); p.boucle = b; p.niveau = niv; p._profil(); ve.add_child(p); p.i = Reseau.proche(p.P, ve.global_position) if ve.is_inside_tree() else 0; return p
-var mu_ := 1.0
+var mu_ := 1.0; var hum_ := 0.0 # humidité du sol pour laquelle l'allure a été calculée
+var ray := PackedFloat32Array() # rayon de chaque virage
 func _ready() -> void: if v and "--course" in " ".join(OS.get_cmdline_user_args()): v.choc.connect(func(f: float, q: Vector3) -> void: if f > 4.0: var a := P[_k(i)]; var d := (P[_k(i + 1)] - a).normalized(); var g := q - a; journal.append([_k(i), int(v.vit * 3.6), "choc %.0f" % f, v.id, "av%.1f lat%.1f h%.1f auto%.1f" % [g.dot(d), g.dot(d.cross(Vector3.UP).normalized()) + (E[_k(i)] if not E.is_empty() else 0.0), g.y - d.y * g.dot(d), (v.global_position - a).dot(d.cross(Vector3.UP).normalized()) + (E[_k(i)] if not E.is_empty() else 0.0)]]))
 func _profil() -> void: ## vitesse possible en chaque point : adhérence en virage, puis freinage à l'avance (ellipse d'adhérence)
-	var n := P.size(); prof.resize(n); vir.resize(n); var mu: float = v.c.grip * niveau * (0.88 if v.genre == "moto" else 1.0); mu_ = mu; rentre = 0.26 if v.genre == "moto" else clampf((float(v.d.get("la", 1.9)) * 0.5 - 0.85) / 3.4 + 0.05, 0.05, 0.3)
+	var n := P.size(); prof.resize(n); vir.resize(n); ray.resize(n); hum_ = Sols.hum; var A := PackedFloat32Array(); A.resize(n); var terrestre := v.genre in ["voiture", "quad", "moto"]; var mu: float = v.c.grip * niveau * (0.88 if v.genre == "moto" else 1.0); mu_ = mu; rentre = 0.26 if v.genre == "moto" else clampf((float(v.d.get("la", 1.9)) * 0.5 - 0.85) / 3.4 + 0.05, 0.05, 0.3)
 	for k in n:
-		var a := P[_k(k - 3)]; var b := P[k]; var c := P[_k(k + 3)]; var u := Vector2(b.x - a.x, b.z - a.z); var w := Vector2(c.x - b.x, c.z - b.z); var an := absf(u.angle_to(w)); var r := u.length() / maxf(an, 0.0004); vir[k] = sqrt(mu * 9.81 * r); prof[k] = minf(vir[k], v.vtop * 1.2)
+		var a := P[_k(k - 3)]; var b := P[k]; var c := P[_k(k + 3)]; var u := Vector2(b.x - a.x, b.z - a.z); var w := Vector2(c.x - b.x, c.z - b.z); var an := absf(u.angle_to(w)); var r := u.length() / maxf(an, 0.0004); A[k] = mu; ray[k] = r
+		if terrestre and not Sols._p.is_empty(): Sols.lire(b, b.y > World.height(b.x, b.z) + 1.2, v.c.off); A[k] = mu * Sols.mu * (1.0 - 0.18 * Sols.flaque) * (1.0 - 0.20 * Sols.mou) # sol mou : la voiture élargit, il faut de la marge
+		vir[k] = sqrt(A[k] * 9.81 * r); prof[k] = minf(vir[k], v.vtop * 1.2)
 	for tours in 2:
 		for k in range(n - 1, -1, -1):
-			var s := prof[_k(k + 1)] if k + 1 < n or boucle else (999.0 if not boucle else 0.0); var q := minf(s / vir[k], 1.0); prof[k] = minf(prof[k], sqrt(s * s + 2.0 * mu * 7.4 * 4.0 * sqrt(maxf(1.0 - q * q * q * q, 0.05))))
+			var s := prof[_k(k + 1)] if k + 1 < n or boucle else (999.0 if not boucle else 0.0); var q := minf(s / vir[k], 1.0); prof[k] = minf(prof[k], sqrt(s * s + 2.0 * maxf(A[k] * 7.4 - 9.81 * clampf((P[k].y - P[_k(k + 1)].y) * 0.25, 0.0, 0.3) * clampf((mu - A[k]) / mu * 3.0, 0.0, 1.0), 1.2) * 4.0 * sqrt(maxf(1.0 - q * q * q * q, 0.05))))
 func _k(k: int) -> int: return posmod(k, P.size()) if boucle else clampi(k, 0, P.size() - 1)
 func pt(k: int, e := 0.0) -> Vector3:
 	var a := P[_k(k)]; if e == 0.0: return a
@@ -48,6 +51,7 @@ func pt(k: int, e := 0.0) -> Vector3:
 	return a + d.normalized().cross(Vector3.UP) * e
 func _physics_process(dt: float) -> void:
 	if not actif or not is_instance_valid(v): return
+	if absf(Sols.hum - hum_) > 0.34: _profil() # la pluie arrive ou la route sèche : l'allure est recalculée
 	if rail: _sur_rail(dt); return
 	var p := v.global_position; var n := P.size()
 	for z in 12: # avance sur la trajectoire
@@ -56,8 +60,8 @@ func _physics_process(dt: float) -> void:
 	if not boucle and i >= n - 3: fini = true
 	elan += dt; ecart_c = move_toward(ecart_c, ecart, dt * lerpf(0.5, 2.2, smoothstep(3.0, 8.0, elan)))
 	if fant > 0.0: _fantome(dt)
-	var mo := v.genre == "moto"; var rm := 99.0; for j in 5: rm = minf(rm, vir[_k(i + j)])
-	rm = rm * rm / (mu_ * 9.81); var a0 := P[_k(i)]; var a1 := P[_k(i + 1)]; var t0 := clampf((p - a0).dot(a1 - a0) / maxf((a1 - a0).length_squared(), 0.01), 0.0, 1.0); var dl := minf(maxf(5.0 + absf(v.vit) * (0.42 if not mo else 0.78), 8.0), sqrt(3.4 * rm) + 1.7) # visée raccourcie dans les épingles pour ne pas couper le virage
+	var mo := v.genre == "moto"; var rm := 99.0; for j in 5: rm = minf(rm, ray[_k(i + j)])
+	rm = maxf(rm, 1.0); var a0 := P[_k(i)]; var a1 := P[_k(i + 1)]; var t0 := clampf((p - a0).dot(a1 - a0) / maxf((a1 - a0).length_squared(), 0.01), 0.0, 1.0); var dl := minf(maxf(5.0 + absf(v.vit) * (0.42 if not mo else 0.78), 8.0), sqrt(3.4 * rm) + 1.7) # visée raccourcie dans les épingles pour ne pas couper le virage
 	var fi := i + t0 + clampf(dl / 4.0, 1.2, 22.0); var c := ptm(int(fi)).lerp(ptm(int(fi) + 1), fi - floorf(fi)); var l := v.global_transform.affine_inverse() * c; var an := atan2(l.x, -l.z)
 	if not mo: an = lerpf(atan(2.0 * v.emp * sin(an) / dl) * 1.3 / 1.9, an, smoothstep(16.0, 42.0, rm))
 	var smax := minf(0.62, atan(v.emp * v.c.grip * 10.8 / maxf(v.vit * v.vit, 1.0)) + 0.125); v.dir = clampf(an * 1.9 / smax, -1.0, 1.0)

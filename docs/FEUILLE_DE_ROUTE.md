@@ -35,7 +35,7 @@ Les bugs et le tracé des routes passent en premier : agrandir ou décorer une r
 | --- | --- | --- | --- |
 | B1 | Passer tous les véhicules en revue, un par un : forme, intérieur, lumières, défauts visibles | G | fait |
 | B2 | Sons de moteur reconnaissables, échappement, pneus, chocs, intérieur | M | |
-| B3 | Conduite : poids, freinage, pluie, neige, terre, boue, sauts, remorques | M | |
+| B3 | Conduite : poids, freinage, pluie, neige, terre, boue, sauts, remorques | M | fait, sauf remorques |
 | B4 | Accidents : tôle, vitres, roues arrachées, tonneaux, feu, pièces qui traînent | G | |
 | B5 | Motos : chute de Rato, roue arrière, roue avant, dérapage | M | |
 | B6 | Bateaux, avions, hélicoptères : même niveau de finition que les voitures | M | |
@@ -276,7 +276,7 @@ Fini quand Livio et Megumin reconnaissent dix véhicules sans regarder.
 - Pluie, flaques, neige, glace, boue, sable, terre
 - Sauts et réceptions qui écrasent la suspension
 - Remorques et charges lourdes
-- Bug connu : le Nomade reste bloqué dans une pente de 32°
+- Nomade bloqué à 32° : vérifié, c'était une paroi de 55°, pas un défaut
 - Réglage de l'aide : simple, normal, réaliste
 
 Fini quand on sent la différence de sol sans regarder l'écran.

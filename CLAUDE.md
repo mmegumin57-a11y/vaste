@@ -50,7 +50,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Point d'entrée, chef d'orchestre | `main.gd`, `jeu.gd`, `world.gd` (altitude, routes, constantes) |
 | Paysage | `terrain.gd`, `water.gd`, `veg.gd`, `bati.gd` (routes, ville, monuments), `fond.gd` (sous la mer), `vivant.gd` et `vivant_v3.gd` (tout ce qui bouge), `abysse.gd` (grand fond), `faune.gd` (animaux), `evenements.gd` (dauphins, feu d'artifice), `lampes.gd` |
 | Ciel, temps, image | `atmos.gd`, `voute.gd`, `meteo.gd`, `cinema.gd`, `occlusion.gd`, `purge.gd`, `qualite.gd` |
-| Véhicules | `vehicule.gd` (physique), `modele.gd` (apparence), `habitacle.gd` (vue conducteur), `effets.gd`, `catalogue.gd` (fiches) |
+| Véhicules | `vehicule.gd` (physique), `sols.gd` (adhérence, bosses et nature du sol), `conduite.gd` (réglages de conduite), `modele.gd` (apparence), `habitacle.gd` (vue conducteur), `effets.gd`, `catalogue.gd` (fiches) |
 | Circulation, piétons, public | `trafic.gd`, `foule.gd`, `public.gd`, `pilote.gd` |
 | Courses | `courses.gd`, `course_hud.gd`, `decor.gd`, `balises.gd` |
 | Menus et progression | `menu.gd`, `garage.gd`, `gacha.gd`, `sauve.gd`, `ui.gd`, `hud.gd`, `carte_vue.gd` |
@@ -96,7 +96,7 @@ Repère du monde : x vers l'est, z vers le sud, de −4096 à 4096. Altitudes co
 - `bash tools/verif.sh` après chaque modification de script. Il ne voit pas les erreurs de shader : cherche `SHADER ERROR` dans la sortie de `jeu.sh`.
 - `bash tools/tout_verifier.sh` après chaque changement du monde ou des routes : eau, rivière, trous, marches, objets sur la chaussée, et une voiture qui parcourt toutes les routes dans les deux sens. La liste des défauts s'écrit dans `docs/DEFAUTS_CARTE.md` : elle doit rester vide. Un objet surélevé normal, vérifié en photo, se note dans `tools/world/vus_en_photo.json`.
 - `bash tools/jeu.sh tools/jeux/s1.json` rejoue une partie écrite étape par étape et range les captures dans `build/jeu/`. `GL=1 PLUS=--tel` la rejoue avec le rendu du téléphone. Les étapes possibles sont décrites en tête de `scenario.gd`. **Regarde toujours les images produites.**
-- `bash tools/essai.sh route route2 route3 air eau bosse` contrôle la physique, sans affichage. `glisse:mistral,brutus` contrôle les façons de partir en dérapage, `accident:` les chocs.
+- `bash tools/essai.sh route route2 route3 air eau bosse` contrôle la physique, sans affichage. `glisse:mistral,brutus` contrôle les façons de partir en dérapage, `accident:` les chocs. `sols:mistral`, `pente:`, `saut:`, `modes:` et `nature` contrôlent la conduite selon le sol (`essai_sols.gd`).
 - `bash tools/courses_essai.sh cala nuit` fait courir des pilotes automatiques. Une course modifiée doit se terminer.
 - `bash tools/essai_web.sh tools/jeux/nav_depart.json --tel` joue la version iPhone dans un navigateur sans fenêtre et mesure la fluidité. Avec `GPU=intel`, il utilise la petite puce graphique du processeur, plus proche d’un iPhone. Avec `DOSSIER="Vaste - iPhone" SANS=1` en plus, il joue la version livrée elle-même.
 - `python tools/cartes_cmp.py`, après `carte_gl.json` (avec `GL=1 PLUS=--tel`) et `carte_pc.json`, compare les couleurs des deux rendus.

@@ -32,7 +32,7 @@ func _vehicule(dt: float, r: Vector2, v: Vehicule) -> void:
 		if coupe: lac = v.global_rotation.y
 		lac = wrapf(lac - r.x - v.dir * dt * 0.75 * smoothstep(0.6, 1.6, repos), -PI, PI); v.vise = lac; r.x = 0.0; yaw = 0.0
 	yaw = wrapf(yaw - r.x, -PI, PI); pit = clampf(pit - r.y, -1.1, 0.9); if repos > 1.4 and s > 2.0 or arriere: yaw = lerp_angle(yaw, 0.0, 1.0 - exp(-dt * 3.0)); pit = lerpf(pit, 0.0, 1.0 - exp(-dt * 3.0))
-	var ref := 95.0 if v.genre != "avion" else v.vtop * 0.9; var k := clampf(s / ref, 0.0, 1.25); var sh: float = trauma * trauma * 0.35 + pow(k, 1.7) * Conduite.CAM_TREMBLE + (Conduite.CAM_SOL if v.surface > 0 and v.au_sol > 0 else 0.0) * minf(s / 15.0, 1.0) + v.buffet * 0.05; sh *= k_sec
+	var ref := 95.0 if v.genre != "avion" else v.vtop * 0.9; var k := clampf(s / ref, 0.0, 1.25); var sh: float = trauma * trauma * 0.35 + pow(k, 1.7) * Conduite.CAM_TREMBLE + Conduite.CAM_SOL * float(Sols.T[v.sol][5]) * 50.0 * float(v.au_sol > 0) * minf(s / 15.0, 1.0) + v.buffet * 0.05; sh *= k_sec
 	if mode == 2:
 		_hab(true); hab.maj(dt, env_retro); var e := hab.oeil; var B := X.basis; var la := B.transposed() * acc; e += Vector3(clampf(-la.x * 0.0022, -0.05, 0.05), clampf(-la.y * 0.0012, -0.03, 0.03), clampf(-la.z * 0.0022, -0.05, 0.05))
 		if v.genre == "moto" or v.genre == "motovolante": B = B.orthonormalized().slerp(Basis.looking_at(f, Vector3.UP), 0.60)
