@@ -79,6 +79,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Véhicules | `cd tools/vehicles && python garage_cars.py && python cockpit.py` |
 | Pièces de l’atelier et moteurs (après un changement de voiture) | `cd tools/vehicles && python atelier.py` ; jantes : `jantes_atelier.py` dans Blender |
 | Portes, verrières et trappes qui s’ouvrent (après un changement de carrosserie) | `cd tools/vehicles && PYTHONUTF8=1 python portes.py`, puis `python tools/alleger.py geo` |
+| Place des feux et commandes tenues par Rato (après un changement de carrosserie, de volant, de guidon ou de manche) | `cd tools/vehicles && PYTHONUTF8=1 python feux.py && PYTHONUTF8=1 python prises.py` |
 | Garage (pièce, lumière, logo) | `python tools/blender/atelier_images.py`, puis `atelier_decor.py -- cuire` dans Blender |
 | Voitures de circulation | `tools/vehicles/peaux.py`, puis `lointain.py` |
 | Passants | `tools/persos/perso.py` |

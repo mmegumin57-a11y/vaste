@@ -37,7 +37,7 @@ func _monter(lod: int) -> void:
 			appui = {5: 1.15, 4: 0.55, 3: 0.35}[int(c.etoiles)] * (2.6 if c.son == "f1" else (1.7 if id == "tempest" else 1.0)) * (1.0 - 0.7 * c.off)
 		"moto":
 			emp = absf(wp[0].z - wp[1].z); center_of_mass = Vector3(0, 0.46, 0.0); det = lerpf(0.09, 0.22, c.off); deb = lerpf(0.14, 0.30, c.off); _etrave(L * 0.37)
-		"avion": center_of_mass = Vector3(0, (wp[0].y + 0.75) if wp.size() > 0 else 1.1, 0.15); det = 0.16; deb = 0.25; _boite(Vector3(1.1, 1.3, L * 0.86), Vector3(0, H * 0.42, 0)); _boite(Vector3(W * 0.94, 0.16, 1.3), Vector3(0, H * 0.45, 0.2)); emp = 3.0
+		"avion": center_of_mass = Vector3(0, (wp[0].y + 0.75) if wp.size() > 0 else 1.1, 0.15); det = 0.16; deb = 0.25; var bq := 0.18 if d.has("assiette") else 0.0; _boite(Vector3(1.1, 1.3 - bq * 2.0, L * 0.86), Vector3(0, H * 0.42 + bq, 0)); _boite(Vector3(W * 0.94, 0.16, 1.3), Vector3(0, H * 0.45, 0.2)); emp = 3.0
 		"helico": center_of_mass = Vector3(0, H * 0.42, 0); det = 0.10; deb = 0.2; _boite(Vector3(W * 0.7, H * 0.5, L * 0.42), Vector3(0, H * 0.40, -L * 0.12)); _boite(Vector3(0.4, 0.5, L * 0.5), Vector3(0, H * 0.6, L * 0.32))
 		"motovolante": center_of_mass = Vector3(0, 0.5, 0); _boite(Vector3(1.0, 0.55, L * 0.9), Vector3(0, 0.62, 0)); en_vol = true
 		_:
@@ -316,4 +316,22 @@ func _m_process(dt: float) -> void:
 	if m.pieces.has("fourche"): var f: Node3D = m.pieces.fourche; f.basis = Basis(Vector3(0, 0.92, 0.40).normalized(), -braq * 1.1); if n > 0: var pv: Array = d.pivot; var o := Vector3(pv[0], pv[1], pv[2]); m.roues[0].position = o + f.basis * (wp[0] - o) + Vector3(0, comp[0] - det * R.det, 0); m.roues[0].basis = f.basis
 	if m.pieces.has("rotor"): spin = fmod(spin + dt * spool * 34.0, TAU); m.pieces.rotor.rotation.y = spin; m.pieces.rotorq.rotation.z = spin * 5.0
 	if m.pieces.has("helice"): spin = fmod(spin + dt * (6.0 + 70.0 * regime) * float(moteur_on), TAU); m.pieces.helice.rotation.z = spin
+	if d.has("train"): _rentre(dt)
+	_signaux(dt)
 	m.maj(self, dt)
+var tr_k := 0.0; var tr_but := 0.0 # train : 0 sorti, 1 rentré
+func _rentre(dt: float) -> void: ## le train rentre après le décollage et ressort de lui-même à l'approche du sol
+	var hs := gp_sol()
+	if au_sol > 0 or hs < 5.0 or hs < 90.0 and vit < 92.0 and linear_velocity.y < 1.0: tr_but = 0.0
+	elif hs > 9.0 and (linear_velocity.y > 1.0 or vit > 100.0): tr_but = 1.0
+	if tr_k != tr_but: tr_k = move_toward(tr_k, tr_but, dt / 1.9); m.train(tr_k)
+var clig := 0.0; var clig_t := 0.0; var clig_a := 0.0; var clig_b := 0.0; var feux_ := Vector3.ZERO # clignotant : côté (-1 gauche, 1 droite), temps restant, attente, battement
+func _signaux(dt: float) -> void: ## feux de recul, et clignotants qui se mettent seuls quand le joueur tourne à petite vitesse
+	var f := Vector3.ZERO
+	if joueur and moteur_on and genre in ["voiture", "quad", "moto"]:
+		var s := signf(braq) if absf(dir) > 0.55 and vit > 1.0 and vit < 13.0 and main < 0.1 and derape < 0.1 else 0.0
+		clig_a = clig_a + dt if s != 0.0 else 0.0
+		if s != 0.0 and (clig_a > 0.28 or s == clig): clig_b = clig_b if clig == s and clig_t > 0.0 else 0.0; clig = s; clig_t = 1.5
+		clig_t -= dt; clig_b = fmod(clig_b + dt * 1.45, 1.0); if clig_t <= 0.0: clig = 0.0
+		var on := float(clig_b < 0.5); f = Vector3(on * float(clig < 0.0), on * float(clig > 0.0), float(vit < -0.25 and genre != "moto"))
+	if f != feux_: feux_ = f; m.regle("cligno", Vector2(f.x, f.y)); m.regle("recul", f.z)

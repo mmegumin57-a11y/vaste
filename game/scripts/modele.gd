@@ -16,6 +16,14 @@ static func atelier(vid: String) -> Dictionary: ## pièces d'atelier et zones d�
 	if _at.is_empty(): _at = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/atelier.json"))
 	return _at.get(vid, {})
 
+static var lam := {} # place des feux, écrite par tools/vehicles/feux.py
+static var pri := {} # commandes tenues par Rato, écrites par tools/vehicles/prises.py
+static func prise(vid: String) -> Dictionary: ## {"G", "D": [centre, axe vers le pouce, rayon]}, ou vide
+	if pri.is_empty(): pri = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/prises.json"))
+	return pri.get(vid, {})
+static func lampes(vid: String) -> Array:
+	if lam.is_empty(): lam = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/feux.json"))
+	return lam.get(vid, [])
 static func data() -> Dictionary:
 	if base.is_empty(): base = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/vehicules.json"))
 	return base
@@ -47,6 +55,7 @@ func _bati() -> void:
 	mat.set_shader_parameter("plaque", absi(hash(id)) % 16); vitre = ShaderMaterial.new(); vitre.shader = load("res://shaders/verre.gdshader"); if d.get("genre", "") == "sousmarin": vitre.set_shader_parameter("opaque", 0.10)
 	if id == "orbe": mat.set_shader_parameter("neon", Color("38d8ff")) # lumières de la soucoupe
 	if id == "police": mat.set_shader_parameter("neon", Color("2f6bff")) # rampe bleue de la patrouille
+	var F := lampes(id); if not F.is_empty(): mat.set_shader_parameter("lampes", Vector4(F[0], F[1], F[2], F[3])); mat.set_shader_parameter("ambre", Vector2(F[4], F[5]))
 	corps = Node3D.new(); add_child(corps); _mesh("v_" + id, corps)
 	var A := atelier(id); demi = float(d.get("l", 4.4)) * 0.5; if not A.is_empty(): for q: ShaderMaterial in [mat, vitre]: _zones(q, A)
 	mat.set_shader_parameter("demi", demi); vitre.set_shader_parameter("demi", demi)
@@ -58,6 +67,13 @@ func _bati() -> void:
 		var n := Node3D.new(); n.position = Vector3(p.p[0], p.p[1], p.p[2]); corps.add_child(n); _mesh(p.m, n); pieces[p.n] = n; if p.has("de"): n.reparent(pieces[p.de], false) # pièce portée par une autre
 	repos()
 
+func assiette() -> void: ## avion à roulette de queue posé dans une vitrine : le nez se lève, comme au sol dans le jeu
+	if not d.has("assiette"): return
+	var a: Array = d.assiette; var p := Vector3(0, 0, a[1]); corps.transform = Transform3D(Basis.IDENTITY, p) * Transform3D(Basis(Vector3.RIGHT, a[0]), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -p)
+func train(k: float) -> void: ## train d'atterrissage : 0 sorti, 1 rentré. Les jambes se replient, puis les trappes se ferment
+	for p: Dictionary in d.get("pieces", []):
+		if not p.has("tr"): continue
+		var n: Node3D = pieces[p.n]; var t: Array = p.tr; var j := smoothstep(0.0, 0.72, k) if p.has("cache") else smoothstep(0.62, 1.0, k); n.basis = Basis(Vector3(t[0], t[1], t[2]), float(t[3]) * j); n.visible = not (p.has("cache") and k >= 0.90); if p.has("gl"): n.position = Vector3(p.p[0] + p.gl[0] * j, p.p[1] + p.gl[1] * j, p.p[2] + p.gl[2] * j)
 func repos(bas := 0.0) -> void: ## engins articulés : pose à l'arrêt (garage, menus, photos)
 	match String(d.get("genre", "")):
 		"marcheur": Marcheur.debout(self, d, bas)

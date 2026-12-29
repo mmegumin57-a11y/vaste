@@ -8,7 +8,7 @@ func _ready() -> void:
 	for q: Array in [[Vector3(5, 9, 6), Color(1.0, 0.96, 0.9), 2.2], [Vector3(-7, 5, 5), Color(0.75, 0.86, 1.0), 0.8], [Vector3(-3, 6, -8), Color(1.0, 0.85, 0.7), 1.6]]: var l := DirectionalLight3D.new(); l.light_color = q[1]; l.light_energy = q[2]; l.light_specular = 0.2; vp.add_child(l); l.look_at_from_position(q[0], Vector3.ZERO)
 	RenderingServer.global_shader_parameter_set("night", 0.0); RenderingServer.global_shader_parameter_set("wet", 0.0)
 	for id: String in Catalogue.V:
-		var f := Catalogue.fiche(id); var m := Modele.neuf(id); vp.add_child(m); m.teinte(Color(String(f.c1)), Color(String(f.c2)), f.metal); m.mat.set_shader_parameter("phares", 0.6); m.rotation.y = PI - 0.72; var d: Dictionary = m.d; var L := maxf(float(d.l), float(d.la) * 1.02); var h: float = d.h
+		var f := Catalogue.fiche(id); var m := Modele.neuf(id); vp.add_child(m); m.assiette(); m.teinte(Color(String(f.c1)), Color(String(f.c2)), f.metal); m.mat.set_shader_parameter("phares", 0.6); m.rotation.y = PI - 0.72; var d: Dictionary = m.d; var L := maxf(float(d.l), float(d.la) * 1.02); var h: float = d.h
 		cam.fov = 24.0; var t := Vector3(0, h * 0.47, 0); cam.look_at_from_position(t + Vector3(0, 0.20, 1.0).normalized() * (L * 2.05 + h * (0.8 if String(f.genre) != "marcheur" else 1.7)), t)
 		for k in 6: await get_tree().process_frame
 		await RenderingServer.frame_post_draw; vp.get_texture().get_image().save_png("%s/%s.png" % [dossier, id]); m.queue_free()

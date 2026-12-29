@@ -25,7 +25,9 @@ func asseoir(c: Perso) -> void: ## installe Rato (ou un pilote) ; pose par défa
 func tenir(c: Perso, _dt: float) -> void: ## mains et pieds, à chaque image
 	var d := v.d; if d.has("main"): mains(c, p3(d.main), p3(d.pied))
 func mains(c: Perso, m: Vector3, p: Vector3) -> void:
-	for s: float in [-1.0, 1.0]: var k := "D" if s > 0.0 else "G"; c.cibles["main" + k] = (Vector3(s * m.x, m.y, m.z) - c.position) / c.scale.x; c.cibles["pied" + k] = (Vector3(s * p.x, p.y + 0.07, p.z) - c.position) / c.scale.x
+	for s: float in [-1.0, 1.0]:
+		var k := "D" if s > 0.0 else "G"; c.cibles["main" + k] = (Vector3(s * m.x, m.y, m.z) - c.position) / c.scale.x; if Modele.prise(v.id).has(k) and c.os: c.tenir("main" + k, Modele.prise(v.id)[k])
+		c.cibles["pied" + k] = (Vector3(s * p.x, p.y + 0.07, p.z) - c.position) / c.scale.x
 func sortie() -> String: return "" ## "" : Rato peut descendre tout de suite ; "attends" : l'engin se met en place d'abord ; sinon message
 func pret() -> bool: return true
 func action() -> void: pass ## touche F
