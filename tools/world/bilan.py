@@ -24,13 +24,15 @@ for l in lire('gabarit'):
     m = re.match(r'(\S+)\s+s(\d+)\s+(\w+) (\w+)\s+de (-?[\d.]+) à (-?[\d.]+) m de haut, à ([+-][\d.]+) m de l axe \[(.*)\]', l)
     if not m or m[4] in ('ASPHALT', 'PAINT', 'YELLOW', 'GRAVEL', 'PAVING') or m[1] == 'circuit': continue
     h, u = float(m[6]), abs(float(m[7])); w = R[m[1]]['w'] / 2; c = [float(v) for v in m[8].split(',')]
-    if h < .6 and any(q['p'] == m[1] and math.hypot(q['x'] - c[0], q['z'] - c[2]) < q['r'] for q in json.load(open('tools/world/vus_en_photo.json', encoding='utf8'))): continue # regardé en photo : normal
+    if any(q['p'] == m[1] and math.hypot(q['x'] - c[0], q['z'] - c[2]) < q['r'] for q in json.load(open('tools/world/vus_en_photo.json', encoding='utf8'))): continue # regardé en photo : normal
     note(3 if h > .8 and u < w - 1.2 else 1, m[1], 'objet sur la chaussée', *[float(v) for v in m[8].split(',')], '%s, %.1f m de haut, à %.1f m du milieu' % (m[4].lower(), h, u))
 for l in lire('marches'):
     m = re.match(r'(\S+)\s+s(\d+)\s*-(\d+)\s+([\d.]+) m .*\[(.*)\]', l)
     if not m: continue
     v = float(m[4]); piste = m[1] in R and R[m[1]]['t'] == 'dirt'; u = re.search(r'à ([+-][\d.]+) de l axe', l)
     if piste and u and abs(float(u[1])) >= .4 * R[m[1]]['w']: continue # la paroi qui borde une piste n'est pas une marche : la voiture d'essai ne la touche pas
+    _c = [float(q) for q in m[5].split(',')]
+    if any(q['p'] == m[1] and math.hypot(q['x'] - _c[0], q['z'] - _c[2]) < q['r'] for q in json.load(open('tools/world/vus_en_photo.json', encoding='utf8'))): continue # regardé en photo : normal
     # une piste a des bosses : la voiture d'essai dit si elles gênent
     if v > (.45 if piste else .17): note(2 if v > (.7 if piste else .22) else 1, m[1], 'marche dans la chaussée', *[float(q) for q in m[5].split(',')], '%d cm' % round(v * 100))
 for l in lire('trous'):

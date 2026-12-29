@@ -10,20 +10,28 @@ const E := {
 	"bouquetin": [Color(0.26, 0.19, 0.13), Color(0.20, 0.145, 0.10), Color(0.56, 0.50, 0.42), Color(0.050, 0.040, 0.034), 0.9, 8.0, 1.0, 0.5, "", 0.7],
 	"tapir": [Color(0.050, 0.044, 0.042), Color(0.040, 0.036, 0.036), Color(0.52, 0.50, 0.46), Color(0.024, 0.022, 0.022), 0.8, 6.5, 1.0, 0.6, "", 0.9],
 	"cygne": [Color(0.80, 0.80, 0.77), Color(0.80, 0.80, 0.77), Color(0.84, 0.84, 0.81), Color(0.62, 0.20, 0.03), 0.45, 2.4, 1.0, 0.15, "", 0.6],
+	"vache": [Color(0.17, 0.075, 0.035), Color(0.035, 0.028, 0.026), Color(0.86, 0.82, 0.74), Color(0.09, 0.055, 0.045), 0.75, 5.5, 1.5, 0.8, "", 1.2],
+	"chevre": [Color(0.42, 0.33, 0.24), Color(0.16, 0.11, 0.08), Color(0.78, 0.74, 0.66), Color(0.05, 0.042, 0.038), 0.8, 6.5, 0.9, 0.7, "mouton", 0.6],
+	"chien": [Color(0.40, 0.25, 0.12), Color(0.045, 0.038, 0.034), Color(0.80, 0.74, 0.64), Color(0.03, 0.026, 0.024), 1.2, 7.0, 0.72, 0.15, "", 0.5],
+	"renard": [Color(0.56, 0.20, 0.055), Color(0.48, 0.19, 0.07), Color(0.86, 0.82, 0.76), Color(0.035, 0.028, 0.026), 1.1, 9.0, 0.7, 0.3, "", 0.5],
+	"chat": [Color(0.38, 0.24, 0.13), Color(0.06, 0.055, 0.055), Color(0.82, 0.80, 0.76), Color(0.05, 0.036, 0.034), 0.7, 6.0, 0.34, 0.1, "", 0.3],
+	"poule": [Color(0.44, 0.17, 0.06), Color(0.78, 0.74, 0.66), Color(0.72, 0.14, 0.04), Color(0.05, 0.045, 0.05), 0.4, 2.6, 0.22, 0.75, "", 0.25],
+	"sanglier": [Color(0.085, 0.062, 0.046), Color(0.13, 0.095, 0.07), Color(0.62, 0.56, 0.46), Color(0.022, 0.018, 0.017), 0.9, 8.5, 0.95, 0.7, "", 0.8],
+	"flamant": [Color(0.86, 0.42, 0.36), Color(0.84, 0.52, 0.46), Color(0.82, 0.34, 0.30), Color(0.035, 0.03, 0.032), 0.4, 2.4, 0.8, 0.6, "", 0.5],
 	"pigeon": [Color(0.20, 0.215, 0.25), Color(0.30, 0.30, 0.32), Color(0.24, 0.25, 0.28), Color(0.060, 0.060, 0.075), 0.35, 0.0, 0.12, 0.6, "", 0.2],
 	"goeland": [Color(0.72, 0.73, 0.73), Color(0.76, 0.76, 0.75), Color(0.80, 0.80, 0.78), Color(0.21, 0.225, 0.25), 0.4, 0.0, 0.16, 0.25, "mouette", 0.3],
 	"corbeau": [Color(0.018, 0.018, 0.022), Color(0.022, 0.022, 0.026), Color(0.022, 0.022, 0.027), Color(0.012, 0.012, 0.014), 0.4, 0.0, 0.14, 0.6, "corbeau", 0.25]}
 const TAILLE := {"pigeon": 0.95, "goeland": 1.65, "corbeau": 1.35}
 ## Par région : espèce, effectif, chance qu'une case de 192 m en ait, chance la nuit
 const LIEU := [
-	[["mouton", 7, 12, 0.20, 0.10], ["cheval", 3, 6, 0.13, 0.08], ["biche", 3, 6, 0.10, 0.22], ["cerf", 1, 2, 0.05, 0.12], ["corbeau", 5, 10, 0.16, 0.0]],
-	[["pigeon", 9, 18, 0.75, 0.0], ["goeland", 4, 7, 0.25, 0.0]],
-	[["dromadaire", 3, 7, 0.24, 0.16], ["corbeau", 3, 5, 0.08, 0.0]],
-	[["bouquetin", 4, 8, 0.34, 0.18], ["corbeau", 2, 4, 0.06, 0.0]],
-	[["cygne", 3, 7, 0.55, 0.30], ["biche", 2, 5, 0.18, 0.26], ["mouton", 6, 10, 0.12, 0.05]],
-	[["cerf", 1, 3, 0.20, 0.26], ["biche", 3, 7, 0.24, 0.28], ["corbeau", 4, 8, 0.12, 0.0]],
-	[["goeland", 6, 12, 0.42, 0.0], ["cheval", 3, 6, 0.16, 0.10]],
-	[["tapir", 2, 4, 0.34, 0.30]],
+	[["vache", 5, 9, 0.24, 0.16], ["mouton", 7, 12, 0.20, 0.10], ["cheval", 3, 6, 0.13, 0.08], ["biche", 3, 6, 0.10, 0.22], ["cerf", 1, 2, 0.05, 0.12], ["renard", 1, 1, 0.05, 0.16], ["sanglier", 2, 5, 0.0, 0.14], ["corbeau", 5, 10, 0.16, 0.0]],
+	[["pigeon", 9, 18, 0.75, 0.0], ["goeland", 4, 7, 0.25, 0.0], ["chat", 1, 2, 0.30, 0.60]],
+	[["dromadaire", 3, 7, 0.24, 0.16], ["chevre", 4, 8, 0.20, 0.08], ["renard", 1, 1, 0.05, 0.14], ["flamant", 8, 16, 0.30, 0.25], ["corbeau", 3, 5, 0.08, 0.0]],
+	[["bouquetin", 4, 8, 0.34, 0.18], ["renard", 1, 1, 0.08, 0.14], ["corbeau", 2, 4, 0.06, 0.0]],
+	[["cygne", 3, 7, 0.55, 0.30], ["biche", 2, 5, 0.18, 0.26], ["vache", 4, 8, 0.18, 0.12], ["chevre", 4, 7, 0.14, 0.05], ["mouton", 6, 10, 0.12, 0.05]],
+	[["cerf", 1, 3, 0.20, 0.26], ["biche", 3, 7, 0.24, 0.28], ["sanglier", 3, 7, 0.20, 0.34], ["renard", 1, 1, 0.10, 0.20], ["corbeau", 4, 8, 0.12, 0.0]],
+	[["goeland", 6, 12, 0.42, 0.0], ["cheval", 3, 6, 0.16, 0.10], ["chevre", 4, 7, 0.16, 0.06], ["flamant", 7, 14, 0.30, 0.25]],
+	[["tapir", 2, 4, 0.34, 0.30], ["flamant", 8, 16, 0.50, 0.40], ["sanglier", 2, 5, 0.18, 0.24]],
 	[["bouquetin", 2, 5, 0.16, 0.10], ["corbeau", 3, 6, 0.14, 0.0]]]
 const CASE := 192.0
 enum { REPOS, VA, FUIT, NAGE }
@@ -45,10 +53,21 @@ var rayon := 330.0; var max_b := 110; var dn := 32.0; var tn := 0.0; var nuit :=
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; rng.seed = 23; J = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/faune.json")); if not World.hq: rayon = 170.0; max_b = 36; dn = 14.0
 	for q: Array in Lieux.mon().get("enclos", []): var k := Vector2i(floori(float(q[0]) / CASE), floori(float(q[2]) / CASE)); enclos[k] = enclos.get(k, []) + [q]
+	_compagnie()
 	for e: String in E:
 		var m := _mat(e); var f := "oiseau" if TAILLE.has(e) else e; L[e] = [_lot(Vmsh.load_mesh("f_%s_0" % f), m, 24), _lot(Vmsh.load_mesh("f_%s_1" % f), m, 72)]
 		if World.hq: var o := _lot(Vmsh.load_mesh("f_%s_1" % f), m, 40); (o.get_meta("n") as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; L[e].append(o)
 		if TAILLE.has(e): var mv := _mat(e); mv.set_shader_parameter("vol", 1.0); A[e] = _lot(_ailes(), mv, 40)
+func _compagnie() -> void: ## vaches au pré ; poules, chats, chiens et chèvres là où vivent des gens
+	var B: Array = []; if FileAccess.file_exists("res://assets/world/betes.json"): B = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/betes.json"))
+	var r := RandomNumberGenerator.new(); r.seed = 61
+	for z: Array in JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/gens.json")):
+		var x := r.randf(); var an := r.randf() * TAU; var ra := minf(float(z[3]), 9.0) + r.randf_range(1.0, 5.0); if x > 0.62 or World.biome(z[0], z[2]) == 1: continue
+		var e: String = "poule" if x < 0.20 else "chat" if x < 0.36 else "chien" if x < 0.50 else "chevre"; var p := Vector3(z[0] + cos(an) * ra, 0, z[2] + sin(an) * ra); p.y = World.height(p.x, p.z)
+		if absf(p.y - float(z[1])) < 1.2 and p.y > World.water_y(p.x, p.z) + 0.4: B.append([p.x, p.y, p.z, {"poule": 3.2, "chat": 2.4, "chien": 2.6, "chevre": 5.0}[e], e])
+	for q: Array in B:
+		var d := World.route(q[0], q[2]) - 2.5; q[3] = minf(q[3], d); if d < 2.0 or World.normal(q[0], q[2], 3.0).y < 0.93: continue
+		var k := Vector2i(floori(float(q[0]) / CASE), floori(float(q[2]) / CASE)); enclos[k] = enclos.get(k, []) + [q]
 func _mat(e: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/faune.gdshader"); var d: Dictionary = J["oiseau" if TAILLE.has(e) else e]; m.set_shader_parameter("pivots", Vector3(d.hy, d.zf, d.zb)); m.set_shader_parameter("cou", Vector2(d.cou[0], d.cou[1])); m.set_shader_parameter("bas", d.bas)
 	var q: Array = E[e]; var k := 0.85 if TAILLE.has(e) or e == "cygne" else 0.58 # pelages mats
@@ -67,9 +86,10 @@ func _sol_ok(e: String, p: Vector3) -> bool:
 	if absf(p.x) > 6050.0 or absf(p.z) > 6050.0: return false
 	if e == "goeland" and (p.y > 5.0 or World.in_lake(p.x, p.z)): return false # sur le sable, au bord de la mer
 	if e == "cygne": return World.in_lake(p.x, p.z) and World.height(p.x, p.z) < World.LAKE_Y - 0.7
+	if e == "flamant": var f := World.water_y(p.x, p.z) - p.y; return f > 0.02 and f < 0.55 # les pieds dans l'eau
 	return p.y > World.water_y(p.x, p.z) + 0.6 and World.route(p.x, p.z) > (1.6 if e == "pigeon" else 9.0) and World.normal(p.x, p.z, 3.0).y > (0.80 if e == "bouquetin" else 0.93)
 func _parquer(q: Array, r: RandomNumberGenerator) -> Bande: ## quelques bêtes dans leur enclos
-	var b := Bande.new(); b.e = q[4]; b.c = Vector3(q[0], q[1], q[2]); b.enc = q[3]; b.cri = r.randf_range(2.0, 14.0); var ec: float = E[b.e][9]; var n := clampi(int(b.enc * b.enc / (ec * ec * 9.0)), 2, 9 if World.hq else 5)
+	var b := Bande.new(); b.e = q[4]; b.c = Vector3(q[0], q[1], q[2]); b.enc = q[3]; b.cri = r.randf_range(2.0, 14.0); var ec: float = E[b.e][9]; var n := clampi(int(b.enc * b.enc / (ec * ec * 9.0)), 2, 9 if World.hq else 5); if b.e == "chat" or b.e == "chien": n = 1 + r.randi() % 2
 	for i in n * 3:
 		if b.B.size() >= n: break
 		var an := r.randf() * TAU; var p := b.c + Vector3(cos(an), 0, sin(an)) * b.enc * sqrt(r.randf()); p.y = World.height(p.x, p.z); var trop := false
@@ -101,6 +121,15 @@ func _peupler(k: Vector2i) -> Array:
 	return O
 func _h() -> float: return jeu.main.atmos.time
 func _pente(a: Bete) -> Vector3: return Vector3.UP if a.et == NAGE or TAILLE.has(a.e) else World.normal(a.p.x, a.p.z, 1.2).lerp(Vector3.UP, 0.35).normalized()
+var laisse: Array = [] # chiens des promeneurs (foule.gd) : [bête, maître, cap du maître, vitesse]
+static func chiot(p: Vector3, g: float) -> Bete: var a := Bete.new(); a.e = "chien"; a.p = p; a.g = g; a.s = lerpf(0.72, 1.12, fposmod(g * 13.0, 1.0)); a.ph = g; return a
+func _promene(q: Array, dt: float) -> void: ## trotte à côté de son maître, s'arrête pour renifler, le rattrape
+	var a: Bete = q[0]; var av := Vector3(-sin(q[2]), 0, -cos(q[2])); var b: Vector3 = q[1] + av.cross(Vector3.UP) * (0.75 if a.g > 0.5 else -0.75) + av * (0.9 + 1.4 * sin(_h() * 0.31 + a.g * 40.0)); var w := b - a.p; w.y = 0.0; var l := w.length(); a.t -= dt
+	if a.t < 0.0: a.broute = not a.broute and randf() < 0.5; a.t = randf_range(1.2, 2.6) if a.broute else randf_range(5.0, 12.0)
+	if l > 5.0: a.broute = false
+	var vv := 0.0 if a.broute or l < 0.25 else clampf(float(q[3]) + (l - 0.4) * 1.1, 0.0, 6.0); a.v = move_toward(a.v, vv, dt * 5.0); a.tete = move_toward(a.tete, 0.85 if a.broute else 0.0, dt * 2.5)
+	if a.v > 0.03: a.cap = lerp_angle(a.cap, atan2(-w.x, -w.z), 1.0 - exp(-dt * 5.0)); a.p += Vector3(-sin(a.cap), 0, -cos(a.cap)) * a.v * dt; a.ph = fposmod(a.ph + a.v * dt / (0.72 * a.s * (1.0 if a.v < 2.2 else 1.9)), 1.0)
+	a.p.y = lerpf(a.p.y, q[1].y if l < 4.0 else World.height(a.p.x, a.p.z), 1.0 - exp(-dt * 9.0)); a.al = move_toward(a.al, 0.0 if a.v < 0.05 else (1.0 if a.v > 2.4 else 0.5), dt * 3.0)
 func _tester(b: Bande) -> void: ## une fois les murs chargés : aucun animal dans une maison, sur un toit ou contre un arbre
 	b.teste = true; var w := get_world_3d().direct_space_state; var i := b.B.size() - 1
 	while i >= 0:
@@ -134,6 +163,7 @@ func maj(dt: float) -> void:
 			if b.cri < 0.0:
 				b.cri = randf_range(9.0, 26.0); var s: String = E[b.e][8]; if s != "" and d < 170.0 and not b.B.is_empty() and Sons.I and (not nuit or s == "cerf"): Sons.I.jouer(s, 0.8, b.B[randi() % b.B.size()].p + Vector3.UP, randf_range(0.88, 1.12))
 			for a in b.B: _vit(a, dt, D); _dessine(a, cp, N); if a.v > 2.0: agite = true
+	for q: Array in laisse: _promene(q, dt); _dessine(q[0], cp, N); agite = true
 	for e: String in L:
 		var n: Array = N.get(e, [0, 0, 0])
 		for i: int in L[e].size(): var m: MultiMesh = L[e][i]; m.visible_instance_count = n[i]; (m.get_meta("n") as Node3D).visible = n[i] > 0

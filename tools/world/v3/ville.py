@@ -11,8 +11,7 @@ def avant(f): # première version gardée à part
     return f + '.avant_ville'
 for f in ('hfinal0.f32', 'coast2048.f32', 'roads_final.json', 'lamps_road.f32', 'signs.json'): shutil.copy(V + f, E + 'w/' + f)
 print(subprocess.run(['node', 'tools/world/city.mjs'], env={**os.environ, 'MONDE': E + 'w', 'SORTIE': E + 'o'}, capture_output=True, text=True, encoding='utf8', check=True).stdout[-260:].strip())
-b = bytearray(open(E + 'o/ville.vpak', 'rb').read()) # cellules renumérotées depuis le coin du monde de 12 km (comme etendre.py)
-for k in range(struct.unpack_from('<I', b, 4)[0]): e = 8 + k * 36; cx, cz = struct.unpack_from('<ii', b, e + 4); sz = struct.unpack_from('<I', b, e + 32)[0]; struct.pack_into('<ii', b, e + 4, cx + 2048 // sz, cz + 2048 // sz)
+b = open(E + 'o/ville.vpak', 'rb').read() # city.mjs range déjà les morceaux depuis le coin du monde de 12 km : ne pas les décaler une deuxième fois (verif_cellules.py le contrôle)
 avant(B + 'ville.vpak'); open(B + 'ville.vpak', 'wb').write(b); open('game/assets/world/ville.vpak', 'wb').write(b); avant(B + 'ville.json'); shutil.copy(E + 'o/ville.json', B + 'ville.json'); shutil.copy(E + 'o/ville.json', 'game/assets/world/ville.json')
 BL = [np.array(p) for p in json.load(open(E + 'o/ville.json', encoding='utf8'))['blocks']]; RES = [int(k) for k in json.load(open('tools/world/v3/ilots.json', encoding='utf8'))]
 def dans(P, x, z):

@@ -45,7 +45,7 @@ func _passage(dt: float, o: Vector3, av: Vector3, a: Atmos, v: float) -> void:
 		var r := rng.randf_range(16.0, 30.0) if nuit else rng.randf_range(30.0, 62.0); var c := Vector2(o.x, o.z) + h * r; var de := c - x * (r * 1.1 + 8.0); d = Vector3(x.x + h.x * rng.randf_range(-0.25, 0.25), 0, x.y + h.y * rng.randf_range(-0.25, 0.25)).normalized()
 		var hb := 0.0; for k in 6: var q := de + Vector2(d.x, d.z) * k * r * 0.45; hb = maxf(hb, World.height(q.x, q.y))
 		p = Vector3(de.x, maxf(hb + 5.0, o.y + (rng.randf_range(1.0, 6.0) if nuit else rng.randf_range(5.0, 15.0))), de.y)
-		if hb > o.y + 26.0: t = -1.0; return # au pied d'une falaise : on réessaie dans une autre direction
+		if hb > o.y + 26.0: t = -0.2; return # au pied d'une falaise : on réessaie dans une autre direction
 		esp = "corbeau" if nuit or b in [0, 3, 5, 8] else ("pigeon" if b == 1 else "goeland" if b in [6, 4] else "corbeau"); vit = 8.0 if nuit else rng.randf_range(9.5, 13.0); dur = (r * 2.2 + 30.0) / vit; t = 0.0; vu += 1; var n := rng.randi_range(4, 7) if nuit else rng.randi_range(5, 11)
 		for i in n: var l := (i + 1) / 2; V.append([Vector3((1.0 if i % 2 else -1.0) * l * rng.randf_range(1.2, 1.9), rng.randf_range(-0.7, 0.7), l * rng.randf_range(1.1, 1.8)), rng.randf(), nuit])
 	var mm: MultiMesh = ois[esp]; p += d * vit * dt

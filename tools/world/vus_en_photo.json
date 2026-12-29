@@ -45,5 +45,18 @@
 {"p": "s_ermites", "m": "WOOD", "x": -1186, "z": -1758, "r": 5, "raison": "tablier en pente de la passerelle : le bois est celui du pont lui-même"},
 {"p": "droites", "m": "RELIEF", "x": 632, "z": -1718, "r": 30, "raison": "mur de soutènement sous la Citadelle"},
 {"p": "droites", "m": "RELIEF", "x": -1435, "z": 1536, "r": 30, "raison": "talus entre les deux voies de l'autoroute"},
-{"p": "droites", "m": "RELIEF", "x": -1681, "z": -3850, "r": 30, "raison": "falaise naturelle au bord de la mer"}
+{"p": "droites", "m": "RELIEF", "x": -1681, "z": -3850, "r": 30, "raison": "falaise naturelle au bord de la mer"},
+{"p": "cendre_ouest", "m": "CONCRETE", "x": 2031, "z": -2623, "r": 14, "raison": "la route passe sous son propre pont : 4,5 m de libre"},
+{"p": "val_tunnel", "m": "ROUTE", "x": 90, "z": -2950, "r": 8, "raison": "passerelle du sentier au-dessus de l'entrée du tunnel"},
+{"p": "p_amont", "m": "ROUTE", "x": -146, "z": -750, "r": 8, "raison": "bord du talus, à côté de la piste"},
+{"p": "s_ambre", "m": "PAINTED", "x": 1052, "z": -238, "r": 6, "raison": "panneau de virage au bout du sentier, on passe à côté"},
+{"p": "val_tour", "m": "PAINTED", "x": -1460, "z": -4808, "r": 8, "raison": "grand portique rouge : la route passe entre ses pieds"},
+{"p": "haltes", "m": "PAINTED", "x": -3769, "z": -65, "r": 8, "raison": "rive du toit de l'auvent, sur ses poteaux"},
+{"p": "haltes", "m": "PAINTED", "x": -223, "z": -794, "r": 8, "raison": "rive du toit de l'auvent, sur ses poteaux"},
+{"p": "landes", "m": "WOOD", "x": -3829, "z": -29, "r": 8, "raison": "balcon de bois d'une maison"},
+{"p": "landes", "m": "STONE", "x": -3630, "z": -1056, "r": 8, "raison": "linteau tombé d'une ruine"},
+{"p": "val", "m": "THATCH", "x": -1030, "z": -4330, "r": 10, "raison": "corde de paille autour du Grand Cerisier"},
+{"p": "val", "m": "PAINTED", "x": -1418, "z": -4980, "r": 10, "raison": "dessous d'un toit du palais"},
+{"p": "neige", "m": "METAL", "x": -164, "z": -2469, "r": 10, "raison": "garde-corps du tremplin"},
+{"p": "v3n", "m": "STONE", "x": 1149, "z": -1445, "r": 8, "raison": "arches en ruine"}
 ]

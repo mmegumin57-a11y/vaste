@@ -115,4 +115,13 @@ if __name__ == '__main__':
         t = T[nom]; F = lambda e, o, k: fbm(X / e, Z / e, o, t['graine'] + k)
         if t.get('lac'): L[rive_lac(t['lac'], X, Z, F) < 34] = 1
         if t.get('loch'): l = t['loch']; L[ligne(l['p'], l['l'], X + 60 * F(240, 3, 83), Z + 60 * F(240, 3, 84)) < 34] = 1
+    # l'ancien bord du monde (8 km) laissait une marche droite de 6 m au large des plages : la côte y descend maintenant en pente douce
+    b0, b1 = 1024, 5120; i = np.arange(M); d = np.maximum(np.maximum(b0 - i, i - b1 + 1), 0); Q = np.clip(i, b0, b1 - 1)
+    for j0 in range(0, M, 512):
+        s = np.s_[j0:j0 + 512]; o = np.hypot(d[s][:, None], d[None]) * 2.; k = (o > 0) & (o < 160) & ((V[s] == 0) | (np.abs(H[s] + 6) < .7)); e = H[Q[s]][:, Q]; H[s] = np.where(k & (e > -6), np.maximum(H[s], np.minimum(e, 4.) - o * .055 * (1 + .5 * fbm(*np.meshgrid(np.arange(M) * 2. / 90, i[s] * 2. / 90), 3, 1301))), H[s])
+    # falaises coupées trop droit : on les ondule en déplaçant le terrain de quelques mètres
+    for x0, x1, z0, z1, g in ((3130, 3440, -1690, -1510, 7), (-2070, -1880, 3390, 3660, 8), (-3600, -3400, 5060, 5190, 9)):
+        s = np.s_[(z0 + 6144) // 2:(z1 + 6144) // 2, (x0 + 6144) // 2:(x1 + 6144) // 2]; X, Z = np.meshgrid(np.arange(x0, x1, 2.), np.arange(z0, z1, 2.)); w = np.minimum(np.minimum(ss(0, 45, X - x0), ss(0, 45, x1 - X)), np.minimum(ss(0, 45, Z - z0), ss(0, 45, z1 - Z)))
+        u, v = [w * (30 * fbm(X / 62, Z / 62, 3, 1310 + g + k) + 12 * fbm(X / 19, Z / 19, 2, 1330 + g + k)) for k in (0, 40)]; A = H[s].copy(); a, c = np.clip((X + u - x0) / 2, 0, A.shape[1] - 1.01), np.clip((Z + v - z0) / 2, 0, A.shape[0] - 1.01); p, q = a.astype(int), c.astype(int); a, c = a - p, c - q
+        H[s] = (A[q, p] * (1 - a) + A[q, p + 1] * a) * (1 - c) + (A[q + 1, p] * (1 - a) + A[q + 1, p + 1] * a) * c
     L.tofile(D + "lacs.u8"); H.tofile(D + 'h4096_relief.f32'); V.tofile(D + 'neuf_relief.u8'); np.save(D + 'bio.npy', B, allow_pickle=True); np.save(D + "terres.npy", C, allow_pickle=True); print('terres : %.1f km² de terre au total' % ((H > .4).sum() * 4e-6))

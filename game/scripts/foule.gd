@@ -5,9 +5,10 @@ const AN := {"marche": [24, 1.0], "course": [20, 1.0], "attente": [40, 2.0], "pa
 ## Gestes des intérieurs, préparés à la première entrée dans une salle : images, tours, accélération (0.5 : deux fois plus vite)
 const AN2 := {"garde": [16, 1.0, 0.0], "croupier": [32, 2.0, 0.0], "mise": [32, 2.0, 0.0], "boit": [32, 1.0, 0.0], "photo": [16, 1.0, 0.0], "sert": [32, 1.0, 0.5], "chante": [24, 1.0, 0.0], "joie": [16, 1.0, 0.5], "danse": [16, 1.0, 0.5], "accoude": [32, 2.0, 0.0], "joue": [32, 2.0, 0.0], "misea": [32, 2.0, 0.0], "joiea": [16, 1.0, 0.5], "boitassis": [32, 1.0, 0.0]}
 static var ZONES: Array = [[100, 112.05, 436, 24, 16], [2590, 7.2, 2192, 22, 14], [812, 38.05, 1268, 26, 8], [955, 5.2, 3540, 12, 5], [2262, 98.5, 1206, 26, 9], [-2703, 104, -236, 16, 8], [760, 486, -2012, 22, 14], [2800, 677.4, -2822, 16, 6], [2450, 6.2, 2578, 9, 8], [2460, 7.0, 2320, 16, 9]]
-enum { MARCHE, ATTEND, SAUTE, COURT, TRAVERSE, FLANE, STATIQUE, RONDE }
+enum { MARCHE, ATTEND, SAUTE, COURT, TRAVERSE, FLANE, STATIQUE, RONDE, PROMENE }
 class Gens:
 	var m := 0; var s := 0.0; var p := Vector3.ZERO; var cap := 0.0; var v := 1.35; var ph := 0.0; var et := 0; var a := -1; var b := -1; var o := Vector3.ZERO; var t := 0.0; var an := "marche"; var f := Vector3.ZERO; var h := 0.0; var cle := Vector2i.MAX; var z := -1; var lien: Array = []; var vis := 0.0
+	var ch: Faune.Bete = null; var pl := 0.0 # promeneur : son chien, son écart au milieu du chemin
 var jeu: Node
 var gens: Array[Gens] = []
 var C := PackedVector3Array(); var L: Array = [] # coins de trottoir et liens [coin, passage piéton, direction, largeur, feu]
@@ -29,7 +30,7 @@ func _ready() -> void:
 			var s := ShaderMaterial.new(); s.shader = load("res://shaders/foule.gdshader"); s.set_shader_parameter("poses", tx); s.set_shader_parameter("tete", Perso.lire(MOD[i] + "_2").J[4] + Vector3(0, 0.098, -0.004)); var v := PackedVector3Array(); for c in 16: var x: Color = Perso.BASE[c]; v.append(Vector3(x.r, x.g, x.b))
 			s.set_shader_parameter("teintes", v); mi.material_override = s; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if l == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visible = false; add_child(mi); M.append(m); m.set_meta("n", mi)
 		mm.append(M)
-	_graphe()
+	_graphe(); _chemins()
 func _cuire(n: String, h: int, AN: Dictionary) -> ImageTexture: ## poses de toutes les animations dans une texture
 	var d := Perso.lire(n + "_2"); var J: PackedVector3Array = d.J; var par: PackedInt32Array = d.par; var nb := J.size(); var D := PackedFloat32Array(); D.resize(nb * 3 * 4 * h); var o := 0
 	for a: String in AN:
@@ -107,6 +108,43 @@ func _figurants(p: Vector3) -> void: ## groupes immobiles, toujours aux mêmes e
 			var an := rd.randf() * TAU; var r: float = sqrt(rd.randf()) * z[3] * 1.25; var q := _sol(c + Vector3(cos(an) * r, 0, sin(an) * r)); n -= 1; if q == Vector3.INF: continue
 			if rd.randf() < 0.45: var h := _neuf(q); h.et = FLANE; h.z = i; h.cle = k; h.f = q; h.t = 0.0
 			else: n -= _groupe(q, Vector3(cos(an + 1.0), 0, sin(an + 1.0)), rd, k, i) - 1
+# --- promeneurs de campagne : ils suivent les chemins et le bord des petites routes, seuls, à deux, en courant, parfois avec un chien
+const PRO := Vector2i(99999, 0)
+var che := {} # case de 64 m → [[tracé, point]]
+var pmax := 7
+func _chemins() -> void:
+	if not World.hq: pmax = 3
+	for r: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/roads.json")):
+		if r.has("dc") or r.has("br") or r.has("rond") or float(r.w) > 9.6 or r.id in ["circuit", "record", "val_tunnel"]: continue
+		var P := PackedVector3Array(); var libre := PackedByteArray(); for q: Array in r.p: P.append(Vector3(q[0], q[1], q[2])); libre.append(1 if q.size() < 4 or str(q[3]) in ["", "0", "<null>"] else 0)
+		var e: float = 0.45 if r.has("sent") else float(r.w) * 0.5 + (-0.5 if r.t == "dirt" else 0.25); var t := [P, libre, e]
+		for i in P.size() - 1: 
+			if not libre[i]: continue
+			var k := Vector2i(floori(P[i].x / 64.0), floori(P[i].z / 64.0)); if not che.has(k): che[k] = []
+			(che[k] as Array).append([t, i])
+func _promeneurs(p: Vector3, partout: bool) -> void:
+	pose_vue[PRO] = true; var n := 0; for g in gens: if g.cle == PRO: n += 1
+	var but := roundi(pmax * _taux() * (0.35 if World.biome(p.x, p.z) == 1 else 1.0)); for essai in (30 if partout else 4):
+		if n >= but: return
+		var an := rng.randf() * TAU; var r := rng.randf_range(14.0 if partout else 55.0, rayon); var K: Array = che.get(Vector2i(floori((p.x + cos(an) * r) / 64.0), floori((p.z + sin(an) * r) / 64.0)), []); if K.is_empty(): continue
+		var c: Array = K[rng.randi() % K.size()]; var P: PackedVector3Array = c[0][0]; var q := P[c[1]]; var d := q.distance_to(p); if d > rayon or d < 12.0 or (not partout and (d < 45.0 or (d < 100.0 and jeu.cam.is_position_in_frustum(q)))): continue
+		var x := rng.randf(); var sens := 1 if rng.randf() < 0.5 else -1; var cote := 1.0 if rng.randf() < 0.5 else -1.0; var v := rng.randf_range(1.1, 1.5); var court := x > 0.80
+		for i in (2 if x < 0.42 else 1):
+			var pl := cote * (float(c[0][2]) + (0.0 if i == 0 else 0.75 * (1.0 if float(c[0][2]) > 2.0 and float(c[0][2]) < 3.0 else -1.0))); var s := _sol(q + _travers(P, c[1]) * pl); if s == Vector3.INF or s.y < World.water_y(s.x, s.z) + 0.1: break
+			var g := _neuf(s); g.cle = PRO; g.et = PROMENE; g.lien = c[0]; g.a = c[1]; g.b = sens; g.pl = pl; g.v = (2.9 if court else v); g.an = "course" if court else "marche"; g.o = Vector3.ZERO; n += 1; var w := P[clampi(g.a + sens, 0, P.size() - 1)] - q; g.cap = atan2(-w.x, -w.z)
+			if i == 0 and x > 0.30 and rng.randf() < 0.45 and jeu.faune: g.ch = Faune.chiot(s, rng.randf())
+func _travers(P: PackedVector3Array, i: int) -> Vector3: var d := P[mini(i + 1, P.size() - 1)] - P[maxi(i - 1, 0)]; d.y = 0.0; return d.normalized().cross(Vector3.UP)
+func _suit(g: Gens, dt: float) -> void:
+	var P: PackedVector3Array = g.lien[0]; var j := g.a + g.b
+	if j < 0 or j >= P.size() or not g.lien[1][clampi(j, 0, P.size() - 1)]: g.b = -g.b; return # au bout du chemin ou devant un pont : demi-tour
+	var w := P[j] + _travers(P, j) * g.pl - g.p; w.y = 0.0; if w.length() < 1.2: g.a = j; return
+	if w.dot(P[j] - P[g.a]) < 0.0 and w.length() < 6.0: g.a = j; return
+	g.cap = lerp_angle(g.cap, atan2(-w.x, -w.z), 1.0 - exp(-dt * 3.0)); g.an = "course" if g.v > 2.4 else "marche"; g.p += Vector3(-sin(g.cap), 0, -cos(g.cap)) * g.v * dt; g.ph = fposmod(g.ph + g.v * dt / (1.45 if g.v < 2.4 else 2.7), 1.0); g.vis -= dt
+	if g.vis < 0.0: g.vis = 0.12; var s := _sol(g.p); g.f.y = s.y if s != Vector3.INF and absf(s.y - g.p.y) < 1.2 else g.p.y
+	g.p.y = lerpf(g.p.y, g.f.y, 1.0 - exp(-dt * 12.0))
+func _laisses() -> void:
+	if jeu.faune == null: return
+	var T: Array = jeu.faune.laisse; T.clear(); for g in gens: if g.ch: T.append([g.ch, g.p, g.cap, g.v if g.et == PROMENE else 0.0])
 func _pret(c: Vector3) -> bool: return jeu.pos().distance_to(c) < 170.0 and _sol(c) != Vector3.INF
 func _sol(q: Vector3) -> Vector3:
 	var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q + Vector3.UP * 2.6, q + Vector3.DOWN * 5.0, 1)); return r.position if not r.is_empty() and r.normal.y > 0.8 else Vector3.INF
@@ -160,12 +198,12 @@ func maj(dt: float) -> void:
 			elif g.cle == Vector2i.MAX: nm += 1
 			i -= 1
 		if nm < n_max * _taux(): for k in 6: _naitre(p, false)
-		_figurants(p)
+		_figurants(p); _promeneurs(p, tp)
 	var D: Array = []; if jeu.veh: var v: Vehicule = jeu.veh; D.append([v.global_position, v.linear_velocity, v.global_basis, v.d.l * 0.5, v.d.la * 0.5])
 	if jeu.trafic: for a: Trafic.Auto in jeu.trafic.pres_: if a.veh and (a.phys or a.v > 3.0): D.append([a.pos, a.veh.linear_velocity if a.phys else a.dir * a.v, a.X.basis, a.L * 0.5, a.veh.d.la * 0.5])
 	ta -= dt; jeu.traversent.clear()
 	for g in gens: _danger(g, D); _pas(g, dt); if g.et == TRAVERSE: jeu.traversent.append([g.p, Vector3(-sin(g.cap), 0, -cos(g.cap)) * g.v])
-	_dessine()
+	_laisses(); _dessine()
 func _dessine() -> void:
 	var cp: Vector3 = jeu.cam.global_position; var av: Vector3 = -jeu.cam.global_basis.z; var nb: Array = []; var mx := (170 if World.hq else 70) if dedans else 60; var loin := 110.0 if World.hq else 42.0; var pres := 12.0 if World.hq or not dedans else 7.0; for k in MOD.size(): nb.append([0, 0, 0])
 	for g in gens:
@@ -210,11 +248,13 @@ func _pas(g: Gens, dt: float) -> void:
 		COURT:
 			g.t -= dt; g.cap = lerp_angle(g.cap, atan2(-g.f.x, -g.f.z), 1.0 - exp(-dt * 8.0)); g.an = "course"; g.ph = fposmod(g.ph + 4.2 * dt / 2.7, 1.0); var q := g.p + Vector3(-sin(g.cap), 0, -cos(g.cap)) * 4.2 * dt
 			g.vis -= dt; if g.vis < 0.0: g.vis = 0.2; if not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(g.p + Vector3.UP, g.p + Vector3.UP + g.f * 1.6, 1)).is_empty(): g.f = g.f.rotated(Vector3.UP, 1.2)
-			g.p = q; if g.z >= 0: var s := _sol(g.p); if s != Vector3.INF: g.p.y = s.y
+			g.p = q; if g.z >= 0 or g.cle == PRO: var s := _sol(g.p); if s != Vector3.INF: g.p.y = s.y
 			if g.t < 0.0:
+				if g.cle == PRO: g.et = PROMENE; g.vis = 0.0; return
 				if g.z >= 0: g.et = FLANE; g.f = g.p; g.t = 0.0
 				else: var c := _coin_proche(g.p); if c >= 0: g.a = c; g.b = c; g.et = MARCHE; g.cle = Vector2i.MAX
 				if g.z < 0 and g.et != MARCHE: g.p.y = -900.0
+		PROMENE: _suit(g, dt)
 		FLANE: # se promène dans une zone, avec des pauses
 			var w := g.f - g.p; w.y = 0.0; if w.length() < 0.5:
 				g.t -= dt; g.an = "attente"; g.ph = fposmod(g.ph + dt / 8.0, 1.0)
