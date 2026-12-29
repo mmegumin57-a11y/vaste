@@ -64,6 +64,7 @@ func _coque(S: Array) -> void: # sections [x avant, bas, haut, demi-largeur]
 
 func poser(p: Vector3, yaw: float) -> void:
 	linear_velocity = Vector3.ZERO; angular_velocity = Vector3.ZERO; global_transform = Transform3D(Basis(Vector3.UP, yaw), p); reset_physics_interpolation(); rapport = 1; braq = 0.0; for i in comp.size(): comp[i] = det
+	if dr: dr.remise()
 	if eng: eng.place()
 func _physics_process(dt: float) -> void: Mes.deb(); _m_physics_process(dt); Mes.fin("vehic phys")
 func _m_physics_process(dt: float) -> void:
@@ -103,8 +104,13 @@ func _susp(dt: float, i: int, k: float, z: float) -> float:
 	return clampf(N, 0.0, mass * 9.81 * 2.8) * (maxf(0.0, h.normal.dot(B.y)) if genre != "moto" else 1.0)
 func _sous(t: int) -> void: sol = t; surface = Sols.FAMILLE[t]; humide = Sols.hum
 var diag: PackedStringArray = []
+var dr: DeuxRoues = null # moto : roues levées, chute, figures
+signal chute_moto(sorte: String)
+signal figure(nom: String, detail: String)
 func _route(dt: float) -> void:
 	var B := global_basis; var up := B.y; var fwd := -B.z; var com := global_transform * center_of_mass; var v := linear_velocity; var w := angular_velocity; var vs := v.length(); var n := wp.size(); var bike := genre == "moto"; var g := 9.81
+	if bike and dr == null: dr = DeuxRoues.new(self)
+	if bike and dr.couche != 0.0: dr.par_terre(dt); return
 	derive = atan2(v.dot(B.x), maxf(absf(vit), 3.0)) if vs > 3.0 else 0.0
 	var so := clampf(sonne / sonne_t * 1.6, 0.0, 1.0); var glis := joueur and not bike and main > 0.1 and absf(dir) > 0.1 and vit > 6.0
 	var smax := minf(0.62, atan(emp * c.grip * g * 1.1 / maxf(vit * vit, 1.0)) + 0.125); var cible := dir * smax + (tire + fausse) * minf(vs / 15.0, 1.0)
@@ -121,9 +127,11 @@ func _route(dt: float) -> void:
 	else: sg = 0.8; pk = PK
 	var lac := 0.0 # moto : vitesse de lacet voulue
 	if bike:
-		var lm: float = c.grip * sg * g; amax = minf(lm * 0.98, vit * vit * 0.55 / emp); penche = lerpf(penche, clampf(atan(dir * amax / g), -R.incl, R.incl) if vit > 0.0 else 0.0, 1.0 - exp(-dt * R.couche)); var ad := g * tan(penche); lac = ad / maxf(vit, 1.5) if vit > 0.5 else vit * tan(dir * 0.5) / emp
+		var lm: float = c.grip * sg * g; amax = minf(lm * 0.98, vit * vit * 0.55 / emp); penche = lerpf(penche, (clampf(atan(dir * amax / g), -R.incl, R.incl) * (1.0 - 0.7 * minf(absf(dr.ang) * 3.0, 1.0)) if vit > 0.0 else 0.0) - 0.075 * dr.pied, 1.0 - exp(-dt * R.couche)); var ad := g * tan(penche); lac = ad / maxf(vit, 1.5) if vit > 0.5 else vit * tan(dir * 0.5) / emp
 		if vit > 4.0: lac += (pk * 0.6366 * asin(clampf(ad / (lm * 1.03), -0.96, 0.96)) + derive) * 3.6 * smoothstep(4.0, 12.0, vit) * (1.0 - 0.75 * main)
 	if bike and OS.has_environment("DIAG") and Engine.get_physics_frames() % 24 == 0 and vit > 22.0 and diag.size() < 40: diag.append("dir%.2f am%.1f pen%.2f roul%.2f lac%.2f w%.2f der%.3f braq%.3f v%.0f N%.0f/%.0f" % [dir, amax, penche, atan2(-B.x.y, up.y), lac, -w.y, derive, braq, vit, N[0], N[1]]); if diag.size() == 40: print("\n".join(diag))
+	if bike:
+		dr.pied = move_toward(dr.pied, float(joueur and vs < 1.4 and gaz < 0.15 and au_sol > 0), dt * 4.0); if au_sol > 0: dr.roule(dt, c.grip * sg * g, g * tan(atan2(-B.x.y, maxf(up.y, 0.2))), N); if dr.couche != 0.0: return
 	if R.tenue > 0.0 and not bike: _transfert(dt, vs)
 	# moteur
 	var reverse := false; var gz := gaz * facteur; var fr := frein
@@ -171,7 +179,8 @@ func _route(dt: float) -> void:
 	# air et assistances
 	var kt := float(au_sol) / n; apply_central_force(-v * vs * (cx + (0.35 if fr > 0.5 and c.etoiles >= 5 else 0.0)) - up * appui * mass * g * minf(vs * vs / 4900.0, 1.6) * kt)
 	if kt > 0.0:
-		air = 0.0; pente = pente.normalized(); var yr := vit * tan(braq) / emp; var lim: float = c.grip * sg * g * 1.12 / maxf(vs, 4.0); yr = clampf(yr, -lim, lim) if not bike else clampf(lac, -2.6, 2.6); var er := -yr - w.dot(up); if not bike: _couple(up, er * R.lacet * float(Conduite.AIDE_LACET[pil]) * (1.0 - 0.8 * allege) * kt * (1.0 - 0.72 * minf(glisse + main, 1.0)) * (1.0 - derape) * (1.0 - 0.85 * so) * (0.0 if glis else 1.0))
+		pente = pente.normalized(); if bike and air > 0.0: dr.atterrit(pente); if dr.couche != 0.0: return
+		air = 0.0; var yr := vit * tan(braq) / emp; var lim: float = c.grip * sg * g * 1.12 / maxf(vs, 4.0); yr = clampf(yr, -lim, lim) if not bike else clampf(lac, -2.6, 2.6); var er := -yr - w.dot(up); if not bike: _couple(up, er * R.lacet * float(Conduite.AIDE_LACET[pil]) * (1.0 - 0.8 * allege) * kt * (1.0 - 0.72 * minf(glisse + main, 1.0)) * (1.0 - derape) * (1.0 - 0.85 * so) * (0.0 if glis else 1.0))
 		if not bike and up.y > 0.7: apply_central_force(-B.x * clampf(pente.dot(B.x), -0.09, 0.09) * mass * g * kt * (1.0 - derape) * (1.0 - so) * (1.0 - minf(main, 1.0))) # route penchée sur le côté : les pneus retiennent la voiture, elle ne glisse pas vers le bas
 		if R.tenue > 0.0 and not bike: _derape(dt, up, kt * (1.0 - so), vs, c.grip * sg * g * Conduite.DERAPE_VIRE, glis)
 		if chute > 0.0: atterri.emit(chute); chute = 0.0
@@ -181,13 +190,14 @@ func _route(dt: float) -> void:
 		if so > 0.0: ld = lerpf(ld, 3.2, so) # sonnée : plus rien ne redresse la voiture, elle peut partir en toupie
 		if absf(derive) > ld and vit > 2.0: _couple(up, -(derive - signf(derive) * ld) * (16.0 if pil < 2 else 10.0) * kt - w.dot(up) * 2.2 * kt)
 		if bike: # équilibre : la moto se couche dans le virage
-			var la := penche; var tu := (pente.lerp(Vector3.UP, 0.75).normalized()).rotated(fwd, la); var ax := up.cross(tu); var ew := Vector3.UP * -yr - w; _couple(fwd, ax.dot(fwd) * 150.0 + ew.dot(fwd) * 20.0); var pi := B.x.dot(up.cross(pente)); _couple(B.x, clampf(pi, -0.5, 0.5) * 60.0 + ew.dot(B.x) * 9.0); _couple(up, ew.dot(up) * 7.0)
+			var la := penche; var tu := (pente.lerp(Vector3.UP, 0.75).normalized()).rotated(fwd, la); var ax := up.cross(tu); var ew := Vector3.UP * -yr - w; _couple(fwd, ax.dot(fwd) * 150.0 + ew.dot(fwd) * 20.0); var pi := B.x.dot(up.cross(pente.rotated(B.x.normalized(), dr.ang) if dr.leve != 0 else pente)); _couple(B.x, clampf(pi, -0.5, 0.5) * 60.0 + (ew.dot(B.x) + dr.va) * 9.0 + dr.ff); _couple(up, ew.dot(up) * 7.0)
 		elif tonneau <= 0.0: _tremplin(up, w.dot(fwd), kt, vs); _couple(fwd, -w.dot(fwd) * 2.2); _couple(B.x, -w.dot(B.x) * 1.6)
 	else:
 		derape = 0.0; if joueur and air > 0.3: chute = clampf(-v.y / 14.0, 0.12, 1.0)
 		air += dt; if not bike and tonneau <= 0.0 and air < 0.1: _tremplin(up, w.dot(fwd), 0.0, vs)
 		if tonneau <= 0.0: _couple(B.x, (gaz - frein) * -1.6 * (1.0 if joueur else 0.0) - w.dot(B.x) * 1.4); _couple(fwd, dir * 2.4 * (1.0 if joueur else 0.0) - w.dot(fwd) * 1.4); _couple(up, -w.dot(up) * 0.8)
-		if air > 0.25 and tonneau <= 0.0: var nn := World.normal(gp.x + v.x * 0.4, gp.z + v.z * 0.4, 4.0); var a2 := up.cross(nn.lerp(Vector3.UP, 0.4)); _couple(a2.normalized(), a2.length() * (3.2 if not bike else 9.0))
+		var fig := bike and dr.vole(dt, up, w)
+		if air > 0.25 and tonneau <= 0.0 and not fig: var nn := World.normal(gp.x + v.x * 0.4, gp.z + v.z * 0.4, 4.0); var a2 := up.cross(nn.lerp(Vector3.UP, 0.4)); _couple(a2.normalized(), a2.length() * (3.2 if not bike else 9.0))
 	if tonneau > 0.0: _roule(dt, w.dot(fwd), vs)
 	elif not bike and genre == "voiture" and kt > 0.4 and vs > 17.0 and absf(derive) > 1.15 and absf(v.dot(B.x)) > Conduite.TONNEAU * 1.3 and surface > 0 and smo[0] > 0.0: _faucher(signf(v.dot(B.x)), v) # en travers dans la terre : les roues s'enfoncent
 	if releve > 0.0: _relever(dt, up)
@@ -247,6 +257,7 @@ func _relever(dt: float, up: Vector3) -> void: ## couchée ou sur le toit : elle
 	var p := global_position; q.from = p + Vector3.UP * 1.2; q.to = p - Vector3.UP * 4.0; var h := get_world_3d().direct_space_state.intersect_ray(q); var so: float = h.position.y if not h.is_empty() else p.y - 0.5
 	angular_velocity = ax.normalized() * clampf(a * 3.2, 0.9, 3.0); linear_velocity = Vector3(linear_velocity.x * 0.9, clampf((so + 0.2 + float(d.la) * 0.5 * sin(minf(a, PI)) + float(d.h) * 0.8 * float(a > PI * 0.5) * -cos(a) - p.y) * 6.0, -3.0, 3.0), linear_velocity.z * 0.9)
 func redresser() -> void:
+	if dr: dr.remise()
 	releve = 0.0; tonneau = 0.0; retourne = 0.0; var f := -global_basis.z; f.y = 0.0; f = f.normalized() if f.length() > 0.1 else Vector3.FORWARD; var p := global_position; p.y = (p.y if World.en_tunnel(p) else maxf(p.y, World.height(p.x, p.z))) + 1.0; linear_velocity *= 0.2; angular_velocity = Vector3.ZERO; global_transform = Transform3D(Basis.looking_at(f), p); reset_physics_interpolation()
 
 # --- eau ---
@@ -329,7 +340,7 @@ func voler(o: bool) -> void: en_vol = o; cap_h = 0.0; m.replier(o)
 
 func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
 	if freeze: return
-	var va := v_av; v_av = s.linear_velocity; racle_t -= s.step; if genre == "voiture" and s.get_contact_count() > 0 and (tonneau > 0.0 or s.transform.basis.y.y < 0.4): racle = s.get_contact_local_position(0); racle_t = 0.05
+	var va := v_av; v_av = s.linear_velocity; racle_t -= s.step; if genre in ["voiture", "moto"] and s.get_contact_count() > 0 and (tonneau > 0.0 or s.transform.basis.y.y < 0.4): racle = s.get_contact_local_position(0); racle_t = 0.05
 	var som := Vector3.ZERO; var pt := Vector3.ZERO; var pd := 0.0
 	for i in s.get_contact_count(): var J := s.get_contact_impulse(i); var j := J.length(); som += J; pt += s.get_contact_local_position(i) * j; pd += j
 	var mx := som.length() / mass; if mx < 0.9: return
