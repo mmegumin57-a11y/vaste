@@ -2,6 +2,17 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 29/12/2026 : passe sur les détails du feu et de l'huile (Livio, fin de B4)
+
+- **Feu** : vraies volutes de flammes (planche de Unity, licence CC0) au lieu du rideau blanc. Elles sortent de six endroits, joints du capot, passages de roues et calandre, chacun à son rythme et de plus en plus nombreux. La fumée est éclairée en orange par en dessous. La nuit, elles ne sont plus brûlées de blanc.
+- **Huile** : film noir au bord net qui renvoie le ciel, les nuages et le soleil. Un pneu qui passe dedans laisse deux traces grasses sur une quinzaine de mètres. Sur une pente, la flaque s'allonge vers le bas.
+- **Téléphone** : quand la voiture est abîmée, un bouton ↻ apparaît pour réparer, et les messages le disent.
+- **Passants** : près des phares la nuit, ils ne deviennent plus des silhouettes blanches.
+- **Fait** : type 8 (flammes) et type 9 (fumée éclairée) de `bouffee.gdshader`, `BOUCHES` (`feu.gd`), `huile.gdshader`, `gras` (`vehicule.gd`), bouton `repare` (`tactile.gd`), `ph_*` (`foule.gdshader`), `flammes.png` et sa licence.
+- **Vérifié** : images PC et rendu téléphone, de jour et de nuit ; bouton touché au doigt ; dix chocs, feu, tonneaux, `accident:mistral`, `route route2 bosse`, les 21 courses.
+- **Fluidité** : en feu 102 images/s sur PC contre 116 réparée, comme avec l'ancien feu ; rendu téléphone sur PC, 222 contre 234.
+- **Pas vérifié** : flaque sur une pente en image, passants de nuit sur le rendu téléphone, volumes des sons à l'oreille, vrai iPhone.
+
 ## 29/12/2026 : tonneaux, éclats au sol et ralenti (Livio, B4 partie 3)
 
 - **Pour le joueur, tonneaux** : une voiture qui part de côté et bute sur une bordure, une glissière ou un talus passe par-dessus et roule sur elle-même. Pareil avec deux roues sur un tremplin, ou en travers dans la terre à grande vitesse. Avant, aucune voiture ne se retournait. Les lourds, comme le Titan, restent debout.

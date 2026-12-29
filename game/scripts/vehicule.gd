@@ -5,7 +5,7 @@ signal atterri(force: float)
 var R: Conduite = Conduite.NEUTRE # caractère : celui du véhicule pour le joueur, neutre pour les autres
 var derape := 0.0; var cap_v := Vector3.ZERO; var tourne := 0.0; var chute := 0.0 # dérapage tenu (0 à 1), direction précédente, vitesse de rotation de la trajectoire
 const PK := 0.15
-var sol := 0; var sol_essai := -1; var humide := 0.0; var smu: Array[float] = []; var sre: Array[float] = []; var smo: Array[float] = []; var sfl: Array[float] = []; var sbo: Array[float] = []; var sne: Array[float] = []; var sty: Array[int] = [] # nature du sol sous la voiture, puis sous chaque roue : adhérence, résistance, mollesse, flaque, boue (sols.gd)
+var sol := 0; var sol_essai := -1; var humide := 0.0; var smu: Array[float] = []; var gras: Array[float] = []; var sre: Array[float] = []; var smo: Array[float] = []; var sfl: Array[float] = []; var sbo: Array[float] = []; var sne: Array[float] = []; var sty: Array[int] = [] # nature du sol sous la voiture, puis sous chaque roue : adhérence, résistance, mollesse, flaque, boue (sols.gd)
 var id := ""; var c: Dictionary; var d: Dictionary; var m: Modele; var genre := ""
 var gaz := 0.0; var frein := 0.0; var dir := 0.0; var main := 0.0; var turbo := false; var tang := 0.0; var roul := 0.0; var lacet := 0.0; var monte := 0.0
 var joueur := false:
@@ -27,7 +27,7 @@ func _monter(lod: int) -> void:
 	var L: float = d.l; var W: float = d.la; var H: float = d.h; vtop = c.vmax / 3.6; a_nitro = Catalogue.nitro(id) == 2
 	for w: Dictionary in d.get("roues", []): wp.append(Vector3(w.p[0], w.p[1], w.p[2])); wr.append(w.r); wd.append(w.dir > 0)
 	for a: Array in d.get("appuis", []): if genre in ["avion", "helico", "traineau"]: wp.append(Vector3(a[0], a[1], a[2])); wr.append(a[3]); wd.append(false)
-	for i in wp.size(): comp.append(0.0); rot.append(0.0); pat.append(0.0); hit.append(Vector3.ZERO); hn.append(Vector3.UP); smu.append(1.0); sre.append(0.01); smo.append(0.0); sfl.append(0.0); sbo.append(0.0); sne.append(0.0); sty.append(0); voile.append(0.0); sans.append(false); coups_r.append(0.0)
+	for i in wp.size(): comp.append(0.0); rot.append(0.0); pat.append(0.0); hit.append(Vector3.ZERO); hn.append(Vector3.UP); smu.append(1.0); gras.append(0.0); sre.append(0.01); smo.append(0.0); sfl.append(0.0); sbo.append(0.0); sne.append(0.0); sty.append(0); voile.append(0.0); sans.append(false); coups_r.append(0.0)
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	match genre if not genre in Engin.GENRES else "engin":
 		"engin": pass
@@ -95,7 +95,8 @@ func _susp(dt: float, i: int, k: float, z: float) -> float:
 		sty[i] = Sols.lire(hit[i], dur, c.off, sol_essai); smu[i] = Sols.mu; sre[i] = Sols.res; smo[i] = Sols.mou; sfl[i] = Sols.flaque; sbo[i] = Sols.boue; sne[i] = Sols.neige
 		if joueur and Conduite.pilotage == 0 and smu[i] < 1.0: smu[i] = lerpf(smu[i], 1.0, Conduite.SIMPLE_SOL)
 		if joueur: x = clampf(x + Sols.relief(hit[i]), 0.0, L)
-		if not Sols.taches.is_empty(): smu[i] *= 1.0 - Conduite.HUILE * Sols.huile(hit[i])
+		if not Sols.taches.is_empty(): var hu := Sols.huile(hit[i]); smu[i] *= 1.0 - Conduite.HUILE * hu; gras[i] = maxf(gras[i], minf(hu * 1.6, 1.0))
+		if gras[i] > 0.0: gras[i] = maxf(gras[i] - linear_velocity.length() * dt / 16.0, 0.0) # l'huile s'use en une quinzaine de mètres
 	else: sty[i] = sty[0]; smu[i] = smu[0]; sre[i] = sre[0]; smo[i] = smo[0]; sfl[i] = sfl[0]; sbo[i] = sbo[0]; sne[i] = sne[0]
 	var vx := clampf((x - comp[i]) / dt, -9.0, 9.0); comp[i] = x
 	var N := k * x + z * vx * (1.0 if vx > 0.0 else R.detente); var but := de + deb * 0.62; if x > but: N += k * 7.0 * (x - but)
