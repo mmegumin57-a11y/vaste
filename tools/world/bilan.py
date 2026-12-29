@@ -1,7 +1,7 @@
 # Rassemble tous les contrôles de la carte en une seule liste, du plus grave au plus léger : docs/DEFAUTS_CARTE.md
 #   bash tools/tout_verifier.sh   puis   PYTHONIOENCODING=utf8 python tools/world/bilan.py
 # Lit build/controle/*.txt. Chaque défaut a son lieu : python tools/vues.py nom x,y,z,25 le photographie.
-import collections, json, math, os, re
+import sys; sys.stdout.reconfigure(encoding="utf8"); import collections, json, math, os, re
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); D = 'build/controle/'; R = {r['id']: r for r in json.load(open('game/assets/world/roads.json', encoding='utf8'))}
 lire = lambda f: open(D + f + '.txt', encoding='utf8', errors='replace').read().splitlines() if os.path.exists(D + f + '.txt') else []
 nom = lambda i: '%s (`%s`)' % (R[i]['name'], i) if i in R and R[i].get('name') else '`%s`' % i

@@ -26,12 +26,22 @@ def bourgs(): # carte (pas de 2 m) des anciennes maisons de village à ôter, de
     return K
 def purger(nom): # ôte les triangles de collision sans surface et les morceaux devenus vides : le moteur physique les refuse
     b = bytearray(open(W + nom + '.vpak', 'rb').read()); G2 = []; tot = 0
+    if nom == 'monuments': RV = np.concatenate([np.array([q[:3] for q in r['p']]) for r in json.load(open(O + 'roads.json', encoding='utf8')) if r['id'].startswith('cendre_')]) # les routes nouvelles passent sur les anciennes coulées de lave
     for e, (k, i, cx, cz, nv, ni, off, *_) in enumerate(vpak(b)):
         s = bytearray(b[8 + e * 36:44 + e * 36])
+        if nom == 'monuments' and i != 3 and ni:
+            mt = np.frombuffer(b, np.uint8, nv * 4, off + nv * 36).reshape(-1, 4)[:, 0]; I = np.frombuffer(b, '<u4', ni, off + nv * 40).reshape(-1, 3).copy(); lv = np.nonzero(mt[I[:, 0]] == 33)[0]
+            if len(lv):
+                c = np.frombuffer(b, '<f4', nv * 3, off).reshape(-1, 3)[I[lv]].mean(1); d = np.array([((RV[:, [0, 2]] - q[[0, 2]]) ** 2).sum(1).min() for q in c]) ** .5; ot = lv[d < 12]
+                if len(ot): I[ot] = I[ot][:, :1]; b[off + nv * 40:off + nv * 40 + ni * 4] = I.astype('<u4').tobytes(); print('lave ôtée sous la route', len(ot))
         if i == 3:
             q = np.frombuffer(b, np.float32, nv * 3, off).reshape(-1, 3, 3).copy(); g = np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1) > 2e-3; tot += int((~g).sum())
             if not g.any(): continue
             if not g.all(): v = q[g].tobytes(); b[off:off + len(v)] = v; s[12:16] = struct.pack('<I', int(g.sum()) * 3)
+        if nom == 'monuments' and i != 3 and ni: # vaches immobiles que les routes nouvelles traversent
+            c = np.frombuffer(b, '<f4', nv * 3, off).reshape(-1, 3); I = np.frombuffer(b, '<u4', ni, off + nv * 40).reshape(-1, 3).copy(); mt = np.frombuffer(b, np.uint8, nv * 4, off + nv * 36).reshape(-1, 4)[:, 0]; ce = c[I].mean(1); ot = np.zeros(len(I), bool)
+            for x, z in ((11.4, -544.3), (590, 519.2), (373.3, 1380.6)): ot |= (np.hypot(ce[:, 0] - x, ce[:, 2] - z) < 2) & (mt[I[:, 0]] == 17)
+            if ot.any(): I[ot] = I[ot][:, :1]; b[off + nv * 40:off + nv * 40 + ni * 4] = I.astype('<u4').tobytes(); print('vaches ôtées de la route', int(ot.sum()))
         G2.append(bytes(s))
     b[4:8] = struct.pack('<I', len(G2)); b[8:8 + len(G2) * 36] = b''.join(G2); open(W + nom + '.vpak', 'wb').write(b); print('purge', nom, tot, 'triangles nuls')
 def vpak(b): # morceaux d'un paquet

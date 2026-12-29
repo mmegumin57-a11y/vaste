@@ -35,7 +35,7 @@ function palais() {
   stairs([CX, A.y, -4833], X, 26, 22, 11, 44, S.STONE, GRIS); for (const s of [-1, 1]) stairs([CX + s * 62, B.y, -4909], X, 11, 32, 16, 64, S.STONE, GRIS); stairs([CX, C.y, -4973], X, 12, 44, 22, 88, S.STONE, GRIS);
   { const P = Array.from({ length: 15 }, (_, i) => [lerp(-1190, -1294, i / 14), lerp(A.y + .1, B.y + .06, clamp(i / 13, 0, 1)), -4850.2]); strip(P, 9, { st: S.PAVING, col: GRIS, bridge: true, seed: 2 }); for (let i = 0; i < 14; i++) for (const s of [-1, 1]) { const p = P[i], q = P[i + 1], z = p[2] + s * 4.6; F4([[p[0], A.y - 1, z], [q[0], A.y - 1, z], [q[0], q[1] + .02, z], [p[0], p[1] + .02, z]], [p[0], p[1], p[2]], S.STONE, PIERRE, { coll: true }); if (s > 0) muret([p[0], p[1], z], [q[0], q[1], z], .95); } pave(-1306, -4855, -1291, -4845.6, B.y + .06); F4([[-1306, A.y - 1, -4845.6], [-1291, A.y - 1, -4845.6], [-1291, B.y, -4845.6], [-1306, B.y, -4845.6]], [-1298, B.y, -4852], S.STONE, PIERRE, { coll: true }); muret([-1306, B.y, -4845.8], [-1294, B.y, -4845.8]); }
   // portiques rouges au-dessus de la route, puis en file sur le grand escalier
-  for (const x of [A.x0 + 4, A.x1 - 4]) { const f = 29; portique([x, 0, -4815], Z, 16, 9.5, { y: f }); }
+  for (const x of [A.x0 + 4, A.x1 - 4]) { const f = Math.max(29, H(x, -4823), H(x, -4807), H(x, -4815)); portique([x, 0, -4815], Z, 16, 9.5, { y: f }); }
   for (let i = 0; i < 10; i++) portique([CX, 0, -4975 - i * 4.55], X, 14.6, 6.4, { y: C.y + i * 2.27, prof: .6 });
   portique([CX, 0, -4830], X, 34, 15, { y: A.y });
   // grande salle de la deuxième terrasse, deux toits
@@ -90,7 +90,7 @@ function village() {
   for (let x = -442; x < -316; x += 14) for (const s of [-1, 1]) { G.box('road', [x, y - .6, c[2] + s * 6.6], X, Z, .16, 3.3, .16, S.WOOD, SOMBRE); lanterne([x, y + 2.5, c[2] + s * 6.6], (x | 0) % 4 === 0); }
   foule([c[0] - 30, y, c[2]], 5, 8, .5); foule([c[0] + 20, y, c[2]], 5, 8, .5); foule([c[0] - 66, y, c[2] + 9], 5, 3, .3); keep.push([c[0], c[2], 78], [c[0], c[2] - 60, 62], [c[0], c[2] + 60, 62]); }
 function belvedere() {
-  for (const [id, d] of [['val_descente', 14], ['val_descente', 60]]) { const f = along(id, d); portique([f.c[0], 0, f.c[2]], f.r, f.w + 6, 8.6, { y: f.c[1] - .1 }); } const f = along('val_descente', 34), c = V.add(f.c, f.r, 0), b = [-536, 0, -3706], y = H(b[0], b[2]);
+  for (const [id, d] of [['val_descente', 34], ['val_descente', 80]]) { const f = along(id, d); portique([f.c[0], 0, f.c[2]], f.r, f.w + 6, 8.6, { y: f.c[1] - .1 }); } const f = along('val_descente', 52), c = V.add(f.c, f.r, 0), b = [-536, 0, -3706], y = H(b[0], b[2]);
   for (let i = 0; i < 5; i++) { const p = along('val_descente', 90 + i * 60), s = i % 2 ? 1 : -1, q = V.add(p.c, p.r, s * (p.w / 2 + 2.2)); lanternePierre([q[0], H(q[0], q[2]), q[2]], 2.2); }
   for (let d = 4; d < 170; d += 11) keep.push([-548 - d * .634, -3868 - d * .773, 9 + d * .16]); keep.push([-545, -3862, 26]);
   // plancher en surplomb, au bord de la falaise : la première vue sur toute la vallée
