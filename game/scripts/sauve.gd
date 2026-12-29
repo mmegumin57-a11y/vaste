@@ -6,7 +6,7 @@ static var d := {}
 static var sale := false
 static var alerte := [] # [titre, détail] à montrer au joueur si sa partie était illisible
 static func _defaut() -> Dictionary:
-	return {"v": 1, "credits": 30000, "eclats": 1600, "poss": {"mistral": {}}, "actif": "mistral", "rato": {}, "gacha": {"p5": 0, "p4": 0, "sur": false, "n": 0, "histo": []}, "records": {}, "gagne": {}, "vu": {}, "reglages": {"volume": 0.8, "musique": 0.5, "qualite": -1, "sensi": 1.0, "inverse": false, "unite": "km/h", "aide": 1.0, "trafic": 1.0, "secousses": 1.0}, "heure": 10.4, "pos": [], "stats": {"km": 0.0, "vmax": 0.0, "courses": 0, "victoires": 0, "saut": 0.0, "derapage": 0.0}, "cadeau": "", "admin": []}
+	return {"v": 1, "credits": 30000, "eclats": 1600, "poss": {"mistral": {}}, "actif": "mistral", "rato": {}, "gacha": {"p5": 0, "p4": 0, "sur": false, "n": 0, "histo": []}, "records": {}, "gagne": {}, "vu": {}, "reglages": {"volume": 0.8, "musique": 0.5, "qualite": -1, "sensi": 1.0, "inverse": false, "unite": "km/h", "aide": 1.0, "trafic": 1.0, "secousses": 1.0}, "heure": 10.4, "pos": [], "stats": {"km": 0.0, "vmax": 0.0, "courses": 0, "victoires": 0, "saut": 0.0, "derapage": 0.0}, "cadeau": "", "admin": [], "infini": false}
 static func init() -> void:
 	if not d.is_empty(): return
 	d = _defaut()
@@ -54,7 +54,10 @@ static func admin(o: bool) -> void: ## mode admin : prête tous les véhicules ;
 		d.admin = []
 	sale = true; ecrire()
 static func gagner(c: int, e := 0) -> void: d.credits = int(d.credits) + c; d.eclats = int(d.eclats) + e; note()
+static func infini(o: bool) -> void: d.infini = o; sale = true; ecrire() ## monnaies illimitées (partie admin) : rien n'est retiré, le vrai solde revient en coupant
+static func montant(k: String) -> String: return "∞" if d.infini else UI.nombre(int(d[k])) ## solde affiché : « credits » ou « eclats »
 static func payer(c: int, e := 0) -> bool:
+	if d.infini: return true
 	if int(d.credits) < c or int(d.eclats) < e: return false
 	d.credits = int(d.credits) - c; d.eclats = int(d.eclats) - e; note(); return true
 static func podiums() -> int: ## places 1 à 3, une par course et par niveau (« gagne » garde la meilleure place de toute course finie)

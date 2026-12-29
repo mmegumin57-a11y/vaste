@@ -26,6 +26,9 @@ const CHOC_DEGATS := 0.017 # dégâts par unité de force (1 = épave)
 const CHOC_TOLE := 0.024 # enfoncement de la tôle, en mètres par unité de force
 const CHOC_TOLE_MAX := 0.44
 const CHOC_CAPOT := 11.0 # force reçue qui fait sauter le capot ; il s'arrache vers le double
+const CHOC_ROUE := 6.0 # force reçue près d'une roue qui commence à la tordre
+const CHOC_ROUE_PART := 22.0 # force totale qui l'arrache
+const CHOC_PORTE := 9.0 # force reçue sur le côté qui ouvre une portière ; elle s'arrache vers le double
 const CHOC_PARECHOC := 15.0 # force reçue qui décroche un pare-chocs
 const FREIN_COTE := 2.2 # en m/s : sous cette vitesse, sans toucher aux pédales, la voiture se retient toute seule en côte
 const AIDE_LACET := [1.15, 1.0, 0.55] # conduite simple, normale, réaliste : force qui garde la voiture dans l'axe du volant

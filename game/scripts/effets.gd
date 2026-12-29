@@ -66,12 +66,16 @@ func _vehicule(suivi: Array, dt: float) -> void:
 			if v.pat[i] > 0.2: gl = maxf(gl, minf(v.pat[i], 1.0))
 			if v.frein > 0.85 and s > 9.0: gl = maxf(gl, 0.35)
 			var fam: int = Sols.FAMILLE[v.sty[i]]; var bou := v.sbo[i]; if v.sne[i] > 0.5: fam = 3
-			var meuble := fam > 0; var fl := gl if not meuble else clampf(s * 0.05, 0.0, 0.5)
+			var meuble := fam > 0; var fl := gl if not meuble else clampf(s * 0.05, 0.0, 0.5); if v.sans[i]: fl = 0.8
 			if fl > 0.24 and s > 0.8 or v.pat[i] > 0.3:
 				if D[i] != null and pt.distance_to(D[i]) > 0.24: trace(D[i], pt, v.hn[i], 0.24 if v.genre == "voiture" else 0.13, clampf(fl, 0.0, 1.0) * 0.85, meuble); D[i] = pt
 				elif D[i] == null: D[i] = pt
 			else: D[i] = null
 			if not tic: continue
+			if v.sans[i] and s > 2.0 and not meuble: # le moyeu racle la route : étincelles et trait clair
+				for j in 2: if rng.randf() < clampf(s * 0.05, 0.15, 0.9): emettre(5, pt + Vector3.UP * 0.03, vel * rng.randf_range(0.35, 0.8) + _a(1.1) + Vector3.UP * rng.randf_range(0.4, 2.0), 0.010, 0.0, rng.randf_range(0.2, 0.55), Color(1.0, 0.62, 0.22), -9.0, 0.7)
+				if Sons.I and v == Sons.I.mv: Sons.I.frot = maxf(Sons.I.frot, 0.65)
+				continue
 			var r := i >= v.wp.size() / 2.0; var gue := World.water_y(pt.x, pt.z) - pt.y
 			if gue > 0.04 and s > 1.5: # passage d'un gué : gerbes d'eau et sillage, pas de poussière
 				if rng.randf() < clampf(0.25 + s * 0.04, 0.0, 0.95): emettre(3, Vector3(pt.x, pt.y + gue, pt.z) + _a(0.12), vel * 0.45 + B.x * (signf(v.wp[i].x) if absf(v.wp[i].x) > 0.2 else signf(rng.randf() - 0.5)) * rng.randf_range(0.4, 1.6 + s * 0.10) + Vector3.UP * rng.randf_range(1.0, 2.2 + s * 0.12), 0.18, rng.randf_range(0.7, 1.5) * clampf(s / 14.0, 0.7, 1.7), rng.randf_range(0.6, 1.1), Color(0.86, 0.93, 0.98, 0.55), -5.0, 1.2)
