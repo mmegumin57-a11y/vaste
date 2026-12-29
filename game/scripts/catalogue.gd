@@ -31,6 +31,7 @@ const V := {
 	"colibri": ["Colibri", "Aérion", 4, 1150, 420, 235, 1.0, 1, 0.0, 1, "heli", "12407a", "e0e4e8", 0.5, "Hélicoptère léger et précis."],
 	"riviera": ["Riviera", "Cala Marine", 4, 1700, 420, 96, 1.0, 1, 0.0, 1, "bateau", "6a3412", "e8e2d4", 0.3, "Canot en acajou verni. L’élégance sur l’eau."],
 	"blizzard": ["Blizzard", "Aérion", 4, 980, 260, 172, 1.0, 1, 1.0, 1, "helice", "8b939c", "8c1512", 0.55, "Trois skis et un moteur d’avion. Il glisse très bien, il s’arrête très mal."],
+	"salamandre": ["Salamandre", "Forges Noires", 4, 2600, 260, 82, 1.0, 2, 1.0, 1, "diesel", "2c2f33", "a8481a", 0.35, "Deux vis géantes à la place des roues. La lave, la boue et la neige la portent, la route la fatigue."],
 	"quadrige": ["Quadrige", "Ripasso", 4, 260, 190, 158, 1.0, 1, 0.8, 1, "bicyl", "9c1410", "5a3a1c", 0.45, "Char de course tiré par deux motos sans pilote. Anticipe tes virages."],
 	"aero": ["Aéro 6", "Abyssale", 4, 1300, 240, 118, 1.0, 1, 1.0, 1, "helice", "d8dadc", "d05808", 0.2, "Aéroglisseur : plage, eau, marais, sans s’arrêter."],
 	"vesta": ["Vesta R", "Vesta Racing", 3, 1330, 230, 240, 1.36, 1, 0.1, 6, "l4", "a01014", "0b0b0d", 0.6, "Coupé sportif équilibré."],
@@ -65,4 +66,4 @@ static func par_etoiles(e: int) -> Array[String]:
 	var r: Array[String] = []; for k: String in V: if V[k][2] == e: r.append(k)
 	return r
 static func type(id: String) -> String: ## famille affichée
-	var g: String = Modele.data()[id].genre; return {"voiture": "Voiture", "moto": "Moto", "quad": "Quad", "bateau": "Bateau", "aeroglisseur": "Aéroglisseur", "sousmarin": "Sous-marin", "avion": "Avion", "helico": "Hélicoptère", "motovolante": "Moto volante", "marcheur": "Marcheur à quatre pattes", "jetpack": "Sac à dos volant", "traineau": "Aérotraîneau", "attelage": "Char à moteur", "soucoupe": "Soucoupe"}.get(g, g)
+	var g: String = Modele.data()[id].genre; return {"voiture": "Voiture", "moto": "Moto", "quad": "Quad", "bateau": "Bateau", "aeroglisseur": "Aéroglisseur", "sousmarin": "Sous-marin", "avion": "Avion", "helico": "Hélicoptère", "motovolante": "Moto volante", "marcheur": "Marcheur à quatre pattes", "jetpack": "Sac à dos volant", "traineau": "Aérotraîneau", "vis": "Engin à vis", "attelage": "Char à moteur", "soucoupe": "Soucoupe"}.get(g, g)

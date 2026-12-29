@@ -40,7 +40,7 @@ func _vues() -> Array: ## boutons utiles maintenant
 	var v: Vehicule = jeu.veh; var L := ["pause", "camera", "klaxon", "phares"]; L.append("reset" if jeu.courses.etat != "" else "sortir")
 	if mode == "vol": L.append_array(["monter", "baisser"])
 	else: L.append_array(["gaz", "frein"])
-	if mode == "route" and v.genre in ["voiture", "quad", "moto", "traineau"]: L.append("main")
+	if mode == "route" and v.genre in ["voiture", "quad", "moto", "traineau", "vis"]: L.append("main")
 	if v.a_nitro and v.genre != "sousmarin" and (mode != "vol" or v.genre in Engin.VOLE): L.append("turbo")
 	if v.c.vol and v.genre != "motovolante" and jeu.courses.etat == "": L.append("voler")
 	if jeu.courses.etat == "" and _abimee(v): L.append("repare")

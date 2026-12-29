@@ -1,6 +1,6 @@
 # Vaste — guide pour Claude
 
-Jeu de conduite en monde ouvert (8 km × 8 km, 9 régions, 48 véhicules, 21 courses), fait avec Godot 4.8 en GDScript. Tout est généré par du code : monde, véhicules, personnages, textures, sons. Il tourne sur PC et dans Safari sur iPhone.
+Jeu de conduite en monde ouvert (8 km × 8 km, 9 régions, 49 véhicules, 21 courses), fait avec Godot 4.8 en GDScript. Tout est généré par du code : monde, véhicules, personnages, textures, sons. Il tourne sur PC et dans Safari sur iPhone.
 
 Réponds en français, avec des mots simples : la plupart des personnes de l'équipe ne sont pas développeuses.
 
@@ -50,7 +50,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Point d'entrée, chef d'orchestre | `main.gd`, `jeu.gd`, `world.gd` (altitude, routes, constantes) |
 | Paysage | `terrain.gd`, `water.gd`, `veg.gd`, `bati.gd` (routes, ville, monuments), `fond.gd` (sous la mer), `vivant.gd` et `vivant_v3.gd` (tout ce qui bouge), `abysse.gd` (grand fond), `faune.gd` (animaux), `evenements.gd` (dauphins, feu d'artifice), `lampes.gd` |
 | Ciel, temps, image | `atmos.gd`, `voute.gd`, `meteo.gd`, `cinema.gd`, `occlusion.gd`, `purge.gd`, `qualite.gd` |
-| Véhicules | `vehicule.gd` (physique), `deuxroues.gd` (motos : roues levées, chute, figures), `avaries.gd` (bateaux, avions, hélicoptères : vent, pannes, amarrage), `entretien.gd` (essence, saleté, lavage, crevaison, stations), `sols.gd` (adhérence, bosses et nature du sol), `conduite.gd` (réglages de conduite), `modele.gd` (apparence), `habitacle.gd` (vue conducteur), `effets.gd`, `feu.gd` (huile, fumée et feu du moteur), `debris.gd` (pièces arrachées), `catalogue.gd` (fiches) |
+| Véhicules | `vehicule.gd` (physique), `deuxroues.gd` (motos : roues levées, chute, figures), `avaries.gd` (bateaux, avions, hélicoptères : vent, pannes, amarrage), `entretien.gd` (essence, saleté, lavage, crevaison, stations), `sols.gd` (adhérence, bosses et nature du sol), `conduite.gd` (réglages de conduite), `modele.gd` (apparence), `habitacle.gd` (vue conducteur), `effets.gd`, `feu.gd` (huile, fumée et feu du moteur), `debris.gd` (pièces arrachées), `vis.gd` (engin à vis), `lave.gd` (où est la lave, ce qu'elle fait aux véhicules), `catalogue.gd` (fiches) |
 | Circulation, piétons, public | `trafic.gd`, `foule.gd`, `public.gd`, `pilote.gd` |
 | Courses | `courses.gd`, `course_hud.gd`, `decor.gd`, `balises.gd` |
 | Menus et progression | `menu.gd`, `garage.gd`, `gacha.gd`, `sauve.gd`, `ui.gd`, `hud.gd`, `carte_vue.gd` |
@@ -80,6 +80,8 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Pièces de l’atelier et moteurs (après un changement de voiture) | `cd tools/vehicles && python atelier.py` ; jantes : `jantes_atelier.py` dans Blender |
 | Portes, verrières et trappes qui s’ouvrent (après un changement de carrosserie) | `cd tools/vehicles && PYTHONUTF8=1 python portes.py`, puis `python tools/alleger.py geo` |
 | Place des feux et commandes tenues par Rato (après un changement de carrosserie, de volant, de guidon ou de manche) | `cd tools/vehicles && PYTHONUTF8=1 python feux.py && PYTHONUTF8=1 python prises.py` |
+| Salamandre (engin à vis) | `blender -b --python tools/vehicles/salamandre.py -- salamandre v 1`, puis `prises.py`, `portes.py salamandre` (dans `tools/vehicles`), `python tools/alleger.py geo` et `bash tools/ui/vignettes.sh salamandre` |
+| Forme de la lave (après un changement des monuments) | `python tools/lave/lave.py` |
 | Garage (pièce, lumière, logo) | `python tools/blender/atelier_images.py`, puis `atelier_decor.py -- cuire` dans Blender |
 | Voitures de circulation | `tools/vehicles/peaux.py`, puis `lointain.py` |
 | Passants | `tools/persos/perso.py` |

@@ -7,8 +7,10 @@ import sys,json
 from PIL import Image
 D='game/assets/ui/vignettes'; j=json.load(open(D+'.json')); W,H=j['w'],j['h']; im=Image.open(D+'.png').convert('RGBA')
 for n in sys.argv[1:]:
+    if n not in j['i']: # véhicule nouveau : une case de plus, à la suite
+        C=im.width//W; k=len(j['i']); j['i'][n]=[k%C*W,k//C*H]; b=Image.new('RGBA',(im.width,max(im.height,(k//C+1)*H))); b.paste(im,(0,0)); im=b
     a=Image.open(f'build/vig/{n}.png').convert('RGBA'); a=a.crop(a.getbbox()); k=min((W-8)/a.width,(H-8)/a.height); a=a.resize((max(1,int(a.width*k)),max(1,int(a.height*k))),Image.LANCZOS); x,y=j['i'][n]; im.paste((0,0,0,0),(x,y,x+W,y+H)); im.paste(a,(x+(W-a.width)//2,y+(H-a.height)//2)); print(n,'refaite')
-im.save(D+'.png',optimize=True)
+im.save(D+'.png',optimize=True); json.dump(j,open(D+'.json','w'))
 P
 exit; fi
 python - <<'P'

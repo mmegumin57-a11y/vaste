@@ -174,7 +174,7 @@ func _bulle(t: String, d: String, i: String, c := UI.BLEU, duree := 2.6) -> void
 	p.add_child(UI.ligne(14, [r, k, UI.vide(6)])); add_child(p); UI.ancre(p, Control.PRESET_CENTER_TOP, 0, 26); UI.apparait(p, -20.0); var w := p.create_tween(); w.tween_interval(duree); w.tween_property(p, "modulate:a", 0.0, 0.3); w.tween_callback(p.queue_free)
 
 # --- véhicules ---
-const GENRES := [["Tous", []], ["Autos", ["voiture"]], ["Motos", ["moto", "quad", "motovolante"]], ["Eau", ["bateau", "sousmarin", "aeroglisseur"]], ["Air", ["avion", "helico", "motovolante", "jetpack", "soucoupe"]], ["Insolites", ["marcheur", "jetpack", "traineau", "attelage", "soucoupe", "motovolante"]]]
+const GENRES := [["Tous", []], ["Autos", ["voiture"]], ["Motos", ["moto", "quad", "motovolante"]], ["Eau", ["bateau", "sousmarin", "aeroglisseur"]], ["Air", ["avion", "helico", "motovolante", "jetpack", "soucoupe"]], ["Insolites", ["marcheur", "jetpack", "traineau", "attelage", "soucoupe", "vis", "motovolante"]]]
 func _p_vehicules() -> void:
 	_zone(); if sel == "": sel = Sauve.d.actif
 	G.montrer(sel); G.cadrer("liste"); _haut("Véhicules", "%d sur %d" % [Sauve.d.poss.size(), Catalogue.V.size()]); var S := UI.segments(GENRES.map(func(q: Array) -> String: return q[0]), filtre, func(i: int) -> void: filtre = i; aller("vehicules", false)); R.add_child(S); UI.ancre(S, Control.PRESET_CENTER_TOP, 0, 30)
@@ -270,7 +270,7 @@ func _p_atelier(neuf := true) -> void: ## à gauche : onglets, une liste courte,
 	match o if rayon == "" else "":
 		"Moteur":
 			for q: Array in PERF:
-				if f.genre in Engin.MANCHE and q[0] in ["pneus", "freins"]: continue # ni pneus ni freins sur ces engins
+				if (f.genre in Engin.MANCHE or f.genre == "vis") and q[0] in ["pneus", "freins"]: continue # ni pneus ni freins sur ces engins
 				var n := int(p.get(q[0], 0)); var on: bool = champ == q[0]
 				if q[0] == "turbo" and Catalogue.nitro(sel) == 0 and n == 0: L.add_child(_rang("Nitro", false, func() -> void: pass, ["Sportives seulement"], false)); continue
 				var prix := int(roundf(float({3: 4000, 4: 9000, 5: 18000}[f.etoiles]) * [1.0, 2.2, 4.0, 0.0][n] / 100.0) * 100.0)

@@ -26,7 +26,7 @@ func _monter(lod: int) -> void:
 	contact_monitor = true; max_contacts_reported = 4; var pm := PhysicsMaterial.new(); pm.friction = 0.25; pm.bounce = 0.12; physics_material_override = pm
 	var L: float = d.l; var W: float = d.la; var H: float = d.h; vtop = c.vmax / 3.6; a_nitro = Catalogue.nitro(id) == 2
 	for w: Dictionary in d.get("roues", []): wp.append(Vector3(w.p[0], w.p[1], w.p[2])); wr.append(w.r); wd.append(w.dir > 0)
-	for a: Array in d.get("appuis", []): if genre in ["avion", "helico", "traineau"]: wp.append(Vector3(a[0], a[1], a[2])); wr.append(a[3]); wd.append(false)
+	for a: Array in d.get("appuis", []): if genre in ["avion", "helico", "traineau", "vis"]: wp.append(Vector3(a[0], a[1], a[2])); wr.append(a[3]); wd.append(false)
 	for i in wp.size(): comp.append(0.0); rot.append(0.0); pat.append(0.0); hit.append(Vector3.ZERO); hn.append(Vector3.UP); smu.append(1.0); gras.append(0.0); sre.append(0.01); smo.append(0.0); sfl.append(0.0); sbo.append(0.0); sne.append(0.0); sty.append(0); voile.append(0.0); sans.append(false); creve.append(false); coups_r.append(0.0)
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	match genre if not genre in Engin.GENRES else "engin":
@@ -83,6 +83,7 @@ func _m_physics_process(dt: float) -> void:
 		"motovolante": _vol(dt)
 		_: _eau(dt)
 	if ava: ava.apres(dt)
+	if joueur and eng == null and genre in ["voiture", "moto", "quad"]: Lave.bruler(self, dt)
 	if genre in ["voiture", "quad", "moto", "attelage"]:
 		var we := World.water_y(global_position.x, global_position.z); if not en_vol and global_position.y < we - 0.3 and _sous_eau(we): apply_central_force(Vector3.UP * mass * 9.81 * clampf((we - global_position.y) / 1.2, 0.0, 0.92) - linear_velocity * mass * 1.4); apply_torque(-angular_velocity * inert * 2.0); immerge += dt
 		else: immerge = 0.0

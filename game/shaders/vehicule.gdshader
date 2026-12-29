@@ -22,6 +22,7 @@ uniform float recul = 0.0; // feux de recul
 uniform vec4 lampes = vec4(0.0); // place des feux, en distance au milieu : feu arrière dedans, dehors, phare dedans, dehors
 uniform vec2 ambre = vec2(1.0); // 1 : la carrosserie a déjà ses clignotants, avant et arrière
 uniform float chaud = 0.0; // réacteur, échappement
+uniform float rouge = 0.0; // métal rougi : les vis de la Salamandre au sortir de la lave
 uniform float usure = 0.0;
 uniform float gyro = 0.0; // gyrophares
 uniform vec4 bord = vec4(0.7, 0.4, 0.0, 0.0); // carburant, température, clignotants, heure
@@ -101,7 +102,7 @@ void fragment() {
 	else if (m == 17) { float g = texture(w_noise, vec2(lp.x * 5.0 + texture(w_noise, lp.zx * 0.4).r * 1.6, lp.z * 0.35)).g; al = mix(vec3(0.16, 0.062, 0.022), vec3(0.36, 0.17, 0.07), g) * (1.0 - 0.75 * smoothstep(0.46, 0.49, abs(fract(lp.x * 11.0) - 0.5))); ro = 0.34; cc = 0.9; cr = 0.06; }
 	else if (m == 19) { al = vec3(0.6); em = (COLOR.b > 0.15 ? vec3(1.0, 0.42, 0.06) : clin(neon)) * (1.5 + on * 1.4) * (dedans > 0.5 ? mix(1.0, 0.16, night) : 1.0) * (gyro > 0.0 ? 3.5 * step(0.5, fract(wtime * 2.3 + (lp.x > 0.0 ? 0.5 : 0.0))) * step(0.4, fract(wtime * 11.0)) + 0.1 : 1.0); dirt = 0.2; if (abs(lp.z) > demi * 0.55) { vec2 c_ = lp.z < 0.0 ? casse.xy : casse.zw; float ca = lp.x < 0.0 ? c_.x : c_.y; em *= 1.0 - ca; al *= 1.0 - 0.8 * ca; } }
 	else if (m == 20) { vec2 q = (abs(ln.y) > 0.6 ? lp.xz : (abs(ln.x) > 0.6 ? lp.zy : lp.xy)) * 90.0; float c = mod(floor(q.x) + floor(q.y), 2.0); vec2 f = fract(q) - 0.5; float w = 1.0 - smoothstep(0.002, 0.008, px); al = vec3(0.020, 0.021, 0.023) * (1.0 + (c - 0.5) * 0.9 * w); n = normalize(n + (c > 0.5 ? vec3(f.x, 0.0, 0.0) : vec3(0.0, f.y, 0.0)) * 0.35 * w); ro = 0.36; cc = 1.0; cr = 0.03; }
-	else if (m == 21) { al = vec3(0.16, 0.13, 0.12) * (0.7 + 0.6 * n2); me = 0.85; ro = 0.45; em = vec3(1.0, 0.22, 0.03) * chaud * chaud * 2.2; }
+	else if (m == 21) { al = vec3(0.16, 0.13, 0.12) * (0.7 + 0.6 * n2); me = 0.85; ro = 0.45; float ch = max(chaud, rouge); em = vec3(1.0, 0.16 + 0.14 * ch, 0.03) * ch * ch * mix(2.2, 5.0, rouge); }
 	else if (m == 22) { al = vec3(0.03); ro = 0.9; em = mix(vec3(0.02, 0.05, 0.10), vec3(0.55, 0.75, 1.0), clamp(chaud, 0.0, 1.0)) * chaud * 9.0; }
 	else if (m == 24) { al = vec3(0.022, 0.022, 0.024); { vec2 g = abs(ln.y) > 0.6 ? lp.xz : (abs(ln.x) > 0.6 ? lp.zy : lp.xy); n = normalize(n + vec3(texture(w_noise, g * 39.0).rg - 0.5, 0.0) * 0.30 * (1.0 - smoothstep(0.0008, 0.003, px))); } ro = 0.58; sp = 0.45; }
 	else if (m == 26) { al = vec3(0.004); ro = 0.16; sp = 0.35; cc = 0.35; dirt = 0.0; em = cadr(UV, max(COLOR.g * 4.0, 0.2), MODEL_MATRIX[3].xz, normalize(-MODEL_MATRIX[2].xz + 1e-5)) * mix(0.50, 0.13, night) * (1.0 + 0.9 * smoothstep(0.1, 0.5, sun_dir.y) * (1.0 - night)) * (UV.x > 17.9 || UV.x > 3.9 && UV.x < 9.1 ? mix(3.2, 4.2, night) : 1.0); }

@@ -15,7 +15,7 @@ const DEM := {"v8": "demarre_v8", "v12": "demarre_v8", "diesel": "demarre_diesel
 const TIMBRE := {"brutus": [0.90, 5.0, 1.0], "bucheron": [0.76, 3.0, 0.45], "titan": [0.66, 6.0, 0.55], "celeste": [1.02, 0.0, 0.35], "comete": [1.10, 2.0, 1.0], "selene": [1.30, -1.0, 1.0],
 	"aurion": [1.08, 0.0, 1.0], "vulcan": [0.95, 4.0, 1.0], "ambre61": [0.84, 2.0, 0.5], "atlas": [0.84, 2.0, 0.3], "solane": [0.98, 0.0, 0.35], "chronos": [0.92, 3.0, 0.8], "tempest": [1.24, 0.0, 1.0],
 	"mistral": [1.06, 0.0, 0.6], "vesta": [0.96, 3.0, 1.0], "scarabee": [0.82, 5.0, 0.9], "kairos": [0.96, 3.0, 1.0], "neon86": [1.12, 1.0, 1.0], "livreur": [1.06, 0.0, 0.45], "nomade": [0.86, 4.0, 0.8], "vagabonde": [0.92, 4.0, 0.8], "quadrige": [1.12, 0.0, 1.0],
-	"criquet": [1.12, -1.0, 1.0], "mule": [0.80, 4.0, 0.6], "kryos": [0.90, 3.0, 1.0], "lumen": [1.18, 0.0, 1.0], "spectre": [1.04, 0.0, 0.7], "nautile": [0.62, 3.0, 0.25], "alize": [0.94, 0.0, 0.7], "martinet": [1.14, 1.0, 1.0], "cormoran": [0.84, 4.0, 0.8], "aero": [0.90, 2.0, 0.9], "blizzard": [1.03, 0.0, 1.0], "colibri": [1.18, -2.0, 1.0], "condor": [0.80, 5.0, 0.8], "ecume": [1.10, 0.0, 0.7], "riviera": [0.86, 4.0, 0.7]}
+	"criquet": [1.12, -1.0, 1.0], "mule": [0.80, 4.0, 0.6], "kryos": [0.90, 3.0, 1.0], "lumen": [1.18, 0.0, 1.0], "spectre": [1.04, 0.0, 0.7], "nautile": [0.62, 3.0, 0.25], "alize": [0.94, 0.0, 0.7], "martinet": [1.14, 1.0, 1.0], "cormoran": [0.84, 4.0, 0.8], "aero": [0.90, 2.0, 0.9], "blizzard": [1.03, 0.0, 1.0], "salamandre": [0.74, 6.0, 0.7], "colibri": [1.18, -2.0, 1.0], "condor": [0.80, 5.0, 0.8], "ecume": [1.10, 0.0, 0.7], "riviera": [0.86, 4.0, 0.7]}
 const COURSE := {"nuit": "mus_neon", "ciel": "mus_horizon", "regate": "mus_horizon", "lianes": "mus_horizon", "royale": "mus_couronne", "couronne": "mus_couronne", "brumes": "mus_horizon", "selene": "mus_couronne"}
 class Voix:
 	var p: AudioStreamPlayer3D; var q: Object; var son := ""; var v := 0.0; var reg := 0.3; var d := 0.0; var ap := 0.0; var h := 1.0
@@ -191,6 +191,12 @@ func _route(v: Vehicule, dt: float) -> void: ## contact avec le sol, l'eau et l'
 	var s := v.linear_velocity.length(); var dedans := 0.55 if jeu.cam.mode == 2 and v.genre == "voiture" and v.id != "monoplace" else 1.0; var ouvert: bool = v.genre in ["moto", "quad", "motovolante", "bateau", "jetpack", "attelage"] or v.id in ["monoplace", "puce"]
 	_b("vent", clampf(pow(s / 78.0, 1.7), 0.0, 1.0) * (0.95 if ouvert else 0.70) * dedans, 0.72 + s * 0.0062); frot = maxf(frot - dt * 2.6, 0.0)
 	if frot > 0.05 and s > 3.0: _b("frotte", minf(frot, 1.0) * clampf(s / 18.0, 0.2, 0.9), 0.85 + s * 0.005)
+	if v.genre == "vis": # les filets : ils grattent la route, brassent la terre et la neige, remuent la lave
+		var ev: Vis = v.eng; var tr := clampf((maxf(absf(ev.w[0]), absf(ev.w[1])) + absf(ev.cote)) / 14.0, 0.0, 1.0); var ec := 0.6 if jeu.cam.mode == 2 else 1.0
+		if ev.lave > 0.0: _b("brasier", (0.30 + 0.45 * tr) * ec, 0.62 + 0.2 * tr); _b("coque", 0.40 * tr * ec, 0.45)
+		elif v.au_sol > 0 and tr > 0.03:
+			if ev.dur > 0.4: _b("frotte", (0.10 + 0.34 * tr) * ec, 0.62 + 0.45 * tr)
+			_b(["pneu_terre", "pneu_terre", "pneu_sable", "pneu_neige"][clampi(v.surface, 0, 3)], (0.20 + 0.60 * tr) * ec, 0.55 + 0.35 * tr)
 	if v.genre in ["voiture", "moto", "quad"] and not v.en_vol:
 		if v.au_sol == 0: return
 		var k := clampf(s / 34.0, 0.0, 1.0); var pa := 0.0
