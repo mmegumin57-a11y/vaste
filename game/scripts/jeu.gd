@@ -118,7 +118,7 @@ func monter(v: Vehicule, doux := false) -> void: ## doux : après l'animation, l
 	if emb and emb.actif(): emb.oublier()
 	if doux and cam.mode != 2: cam.enchainer(0.70); cam.yaw = 0.0; cam.pit = 0.0
 	if is_instance_valid(veh): veh.joueur = false
-	if not v.has_meta("senti"): v.set_meta("senti", true); v.choc.connect(_senti.bind(v)); v.atterri.connect(func(q: float) -> void: _choc_ressenti(v, q * 0.8))
+	if not v.has_meta("senti"): v.set_meta("senti", true); v.choc.connect(_senti.bind(v)); v.roue_perdue.connect(func() -> void: if v == veh: hud.annonce("Roue arrachée", "" if Cmd.tactile else "R pour réparer", "info", UI.ORANGE)); v.atterri.connect(func(q: float) -> void: _choc_ressenti(v, q * 0.8))
 	if joueur.visible: mode_pied = cam.mode
 	if v.has_meta("auto"): trafic.prendre(v)
 	veh = v; v.joueur = true; v.figer = false; v.freeze = false; v.moteur_on = true; joueur.visible = false; joueur.process_mode = Node.PROCESS_MODE_DISABLED; joueur.collision_layer = 0; main.sol.foyers.erase(joueur)
@@ -262,6 +262,7 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: Cmd.regard += e.relative * 0.0021 * float(Sauve.d.reglages.sensi)
 	elif e is InputEventMouseButton and e.pressed and libre and not Cmd.tactile and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: souris(true)
 func _physics_process(_dt: float) -> void:
+	Vehicule.solide = courses.etat != ""
 	if not is_instance_valid(veh): return
 	if libre and not emb.geste(): Cmd.vehicule(veh)
 	vites.append(veh.linear_velocity); if vites.size() > 10: vites.pop_front()

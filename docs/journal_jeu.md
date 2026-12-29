@@ -2,6 +2,19 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 29/12/2026 : roues et portières abîmées, crédits illimités (Livio, B4 partie 1)
+
+- **Pour le joueur, roues** : un choc près d'une roue la tord : elle penche, tourne en huit, freine un peu et la voiture tire de ce côté. Un très gros choc l'arrache : elle part en roulant, le moyeu racle la route avec des étincelles, la voiture avance encore, mais lentement et de travers. Touche R pour réparer.
+- **Pour le joueur, portières** : après un choc de côté, la portière ne ferme plus. Elle s'ouvre au freinage et dans les virages, puis s'arrache au choc suivant et reste au sol. Rato peut monter et descendre avec une portière cassée ou partie.
+- **En course** : les roues se tordent à moitié au plus et ne partent jamais, pour pouvoir toujours finir.
+- **Crédits et éclats illimités** : interrupteur dans Réglages, Partie, sous le mode admin. Rien n'est retiré à l'achat, et le vrai solde revient quand on le coupe.
+- **Fait** : `_heurte_roue`, `perdre_roue`, `_roues_abimees` (`vehicule.gd`), `_flanc`, `_battant` (`modele.gd`), `Debris.rouler` (`debris.gd`), seuils `CHOC_ROUE`, `CHOC_ROUE_PART`, `CHOC_PORTE` (`conduite.gd`), `infini` (`sauve.gd`). Essais : `essai.sh chocs:mistral`, parties `choc_roue` et `choc_porte`.
+- **Vérifié** : dix chocs différents sur Mistral, Nomade, Sélène et Titan, les 21 courses, physique `route route2 bosse accident`, choc en ville, images PC et rendu téléphone, interrupteur cliqué.
+- **Fluidité** : voiture cassée 112 images/s sur PC contre 120 réparée ; rendu téléphone sur PC, environ 255 dans les deux cas.
+- **Pas vérifié** : son du moyeu qui racle à l'oreille, vrai iPhone et manette (mis de côté).
+- **À savoir** : portes coulissantes et verrières ne s'abîment pas. Sur téléphone, le message « Roue arrachée » ne dit pas encore comment réparer.
+- **Reste de B4** : feu, huile et fumée ; tonneaux et débris ; ralenti, à décider.
+
 ## 29/12/2026 : la conduite change avec le sol et la météo (Livio, B3)
 
 - **Pour le joueur** : chaque sol se conduit différemment : route sèche ou mouillée, flaques, pavés, piste, boue, herbe, sable, neige, verglas. Les pistes de terre et les routes enneigées avaient jusqu'ici l'adhérence du goudron. La caisse penche et plonge un peu plus, les réceptions de saut écrasent la suspension. Boue, gravier et eau giclent sous les roues, avec un son pour la neige tassée et les flaques.
