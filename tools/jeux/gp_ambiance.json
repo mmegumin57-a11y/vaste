@@ -1,0 +1,95 @@
+[
+{
+"w": 1
+},
+{
+"code": "jeu.courses.auto = true\njeu.courses.lancer('nacre', 1, '', false)\njeu.courses.tours = 1"
+},
+{
+"w": 2.5
+},
+{
+"shot": "intro"
+},
+{
+"w": 2.5
+},
+{
+"shot": "intro2"
+},
+{
+"code": "while jeu.courses.etat != 'course': await main.get_tree().process_frame"
+},
+{
+"p": "jeu.courses.gp.tj"
+},
+{
+"shot": "depart0"
+},
+{
+"w": 1.6
+},
+{
+"shot": "patrouille"
+},
+{
+"w": 1.6
+},
+{
+"shot": "patrouille2"
+},
+{
+"w": 2.5
+},
+{
+"shot": "patrouille3"
+},
+{
+"w": 18
+},
+{
+"shot": "sect1"
+},
+{
+"p": "main.atmos.tod"
+},
+{
+"w": 22
+},
+{
+"shot": "sect2"
+},
+{
+"w": 14
+},
+{
+"shot": "soir"
+},
+{
+"p": "main.atmos.tod"
+},
+{
+"w": 10
+},
+{
+"shot": "fin1"
+},
+{
+"w": 5
+},
+{
+"shot": "fin2"
+},
+{
+"w": 6
+},
+{
+"shot": "fin3"
+},
+{
+"p": "jeu.courses.etat"
+},
+{
+"p": "main.atmos.tod"
+}
+]

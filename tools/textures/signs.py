@@ -1,5 +1,6 @@
 # Panneaux routiers, enseignes et affiches : signs.png (atlas) + build/world/signs.json (nom -> u0 v0 u1 v1 rapport). python tools/textures/signs.py
 import json, os, math, random
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 D = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); F = 'C:/Windows/Fonts/'; W = 2048; K = 2
 def font(n, s, var=None):
@@ -85,5 +86,14 @@ L.sort(key=lambda q: -q[1].height); A = Image.new('RGB', (W, W), (90, 92, 96)); 
 for n, im in L:
     if x + im.width + 6 > W: x = 0; y += h + 6; h = 0
     A.paste(im.resize((im.width + 4, im.height + 4)), (x, y)); A.paste(im, (x + 2, y + 2)); J[n] = [(x + 3) / W, (y + 3) / W, (x + im.width + 1) / W, (y + im.height + 1) / W, im.width / im.height]; h = max(h, im.height); x += im.width + 6
+# panneaux ajoutés après coup : dans les places libres, pour ne déplacer aucun ancien panneau (leurs positions sont écrites dans les paquets du monde)
+n0 = len(L)
+im, d = new(420, 80, (14, 52, 92)); text(d, 210, 41, 'CIRCUIT DE NACRE', font(BA, 44, 'Bold'), (246, 240, 226)); d.rectangle([0, 74 * K, 420 * K, 80 * K], (236, 178, 74)); add('nacre', im)
+im, d = new(420, 150, (92, 66, 44)); d.rectangle([8 * K, 8 * K, 412 * K, 142 * K], outline=(244, 238, 224), width=3 * K); text(d, 210, 50, 'COL DU GRAND VENT', font(BA, 40, 'Bold'), (246, 240, 226)); text(d, 210, 104, 'ALTITUDE 725 m', font(BA, 30, 'Bold'), (240, 204, 120)); add('col:grandvent', im)
+for n, im in L[n0:]: # première place libre de l'image
+    vide = np.pad((np.abs(np.asarray(A).astype(int) - [90, 92, 96]).max(2) <= 1).astype(np.int64).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+    w_, h_ = im.width + 10, im.height + 10; T = vide[h_:, w_:] - vide[:-h_, w_:] - vide[h_:, :-w_] + vide[:-h_, :-w_]; y_, x_ = [int(v[0]) for v in np.nonzero(T == w_ * h_)]
+    A.paste(im.resize((im.width + 4, im.height + 4)), (x_ + 3, y_ + 3)); A.paste(im, (x_ + 5, y_ + 5)); J[n] = [(x_ + 6) / W, (y_ + 6) / W, (x_ + im.width + 4) / W, (y_ + im.height + 4) / W, im.width / im.height]
 print('hauteur utilisée', y + h, 'sur', W, len(L), 'panneaux'); assert y + h < W
-A.save(D + '/game/assets/textures/signs.png'); json.dump(J, open(D + '/build/world/signs.json', 'w', encoding='utf8'), ensure_ascii=False)
+f = D + '/game/assets/textures/signs.png'; O = Image.open(f).convert('RGB') if os.path.exists(f) else A; O = O if O.height > W else A; O.paste(A, (0, 0)); O.save(f); # la deuxième page (panneaux.py) reste
+json.dump(J, open(D + '/build/world/signs.json', 'w', encoding='utf8'), ensure_ascii=False)

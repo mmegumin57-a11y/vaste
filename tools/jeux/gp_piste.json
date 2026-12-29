@@ -1,0 +1,53 @@
+[
+{
+"w": 1
+},
+{
+"code": "jeu.courses.auto = true\njeu.courses.lancer('nacre', 1, '', false)\njeu.courses.tours = 1"
+},
+{
+"code": "while jeu.courses.etat != 'course': await main.get_tree().process_frame"
+},
+{
+"w": 1.5
+},
+{
+"shot": "dep1"
+},
+{
+"w": 2
+},
+{
+"shot": "dep2"
+},
+{
+"w": 2.5
+},
+{
+"shot": "dep3"
+},
+{
+"w": 18
+},
+{
+"shot": "s1"
+},
+{
+"w": 22
+},
+{
+"shot": "s2"
+},
+{
+"w": 14
+},
+{
+"shot": "s3"
+},
+{
+"w": 10
+},
+{
+"shot": "s4"
+}
+]

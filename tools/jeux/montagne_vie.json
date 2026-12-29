@@ -1,0 +1,80 @@
+[
+{
+"w": 1.0
+},
+{
+"code": "jeu.monter(jeu.mien)"
+},
+{
+"meteo": "clair"
+},
+{
+"tod": 14.0
+},
+{
+"code": "var p := Vector3(-1077.5,623.3,-2303)\njeu.main.sol.force(p)\nvar c = main.cam\nc.fixe = true\nc.set_process(false)\nc.global_position = Vector3(-1062,627,-2286)\nc.look_at(p + Vector3.UP * 1.6)\nc.fov = 52\njeu.hud.visible = false\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)"
+},
+{
+"w": 3
+},
+{
+"shot": "col_ouvert"
+},
+{
+"code": "var d = main.vivant.v3.den\nvar n: Node3D = d[0]\nvar p: Vector3 = n.global_position\njeu.main.sol.force(p)\njeu.veh.poser(p + n.global_basis.x * 60.0 + Vector3.UP, 0.0)\nvar c = main.cam\nc.fixe = true\nc.set_process(false)\nc.global_position = p + n.global_basis * Vector3(7, 3.2, -11) \nc.look_at(p + n.global_basis * Vector3(0, 1.4, -2))\nc.fov = 50\njeu.hud.visible = false\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)"
+},
+{
+"w": 0.3
+},
+{
+"shot": "deneige_av"
+},
+{
+"code": "var d = main.vivant.v3.den\nvar n: Node3D = d[0]\nvar p: Vector3 = n.global_position\njeu.main.sol.force(p)\njeu.veh.poser(p + n.global_basis.x * 60.0 + Vector3.UP, 0.0)\nvar c = main.cam\nc.fixe = true\nc.set_process(false)\nc.global_position = p + n.global_basis * Vector3(-8, 3.0, 9) \nc.look_at(p + n.global_basis * Vector3(0, 1.4, -2))\nc.fov = 50\njeu.hud.visible = false\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)"
+},
+{
+"w": 0.3
+},
+{
+"shot": "deneige_ar"
+},
+{
+"code": "var p := Vector3(-1077.5,623.3,-2303)\njeu.main.sol.force(p)\nvar c = main.cam\nc.fixe = true\nc.set_process(false)\nc.global_position = Vector3(-1062,627,-2286)\nc.look_at(p + Vector3.UP * 1.6)\nc.fov = 52\njeu.hud.visible = false\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)"
+},
+{
+"code": "var q := Vector3(-1086.62, 626.5, -2327.03)\njeu.veh.poser(q + Vector3(3, 0, 3), 0.0)\njeu.veh.freeze = true"
+},
+{
+"meteo": "orage"
+},
+{
+"code": "main.meteo.brusque()"
+},
+{
+"w": 8
+},
+{
+"shot": "col_ferme"
+},
+{
+"p": "main.vivant.v3.ferme"
+},
+{
+"tod": 21.5
+},
+{
+"w": 1.5
+},
+{
+"meteo": "orage"
+},
+{
+"w": 25
+},
+{
+"shot": "col_file"
+},
+{
+"code": "for a in jeu.trafic.autos: print('  auto ', snappedf(a.pos.distance_to(Vector3(-1077, 623, -2303)), 1.0), ' m, ', snappedf(a.v, 0.1), ' m/s, obstacle ', snappedf(a.gap, 0.1))"
+}
+]

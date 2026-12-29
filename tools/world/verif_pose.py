@@ -3,7 +3,7 @@
 import json, os, struct, sys
 import numpy as np
 from verif_carte import W, sol, eau
-NOMS = ['infra', 'voies', 'ville', 'monuments', 'decors', 'v3', 'v3n', 'v3o']; STY = 'ASPHALT PAINT YELLOW GRAVEL CONCRETE METAL STONE FACADE GLASS SHOP ROOF LAMP NEON PAVING SANDSTONE BASALT WOOD PAINTED TILES BRICK MARBLE GOLD SNOWROCK GRASS WATER BONE LIMESTONE TUNNELLAMP SIGN FEU MIRROR PANEL GOTHIC LAVA THATCH'.split()
+NOMS = ['infra', 'voies', 'ville', 'monuments', 'decors', 'v3', 'v3n', 'v3o', 'vie', 'vie2', 'vie3', 'vie4']; STY = 'ASPHALT PAINT YELLOW GRAVEL CONCRETE METAL STONE FACADE GLASS SHOP ROOF LAMP NEON PAVING SANDSTONE BASALT WOOD PAINTED TILES BRICK MARBLE GOLD SNOWROCK GRASS WATER BONE LIMESTONE TUNNELLAMP SIGN FEU MIRROR PANEL GOTHIC LAVA THATCH TISSU'.split()
 def charger(): # sommets, triangles, matière, paquet
     P, I, M, Q = [], [], [], []; n = 0
     for q, f in enumerate(NOMS):
@@ -59,7 +59,7 @@ def tuile(a): # une tuile de 1024 m, avec 60 m de marge
             X = V[q, 0][:, None] + e1[q][:, None] * ij[None, :, :1] + e2[q][:, None] * ij[None, :, 1:]
             for d in (0, 1): k = np.floor((X + d * .3 - [x0 - 200, -200, z0 - 200]) / .6).astype(np.int64); K.append(np.unique((((k[..., 0] << 11 | k[..., 2]) << 12 | k[..., 1]) << 1 | d) << 24 | ct[q][:, None]))
     K = np.unique(np.concatenate(K)); a, b = K[:-1], K[1:]; s = (a >> 24) == (b >> 24); R = racines(nc, (a[s] & 0xffffff).astype(int), (b[s] & 0xffffff).astype(int))
-    lo = np.full((nc, 3), 1e9); hi = -lo; np.minimum.at(lo, ct, V.min(1)); np.maximum.at(hi, ct, V.max(1)); mat = np.zeros((nc, 35), int); np.add.at(mat, (ct, M[I[:, 0]]), 1); pq = np.zeros(nc, int); pq[ct] = Q[I[:, 0]]
+    lo = np.full((nc, 3), 1e9); hi = -lo; np.minimum.at(lo, ct, V.min(1)); np.maximum.at(hi, ct, V.max(1)); mat = np.zeros((nc, len(STY)), int); np.add.at(mat, (ct, M[I[:, 0]]), 1); pq = np.zeros(nc, int); pq[ct] = Q[I[:, 0]]
     Gr = Grille(P, I); Gr.g = R[ct]; X = V.reshape(-1, 3); gx = np.repeat(R[ct], 3); bas = np.maximum(sol(X[:, 0], X[:, 2]), eau(X[:, 0], X[:, 2]) - .3); h = X[:, 1] - bas; mn = np.full(nc, 1e9); np.minimum.at(mn, gx, h); VO, OU = [], []; dans = lambda p: x0 <= p[0] < x0 + 1024 and z0 <= p[2] < z0 + 1024
     for g in np.nonzero((mn > .12) & (mn < 1e8))[0]: # groupe sans contact avec le sol : est-il posé sur une surface ?
         q = np.nonzero(R == g)[0]; l, u_ = lo[q].min(0), hi[q].max(0); ta = u_ - l

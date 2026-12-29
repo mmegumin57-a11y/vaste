@@ -111,7 +111,7 @@ def forets(D): # forêts lointaines : secteurs de 1024 m, arbres mélangés avec
             a = np.concatenate(S[k]).copy(); a = a[r.permutation(len(a))]; a[:, 15] = (np.arange(len(a)) + .5) / max(len(a), 1); f.write(struct.pack('<Iff', len(a), a[:, 7].min() if len(a) else 0, a[:, 7].max() if len(a) else 0) + a.astype('<f4').tobytes())
 def tel():
     t = time.time(); D = 'build/leger_tel/'; os.makedirs(D, exist_ok=True); open(D + 'project.godot', 'w').write('config_version=5\n[application]\nconfig/name="tel"\n[compression]\nformats/zstd/compression_level=17\n'); C = {}
-    for f in ('infra', 'voies', 'ville', 'monuments', 'decors', 'v3', 'v3n'): lire_vpak(A + f'world/{f}.vpak', C)
+    for f in ('infra', 'voies', 'ville', 'monuments', 'decors', 'v3', 'v3n', 'vie', 'vie2', 'vie3', 'vie4'): lire_vpak(A + f'world/{f}.vpak', C)
     R = {}; G = {}
     for (id_, cx, cz, sz), L in C.items():
         q = reunir(L); lo, hi = min(e[1] for e in L), max(e[2] for e in L); R[(id_, cx, cz, sz)] = (q, lo, hi)
@@ -120,18 +120,20 @@ def tel():
     for k, L in G.items():
         q = reunir(L); F = q[5]; u, g = np.unique(groupes(q[0], F), return_inverse=True); g = g.ravel(); v = q[0][F]; mn = np.full((len(u), 3), 1e9); mx = -mn; np.minimum.at(mn, g, v.min(1)); np.maximum.at(mx, g, v.max(1)); d = np.sort(mx - mn, 1)
         ok = ((d[:, 2] >= 7) & (d[:, 1] >= 2.2)) | (d[:, 2] > 60); H[k] = (serrer(q, F[ok[g]]), min(e[1] for e in L), max(e[2] for e in L)) # à plus de 700 m, plus petit qu'un point de l'écran
-    K = list(H); av = sum(len(H[k][0][5]) for k in K)
+    K = [k for k in H if len(H[k][0][5])]; av = sum(len(H[k][0][5]) for k in K)
     with open(D + 'b.bin', 'wb') as f:
         f.write(struct.pack('<I', len(K)))
         for k in K: q = H[k][0]; f.write(struct.pack('<II', len(q[0]), q[5].size) + q[0].tobytes() + q[1].tobytes() + q[5].astype('<i4').tobytes())
     open(D + 'l.gd', 'w', encoding='utf8').write(GDL); subprocess.run([GODOT, '--headless', '--path', os.path.abspath(D), '-s', 'l.gd', '--', os.path.abspath(D + 'b.bin'), os.path.abspath(D + 'i.bin'), '1.1'], check=True, timeout=200, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     b = open(D + 'i.bin', 'rb').read(); o = 0
-    for k in K: n = struct.unpack_from('<I', b, o)[0]; F = np.frombuffer(b, '<i4', n, o + 4).reshape(-1, 3); o += 4 + n * 4; R[k] = (serrer(H[k][0], F), H[k][1], H[k][2])
+    for k in K:
+        n = struct.unpack_from('<I', b, o)[0]; F = np.frombuffer(b, '<i4', n, o + 4).reshape(-1, 3); o += 4 + n * 4
+        if n: R[k] = (serrer(H[k][0], F), H[k][1], H[k][2])
     ks = sorted(R); o = 8 + len(ks) * 36; T_ = b''; B = []
     for k in ks:
         q, lo, hi = R[k]; d = b''.join(a.tobytes() for a in q); ni = q[5].size if len(q) > 1 else 0; T_ += struct.pack('<IiiIIIffI', k[0], k[1], k[2], len(q[0]), ni, o, lo, hi, k[3]); B.append(d); o += len(d)
     b = open(A + 'world/infra.vpak', 'rb').read(4) + struct.pack('<I', len(ks)) + T_ + b''.join(B); open(D + 'tel_brut.vpak', 'wb').write(b); open(D + 'tel.vpak', 'wb').write(vpak(b, (8, 6, 8))); open(D + 'z.gd', 'w', encoding='utf8').write(GD); os.makedirs(A + 'm', exist_ok=True)
     forets(D); open(D + 'l.txt', 'w').write(os.path.abspath(D + 'tel.vpak') + '|' + os.path.abspath(A + 'm/tel.vpz') + '\n' + os.path.abspath(D + 'veg_loin.bin') + '|' + os.path.abspath(A + 'm/veg_loin.bin.z')); subprocess.run([GODOT, '--headless', '--path', os.path.abspath(D), '-s', 'z.gd', '--', os.path.abspath(D + 'l.txt')], check=True, timeout=200, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    ap = sum(len(R[k][0][5]) for k in K); print('  téléphone : %d cellules ; secteurs lointains %d, %d k → %d k triangles (détail %d k) ; %.1f Mo, %.0f s' % (len(ks), len(K), av / 1e3, ap / 1e3, sum(len(R[k][0][5]) for k in ks if k[0] == 0) / 1e3, os.path.getsize(A + 'm/tel.vpz') / 1e6, time.time() - t))
+    ap = sum(len(R[k][0][5]) for k in K if k in R); print('  téléphone : %d cellules ; secteurs lointains %d, %d k → %d k triangles (détail %d k) ; %.1f Mo, %.0f s' % (len(ks), len(K), av / 1e3, ap / 1e3, sum(len(R[k][0][5]) for k in ks if k[0] == 0) / 1e3, os.path.getsize(A + 'm/tel.vpz') / 1e6, time.time() - t))
 if __name__ == '__main__':
     q = sys.argv[1:] or ['geo', 'tex', 'tel']; [dict(geo=geo, tex=tex, tel=tel)[k]() for k in q]

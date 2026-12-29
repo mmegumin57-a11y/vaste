@@ -1,0 +1,173 @@
+[
+{
+"w": 1.0
+},
+{
+"code": "jeu.main.qualite.appliquer(1)\njeu.main.qualite.auto = false\njeu.monter(jeu.mien)"
+},
+{
+"meteo": "clair"
+},
+{
+"tod": 15.0
+},
+{
+"code": "var p := Vector3(98.92, 112.53, 302.06)\njeu.main.sol.force(p)\njeu.veh.poser(p, 0.692)\njeu.cam.coupe = true\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)"
+},
+{
+"w": 1.5
+},
+{
+"perf": 1.5,
+"n": "garage_aqueduc"
+},
+{
+"shot": "garage_aqueduc"
+},
+{
+"code": "var p := Vector3(-343.75, 54.79, -339.93)\njeu.main.sol.force(p)\njeu.veh.poser(p, 2.237)\njeu.cam.coupe = true\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)"
+},
+{
+"w": 1.5
+},
+{
+"perf": 1.5,
+"n": "aqueduc"
+},
+{
+"shot": "aqueduc"
+},
+{
+"code": "var p := Vector3(430.00, 7.40, 2408.00)\njeu.main.sol.force(p)\njeu.veh.poser(p, 0.000)\njeu.cam.coupe = true\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)"
+},
+{
+"w": 1.5
+},
+{
+"perf": 1.5,
+"n": "ville_place"
+},
+{
+"shot": "ville_place"
+},
+{
+"code": "var p := Vector3(59.69, 409.12, -2359.42)\njeu.main.sol.force(p)\njeu.veh.poser(p, -1.971)\njeu.cam.coupe = true\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)"
+},
+{
+"w": 1.5
+},
+{
+"perf": 1.5,
+"n": "cimeblanche"
+},
+{
+"shot": "cimeblanche"
+},
+{
+"code": "var p := Vector3(-901.60, 693.95, -2481.00)\njeu.main.sol.force(p)\njeu.veh.poser(p, 2.644)\njeu.cam.coupe = true\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)"
+},
+{
+"w": 1.5
+},
+{
+"perf": 1.5,
+"n": "grand_vent"
+},
+{
+"shot": "grand_vent"
+},
+{
+"code": "var p := Vector3(3163.25, 101.93, 131.52)\njeu.main.sol.force(p)\njeu.veh.poser(p, 0.893)\njeu.cam.coupe = true\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)"
+},
+{
+"w": 1.5
+},
+{
+"perf": 1.5,
+"n": "arkaine"
+},
+{
+"shot": "arkaine"
+},
+{
+"code": "var p := Vector3(-2524.00, 99.70, -321.00)\njeu.main.sol.force(p)\njeu.veh.poser(p, 1.824)\njeu.cam.coupe = true\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)"
+},
+{
+"w": 1.5
+},
+{
+"perf": 1.5,
+"n": "citadelle"
+},
+{
+"shot": "citadelle"
+},
+{
+"code": "var p := Vector3(-1874.87, 86.26, 2196.93)\njeu.main.sol.force(p)\njeu.veh.poser(p, -0.088)\njeu.cam.coupe = true\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)"
+},
+{
+"w": 1.5
+},
+{
+"perf": 1.5,
+"n": "ombreval"
+},
+{
+"shot": "ombreval"
+},
+{
+"code": "var p := Vector3(2322.21, 253.72, -2904.36)\njeu.main.sol.force(p)\njeu.veh.poser(p, 0.872)\njeu.cam.coupe = true\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)"
+},
+{
+"w": 1.5
+},
+{
+"perf": 1.5,
+"n": "forges"
+},
+{
+"shot": "forges"
+},
+{
+"code": "var p := Vector3(36.99, 5.85, 3265.80)\njeu.main.sol.force(p)\njeu.veh.poser(p, -2.703)\njeu.cam.coupe = true\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)"
+},
+{
+"w": 1.5
+},
+{
+"perf": 1.5,
+"n": "nacre"
+},
+{
+"shot": "nacre"
+},
+{
+"code": "var p := Vector3(-318.72, 415.89, -1541.46)\njeu.main.sol.force(p)\njeu.veh.poser(p, -0.118)\njeu.cam.coupe = true\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)"
+},
+{
+"w": 1.5
+},
+{
+"perf": 1.5,
+"n": "foret"
+},
+{
+"shot": "foret"
+},
+{
+"code": "var p := Vector3(-805.00, 97.17, 987.91)\njeu.main.sol.force(p)\njeu.veh.poser(p, -1.166)\njeu.cam.coupe = true\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)"
+},
+{
+"w": 1.5
+},
+{
+"perf": 1.5,
+"n": "val_clair"
+},
+{
+"shot": "val_clair"
+},
+{
+"code": "print('  MEM ', OS.get_static_memory_usage()/1000000, ' tex ', int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1000000.0), ' buf ', int(Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED)/1000000.0))"
+}
+]

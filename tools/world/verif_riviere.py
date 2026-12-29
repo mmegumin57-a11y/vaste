@@ -19,5 +19,6 @@ e, y, _ = bord(G[c, 0], G[c, 2], 4.); lo = V[I[c]][:, :, 1].min(1); nom = np.arr
 for x, z, a, q, s in zip(G[c][g][:, 0], G[c][g][:, 2], y[g], nom[g], mat[g]): d.setdefault((q, round(x / 20), round(z / 20)), []).append((x, a, z, s))
 for (q, _, _), L in sorted(d.items()):
     if q == 'v3' and np.hypot(L[0][0] - 334, L[0][2] + 1564) < 40: continue # la grotte d'où sort la rivière
+    if q == 'vie3' and {t[3] for t in L} == {'STONE'} and np.hypot(L[0][0] + 499, L[0][2] - 585) < 25: continue # les piles du Grand Aqueduc, comme celles des ponts
     dire('objet dans la rivière', *np.mean([t[:3] for t in L], 0), '%s : %s, %d triangles' % (q, ' '.join(sorted({t[3].lower() for t in L})), len(L)))
 print('rivière : %d défauts' % n)

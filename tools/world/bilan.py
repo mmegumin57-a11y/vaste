@@ -1,11 +1,11 @@
 # Rassemble tous les contrôles de la carte en une seule liste, du plus grave au plus léger : docs/DEFAUTS_CARTE.md
 #   bash tools/tout_verifier.sh   puis   PYTHONIOENCODING=utf8 python tools/world/bilan.py
 # Lit build/controle/*.txt. Chaque défaut a son lieu : python tools/vues.py nom x,y,z,25 le photographie.
-import collections, json, os, re
+import collections, json, math, os, re
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); D = 'build/controle/'; R = {r['id']: r for r in json.load(open('game/assets/world/roads.json', encoding='utf8'))}
 lire = lambda f: open(D + f + '.txt', encoding='utf8', errors='replace').read().splitlines() if os.path.exists(D + f + '.txt') else []
 nom = lambda i: '%s (`%s`)' % (R[i]['name'], i) if i in R and R[i].get('name') else '`%s`' % i
-ATTENDUS = ('tour', 'gabarit', 'carte', 'trous', 'marches', 'obst', 'terre', 'surface', 'arbres', 'pose', 'riviere', 'villages')
+ATTENDUS = ('tour', 'gabarit', 'carte', 'trous', 'marches', 'obst', 'terre', 'surface', 'arbres', 'pose', 'riviere', 'villages', 'droites')
 rates = [k for k in ATTENDUS if not lire(k) or any('Traceback' in l or 'MemoryError' in l for l in lire(k))] # un contrôle arrêté en route (mémoire pleine, erreur) ne vaut pas « zéro défaut »
 if rates: print('CONTRÔLE INCOMPLET : ' + ', '.join(rates) + ' : aucune liste écrite, relancer bash tools/tout_verifier.sh'); raise SystemExit(1)
 L = []; vus = set()
@@ -23,11 +23,15 @@ for l in lire('tour'):
 for l in lire('gabarit'):
     m = re.match(r'(\S+)\s+s(\d+)\s+(\w+) (\w+)\s+de (-?[\d.]+) à (-?[\d.]+) m de haut, à ([+-][\d.]+) m de l axe \[(.*)\]', l)
     if not m or m[4] in ('ASPHALT', 'PAINT', 'YELLOW', 'GRAVEL', 'PAVING') or m[1] == 'circuit': continue
-    h, u = float(m[6]), abs(float(m[7])); w = R[m[1]]['w'] / 2; note(3 if h > .8 and u < w - 1.2 else 1, m[1], 'objet sur la chaussée', *[float(v) for v in m[8].split(',')], '%s, %.1f m de haut, à %.1f m du milieu' % (m[4].lower(), h, u))
+    h, u = float(m[6]), abs(float(m[7])); w = R[m[1]]['w'] / 2; c = [float(v) for v in m[8].split(',')]
+    if h < .6 and any(q['p'] == m[1] and math.hypot(q['x'] - c[0], q['z'] - c[2]) < q['r'] for q in json.load(open('tools/world/vus_en_photo.json', encoding='utf8'))): continue # regardé en photo : normal
+    note(3 if h > .8 and u < w - 1.2 else 1, m[1], 'objet sur la chaussée', *[float(v) for v in m[8].split(',')], '%s, %.1f m de haut, à %.1f m du milieu' % (m[4].lower(), h, u))
 for l in lire('marches'):
     m = re.match(r'(\S+)\s+s(\d+)\s*-(\d+)\s+([\d.]+) m .*\[(.*)\]', l)
     if not m: continue
-    v = float(m[4]); piste = m[1] in R and R[m[1]]['t'] == 'dirt' # une piste a des bosses : la voiture d'essai dit si elles gênent
+    v = float(m[4]); piste = m[1] in R and R[m[1]]['t'] == 'dirt'; u = re.search(r'à ([+-][\d.]+) de l axe', l)
+    if piste and u and abs(float(u[1])) >= .4 * R[m[1]]['w']: continue # la paroi qui borde une piste n'est pas une marche : la voiture d'essai ne la touche pas
+    # une piste a des bosses : la voiture d'essai dit si elles gênent
     if v > (.45 if piste else .17): note(2 if v > (.7 if piste else .22) else 1, m[1], 'marche dans la chaussée', *[float(q) for q in m[5].split(',')], '%d cm' % round(v * 100))
 for l in lire('trous'):
     m = re.match(r'(\S+).*\[(-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\]', l)
@@ -35,14 +39,26 @@ for l in lire('trous'):
 for l in lire('riviere'):
     m = re.match(r'RIVIERE (.*?) \| (-?\d+), (-?\d+), (-?\d+) \| (.*)', l)
     if m: note(2 if m[1].startswith('objet') else 3, 'riviere', m[1], *[float(m[i]) for i in (2, 3, 4)], m[5])
+for l in lire('droites'): # le bord d'une fenêtre de calcul : un mur parfaitement droit, que la nature ne fait jamais
+    m = re.match(r'\s*(\d+) m \S+ de \((-?\d+), (-?\d+)\) à \((-?\d+), (-?\d+)\), marche ([\d.]+) m, altitude (-?\d+)', l)
+    if not m: continue
+    x, z = (int(m[2]) + int(m[4])) / 2, (int(m[3]) + int(m[5])) / 2
+    if not any(q['p'] == 'droites' and math.hypot(q['x'] - x, q['z'] - z) < q['r'] for q in json.load(open('tools/world/vus_en_photo.json', encoding='utf8'))): note(3 if float(m[6]) > 8 else 2, 'relief', 'mur droit dans le relief', x, int(m[7]), z, '%s m de long, %s m de haut' % (m[1], m[6]))
 for l in lire('villages'):
     if '<<<<' in l: L.append((2, 'un seul accès', l.split('  ')[0].strip(), 0, 0, 0, ''))
 if os.path.exists('build/audit/pose.json') and lire('pose'):
     J = json.load(open('build/audit/pose.json', encoding='utf8'))
-    VUS = json.load(open('tools/world/vus_en_photo.json', encoding='utf8')); nv = 0 # objets surélevés normaux (toits, cabines, barques), vérifiés en photo
+    VUS = json.load(open('tools/world/vus_en_photo.json', encoding='utf8')); nv = 0; FILS = json.load(open('build/v3/fils.json')) if os.path.exists('build/v3/fils.json') else [] # cordes, guirlandes et bannières : ancrer() (rues.mjs) a vérifié que chaque bout est tenu
+    def tenu(p):
+        for a in FILS:
+            d = [a[k + 3] - a[k] for k in range(3)]; t = max(0, min(1, sum((p[k] - a[k]) * d[k] for k in range(3)) / (sum(v * v for v in d) or 1)))
+            if sum((p[k] - a[k] - d[k] * t) ** 2 for k in (0, 2)) < 2.6 and -4.5 < p[1] - a[1] - d[1] * t < 1: return True
+        return False
+    # objets surélevés normaux (toits, cabines, barques), vérifiés en photo
     for v in J['flotte']:
         if v['mat'] in ('PAINT', 'YELLOW'): continue # marquages des rues
         if any(q['p'] == v['paquet'] and q['m'] == v['mat'] and (q['x'] - v['en'][0]) ** 2 + (q['z'] - v['en'][2]) ** 2 < q['r'] ** 2 for q in VUS): nv += 1; continue
+        if v['mat'] in ('TISSU', 'LAMP', 'PAINTED') and tenu(v['en']): continue
         if max(v['taille']) > 1.2 and v['vide'] > .25 and v['ecart'] > .5: note(2 if v['vide'] > .6 else 1, v['paquet'], 'objet qui flotte', *v['en'], '%s, %.1f m au-dessus du sol, à %.1f m de tout support' % (v['mat'].lower(), v['vide'], v['ecart']))
 L.sort(key=lambda a: (-a[0], a[1], a[2])); C = collections.Counter(a[0] for a in L); T = {3: 'Graves : à réparer avant tout', 2: 'Gênants', 1: 'Légers'}
 o = ['# Défauts de la carte', '', 'Liste écrite par `python tools/world/bilan.py` après `bash tools/tout_verifier.sh`. Ne pas la remplir à la main : relancer les deux commandes.', '', '**%d graves, %d gênants, %d légers.** Pour voir un endroit : `python tools/vues.py nom x,y,z,25`.' % (C[3], C[2], C[1]), '']

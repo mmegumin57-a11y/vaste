@@ -28,5 +28,6 @@ def poser(G, R):
     C, _ = tracer(M, terre, 9., lambda k: k != 'tunnel', Y); w *= np.where(C < 90, np.where(D < .3, ss(.4, 2.6, C), ss(1., 7.5, C)), 1); d = (Y - G) * np.where(D < 90, w, 0); # lacets serrés : l'étage voisin garde son talus
     for ch, h1, e1 in ((lambda k: k in ('', 'cut'), .22, 2.6), (lambda k: k not in ('', 'cut', 'tunnel'), .65, 1.)): # à l'embranchement : la terre remplit le creux entre la piste et l'accotement, ou le flanc du pont, sans dépasser la chaussée
         F, Yf = tracer(M, dur, 3.2, ch); t = np.minimum(Y, Yf) - h1; z = (D < .3) & (F < e1) & (np.abs(Yf - Y) < 1.6); d = np.where(z, np.maximum(d, t - G), d)
+    d = np.where(pres & (d > 0), np.minimum(d, np.maximum(0, Yo - .12 + np.clip(E - 1.6, 0, 9) * .8 - G)), d) # le bout d'un sentier plus haut que la route ne pousse pas de terre sur la chaussée
     d[np.abs(d) < .03] = 0; n = np.abs(d) > .25
     print('pistes : sol repris sur %d points, dont %d de plus de 25 cm, au plus %+.1f / %+.1f m' % ((d != 0).sum(), n.sum(), d.max(), d.min())); return G + d

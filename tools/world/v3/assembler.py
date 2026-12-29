@@ -6,11 +6,23 @@ import json, math, os, shutil, struct, subprocess, sys
 import numpy as np
 from PIL import Image
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')); sys.path[:0] = ['tools/world/v3', 'tools/world']
-import verif_arbres
+import verif_arbres, debris
 from bruit import edt, fbm, ss
 from sites import CHATEAU, CAPITALE, TERRASSES
 Image.MAX_IMAGE_PIXELS = None; M = 4096; N = 2048; W = 'game/assets/world/'; B = 'build/v3/base/'; E = 'build/v3/w/'; O = 'build/v3/o/'; mode = sys.argv[1]
 f32 = lambda f, n: np.fromfile(f, np.float32).reshape(n, n)
+GARDES = [] # églises et moulins conservés au milieu des nouveaux villages
+def bourgs(): # carte (pas de 2 m) des anciennes maisons de village à ôter, des deux côtés d'un bout de route (bourgs.json) ; bourgs.mjs bâtit les nouvelles
+    Rt = {r['id']: r for r in json.load(open(W + 'roads.json', encoding='utf8'))}; K = np.zeros((M, M), bool); X, Z = np.meshgrid(np.arange(M) * 2. - 4096, np.arange(M) * 2. - 4096)
+    def sur(i, s, e):
+        P = np.array([p[:3] for p in Rt[i]['p']], float)[:, [0, 2]]; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; k = min(int(np.searchsorted(L, s, 'right')) - 1, len(P) - 2); t = (P[k + 1] - P[k]) / (L[k + 1] - L[k]); return P[k] + t * (s - L[k]) + np.array([-t[1], t[0]]) * e
+    for b in json.load(open('tools/world/v3/bourgs.json', encoding='utf8')):
+        w = Rt[b['route']]['w'] / 2 + 4; P = [sur(b['route'], s, 0) for s in range(b['s0'], b['s1'] + 1, 5)]; k = np.zeros((M, M), bool); pr = np.zeros((M, M), bool)
+        for p in P: i0, j0 = [int((v - b['large'] + 4096) // 2) for v in p]; n = b['large'] + 2; s = np.s_[j0:j0 + n, i0:i0 + n]; d = np.hypot(X[s] - p[0], Z[s] - p[1]); k[s] |= d < b['large']; pr[s] |= d < w
+        for q in b.get('garder', []): c, ray = (q[1:3], q[3]) if q[0] == 'x' else (sur(*q[:3]), q[3]); GARDES.append((*c, ray)); k &= np.hypot(X - c[0], Z - c[1]) > ray
+        K |= k & ~pr
+    K |= np.hypot(X + 1073.3, Z + 2291.6) < 3.2 # vieux panneau au milieu du départ de la route du Grand Vent
+    return K
 def purger(nom): # ôte les triangles de collision sans surface et les morceaux devenus vides : le moteur physique les refuse
     b = bytearray(open(W + nom + '.vpak', 'rb').read()); G2 = []; tot = 0
     for e, (k, i, cx, cz, nv, ni, off, *_) in enumerate(vpak(b)):
@@ -26,7 +38,7 @@ def vpak(b): # morceaux d'un paquet
 if mode == 'sol':
     S = np.fromfile(B + 'height_hi.bin', np.uint16).reshape(M, M) / 65535 * 1600 - 310; a = f32('build/v3/hfinal0_base.f32', M); b = f32(E + 'hfinal0.f32', M); U = np.fromfile('build/v3/neuf.u8', np.uint8).reshape(M, M); x = np.arange(M) * 2. - 4096; X, Z = np.meshgrid(x, x)
     r = np.hypot(X - CHATEAU['c'][0], Z - CHATEAU['c'][1]); r2 = np.hypot(X - CAPITALE['c'][0], Z - CAPITALE['c'][1]); G = np.where((r < 480) | ((r2 > 258) & (r2 < CAPITALE['r'] + 8)), b, S + (b.astype(float) - a)); G.astype(np.float32).tofile(E + 'hfinal.f32')
-    print(subprocess.run([sys.executable, '-W', 'ignore', 'tools/world/degager.py', 'ecrire'], env={**os.environ, 'MONDE': E}, capture_output=True, text=True, encoding='utf8').stdout[-300:]); G = f32(E + 'hfinal.f32', M).astype(float); sys.path.insert(0, 'tools/world'); import terre_murs; G0 = G.copy(); G = terre_murs.tout(terre_murs.tout(G, O + 'infra.vpak'), O + 'voies.vpak'); import pistes_sol; RT = json.load(open(O + 'roads.json', encoding='utf8')); G = pistes_sol.poser(G, RT); G.astype(np.float32).tofile(E + 'hfinal.f32'); G = np.where(np.abs(G - S) < .025, S, G); V = np.clip(np.round((G + 310) / 1600 * 65535), 0, 65535).astype(np.uint16); m = np.abs(G - S) > 0; V0 = np.fromfile(B + 'height_hi.bin', np.uint16).reshape(M, M); V[~m] = V0[~m]; V.tofile(W + 'height_hi.bin'); B4 = V[::2, ::2]; b4 = pistes_sol.poser(terre_murs.tout(terre_murs.tout(G0[::2, ::2].copy(), O + 'infra.vpak'), O + 'voies.vpak'), RT); v4 = np.clip(np.round((b4 + 310) / 1600 * 65535), 0, 65535).astype(np.uint16); np.where(np.abs(b4 - (B4 / 65535 * 1600 - 310)) > .02, v4, B4).astype(np.uint16).tofile(W + 'height_lo.bin'); G = V / 65535 * 1600 - 310; G.astype(np.float32).tofile(E + 'hfinal.f32'); shutil.copy(E + 'hfinal.f32', E + 'hfinal1.f32')
+    print(subprocess.run([sys.executable, '-W', 'ignore', 'tools/world/degager.py', 'ecrire'], env={**os.environ, 'MONDE': E}, capture_output=True, text=True, encoding='utf8').stdout[-300:]); G = f32(E + 'hfinal.f32', M).astype(float); sys.path.insert(0, 'tools/world'); import terre_murs; G0 = G.copy(); G = terre_murs.tout(terre_murs.tout(G, O + 'infra.vpak', [O + 'voies.vpak']), O + 'voies.vpak', [O + 'infra.vpak']); import pistes_sol; RT = json.load(open(O + 'roads.json', encoding='utf8')); G = pistes_sol.poser(G, RT); G.astype(np.float32).tofile(E + 'hfinal.f32'); G = np.where(np.abs(G - S) < .025, S, G); V = np.clip(np.round((G + 310) / 1600 * 65535), 0, 65535).astype(np.uint16); m = np.abs(G - S) > 0; V0 = np.fromfile(B + 'height_hi.bin', np.uint16).reshape(M, M); V[~m] = V0[~m]; V.tofile(W + 'height_hi.bin'); B4 = V[::2, ::2]; b4 = pistes_sol.poser(terre_murs.tout(terre_murs.tout(G0[::2, ::2].copy(), O + 'infra.vpak', [O + 'voies.vpak']), O + 'voies.vpak', [O + 'infra.vpak']), RT); v4 = np.clip(np.round((b4 + 310) / 1600 * 65535), 0, 65535).astype(np.uint16); np.where(np.abs(b4 - (B4 / 65535 * 1600 - 310)) > .02, v4, B4).astype(np.uint16).tofile(W + 'height_lo.bin'); G = V / 65535 * 1600 - 310; G.astype(np.float32).tofile(E + 'hfinal.f32'); shutil.copy(E + 'hfinal.f32', E + 'hfinal1.f32')
     g = m | np.roll(m, 1, 0) | np.roll(m, -1, 0) | np.roll(m, 1, 1) | np.roll(m, -1, 1); dx, dz = np.gradient(G, 2., axis=1), np.gradient(G, 2., axis=0); l = 1 / np.sqrt(dx * dx + dz * dz + 1); n = np.array(Image.open(B + 'normal.png').convert('RGB')); n[g, 0] = np.round(127.5 - 127.5 * (dx * l)[g]); n[g, 1] = np.round(127.5 - 127.5 * (dz * l)[g]); Image.fromarray(n).save(W + 'normal.png')
     P = np.pad(G, ((0, 1), (0, 1)), 'edge'); q = 128; lo = np.full((q, q), 1e9); hi = -lo
     for u in range(33): # tuiles de 32 pas, bords compris
@@ -60,18 +72,22 @@ if mode == 'sol':
             for c in g: supp[c] = True
             ot.append([round(float(np.mean([c[1] for c in g])) * 8 - 4092), round(float(np.mean([c[0] for c in g])) * 8 - 4092), len(g)])
     print('décors ôtés', len(ot), ot[:40]); supp.tofile('build/v3/supp.u8'); json.dump(ot, open('build/v3/otes.json', 'w')); cx0, cz0 = CHATEAU['c']; res = {}; px0, px1, pz0, pz1 = TERRASSES['pyramides']; eol = [q for q in json.load(open(B + 'monuments.json', encoding='utf8'))['turbines'] if px0 - 20 < q[0] < px1 + 90 and pz0 - 20 < q[2] < pz1 + 40]; print('éoliennes ôtées', len(eol))
-    NOYES = [(-559, 292.5, 12), (-523, 373.5, 12.5), (-504.5, 854, 3), (-507.5, 657, 3)] # deux maisons et deux vaches du village posées dans la rivière
+    BO = bourgs(); BO.tofile('build/v3/bourgs.u8'); NOYES = [(-559, 292.5, 12), (-523, 373.5, 12.5), (-504.5, 854, 3), (-507.5, 657, 3)] # deux maisons et deux vaches du village posées dans la rivière
     for nom in ('monuments', 'decors'):
-        b = bytearray(open(B + nom + '.vpak', 'rb').read()); tot = 0; reste = {}
+        b = bytearray(open(B + nom + '.vpak', 'rb').read()); tot = 0; reste = {}; EN = debris.entieres(bytes(b), BO, GARDES, G) if nom == 'monuments' else ({}, {})
         for k, i, cx, cz, nv, ni, off, lo, hi, sz in vpak(b):
             p = np.frombuffer(b, np.float32, nv * 3, off).reshape(-1, 3).copy(); T = np.arange(nv).reshape(-1, 3) if i == 3 else np.frombuffer(b, np.uint32, ni, off + nv * 40).reshape(-1, 3).copy(); c = p[T].mean(1)
             if nom == 'decors': g = supp[((c[:, 2] + 4096) / 8).astype(int), ((c[:, 0] + 4096) / 8).astype(int)]
             else:
                 g = (np.hypot(c[:, 0] - cx0, c[:, 2] - cz0) < 330)
                 for q in eol: g |= np.hypot(c[:, 0] - q[0], c[:, 2] - q[2]) < 14
+                g |= BO[((c[:, 2] + 4096) / 2).astype(int).clip(0, M - 1), ((c[:, 0] + 4096) / 2).astype(int).clip(0, M - 1)]
                 for x_, z_, r_ in NOYES: g |= np.hypot(c[:, 0] - x_, c[:, 2] - z_) < r_
+                rc = np.hypot(c[:, 0] - CAPITALE['c'][0], c[:, 2] - CAPITALE['c'][1]); ac = np.degrees(np.arctan2(c[:, 2] - CAPITALE['c'][1], c[:, 0] - CAPITALE['c'][0])) % 90; g |= (np.abs(rc - 115) < 1.6) & (np.abs(ac - 45) < 3.76) & (c[:, 1] > 470) & (c[:, 1] < 485.98) & (p[T][:, :, 1].max(1) < 486.1) # quatre portails de la crypte dans le mur de la terrasse (vie.mjs)
                 d = DH[((c[:, 2] + 4096) / 4).astype(int), ((c[:, 0] + 4096) / 4).astype(int)] > .3; r2 = np.hypot(c[:, 0] - CAPITALE['c'][0], c[:, 2] - CAPITALE['c'][1]); d &= ~g & (r2 > 262)
                 for u, v in zip((c[d, 0] // 40).astype(int), (c[d, 2] // 40).astype(int)): reste[(u * 40, v * 40)] = reste.get((u * 40, v * 40), 0) + 1
+            if k in EN[0]: g[EN[0][k]] = True
+            if k in EN[1]: g[EN[1][k]] = False
             if not g.any(): continue
             tot += int(g.sum())
             if i == 3: p[T[g, 1]] = p[T[g, 0]]; p[T[g, 2]] = p[T[g, 0]]; b[off:off + nv * 12] = p.tobytes()
@@ -84,16 +100,16 @@ if mode == 'sol':
         for k, i, cx, cz, nv, ni, off, *_ in vpak(b):
             if i == 3: continue
             p = np.frombuffer(b, np.float32, nv * 3, off).reshape(-1, 3)[np.unique(np.frombuffer(b, np.uint32, ni, off + nv * 40).reshape(-1, 3)[:, 0] if nom != 'ville' else np.arange(nv))]; oc[np.clip((p[:, 2] + 4096) / 8, 0, 1023).astype(int), np.clip((p[:, 0] + 4096) / 8, 0, 1023).astype(int)] = 1
-    oc.tofile(E + 'occ1024.u8')
+    oc[BO.reshape(1024, 4, 1024, 4).any((1, 3))] = 1; oc.tofile(E + 'occ1024.u8') # place gardée aux villages de bourgs.mjs
 if mode == 'fin':
     from aplomb import aplomb
     aplomb(f32(E + 'hfinal.f32', M)); from aplomb import vignes; vignes(json.load(open(O + 'roads.json', encoding='utf8')))
-    for nom in ('infra', 'voies', 'monuments', 'decors', 'v3', 'v3o', 'v3n'): purger(nom)
+    for nom in ('infra', 'voies', 'monuments', 'decors', 'v3', 'v3o', 'v3n', 'vie', 'vie2', 'vie3', 'vie4'): purger(nom)
     from concurrent.futures import ThreadPoolExecutor
     import poser_ville as pv
     J = json.load(open('build/v3/v3.json', encoding='utf8')); G = f32(E + 'hfinal.f32', M); S = np.fromfile(B + 'height_hi.bin', np.uint16).reshape(M, M) / 65535 * 1600 - 310; D = G - S; g2 = np.arange(N) * 4. - 4096; X2, Z2 = np.meshgrid(g2, g2)
     # sols construits : ni herbe ni buissons
-    ba = np.fromfile('build/world/bare2048.u8', np.uint8).reshape(N, N).copy(); r = np.hypot(X2 - CHATEAU['c'][0], Z2 - CHATEAU['c'][1]); ba[r < 330] = 0; neuf = np.zeros((N, N), bool); PQ = [open(W + f, 'rb').read() for f in ('v3.vpak', 'v3n.vpak')]
+    ba = np.fromfile('build/world/bare2048.u8', np.uint8).reshape(N, N).copy(); r = np.hypot(X2 - CHATEAU['c'][0], Z2 - CHATEAU['c'][1]); ba[r < 330] = 0; neuf = np.zeros((N, N), bool); PQ = [open(W + f, 'rb').read() for f in ('v3.vpak', 'v3n.vpak', 'vie.vpak', 'vie2.vpak', 'vie3.vpak', 'vie4.vpak')]
     for b, (k, i, cx, cz, nv, ni, off, *_) in ((b, e) for b in PQ for e in vpak(b)):
         if i != 3: continue
         T = np.frombuffer(b, np.float32, nv * 3, off).reshape(-1, 3, 3).astype(float); n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); l = np.linalg.norm(n, axis=1) + 1e-9; T = T[(np.abs(n[:, 1]) / l > .9) & (l > .5)]
@@ -111,20 +127,32 @@ if mode == 'fin':
     def png(f): a = np.array(Image.open(B + f)); n = np.array(Image.open('build/v3/o2/' + f)); a[m] = n[m]; a = a if f == 'road.png' else np.round(a * (1 - fondu) + n * fondu).astype(np.uint8); Image.fromarray(a).save(W + f)
     with ThreadPoolExecutor(4) as ex: list(ex.map(png, ['splat0.png', 'splat1.png', 'soil.png', 'road.png']))
     sys.path.insert(0, 'tools/world'); import masque_pistes; masque_pistes.corriger()
-    a = np.array(Image.open(W + 'soil.png')); dur = np.zeros((N, N), bool); b = open(W + 'ville.vpak', 'rb').read() # rues, trottoirs et places de la ville : aucune touffe d'herbe ne perce le bitume
-    for k, i, cx, cz, nv, ni, off, *_ in vpak(b):
+    a = np.array(Image.open(W + 'soil.png')); dur = np.zeros((N, N), bool) # rues, places, dégagements du circuit, cours pavées : aucune touffe d'herbe ne perce le sol
+    for nom, b, (k, i, cx, cz, nv, ni, off, *_) in ((f_, b_, e) for f_ in ('ville', 'v3', 'v3n', 'vie', 'vie2', 'vie3', 'vie4') for b_ in [open(W + f_ + '.vpak', 'rb').read()] for e in vpak(b_)):
         if i == 3 or not nv: continue
-        p = np.frombuffer(b, np.float32, nv * 3, off).reshape(-1, 3).astype(float); T = np.frombuffer(b, np.uint32, ni, off + nv * 40).reshape(-1, 3); T = T[np.isin(np.frombuffer(b, np.uint8, nv * 4, off + nv * 36).reshape(-1, 4)[T[:, 0], 0], (0, 1, 2, 4, 13))]; t = p[T]; t = t[(np.ptp(t[..., 1], axis=1) < .3) & (t[..., 1].mean(1) > 5.5) & (t[..., 1].mean(1) < 7.2)]
+        p = np.frombuffer(b, np.float32, nv * 3, off).reshape(-1, 3).astype(float); T = np.frombuffer(b, np.uint32, ni, off + nv * 40).reshape(-1, 3); T = T[np.isin(np.frombuffer(b, np.uint8, nv * 4, off + nv * 36).reshape(-1, 4)[T[:, 0], 0], (0, 1, 2, 4, 13))]; t = p[T]
+        if nom == 'ville': t = t[(np.ptp(t[..., 1], axis=1) < .3) & (t[..., 1].mean(1) > 5.5) & (t[..., 1].mean(1) < 7.2)]
+        else: g = t.mean(1); nn = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); ln = np.linalg.norm(nn, axis=1) + 1e-9; t = t[(np.abs(nn[:, 1]) / ln > .94) & (ln > 1.5) & (np.abs(g[:, 1] - G[np.clip(((g[:, 2] + 4096) / 2).astype(int), 0, M - 1), np.clip(((g[:, 0] + 4096) / 2).astype(int), 0, M - 1)]) < .45)]
         if not len(t): continue
         l = np.linalg.norm(t - t[:, [1, 2, 0]], axis=2).max(1); n = np.clip(np.ceil(l / 2.5).astype(int), 1, 60)
         for q in np.unique(n): u = np.array([(x, y) for x in range(q + 1) for y in range(q + 1 - x)]) / q; g = t[n == q]; c = g[:, :1] + (g[:, 1:2] - g[:, :1]) * u[None, :, :1] + (g[:, 2:] - g[:, :1]) * u[None, :, 1:]; dur[np.clip(((c[..., 2] + 4096) / 4).astype(int), 0, N - 1), np.clip(((c[..., 0] + 4096) / 4).astype(int), 0, N - 1)] = True
     for ax in (0, 1): dur = dur | np.roll(dur, 1, ax) | np.roll(dur, -1, ax)
-    a[dur, 2] = 0; Image.fromarray(a).save(W + 'soil.png'); print('sol dur en ville', int(dur.sum()), 'cases')
-    a = np.array(Image.open(B + 'macro.png')); (j0, j1, i0, i1), kk = np.load('build/v3/bio.npy', allow_pickle=True).item()['ile']; F = np.zeros((M, M), bool); F[j0:j1, i0:i1] = kk; k = ss(60, 0, edt(F[::2, ::2])); a[..., 1] = np.round(a[..., 1] * (1 - k) + 26 * k); Image.fromarray(a).save(W + 'macro.png') # île du grand prix : gazon frais partout, sans plaques d'herbe sèche
+    a[dur, 2] = 0; Image.fromarray(a).save(W + 'soil.png'); print('sols durs', int(dur.sum()), 'cases')
+    a = np.array(Image.open(B + 'macro.png')); (j0, j1, i0, i1), kk = np.load('build/v3/bio.npy', allow_pickle=True).item()['ile']; F = np.zeros((M, M), bool); F[j0:j1, i0:i1] = kk; k = ss(60, 0, edt(F[::2, ::2])); a[..., 1] = np.round(a[..., 1] * (1 - k) + 26 * k); Image.fromarray(a).save(W + 'macro.png')
+    g = np.load('build/v3/glacier.npy', allow_pickle=True).item(); a = np.array(Image.open(W + 'splat1.png')); F = np.zeros((N, N), bool); q = g['ou'] + np.array(g['o']) // 2; F[q[:, 0], q[:, 1]] = True; k = ss(3, 0, edt(F)); a[..., 1] = np.maximum(a[..., 1], np.round(255 * k)); a[..., 2] = np.maximum(a[..., 2], np.round(255 * k)); a[..., 0] = np.round(a[..., 0] * (1 - k)); a[..., 3] = np.round(a[..., 3] * (1 - k)); Image.fromarray(a).save(W + 'splat1.png'); print('glacier', int(F.sum()), 'cases') # neige + cendre = glace (terrain.gdshader)
+    # île du grand prix : gazon frais partout, sans plaques d'herbe sèche
     m16 = m.reshape(512, 4, 512, 4).any((1, 3)); c = np.fromfile(B + 'cover.bin', np.uint16).reshape(512, 512).copy(); c[m16] = np.fromfile('build/v3/o2/cover.bin', np.uint16).reshape(512, 512)[m16]; c.tofile(W + 'cover.bin')
     b = bytearray(open(B + 'surf.bin', 'rb').read()); bio = np.frombuffer(b, np.uint8, 262144).reshape(512, 512).copy(); bw = np.fromfile(E + 'bw2048.u8', np.uint8).reshape(N, N, 9)[::4, ::4].argmax(-1).astype(np.uint8); k = gros.reshape(512, 4, 512, 4).any((1, 3)); bio[k] = bw[k]; q = np.frombuffer(b, np.uint8, N * N, 262144).reshape(N, N).copy(); q[m] = np.clip((rd[m] + 8) * 8, 0, 255).astype(np.uint8); open(W + 'surf.bin', 'wb').write(bio.tobytes() + q.tobytes())
     # repères, passants
     M3 = json.load(open(B + 'monuments.json', encoding='utf8')); mo = J['J'].pop('moulins3', []); M3.update(J['J']); M3['moulins'] = M3['moulins'] + mo; px0, px1, pz0, pz1 = TERRASSES['pyramides']; M3['turbines'] = [q for q in M3['turbines'] if not (px0 - 20 < q[0] < px1 + 90 and pz0 - 20 < q[2] < pz1 + 40)]; json.dump(M3, open(W + 'monuments.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':')); ot = json.load(open('build/v3/otes.json')); ge = [g for g in json.load(open(B + 'gens.json')) if not any(math.hypot(g[0] - o[0], g[2] - o[1]) < 26 for o in ot)]; print('passants', len(ge), '+', len(J['gens'])); json.dump(ge + J['gens'], open(W + 'gens.json', 'w', newline='\n'))
+    def ages(K): # une forêt n'est pas une plantation : jeunes et vieux arbres, bosquets d'une autre espèce, arbres morts, lisières plus basses
+        x, y, z = pv.pos(K); r = np.random.default_rng(1111); n = len(K); f = K[:, 6] < 16; o = lambda Q: Q[np.clip(((z + 4096) / 4).astype(int), 0, N - 1), np.clip(((x + 4096) / 4).astype(int), 0, N - 1)]; bi = o(np.fromfile(E + 'bw2048.u8', np.uint8).reshape(N, N, 9).argmax(-1)); s = K[:, 7] / 50.; a, b, c = r.random((3, n)); id = pv.SP.index
+        g = np.zeros((342, 342)); q = (np.clip((z + 4096) / 24, 0, 341).astype(int), np.clip((x + 4096) / 24, 0, 341).astype(int)); np.add.at(g, q, f * 1.); v = (g + sum(np.roll(g, d, e) for d in (1, -1) for e in (0, 1)))[q]; lis = np.clip((v - 3) / 14, 0, 1) # voisins à moins de 40 m
+        k = np.where(a < .17, .40 + .24 * b, np.where(a > .94, 1.24 + .22 * b, .84 + .32 * b)) * (.80 + .20 * lis); s = np.where(f & (bi > -1), s * k, s)
+        AUT = {0: ['pin', 'birch', 'oakb'], 2: ['acacia'], 3: ['pin', 'spruceb'], 4: ['spruce', 'pin', 'birch'], 5: ['oakb', 'birch', 'maple'], 6: ['acacia', 'oakb', 'pin'], 7: ['palmb', 'kapok', 'palm']}
+        w = fbm(x / 150, z / 150, 3, 501) > .16; ch = f & (c < np.where(w, .5, .05)); j = (np.abs(fbm(x / 260, z / 260, 2, 502)) * 40).astype(int)
+        for u, L in AUT.items(): m = ch & (bi == u); K[m, 6] = np.array([id(e) for e in L], np.uint8)[j[m] % len(L)]
+        kap = ch & (K[:, 6] == id('kapok')); s[kap] = np.minimum(s[kap], .8); mo = f & (r.random(n) < np.select([bi == 7, bi == 3, bi == 2], [.006, .045, .10], .02)); K[mo, 6] = id('dead'); K[:, 7] = np.where(f, np.clip(np.round(s * 50), 12, 92), K[:, 7]); print('arbres : %d jeunes, %d vieux, %d changés d\'espèce, %d morts' % ((f & (a < .17)).sum(), (f & (a > .94)).sum(), ch.sum(), mo.sum())); return K
     # plantes : suivent le sol ; ôtées sur les zones construites, les pistes de ski, dans l'eau et sur les parois
     b = open(B + 'trees.bin', 'rb').read(); A = np.frombuffer(b, np.uint8, len(b) - 4097 * 4, 4097 * 4).reshape(-1, 12).copy(); x, y, z = pv.pos(A); ii, jj = np.clip((x + 4096) / 2, 0, M - 2), np.clip((z + 4096) / 2, 0, M - 2); a, c = ii.astype(int), jj.astype(int); u, v = ii - a, jj - c; lit = lambda Q: (Q[c, a] * (1 - u) + Q[c, a + 1] * u) * (1 - v) + (Q[c + 1, a] * (1 - u) + Q[c + 1, a + 1] * u) * v; dy = lit(D); h = lit(G); px, pz = np.gradient(G, 2., axis=1), np.gradient(G, 2., axis=0); sl = np.hypot(px[c, a], pz[c, a]); ch = np.abs(dy) > .04; inter = np.zeros((N, N), bool); inter |= edt(neuf) < 5
     ski = np.zeros((N, N), bool)
@@ -132,16 +160,18 @@ if mode == 'fin':
         P = np.array(p['p'])
         for q in P[::1]: k = np.s_[int((q[2] - 40 + 4096) / 4):int((q[2] + 40 + 4096) / 4), int((q[0] - 40 + 4096) / 4):int((q[0] + 40 + 4096) / 4)]; ski[k] |= np.hypot(X2[k] - q[0], Z2[k] - q[2]) < p['l'] / 2 + 5
     o = lambda Q: Q[np.clip(((z + 4096) / 4 + .5).astype(int), 0, N - 1), np.clip(((x + 4096) / 4 + .5).astype(int), 0, N - 1)]; feuil = A[:, 6] < 16; ote = o(inter) | o(ski) & (h > 300) | ch & ((h < 1.5) | (sl > np.where(feuil, .95, 1.6))) | ch & (o(rd) < 3.5) | ch & (np.abs(dy) > 25) & feuil & (x > 1400)
+    q = np.load('build/v3/glacier.npy', allow_pickle=True).item(); gl = np.zeros((N, N), bool); q = q['ou'] + np.array(q['o']) // 2; gl[q[:, 0], q[:, 1]] = True; ote |= o(gl) & feuil # aucun arbre sur la glace
     for x0, z0, r0 in J['zones']: ote |= np.hypot(x - x0, z - z0) < r0 + 1.5
     for o0 in ot: ote |= (np.hypot(x - o0[0], z - o0[1]) < 9)
     bn = np.fromfile(E + 'bw2048.u8', np.uint8).reshape(N, N, 9).argmax(-1); neige = o((bn == 3) & gros) & (A[:, 6] < 9) & (h > 380); A[neige, 6] = np.where(np.arange(neige.sum()) % 3, 9, 10); A[neige, 7] = np.clip(A[neige, 7] * .9, 20, 70) # feuillus des anciennes collines devenues domaine skiable : des sapins
-    K = A[~ote]; U = K.reshape(-1).view(np.uint16).reshape(-1, 6); yy = y + dy; U[:, 1] = np.where(ch[~ote], np.round((yy[~ote] + 310) / 1600 * 65535), U[:, 1]); K = U.view(np.uint8).reshape(-1, 12); T = J['arbres']; F = np.zeros((len(T), 12), np.uint8); U = F.view(np.uint16)
+    K = A[~ote]; U = K.reshape(-1).view(np.uint16).reshape(-1, 6); yy = y + dy; U[:, 1] = np.where(ch[~ote], np.round((yy[~ote] + 310) / 1600 * 65535), U[:, 1]); K = ages(U.view(np.uint8).reshape(-1, 12)); T = J['arbres']; F = np.zeros((len(T), 12), np.uint8); U = F.view(np.uint16)
     for i, t in enumerate(T): U[i, 0] = int((t[0] + 4096) * 8 + .5); U[i, 1] = int((t[2] - .1 + 310) / 1600 * 65535 + .5); U[i, 2] = int((t[1] + 4096) * 8 + .5); F[i, 6] = pv.SP.index(t[3]); F[i, 7] = max(1, min(255, int(t[4] * 50 + .5))); F[i, 8] = i * 97 % 256
     print('plantes ôtées %d, plantées %d, relevées %d' % (ote.sum(), len(F), ch.sum())); Q = np.concatenate([K, F]); g = verif_arbres.gene(Q, .5); print('plantes retirées des routes', g.sum()); K = pv.ecrire_arbres(Q[~g]); shutil.copy(B + 'canopee.bin', W + 'canopee.bin'); pv.canopee(K, (-4000, 4000, -4000, 4000))
     # lampes et lueurs
     L = np.fromfile(B + 'lamps.bin', np.float32).reshape(-1, 4); a = np.fromfile('build/v3/lampes_routes_base.bin', np.float32).reshape(-1, 4); n = np.fromfile(O + 'lamps.bin', np.float32).reshape(-1, 4); k = np.ones(len(L), bool); garde = []
     for q in json.load(open('tools/world/v3/aplomb.json', encoding='utf8')): # la lumière d'un objet ôté s'en va avec lui
         if q['f'] == 'oter': k &= ~((np.abs(L[:, :3] - np.array(q['en'])) < np.array(q['t']) / 2 + .6).all(1))
+    BO = np.fromfile('build/v3/bourgs.u8', bool).reshape(M, M); k &= ~BO[((L[:, 2] + 4096) / 2).astype(int).clip(0, M - 1), ((L[:, 0] + 4096) / 2).astype(int).clip(0, M - 1)] # lampes des anciennes maisons de village
     for s in a: k[np.hypot(L[:, 0] - s[0], L[:, 2] - s[2]).argmin()] = False
     k &= ~(np.hypot(L[:, 0] - CHATEAU['c'][0], L[:, 2] - CHATEAU['c'][1]) < 330)
     for o0 in ot: k &= ~(np.hypot(L[:, 0] - o0[0], L[:, 2] - o0[1]) < 22)
