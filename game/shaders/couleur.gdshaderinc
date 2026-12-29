@@ -13,7 +13,10 @@ vec3 cscr(vec3 s, float e) { return clin(s) / e; }
 // Le soleil (lumière avec ombres) est dessiné dans une seconde passe et ajouté à une image déjà encodée : enc(a) + enc(b) dépasse enc(a + b), d'où un soleil trop fort et des blancs brûlés.
 // soleil_tel() renvoie la lumière à fournir pour que la somme soit juste. s : soleil reçu, albédo compris ; b : lumière déjà dessinée à cet endroit (AOL : ombre douce de la matière, ao_l ou 1).
 vec3 soleil_tel(vec3 s, vec3 b) { b *= expo_ecran; return clin(cecr(min(b + s * expo_ecran, vec3(1.0))) - cecr(min(b, vec3(1.0)))) / expo_ecran; }
-#define ECLAIRE(d, s) if (!LIGHT_IS_DIRECTIONAL) { DIFFUSE_LIGHT += (d); SPECULAR_LIGHT += (s); } else if (ATTENUATION > 0.001) SPECULAR_LIGHT += soleil_tel(ALBEDO * (d) + (s), ALBEDO * amb_tel * AOL);
+#ifndef MONT
+#define MONT 1.0 // part de soleil qui passe au-dessus des montagnes (monts.gdshaderinc)
+#endif
+#define ECLAIRE(d, s) if (!LIGHT_IS_DIRECTIONAL) { DIFFUSE_LIGHT += (d); SPECULAR_LIGHT += (s); } else if (ATTENUATION * MONT > 0.001) SPECULAR_LIGHT += soleil_tel((ALBEDO * (d) + (s)) * MONT, ALBEDO * amb_tel * AOL);
 #else
 #define cadd(y, f) (y)
 #define calp(a) (a)

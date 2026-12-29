@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley;
 #include "res://shaders/world.gdshaderinc"
+#include "res://shaders/monts.gdshaderinc"
 // Matériau unique de tous les véhicules. COLOR : r occlusion, a matière (0 à 25). UV en mètres.
 uniform vec3 peinture : source_color = vec3(0.45, 0.03, 0.04);
 uniform vec3 peinture2 : source_color = vec3(0.02, 0.02, 0.025);
@@ -45,7 +46,7 @@ varying vec3 lp; varying vec3 ln; varying float dm; varying vec3 wp;
 float h31(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 vec3 h33(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
 #include "res://shaders/cadran.gdshaderinc"
-void vertex() {
+void vertex() { MONTS((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 	lp = VERTEX; ln = NORMAL; dm = 0.0;
 	if (nbosses > 0) { vec3 t = normalize(abs(NORMAL.y) < 0.8 ? cross(NORMAL, vec3(0.0, 1.0, 0.0)) : cross(NORMAL, vec3(1.0, 0.0, 0.0))), b = cross(NORMAL, t); float z = 0.0; VERTEX = enfonce(lp, dm); if (int(floor(COLOR.a * 255.0 / 8.0 + 0.01)) == 15) VERTEX += NORMAL * 0.03 * dm; if (dm > 0.0) NORMAL = normalize(cross(enfonce(lp + t * 0.02, z) - VERTEX, enfonce(lp + b * 0.02, z) - VERTEX)); }
 	if (fp > 0.5 && COLOR.b > 0.5) VERTEX = vec3(0.0, 0.2, 0.0);

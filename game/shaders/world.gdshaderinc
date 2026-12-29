@@ -29,7 +29,11 @@ float wh(vec2 p) { int n = textureSize(w_height, 0).x; vec2 t = (p + W_HALF) * (
 vec2 w_uv(vec2 p, float n) { return (p + W_HALF) / 8192.0 + 0.5 / n; }
 // À lire dans vertex() seulement : le téléphone n'accepte que 16 textures par pixel.
 vec4 reg_sol(vec2 p) { return textureLod(w_sol, w_uv(p, 512.0), 0.0) * vec4(2.0, 2.0, 2.0, 1.0); }
+#ifdef HQ
 vec4 reg_roc(vec2 p) { return textureLod(w_roc, w_uv(p, 512.0), 0.0) * vec4(2.0, 2.0, 2.0, 1.0); }
+#else
+vec4 reg_roc(vec2 p) { return textureLod(w_roc, clamp(w_uv(p, 512.0), 0.001, 0.999) * vec2(1.0, 0.5), 0.0) * vec4(2.0, 2.0, 2.0, 1.0); } // la moitié basse porte les ombres des montagnes
+#endif
 // Dunes : part de sable dans l'herbe, en taches. n : bruit à 170, 57 et 14 m.
 float dune(float a, vec3 n) { return a * smoothstep(0.42, 0.58, dot(n, vec3(0.52, 0.30, 0.18)) + (a - 0.5) * 0.12); }
 float dusk() { return smoothstep(0.02, 0.34, night); } // allumage des lumières au crépuscule

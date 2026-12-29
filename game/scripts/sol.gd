@@ -50,7 +50,7 @@ func _tuile(k: Vector2i) -> void:
 		if absf(q[0] - x0 - 64.0) > 150.0 or absf(q[1] - z0 - 64.0) > 150.0: continue
 		var a := Vector2(q[2], q[3]); o = 0
 		for j in n + 1: for i in n + 1:
-			var e := Vector2(x0 + i * World.cell - q[0], z0 + j * World.cell - q[1]); var al := e.dot(a); if al > -3.0 and al < 72.0 and absf(e.dot(Vector2(-a.y, a.x))) < 6.6 and h[o] > q[4] + q[5] * al - 0.4 and h[o] < q[4] + q[5] * al + 8.0: h[o] = NAN
+			var e := Vector2(x0 + i * World.cell - q[0], z0 + j * World.cell - q[1]); var al := e.dot(a); if al > -3.0 and al < q[9] + 2.0 and absf(e.dot(Vector2(-a.y, a.x)) - q[8] * al * al) < q[6] + 0.35 and h[o] > q[4] + q[5] * al - 0.4 and h[o] < q[4] + q[5] * al + q[7] + 0.4: h[o] = NAN
 			o += 1
 	var s := HeightMapShape3D.new(); s.map_width = n + 1; s.map_depth = n + 1; s.map_data = h; var c := CollisionShape3D.new(); c.shape = s; c.scale = Vector3(World.cell, 1, World.cell); c.position = Vector3(64, 0, 64); b.add_child(c)
 	b.position = Vector3(x0, 0, z0); _arbres(k, b); add_child(b); tuiles[k] = b

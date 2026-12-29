@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
 #include "res://shaders/perso.gdshaderinc"
+#include "res://shaders/monts.gdshaderinc"
 #include "res://shaders/foule_teintes.gdshaderinc"
 // Foule : poses précalculées lues dans une texture (3 texels par os). INSTANCE_CUSTOM : rangée de départ, nombre d'images (négatif = animé par l'horloge), phase, graine.
 uniform sampler2D poses : filter_nearest, repeat_disable;
@@ -8,7 +9,7 @@ varying float ao_l; // ombre douce, pour light()
 #define AOL ao_l
 varying mat3 nm;
 mat4 os(int b, int r) { return transpose(mat4(texelFetch(poses, ivec2(b * 3, r), 0), texelFetch(poses, ivec2(b * 3 + 1, r), 0), texelFetch(poses, ivec2(b * 3 + 2, r), 0), vec4(0.0, 0.0, 0.0, 1.0))); }
-void vertex() {
+void vertex() { MONTS((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 	vec4 ic = INSTANCE_CUSTOM; float n = abs(ic.y), ph = fract(ic.z + (ic.y < 0.0 ? wtime / (n * 0.20) : 0.0)) * n; int r0 = int(ic.x + 0.5), f0 = int(floor(ph)), a = r0 + f0, b = r0 + int(mod(float(f0) + 1.0, n)); float t = fract(ph);
 	ivec4 B = ivec4(CUSTOM0 * 255.0 + 0.5); vec4 W = CUSTOM1; W /= W.x + W.y + W.z + W.w; mat4 M = mat4(0.0);
 	for (int i = 0; i < 4; i++) if (W[i] > 0.02) M += (os(B[i], a) * (1.0 - t) + os(B[i], b) * t) * W[i];

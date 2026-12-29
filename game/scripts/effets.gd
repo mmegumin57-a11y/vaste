@@ -71,7 +71,11 @@ func _vehicule(suivi: Array, dt: float) -> void:
 				elif D[i] == null: D[i] = pt
 			else: D[i] = null
 			if not tic: continue
-			var r := i >= v.wp.size() / 2.0
+			var r := i >= v.wp.size() / 2.0; var gue := World.water_y(pt.x, pt.z) - pt.y
+			if gue > 0.04 and s > 1.5: # passage d'un gué : gerbes d'eau et sillage, pas de poussière
+				if rng.randf() < clampf(0.25 + s * 0.04, 0.0, 0.95): emettre(3, Vector3(pt.x, pt.y + gue, pt.z) + _a(0.12), vel * 0.45 + B.x * (signf(v.wp[i].x) if absf(v.wp[i].x) > 0.2 else signf(rng.randf() - 0.5)) * rng.randf_range(0.4, 1.6 + s * 0.10) + Vector3.UP * rng.randf_range(1.0, 2.2 + s * 0.12), 0.18, rng.randf_range(0.7, 1.5) * clampf(s / 14.0, 0.7, 1.7), rng.randf_range(0.6, 1.1), Color(0.86, 0.93, 0.98, 0.55), -5.0, 1.2)
+				if r and rng.randf() < 0.35: emettre(4, Vector3(pt.x, pt.y + gue + 0.03, pt.z), Vector3.ZERO, 0.4, 2.2, 1.8, Color(1, 1, 1, 0.55), 0.0, 0.0)
+				continue
 			if meuble and rng.randf() < clampf(s * 0.022, 0.0, 0.8) * (1.0 + gl): var c: Color = TON[v.surface if v.surface != 1 else 1]; emettre(2 if v.surface == 3 else 1, pt + _a(0.08), vel * 0.35 + _a(0.7) + Vector3.UP * 0.8, 0.18, rng.randf_range(0.8, 1.9), rng.randf_range(0.8, 1.7), Color(c, c.a * clampf(s * 0.05, 0.3, 1.0)), 0.25)
 			elif not meuble and gl > 0.35 and rng.randf() < gl * 0.75: emettre(0, pt + _a(0.08) + Vector3.UP * 0.1, vel * 0.22 + _a(0.6), 0.35, rng.randf_range(1.6, 3.4), rng.randf_range(1.0, 2.3), Color(0.86, 0.87, 0.90, 0.40 * gl * (1.0 - v.mouille * 0.7)), 0.45)
 			if v.mouille > 0.25 and s > 9.0 and rng.randf() < clampf(s * 0.018, 0.0, 0.85) * (1.0 if r else 0.4) and not meuble: emettre(3, pt + B.z * 0.25 + _a(0.08) + Vector3.UP * 0.12, vel * 0.55 + Vector3.UP * rng.randf_range(0.6, 1.8 + s * 0.02) + _a(0.4), 0.16, rng.randf_range(0.7, 1.5) * clampf(s / 30.0, 0.6, 1.4), rng.randf_range(0.5, 1.0), Color(0.80, 0.86, 0.94, 0.30 * v.mouille), -0.8, 1.9)

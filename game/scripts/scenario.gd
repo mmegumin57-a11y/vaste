@@ -62,7 +62,7 @@ func _pas(s: Dictionary, out: String) -> void:
 	if s.has("rec"): _rec(s.rec, out)
 	if s.has("perf"): await _perf(str(s.get("n", "")), s.perf)
 	if s.has("shot"):
-		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%02d_%s.png" % [out, num, s.shot]); num += 1; var r := get_viewport().get_viewport_rid(); print("%s : gpu %.1f ms cpu %.1f, dessins %d, tri %.1f M, proc %.1f ms, phys %.1f ms, %s" % [s.shot, RenderingServer.viewport_get_measured_render_time_gpu(r), RenderingServer.viewport_get_measured_render_time_cpu(r), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, ("%d km/h" % int(jeu.veh.vit * 3.6)) if jeu.veh else "à pied"])
+		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%02d_%s.png" % [out, num, s.shot]); num += 1; var r := get_viewport().get_viewport_rid(); print("%s : gpu %.2f ms cpu %.1f, dessins %d, tri %.1f M, proc %.1f ms, phys %.1f ms, %s" % [s.shot, RenderingServer.viewport_get_measured_render_time_gpu(r), RenderingServer.viewport_get_measured_render_time_cpu(r), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, ("%d km/h" % int(jeu.veh.vit * 3.6)) if jeu.veh else "à pied"])
 var recus: Array = []; var faits := 0; var pont_: JavaScriptObject
 func _pont() -> void: ## version web : étapes reçues de la page, window.vaste('[{"w":1}]') ; window.vasteFaits compte celles qui sont finies
 	if not OS.has_feature("web"): return
@@ -77,7 +77,7 @@ func _perf(nom: String, d: float) -> void: ## images par seconde réelles (temps
 		pr += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0; ph += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
 	T.sort(); var k := T.size(); var m := 0.0
 	for x in T: m += x
-	print("PERF %s : %.0f images/s (moy %.1f ms, 1%% pires %.1f ms, max %.0f) gpu %.1f ms, cpu rendu %.1f ms, process %.1f, physique %.1f, dessins %d, tri %.1f M" % [nom, 1000.0 * k / m, m / k, T[int(k * 0.99)], T[-1], g / k, c / k, pr / k, ph / k, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6]); print("   ", Mes.bilan()); Mes.on = false
+	print("PERF %s : %.0f images/s (moy %.1f ms, 1%% pires %.1f ms, max %.0f) gpu %.2f ms, cpu rendu %.1f ms, process %.1f, physique %.1f, dessins %d, tri %.1f M" % [nom, 1000.0 * k / m, m / k, T[int(k * 0.99)], T[-1], g / k, c / k, pr / k, ph / k, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6]); print("   ", Mes.bilan()); Mes.on = false
 func _code(c: String) -> void: ## petit programme d'essai
 	var g := GDScript.new(); g.source_code = "extends RefCounted\nfunc f(main, jeu, menu):\n\t" + c.replace("\n", "\n\t") + "\n"
 	if g.reload() != OK: print("ERREUR code ", c); return

@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, world_vertex_coords;
 #include "res://shaders/world.gdshaderinc"
+#define MONT_CSH
+#include "res://shaders/monts.gdshaderinc"
 #ifdef HQ
 const float OMB_A = 58.0; // au-delà, l'ombre d'un arbre vient de sa version plate
 #else
@@ -38,7 +40,7 @@ void vertex() {
 #endif
 	}
 #ifndef OMBRE
-	float r = fract(sin(dot(floor(o.xz), vec2(12.9898, 78.233))) * 43758.5453); tint = mix(tint_a, tint_b, r) * (0.86 + 0.28 * fract(r * 57.0)) * mix(vec3(1.0), reg_sol(o.xz).rgb, 0.7); csh = cloud_shadow(o); snw = snowy * smoothstep(250.0, 390.0, o.y); if (bake > 0.0) { tint = vec3(1.0); snw = 0.0; }
+	float r = fract(sin(dot(floor(o.xz), vec2(12.9898, 78.233))) * 43758.5453); tint = mix(tint_a, tint_b, r) * (0.86 + 0.28 * fract(r * 57.0)) * mix(vec3(1.0), reg_sol(o.xz).rgb, 0.7); csh = cloud_shadow(o) * OMBRE_MONT(o); snw = snowy * smoothstep(250.0, 390.0, o.y); if (bake > 0.0) { tint = vec3(1.0); snw = 0.0; }
 #endif
 }
 #ifdef OMBRE

@@ -65,6 +65,7 @@ wind={"type": "vec4", "value": Vector4(1, 0, 0.5, 0)}
 jit={"type": "float", "value": 0.0}
 expo_ecran={"type": "float", "value": 1.0}
 amb_tel={"type": "vec3", "value": Vector3(0.4, 0.4, 0.4)}
+soleil_h={"type": "float", "value": -1.0}
 wet={"type": "float", "value": 0.0}
 night={"type": "float", "value": 0.0}
 cloud={"type": "vec4", "value": Vector4(0, 0, 0.4, 0.6)}

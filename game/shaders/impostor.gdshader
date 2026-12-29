@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, world_vertex_coords;
 #include "res://shaders/world.gdshaderinc"
+#define MONT_CSH
+#include "res://shaders/monts.gdshaderinc"
 #ifdef HQ
 const float OMB_A = 58.0; // au-delà, l'ombre d'un arbre vient de sa version plate
 #else
@@ -31,7 +33,7 @@ void vertex() {
 		vec3 ctr = o + vec3(0.0, info[sp].x * sc, 0.0) - (sh ? sun_dir * info[sp].y * sc * 0.85 : vec3(0.0)), vd = PROJECTION_MATRIX[3][3] > 0.5 ? INV_VIEW_MATRIX[2].xyz : normalize(INV_VIEW_MATRIX[3].xyz - ctr); float c = cos(yaw), s = sin(yaw);
 		vec3 od = vec3(vd.x * c - vd.z * s, max(vd.y, 0.015), vd.x * s + vd.z * c); od /= abs(od.x) + abs(od.y) + abs(od.z); vec2 e = vec2(od.x + od.z, od.x - od.z) * 0.5 + 0.5, fr = clamp(floor(e * 7.0 + 0.5), 0.0, 7.0); vec3 fd = hemi(fr / 7.0), up = abs(fd.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, -1.0), x = normalize(cross(up, fd)), y = cross(fd, x);
 		vec2 v = UV * 2.0 - 1.0; vec3 l = (x * v.x + y * v.y) * info[sp].y * sc; VERTEX = ctr + vec3(l.x * c + l.z * s, l.y, -l.x * s + l.z * c); UV = (vec2(mod(float(sp), 4.0), floor(float(sp) / 4.0)) + (fr + vec2(UV.x, 1.0 - UV.y)) / 8.0) / 4.0; rot = vec3(c, s, 0.0);
-		float r = fract(sin(dot(floor(o.xz), vec2(12.9898, 78.233))) * 43758.5453); tint = mix(tint_a[sp], tint_b[sp], r) * (0.86 + 0.28 * fract(r * 57.0)) * mix(vec3(1.0), reg_sol(o.xz).rgb, 0.7); csh = cloud_shadow(o); if (sp == 9 || sp == 10) rot.z = smoothstep(250.0, 390.0, o.y);
+		float r = fract(sin(dot(floor(o.xz), vec2(12.9898, 78.233))) * 43758.5453); tint = mix(tint_a[sp], tint_b[sp], r) * (0.86 + 0.28 * fract(r * 57.0)) * mix(vec3(1.0), reg_sol(o.xz).rgb, 0.7); csh = cloud_shadow(o) * OMBRE_MONT(o); if (sp == 9 || sp == 10) rot.z = smoothstep(250.0, 390.0, o.y);
 	}
 	NORMAL = vec3(0.0, 1.0, 0.0);
 }

@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley;
 #include "res://shaders/world.gdshaderinc"
+#include "res://shaders/monts.gdshaderinc"
 // Animaux : pattes, cou et tête animés au sommet. INSTANCE_CUSTOM : phase du pas, allure (0 arrêt, 0,5 pas, 1 course), tête baissée, graine.
 // Couleur de sommet : r patte, g tête et cou, b poil clair, a partie sombre ; uv : ombre douce, course de la patte (tools/blender/faune.py)
 uniform vec3 pivots = vec3(1.0, -0.5, 0.5); // hauteur des hanches, avancée des pattes avant et arrière
@@ -12,7 +13,7 @@ varying float ao_l; // ombre douce, pour light()
 #define AOL ao_l
 varying vec3 lp; varying vec3 teint; varying vec2 zone; varying float oc;
 void tourne(inout vec3 v, inout vec3 n, vec2 c, float a) { float s = sin(a), k = cos(a); vec2 p = v.yz - c; v.yz = c + vec2(k * p.x + s * p.y, -s * p.x + k * p.y); n.yz = vec2(k * n.y + s * n.z, -s * n.y + k * n.z); }
-void vertex() {
+void vertex() { MONTS((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 	vec4 q = INSTANCE_CUSTOM; vec3 v = VERTEX, n = NORMAL; lp = v; float al = q.y;
 	if (vol > 0.5) { float b = sin(wtime * 15.0 + q.w * 50.0), x = abs(v.x); v.y += x * (0.15 + 0.75 * b) - 0.18 * max(x - 0.6, 0.0) * b; n = vec3(-sign(v.x) * 0.5 * b * step(0.06, x), 1.0, 0.0); }
 	else {

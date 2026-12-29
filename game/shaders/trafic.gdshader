@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley;
 #include "res://shaders/world.gdshaderinc"
+#include "res://shaders/monts.gdshaderinc"
 // Voitures de circulation, dessinées par centaines : carrosserie légère habillée par quatre vues de la voiture détaillée (peaux.png).
 // INSTANCE_CUSTOM : couleur, a = frein 1, clignotant gauche 2, droit 4, garée 8.
 uniform sampler2D peaux : filter_linear_mipmap_anisotropic, repeat_disable; // R peinture, V gris, B feux, A brillance
@@ -9,7 +10,7 @@ varying float ao_l; // ombre douce, pour light()
 #define AOL ao_l
 varying float vern_; // vernis, pour light()
 varying flat vec4 ic; varying vec3 wp; varying vec3 lp; varying vec3 ln;
-void vertex() { ic = INSTANCE_CUSTOM; lp = VERTEX; ln = NORMAL; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() { MONTS((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz); ic = INSTANCE_CUSTOM; lp = VERTEX; ln = NORMAL; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 vec4 vue(vec2 o, vec2 t, vec2 q, vec2 dx, vec2 dy) { vec2 k = t / vec2(2048.0, 1024.0); return textureGrad(peaux, (cell + o + clamp(q, 1.5 / t, 1.0 - 1.5 / t) * t) / vec2(2048.0, 1024.0), dx * k, dy * k); }
 void fragment() {
 	int f = int(ic.a + 0.5); bool gare = (f & 8) != 0; float on = gare ? 0.0 : smoothstep(0.25, 0.5, night); vec3 q = (lp - b0) / (b1 - b0), dx = dFdx(q), dy = dFdy(q), n = normalize(ln), w = pow(abs(n), vec3(5.0)); float bas = step(n.y, 0.0) * w.y; w.y *= step(0.0, n.y); w /= w.x + w.y + w.z + bas + 1e-4; vec4 c = vec4(0.0);
