@@ -2,6 +2,19 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 29/12/2026 : feu, huile et fumée, vrais sons de casse (Livio, B4 partie 2)
+
+- **Pour le joueur, huile** : un gros choc à l'avant perce le moteur. Il goutte, laisse une traînée, puis une flaque qui s'étale à l'arrêt. Une flaque fait vraiment glisser. Les voitures électriques n'ont pas de fuite (Kryos).
+- **Pour le joueur, feu** : au-delà de 72 % de dégâts, le moteur chauffe : vapeur, fumée grise, fumée noire, puis flammes. Comptez 8 s à fond, 22 s au ralenti. Un message dit de descendre ou de réparer. Le feu éclaire autour de lui, noircit la tôle, coupe le moteur et s'éteint seul en 50 s environ. L'eau et la forte pluie l'éteignent ou l'empêchent. Rato ne se blesse pas.
+- **En course** : jamais de feu, pour pouvoir toujours finir.
+- **Sons** : feu, verre et tôle viennent de vrais enregistrements libres de droits (CC0), choisis par Livio. Les pièces arrachées s'entendent quand elles tombent.
+- **Fait** : `feu.gd`, `huile.gdshader`, langues de feu (type 8 de `bouffee.gdshader`), `foyer` dans `vehicule.gdshader`, `_suites` (`vehicule.gd`), `Sols.huile`, seuils `FUITE`, `FEU_DEGATS`, `HUILE` (`conduite.gd`), `tools/son/libres.py` et `game/assets/audio/LICENSE_CC0.txt`. `verre.wav` est remplacé par trois prises.
+- **Vérifié** : délais du feu, pluie, course et réparation (`essai.sh chocsfeu:mistral`, aussi Titan) ; dix chocs sur Mistral et Nomade ; les 21 courses ; physique `route route2 bosse`, `accident:mistral`, `accident:titan` ; images PC de jour et de nuit, rendu téléphone de jour (`choc_feu`).
+- **Huile, virage à 72 km/h** : la Mistral s'écarte de 7,2 m au lieu de 11,8 m au sec, le Titan de 5,5 m au lieu de 10,2 m.
+- **Fluidité** : voiture en feu 102 images/s sur PC contre 116 réparée ; rendu téléphone sur PC, 217 en feu.
+- **Pas vérifié** : aucun son à l'oreille ; feu de nuit sur le rendu téléphone ; vrai iPhone et manette (mis de côté).
+- **Reste de B4** : tonneaux et débris ; ralenti, à décider.
+
 ## 29/12/2026 : roues et portières abîmées, crédits illimités (Livio, B4 partie 1)
 
 - **Pour le joueur, roues** : un choc près d'une roue la tord : elle penche, tourne en huit, freine un peu et la voiture tire de ce côté. Un très gros choc l'arrache : elle part en roulant, le moyeu racle la route avec des étincelles, la voiture avance encore, mais lentement et de travers. Touche R pour réparer.

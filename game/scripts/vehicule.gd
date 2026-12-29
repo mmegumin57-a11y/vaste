@@ -69,6 +69,7 @@ func _physics_process(dt: float) -> void: Mes.deb(); _m_physics_process(dt); Mes
 func _m_physics_process(dt: float) -> void:
 	if figer or freeze: return
 	var B := global_basis; vit = linear_velocity.dot(-B.z); var gl0 := glisse * float(joueur); glisse = 0.0; nitro = minf(nitro + dt * Conduite.NITRO_RECHARGE * kturbo + dt * 0.06 * gl0 * float(vit > 8.0), 1.0) if not pousse else nitro; pousse = false; coupe = maxf(coupe - dt, 0.0); sonne = maxf(sonne - dt, 0.0); if sonne <= 0.0: tire = move_toward(tire, 0.0, dt * 0.02) # après un choc, la direction tire un instant puis revient droite
+	if genre == "voiture" and eng == null and (fuite > 0.0 or degats > Conduite.FEU_DEGATS or chauffe > 0.0 or feu > 0.0): _suites(dt)
 	match genre if eng == null else "engin":
 		"engin": eng.phys(dt)
 		"voiture", "quad", "moto":
@@ -94,6 +95,7 @@ func _susp(dt: float, i: int, k: float, z: float) -> float:
 		sty[i] = Sols.lire(hit[i], dur, c.off, sol_essai); smu[i] = Sols.mu; sre[i] = Sols.res; smo[i] = Sols.mou; sfl[i] = Sols.flaque; sbo[i] = Sols.boue; sne[i] = Sols.neige
 		if joueur and Conduite.pilotage == 0 and smu[i] < 1.0: smu[i] = lerpf(smu[i], 1.0, Conduite.SIMPLE_SOL)
 		if joueur: x = clampf(x + Sols.relief(hit[i]), 0.0, L)
+		if not Sols.taches.is_empty(): smu[i] *= 1.0 - Conduite.HUILE * Sols.huile(hit[i])
 	else: sty[i] = sty[0]; smu[i] = smu[0]; sre[i] = sre[0]; smo[i] = smo[0]; sfl[i] = sfl[0]; sbo[i] = sbo[0]; sne[i] = sne[0]
 	var vx := clampf((x - comp[i]) / dt, -9.0, 9.0); comp[i] = x
 	var N := k * x + z * vx * (1.0 if vx > 0.0 else R.detente); var but := de + deb * 0.62; if x > but: N += k * 7.0 * (x - but)
@@ -128,7 +130,7 @@ func _route(dt: float) -> void:
 	elif vit < -1.0 and gz > 0.1: fr = 1.0; gz = 0.0
 	var tenu := joueur and absf(gaz) < 0.05 and frein < 0.05 and main < 0.1 and absf(vit) < Conduite.FREIN_COTE
 	if vs < 0.6 and absf(gaz) < 0.05 and frein < 0.05 or tenu: fr = 1.0
-	if not moteur_on: gz = 0.0
+	if not moteur_on or feu > 0.5 or brule > 0.4: gz = 0.0 # moteur en feu ou brûlé
 	if not reverse or so > 0.6: gz *= 1.0 - so
 	var av := absf(vit); regime = clampf(av / ratios[rapport - 1], 0.0, 1.05)
 	if ratios.size() > 1 and coupe <= 0.0 and not reverse:
@@ -313,6 +315,8 @@ static var solide := false # pendant une course, les roues se tordent mais ne pa
 var voile: Array[float] = []; var sans: Array[bool] = []; var coups_r: Array[float] = []; var abime := false; var fausse := 0.0 # par roue : tordue de 0 à 1, partie, force reçue ; direction faussée jusqu'à la réparation
 func _heurte_roue(p: Vector3, f: float) -> void: ## un choc près d'une roue la met de travers ; très fort, il l'arrache
 	if genre != "voiture" or eng != null or en_vol: return
+	var o := foyer(); if f > Conduite.FUITE and id != "kryos" and absf(p.z - o.z) < 1.5: fuite = maxf(fuite, clampf((f - Conduite.FUITE) / 16.0 + 0.35, 0.0, 1.0)) # l'électrique n'a pas d'huile
+	if f > 24.0 and degats > 0.85 and not solide: chauffe = maxf(chauffe, 0.75)
 	for i in wp.size():
 		if sans[i]: continue
 		var nez := maxf(float(d.l) * 0.5 - absf(wp[i].z) - 0.95, 0.0) * float(absf(p.z) > absf(wp[i].z)) # long porte-à-faux : le choc passe quand même à l'essieu
@@ -321,6 +325,23 @@ func _heurte_roue(p: Vector3, f: float) -> void: ## un choc près d'une roue la 
 		abime = true; voile[i] = clampf((coups_r[i] - Conduite.CHOC_ROUE) / (Conduite.CHOC_ROUE_PART - Conduite.CHOC_ROUE), 0.0, 0.5 if solide else 1.0)
 		if not solide and coups_r[i] > Conduite.CHOC_ROUE_PART and r > 7.0: perdre_roue(i)
 	_fausse()
+# --- huile, surchauffe, feu ---
+var fuite := 0.0; var bidon := 1.0; var chauffe := 0.0; var feu := 0.0; var brule := 0.0; var feu_t := 0.0 # force de la fuite, huile restante, chaleur, flammes et noirci, de 0 à 1
+signal en_feu
+func foyer() -> Vector3: ## centre du moteur, dans le repère de la voiture
+	var A := Modele.atelier(id); return Vector3(0, float(d.h) * 0.42, -float(A.mo[1])) if not A.is_empty() else Vector3(0, float(d.h) * 0.45, -float(d.l) * 0.36)
+func _suites(dt: float) -> void: ## l'huile se vide, le moteur abîmé chauffe, puis brûle ; l'eau éteint tout
+	if fuite > 0.0: bidon = maxf(bidon - fuite * dt * 0.022, 0.0); if bidon <= 0.0: fuite = 0.0
+	var noye := immerge > 0.1 or mouille > 0.6 and feu < 0.35
+	if feu <= 0.0:
+		var h := maxf(degats - Conduite.FEU_DEGATS, 0.0) * (0.20 + 0.35 * maxf(gaz, 0.0)) * float(moteur_on) + (0.03 * maxf(gaz, 0.0) if bidon <= 0.0 and degats > 0.5 else 0.0)
+		if brule > 0.3 or solide: h = 0.0
+		chauffe = clampf(chauffe + (h if h > 0.0 and not noye else (0.05 if chauffe >= 0.75 and not noye and not solide and brule < 0.3 else -0.04)) * dt, 0.0, 1.0)
+		if chauffe >= 1.0: feu = 0.04; feu_t = 0.0; if joueur: en_feu.emit()
+	else:
+		feu_t += dt; brule = minf(brule + feu * dt * 0.040, 1.0); degats = maxf(degats, minf(0.7 + brule * 0.4, 1.0)); fuite = 0.0
+		var but := 0.0 if noye or feu_t > 42.0 else 1.0; feu = move_toward(feu, but, dt * (0.085 if but > 0.0 else (0.9 if immerge > 0.1 else 0.11)))
+		if feu <= 0.0: chauffe = 0.0
 func _fausse() -> void:
 	fausse = 0.0; for i in wp.size(): if wd[i]: fausse += signf(wp[i].x) * (0.045 if sans[i] else 0.030 * voile[i])
 func perdre_roue(i: int) -> void:
@@ -347,7 +368,7 @@ func regler(p: Dictionary) -> void: ## applique les améliorations au véhicule
 		if p0_app < 0.0: p0_app = appui
 		appui = p0_app + appui_pieces(p, c.off)
 var haut := 0.0; var p0_app := -1.0 # caisse levée (+) ou baissée (-), appui d'origine
-func reparer() -> void: abime = false; fausse = 0.0; voile.fill(0.0); sans.fill(false); coups_r.fill(0.0); degats = 0.0; sonne = 0.0; tire = 0.0; m.neuf_etat()
+func reparer() -> void: fuite = 0.0; bidon = 1.0; chauffe = 0.0; feu = 0.0; brule = 0.0; abime = false; fausse = 0.0; voile.fill(0.0); sans.fill(false); coups_r.fill(0.0); degats = 0.0; sonne = 0.0; tire = 0.0; m.neuf_etat()
 
 func _process(dt: float) -> void: Mes.deb(); _m_process(dt); Mes.fin("vehic image")
 func _m_process(dt: float) -> void:

@@ -81,6 +81,8 @@ func repos(bas := 0.0) -> void: ## engins articulés : pose à l'arrêt (garage,
 		"jetpack": if pieces.has("harnais"): (pieces.harnais as Node3D).visible = false
 func regle(k: String, v: Variant) -> void: ## change un réglage de la carrosserie, y compris sur les pièces ouvertes ou ajoutées
 	mat.set_shader_parameter(k, v); if mats_.size() > 0: for q: ShaderMaterial in mats_: q.set_shader_parameter(k, v)
+func noircir(o: Vector3, k: float) -> void: ## tôle brûlée autour du moteur
+	regle("foyer", Vector4(o.x, o.y, o.z, k)); if matr: matr.set_shader_parameter("foyer", Vector4.ZERO)
 func teinte(c1: Color, c2 := Color(0.02, 0.02, 0.025), metal := 0.6, matte := 0.0, nacre := 0.0) -> void:
 	regle("peinture", c1); regle("peinture2", c2); regle("metal", metal); regle("mat_", matte); regle("nacre", nacre)
 
