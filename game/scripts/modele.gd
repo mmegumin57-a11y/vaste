@@ -106,7 +106,8 @@ func _zones(q: ShaderMaterial, A: Dictionary) -> void:
 	var cp: Array[Vector3] = []; for i in 4: cp.append(Vector3(A.cp[i][0], A.cp[i][1], A.cp[i][2]) if i < A.cp.size() else Vector3(0, 0, 9))
 	q.set_shader_parameter("z_cp", cp); q.set_shader_parameter("z_cy", Vector2(A.cy[0], A.cy[1])); q.set_shader_parameter("z_cb", Vector3(A.cb[0], A.cb[1], A.cs)); q.set_shader_parameter("z_av", Vector2(A.av[0], A.av[1])); q.set_shader_parameter("z_ar", Vector2(A.ar[0], A.ar[1]))
 func _copie(garde := 0, bosse_ := true) -> ShaderMaterial:
-	var q: ShaderMaterial = mat.duplicate(); q.set_shader_parameter("ouvert", 0); q.set_shader_parameter("garde", garde); q.set_shader_parameter("fp", 0.0); q.set_shader_parameter("baquet", Vector4.ZERO); if not bosse_: q.set_shader_parameter("nbosses", 0)
+	var q: ShaderMaterial = mat.duplicate(); q.set_shader_parameter("ouvert", 0); q.set_shader_parameter("garde", garde); q.set_shader_parameter("fp", 0.0); q.set_shader_parameter("baquet", Vector4.ZERO); if garde == 0: q.set_shader_parameter("ote", 0)
+	if not bosse_: q.set_shader_parameter("nbosses", 0)
 	mats_.append(q); return q
 func _entiere() -> ShaderMaterial: ## matière des pièces ajoutées : bosselée comme la caisse, jamais découpée
 	if mate == null: mate = _copie()
@@ -298,7 +299,7 @@ func habillage() -> Array[String]: ## maillages de la cabine détaillée : planc
 	var n := int(perso.get("cpt", 0)); if n > 0 and Vmsh.surface("kc_" + id, "cpt%d" % n) != null: r.append("kc_%s#cpt%d" % [id, n])
 	return r
 func mat_dedans() -> ShaderMaterial: ## matière de la cabine détaillée : ni bosses ni découpes
-	var q: ShaderMaterial = mat.duplicate(); for a: Array in [["nbosses", 0], ["ouvert", 0], ["garde", 0], ["dedans", 1.0], ["fp", 0.0], ["planche", 0.0], ["baquet", Vector4.ZERO], ["car_", load("res://assets/ui/car.png")]]: q.set_shader_parameter(a[0], a[1])
+	var q: ShaderMaterial = mat.duplicate(); for a: Array in [["nbosses", 0], ["ouvert", 0], ["garde", 0], ["dedans", 1.0], ["fp", 0.0], ["planche", 0.0], ["ote", 0], ["baquet", Vector4.ZERO], ["car_", load("res://assets/ui/car.png")]]: q.set_shader_parameter(a[0], a[1])
 	return q
 var vitrine: Node3D
 func cabine(o: bool) -> void: ## garage : montre la cabine détaillée, avec le volant et les compteurs choisis
@@ -307,6 +308,7 @@ func cabine(o: bool) -> void: ## garage : montre la cabine détaillée, avec le 
 	vitrine = Node3D.new(); corps.add_child(vitrine); var q := mat_dedans(); var V := volant(id, perso); var w := Node3D.new(); w.position = Vector3(V.p[0], V.p[1], V.p[2]); w.basis = Basis(Vector3.RIGHT, -float(V.t)); vitrine.add_child(w)
 	for n: String in habillage() + [String(V.m)]: var i := MeshInstance3D.new(); i.mesh = Vmsh.load_mesh(n); i.material_override = q; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; (w if n == V.m else vitrine).add_child(i)
 const PIECES := ["ail", "lame", "jupe", "ailes", "diff", "echap", "prise", "toit", "siege", "arceau"]
+const OTE := {"lame1": 8, "lame2": 16, "jupe": 32, "ail": 64} # drapeaux écrits par atelier.py : pièce d'origine que la nouvelle remplace
 static func piece(k: String, n: int) -> String: return k if k == "ailes" and n == 1 else "%s%d" % [k, n] ## nom de la surface dans a_<véhicule>.vmsh
 func equiper(p: Dictionary) -> void: ## pose les pièces choisies ; p : personnalisation enregistrée du véhicule
 	perso = p; var A := atelier(id)
@@ -319,11 +321,13 @@ func equiper(p: Dictionary) -> void: ## pose les pièces choisies ; p : personna
 			if nom == "prise4": continue # peint par la matière, plus bas
 			var z: int = {"prise": 1, "lame": 2, "diff": 4}.get(k, 0); if zones.has(z) and int(zones[z].e) == 3: continue
 			var i := _interieur(nom, zones[z].t if zones.has(z) else corps); if i: i.set_meta("nom", nom); eq[k] = i
+		var o := 0; for k: String in A.get("ote", []): var f := k.rstrip("0123456789"); var n := int(p.get(f, 0)); if n > 0 and (k == f or k == f + str(n)): o |= int(OTE[k])
+		mat.set_shader_parameter("ote", o); for z: Dictionary in zones.values(): z.q.set_shader_parameter("ote", o)
 		if baie: _moteur()
 	if d.get("genre", "") != "voiture": return
 	var ha := hauteur(id, p); for i in roues.size(): roues[i].position.y = float(d.roues[i].p[1]) - ha
 	var j := String(p.get("jante", "")); if j != jante_: _jantes(j)
-	regle("capcar", 1.0 if int(p.get("prise", 0)) == 4 and not A.is_empty() else 0.0); mat.set_shader_parameter("baquet", _place() if eq.has("siege") else Vector4.ZERO); regle("cuir", Color(String(p.sellerie)) if p.has("sellerie") else null); regle("motif", int(p.get("motif", 0))); regle("perce", 1.0 if int(p.get("freins", 0)) >= 2 else 0.0); if p.has("etrier"): regle("accent", Color(String(p.etrier)))
+	regle("capcar", (2.0 if A.has("bandes") else 1.0) if int(p.get("prise", 0)) == 4 and not A.is_empty() else 0.0); mat.set_shader_parameter("baquet", _place() if eq.has("siege") else Vector4.ZERO); regle("cuir", Color(String(p.sellerie)) if p.has("sellerie") else null); regle("motif", int(p.get("motif", 0))); regle("perce", 1.0 if int(p.get("freins", 0)) >= 2 else 0.0); if p.has("etrier"): regle("accent", Color(String(p.etrier)))
 	elif mat.get_shader_parameter("accent") != null: regle("accent", Color(0.35, 0.05, 0.04))
 	if p.has("cjante") or matr != null: # la couleur des jantes reste sur les roues : ni moteur, ni chromes
 		_lisse().set_shader_parameter("jante", Color(String(p.cjante)) if p.has("cjante") else Color(0.62, 0.63, 0.65))

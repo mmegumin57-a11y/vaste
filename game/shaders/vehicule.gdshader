@@ -45,10 +45,11 @@ uniform vec4 air = vec4(0.0); // avions et hélicoptères : altitude (m), monté
 uniform vec4 air2 = vec4(0.0); // cap (rad), échelle du compteur (0 : pas un appareil volant), panne moteur
 uniform vec4 foyer = vec4(0.0); // moteur qui a brûlé : place, puis noirci de 0 à 1
 uniform vec4 casse = vec4(0.0); // phares avant gauche, avant droit, feux arrière gauche, arrière droit : 1 = cassé
-uniform float capcar = 0.0; // 1 : capot en carbone
+uniform float capcar = 0.0; // 1 : capot en carbone, 2 : en gardant ses bandes
 uniform vec4 baquet = vec4(0.0); // place des sièges avant remplacés (x, y, z) ; w = 1 : ceux d'origine sont cachés
 uniform int motif = 0; // bandes peintes : 1 deux bandes, 2 bande décalée, 3 bas de caisse
 uniform float perce = 0.0; // disques percés
+uniform int ote = 0; // pièces d'origine remplacées : drapeaux écrits dans le bleu des sommets par atelier.py
 #include "res://shaders/tole.gdshaderinc"
 varying float ao_l; // ombre douce, pour light()
 #define AOL ao_l
@@ -61,12 +62,13 @@ void vertex() { MONTS((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 	lp = VERTEX; ln = NORMAL; dm = 0.0;
 	if (nbosses > 0) { vec3 t = normalize(abs(NORMAL.y) < 0.8 ? cross(NORMAL, vec3(0.0, 1.0, 0.0)) : cross(NORMAL, vec3(1.0, 0.0, 0.0))), b = cross(NORMAL, t); float z = 0.0; VERTEX = enfonce(lp, dm); if (int(floor(COLOR.a * 255.0 / 8.0 + 0.01)) == 15) VERTEX += NORMAL * 0.03 * dm; if (dm > 0.0) NORMAL = normalize(cross(enfonce(lp + t * 0.02, z) - VERTEX, enfonce(lp + b * 0.02, z) - VERTEX)); }
 	if ((fp > 0.5 || planche > 0.5) && COLOR.b > 0.5) VERTEX = vec3(0.0, 0.2, 0.0);
+	if (ote > 0) { int bl = int(COLOR.b * 255.0 + 0.5); if (bl < 255 && (bl & ote) != 0) VERTEX = vec3(0.0, 0.2, 0.0); }
 	if (baquet.w > 0.5) { vec3 q = vec3(abs(lp.x) - baquet.x, lp.yz - baquet.yz); int mb = int(floor(COLOR.a * 255.0 / 8.0 + 0.01)); if ((mb == 10 || mb == 11) && abs(q.x) < 0.236 && q.y > -0.19 && q.y < 0.76 && q.z > -0.29 && q.z < 0.53) VERTEX = vec3(0.0, 0.2, 0.0); }
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 void fragment() {
 	if (cachee(lp)) discard;
-	int m = int(floor(COLOR.a * 255.0 / 8.0 + 0.01)); float ao = COLOR.r; if (fp > 0.5 && (m <= 2 || m == 20 || m == 24 || m == 16 || (m == 6 && cab.w > 50.0)) && lp.y < cab.w && lp.y > 0.25 && abs(lp.x) < cab.y && lp.z < cab.z && lp.z > cab.x + 0.25 * (lp.x / cab.y) * (lp.x / cab.y)) discard; vec3 n = NORMAL, V = VIEW; float nv = clamp(dot(n, V), 0.0, 1.0), px = length(fwidth(lp)); if (capcar > 0.5 && (m == 0 || m == 1 || m == 23) && piece(lp) == 1) m = 20; vec3 al = vec3(0.5), em = vec3(0.0); float ro = 0.5, me = 0.0, sp = 0.5, cc = 0.0, cr = 0.03, dirt = 1.0;
+	int m = int(floor(COLOR.a * 255.0 / 8.0 + 0.01)); float ao = COLOR.r; if (fp > 0.5 && (m <= 2 || m == 20 || m == 24 || m == 16 || (m == 6 && cab.w > 50.0)) && lp.y < cab.w && lp.y > 0.25 && abs(lp.x) < cab.y && lp.z < cab.z && lp.z > cab.x + 0.25 * (lp.x / cab.y) * (lp.x / cab.y)) discard; vec3 n = NORMAL, V = VIEW; float nv = clamp(dot(n, V), 0.0, 1.0), px = length(fwidth(lp)); if (capcar > 0.5 && (m == 0 || (m == 1 && capcar < 1.5) || m == 23) && piece(lp) == 1) m = 20; vec3 al = vec3(0.5), em = vec3(0.0); float ro = 0.5, me = 0.0, sp = 0.5, cc = 0.0, cr = 0.03, dirt = 1.0;
 	float n1 = texture(w_noise, lp.xz * 0.9 + lp.y * 0.61).r, n2 = texture(w_noise, vec2(lp.z + lp.x * 0.7, lp.y) * 2.3).g; float on = max(phares, 0.0);
 	if (dm > 0.03 && m != 7 && m != 8 && m != 15) { // froissures fines, à l'échelle du pixel
 		vec3 a1 = vec3(1.0, 0.0, 0.0), a2 = vec3(0.0, 0.0, 1.0); if (abs(ln.y) < 0.6) { a2 = vec3(0.0, 1.0, 0.0); if (abs(ln.x) > 0.6) a1 = vec3(0.0, 0.0, 1.0); }
@@ -87,7 +89,7 @@ void fragment() {
 	else if (m == 3) { al = vec3(0.018) * (0.8 + 0.4 * n2); ro = 0.82; sp = 0.35; }
 	else if (m == 4) { al = clin(jante); me = 1.0; ro = 0.10; }
 	else if (m == 5) { al = clin(jante) * 0.72 * (0.86 + 0.22 * n2); me = 0.92; ro = 0.30; }
-	if (m == 4 || m == 5) { if (COLOR.b > 0.3) al = vec3(0.60, 0.235, 0.115) * (0.85 + 0.25 * n2); else if (COLOR.b > 0.15) { al = vec3(0.50, 0.325, 0.125) * (0.82 + 0.26 * n2); ro = 0.36; } } // cuivre, laiton
+	if (m == 4 || m == 5) { if (abs(COLOR.b - 0.4) < 0.03) al = vec3(0.60, 0.235, 0.115) * (0.85 + 0.25 * n2); else if (abs(COLOR.b - 0.2196) < 0.02) { al = vec3(0.50, 0.325, 0.125) * (0.82 + 0.26 * n2); ro = 0.36; } } // cuivre (102), laiton (56) ; 255 : caché en vue conducteur, reste chromé
 	else if (m == 6) { al = vec3(0.012, 0.015, 0.017); ro = 0.03; sp = 0.72; cc = 0.5; }
 	else if (m == 7) { // optique avant : lentilles et réflecteurs sous une glace
 		float w = max(COLOR.g, 0.02), L = w * 1.22, s0 = UV.x / L, c0 = fract(s0) - 0.5; vec2 q = vec2(c0 * L, (UV.y - 0.5) * w) / (0.5 * w); float r = length(q), lens = 1.0 - smoothstep(0.58, 0.63, r), ring = smoothstep(0.60, 0.64, r) * (1.0 - smoothstep(0.76, 0.82, r)); vec3 T = normalize(dFdx(VERTEX) * dFdy(UV.x) * -1.0 + dFdy(VERTEX) * dFdx(UV.x) + 1e-6);
@@ -103,7 +105,7 @@ void fragment() {
 	else if (m == 15) { vec2 q = clamp(UV, vec2(0.004), vec2(0.996)); float k = float(plaque); q = COLOR.g > 0.5 ? (q + vec2(mod(k, 8.0), floor(k / 8.0))) * vec2(0.125, 0.1875) + vec2(0.0, 0.5) : (q + vec2(mod(k, 4.0), floor(k / 4.0))) * vec2(0.25, 0.125); al = clin4(texture(plaques, q)).rgb * 0.82; ro = 0.40; em = al * (0.04 + 0.30 * max(feux, on * 0.5)) * mix(0.25, 1.0, night); }
 	else if (m == 16) { vec2 q = abs(ln.y) > 0.75 ? lp.xz : (abs(ln.z) > 0.45 ? lp.xy : lp.zy); q *= 46.0; q.x += step(1.0, mod(q.y, 2.0)) * 0.5; vec2 f = abs(fract(q) - 0.5); float h = smoothstep(0.30, 0.42, max(f.x, f.y)); h = mix(h, 0.45, smoothstep(0.004, 0.018, px)); al = mix(vec3(0.0015), vec3(0.030, 0.030, 0.033), h); ro = mix(0.95, 0.32, h); sp = mix(0.05, 0.5, h); }
 	else if (m == 17) { float g = texture(w_noise, vec2(lp.x * 5.0 + texture(w_noise, lp.zx * 0.4).r * 1.6, lp.z * 0.35)).g; al = mix(vec3(0.16, 0.062, 0.022), vec3(0.36, 0.17, 0.07), g) * (1.0 - 0.75 * smoothstep(0.46, 0.49, abs(fract(lp.x * 11.0) - 0.5))); ro = 0.34; cc = 0.9; cr = 0.06; }
-	else if (m == 19) { al = vec3(0.6); em = (COLOR.b > 0.15 ? vec3(1.0, 0.42, 0.06) : clin(neon)) * (1.5 + on * 1.4) * (dedans > 0.5 ? mix(1.0, 0.16, night) : 1.0) * (gyro > 0.0 ? 3.5 * step(0.5, fract(wtime * 2.3 + (lp.x > 0.0 ? 0.5 : 0.0))) * step(0.4, fract(wtime * 11.0)) + 0.1 : 1.0); dirt = 0.2; if (abs(lp.z) > demi * 0.55) { vec2 c_ = lp.z < 0.0 ? casse.xy : casse.zw; float ca = lp.x < 0.0 ? c_.x : c_.y; em *= 1.0 - ca; al *= 1.0 - 0.8 * ca; } }
+	else if (m == 19) { al = vec3(0.6); em = (COLOR.b > 0.15 && COLOR.b < 0.45 ? vec3(1.0, 0.42, 0.06) : clin(neon)) * (1.5 + on * 1.4) * (dedans > 0.5 ? mix(1.0, 0.16, night) : 1.0) * (gyro > 0.0 ? 3.5 * step(0.5, fract(wtime * 2.3 + (lp.x > 0.0 ? 0.5 : 0.0))) * step(0.4, fract(wtime * 11.0)) + 0.1 : 1.0); dirt = 0.2; if (abs(lp.z) > demi * 0.55) { vec2 c_ = lp.z < 0.0 ? casse.xy : casse.zw; float ca = lp.x < 0.0 ? c_.x : c_.y; em *= 1.0 - ca; al *= 1.0 - 0.8 * ca; } }
 	else if (m == 20) { vec2 q = (abs(ln.y) > 0.6 ? lp.xz : (abs(ln.x) > 0.6 ? lp.zy : lp.xy)) * 90.0; float c = mod(floor(q.x) + floor(q.y), 2.0); vec2 f = fract(q) - 0.5; float w = 1.0 - smoothstep(0.002, 0.008, px); al = vec3(0.020, 0.021, 0.023) * (1.0 + (c - 0.5) * 0.9 * w); n = normalize(n + (c > 0.5 ? vec3(f.x, 0.0, 0.0) : vec3(0.0, f.y, 0.0)) * 0.35 * w); ro = 0.36; cc = 1.0; cr = 0.03; }
 	else if (m == 21) { al = vec3(0.16, 0.13, 0.12) * (0.7 + 0.6 * n2); me = 0.85; ro = 0.45; float ch = max(chaud, rouge); em = vec3(1.0, 0.16 + 0.14 * ch, 0.03) * ch * ch * mix(2.2, 5.0, rouge); }
 	else if (m == 22) { al = vec3(0.03); ro = 0.9; em = mix(vec3(0.02, 0.05, 0.10), vec3(0.55, 0.75, 1.0), clamp(chaud, 0.0, 1.0)) * chaud * 9.0; }

@@ -99,7 +99,7 @@ def avant(vo, D):
     avant_(vo, D, st)
     if vo.id == 'atlas': D.pop('lame4', None) # sous son bouclier plat, la bavette ne se voit pas
 def avant_(vo, D, st):
-    if st == 'tt': return avant_tt(vo, D)
+    if st == 'tt': avant_tt(vo, D); return pare_chocs_acier(vo.nue('lame2'), D)
     N = vo.nav = Nappe(vo, 1); t = N.t; tout = slice(None); ybm = N.yb[N.n // 2]; g = {'classique': .72, 'luxe': .82, 'van': 1., 'muscle': 1.05, 'sport': 1., 'super': 1.12}[st]; bout = lambda a=.90, m=.30: m + (1 - m) * (1 - pas(t, a, 1.)) ** .8
     M = Mesh(); levre(M, N, tout, .040 * g * bout(), .050, .011, CARBON, .012 * pas(t, .55, .95)); L = N.p(-.004 + .012 * pas(t, .55, .95), .040 * g * bout() + .0005); st in ('sport', 'super') and M.tube(L[6:-6], .0028, 6, ACCENT); D['lame1'] = M
     # course : lame plate, joues, tirants, et moustaches sur les sportives
@@ -125,30 +125,57 @@ def avant_tt(vo, D):
     N = vo.nav = Nappe(vo, 1, True, .75); n = N.n; X = N.R[(N.Y > N.yb[n // 2]) & (N.Y < N.yb[n // 2] + .50)]; av = float(N.O[0, 0] + X[:, 90 - 14:90 + 15].max()); yb = float(N.yb[n // 2]); zt = vo.la * .86
     face = lambda z, off: np.stack([av + off - .10 * np.abs(z / zt) ** 3 - .10 * pas(np.abs(z / zt), .80, 1.), 0 * z, z], 1)
     def ligne(y, off, l=1., m=41): z = np.linspace(-zt * l, zt * l, m); P = face(z, off); P[:, 1] = y; return P
-    if vo.id != 'titan': # il a déjà son pare-buffle d'origine
+    if 1:
         M = Mesh(); y1, y2, y3 = yb + .10, yb + .30, min(yb + .52, vo.y(av - .25, 0.) - .06); B = ligne(y1, .055, .94); B[[0, -1], 0] -= .10; M.tube(B, .030, 16, GLOSS); L = spline([ligne(y1, .058, .52)[0], ligne(y2, .068, .50)[0], ligne(y3 - .05, .062, .46)[0], ligne(y3, .058, .38)[0], (av + .064, y3 + .012, 0), ligne(y3, .058, .38)[-1], ligne(y3 - .05, .062, .46)[-1], ligne(y2, .068, .50)[-1], ligne(y1, .058, .52)[-1]], 60); M.tube(L, .026, 16, GLOSS)
         M.tube(ligne(y2, .066, .50)[2:-2], .019, 14, GLOSS)
         for s in (-1, 1):
             M.tube([(av + .066, y1, s * .20), (av + .070, y2, s * .20), (av + .062, y3 + .004, s * .17)], .016, 12, GLOSS); M.bar([(av - .13, y1 - .02, s * .36), (av + .055, y1 - .01, s * .36)], .085, .012, METAL, (0, 0, 1), .3); c = A(av + .115, y1 + .085, s * .44); M.lathe([(-.05, .001), (-.05, .045), (.0, .072), (.018, .074), (.020, .064)], c, (1, 0, 0), 26, PLASTIC, sharp=(1, 3)); M.lathe([(.012, .066), (.020, .040), (.022, .0005)], c, (1, 0, 0), 26, LAMP, g=.12); M.bar([c - A(.02, .035, 0), A(av + .058, y1 + .02, s * .44)], .035, .010, METAL, (0, 0, 1), .3)
         D['lame1'] = M
-        M = Mesh(); y0, y1 = yb + .02, yb + .21; p = lambda y, o, l=1.: ligne(y, o, l); balaye(M, [[p(y1, -.10), p(y1, .055)], [p(y1, .055), p(y1 - .035, .085)], [p(y1 - .035, .085), p(y0 + .06, .085)], [p(y0 + .06, .085), p(y0, .030)], [p(y0, .030), p(y0 + .01, -.10)]], PLASTIC)
-        xq = av + .085; M.rbox((xq + .006, (y0 + y1) / 2 + .015, 0), (.02, .085, .46), .008, METAL); M.lathe([(-.17, .030), (-.17, .046), (-.155, .046), (-.150, .032), (.150, .032), (.155, .046), (.17, .046), (.17, .030)], (xq + .030, (y0 + y1) / 2 + .018, 0), (0, 0, 1), 22, METAL, sharp=(1, 2, 3, 4, 5, 6)); [M.tube([(xq + .030 + .036 * np.cos(a), (y0 + y1) / 2 + .018 + .036 * np.sin(a), z + dz) for a, dz in zip(np.linspace(0, 2 * PI, 13), np.linspace(0, .011, 13))], .0055, 5, ACCENT, False) for z in np.linspace(-.14, .125, 25)]
-        for s in (-1, 1):
-            M.tube([(xq + .005, y0 + .075, s * .36), (xq + .060, y0 + .080, s * .36), (xq + .066, y0 + .045, s * .36), (xq + .020, y0 + .040, s * .36)], .011, 8, ACCENT); M.rbox(face(A([s * .56]), .092)[0] + A(0, (y0 + y1) / 2 + .015, 0), (.02, .066, .13), .008, GLOSS); M.rbox(face(A([s * .56]), .104)[0] + A(0, (y0 + y1) / 2 + .015, 0), (.008, .050, .112), .003, LAMP); M.bar([(av - .13, y0 + .08, s * .36), (av + .03, y0 + .08, s * .36)], .10, .014, METAL, (0, 0, 1), .3)
-        M.tube(spline([(av + .045, y1, -.36), (av + .050, y1 + .13, -.33), (av + .052, y1 + .145, -.27), (av + .054, y1 + .145, .27), (av + .050, y1 + .13, .33), (av + .045, y1, .36)], 40), .022, 14, PLASTIC); D['lame2'] = M
     M = Mesh(); w = .40; P = [(av - .005, yb + .13), (av - .03, yb + .02), (av - .16, yb - .045), (av - .42, yb - .06)]; z = np.linspace(-w, w, 9); rows = [np.stack([x + 0 * z - .03 * (z / w) ** 2, y + .02 * (np.abs(z / w) ** 4), z * (1 - .10 * i / 3)], 1) for i, (x, y) in enumerate(P)]
     for i in range(3): a, b = rows[i], rows[i + 1]; nr = unit(np.cross(b[4] - a[4], a[5] - a[4])); nr = nr if nr[0] - nr[1] > 0 else -nr; balaye(M, [[a, b], [b, b - nr * .006], [b - nr * .006, a - nr * .006], [a - nr * .006, a]], METAL)
     a, b = rows[1], rows[2]; nr = unit(np.cross(b[4] - a[4], a[5] - a[4])); nr = nr if nr[0] - nr[1] > 0 else -nr
     for q in np.linspace(-.27, .27, 6): f = lambda u: A(np.interp(q, z, a[:, 0]) * (1 - u) + np.interp(q, z, b[:, 0]) * u, np.interp(q, z, a[:, 1]) * (1 - u) + np.interp(q, z, b[:, 1]) * u, q) + nr * .002; M.bar([f(.2), f(.5), f(.8)], .035, .004, GRILLE, nr, .5)
     [M.lathe([(-.002, .012), (.003, .012), (.006, .007), (.006, .0004)], A(P[0][0] - .02 - .03 * (q / w) ** 2, yb + .075, q) + A(.012, 0, 0), (1, -.25, 0), 8, METAL) for q in (-.34, -.12, .12, .34)]; D['lame3'] = M
+def pare_chocs_acier(vo, D): # pare-chocs d'expédition en acier, avec treuil : il prend la place de celui d'origine, d'une aile à l'autre
+    T = vo.V[vo.F[np.isin(vo.m, vo.peau + [CHROME, METAL, GRILLE, RUBBER])]].reshape(-1, 3); r = vo.R[0]; ya = {'nomade': .47, 'titan': .52, 'bucheron': .47}[vo.id]; h = .25; yb = ya + h; q = T[(T[:, 1] > ya + .02) & (T[:, 1] < yb + .06) & (T[:, 0] > r[0] + r[3])]; av = float(np.percentile(q[np.abs(q[:, 2]) < .5][:, 0], 99.5)) + .035
+    zt = max(vo.la, r[2] + r[4] / 2) - .01; xa = r[0] + r[3] + .075 if vo.id != 'bucheron' else av - .16; M = Mesh(); n = 61; z = np.linspace(-1, 1, n); a = np.abs(z); zz = z * zt; milieu = pas(a, .62, .50); x = av + .085 * milieu - (av - xa) * pas(a, .72, 1.) ** 1.5; y0 = ya + .075 * pas(a, .55, .95); y1 = yb - .03 * (1 - milieu)
+    N = np.stack([1 + 0 * z, 0 * z, .9 * np.sign(z) * pas(a, .70, .95)], 1); N /= np.linalg.norm(N, axis=1)[:, None]; L = lambda y, d: np.stack([x, y, zz], 1) + N * np.asarray(d)[..., None] * A(1., 0, 1.)
+    p0, p1, p2, p3, p4, p5 = L(y1, -.20 * np.ones(n)), L(y1, -.004 + 0 * z), L(y1 - .035, .030 + 0 * z), L(y0 + .070, .030 + 0 * z), L(y0, -.030 + 0 * z), L(y0 + .010, -.20 * np.ones(n)); lim = lambda p: np.stack([np.maximum(p[:, 0], max(xa - .055, av - .34)), p[:, 1], p[:, 2]], 1); p0, p5 = lim(p0), lim(p5)
+    balaye(M, [[p0, p1], [p1, p2], [p2, p3], [p3, p4], [p4, p5]], PLASTIC); xq = av + .115; yc = (ya + yb) / 2 + .02
+    M.rbox((xq + .004, yc, 0), (.02, .098, .50), .008, METAL); M.lathe([(-.18, .032), (-.18, .050), (-.163, .050), (-.158, .034), (.158, .034), (.163, .050), (.18, .050), (.18, .032)], (xq + .034, yc, 0), (0, 0, 1), 22, METAL, sharp=(1, 2, 3, 4, 5, 6)); [M.tube([(xq + .034 + .040 * np.cos(b), yc + .040 * np.sin(b), k + d) for b, d in zip(np.linspace(0, 2 * PI, 13), np.linspace(0, .011, 13))], .0055, 5, ACCENT, False) for k in np.linspace(-.150, .135, 27)]
+    e = av + .085 * 0 + .030
+    for s in (-1, 1):
+        M.tube([(xq + .002, ya + .075, s * .35), (xq + .062, ya + .080, s * .35), (xq + .068, ya + .040, s * .35), (xq + .020, ya + .035, s * .35)], .0125, 8, ACCENT); i = int(np.argmin(np.abs(zz - s * zt * .70))); c = (p2[i] + p3[i]) / 2; R = rot((0, 1, 0), float(np.arctan2(-N[i, 2], N[i, 0]))); M.rbox(c + N[i] * .002, (.020, .088, .17), .008, GLOSS, R); M.rbox(c + N[i] * .013, (.008, .066, .148), .003, LAMP, R); [M.rbox(c + N[i] * .015 + A(0, 0, k), (.010, .070, .006), .002, GLOSS, R) for k in (-.037, 0, .037)]
+        M.bar([(av - .22, ya + .11, s * .34), (av + .05, ya + .11, s * .34)], .10, .016, METAL, (0, 0, 1), .3)
+    M.tube(spline([(av + .050, yb - .01, -.40), (av + .055, yb + .15, -.36), (av + .057, yb + .17, -.29), (av + .060, yb + .17, .29), (av + .055, yb + .15, .36), (av + .050, yb - .01, .40)], 40), .024, 14, GLOSS); [M.tube([(av + .055, yb - .01, k), (av + .060, yb + .17, k)], .014, 10, GLOSS) for k in (-.14, .14)]
+    D['lame2'] = M
 # ---------- 3. bas de caisse
 def bas(vo, D):
-    if vo.id in ('nomade', 'titan', 'bucheron'): return # marchepied d'origine
+    if vo.id in ('nomade', 'titan', 'bucheron'): return marchepieds(vo.nue('jupe'), D)
     N = Nappe(vo, 0); st = STYLE[vo.id]; t = N.t; b = np.clip(np.minimum(t, 1 - t) / .06, 0, 1); b = .25 + .75 * b ** .7; g = {'classique': .75, 'luxe': .85, 'van': 1.}.get(st, 1.05); tout = slice(None); yb = N.yb; lib = float(np.median(yb)) - SOL; H = Mesh(); levre(H, N, tout, .030 * g * b, .048, .010, CARBON); st in ('sport', 'super') and H.tube(N.p(-.004, .0305 * g * b)[4:-4], .0028, 6, ACCENT); K = {'jupe1': H}
     H = Mesh(); o = .062 * g * b * mix(.82, 1.08, 1 - t); lame_plate(H, N, tout, o, .012, CARBON, 0.); levre(H, N, tout, .012 * b, .040, .004, CARBON, .002); O = N.p(0, o); q = np.where(t < .15)[0][::-1]; plaquette(H, [O[q[0]], O[q[-1]], O[q[-1]] + A(0, .105, 0), O[q[-1]] + A(.05, .110, 0)], .006, CARBON); [tirant(H, N.p(0, o - .014)[i], N.p(.085, -.003)[i], .0038) for i in (N.n * 3 // 10, N.n * 6 // 10)]; K['jupe2'] = H
     H = Mesh(); d = max(.004, min(.030, lib - .01)); p = N.p; h = .105; balaye(H, [[p(h, .0012), p(h * .86, .010 * b), p(h * .55, .026 * g * b), p(h * .15, .032 * g * b), p(-d * .6, .026 * g * b)], [p(-d * .6, .026 * g * b), p(-d, .018 * b)], [p(-d, .018 * b), p(-d, -.06)]], [PAINT, PLASTIC, PLASTIC]); k = np.where((t > .07) & (t < .27))[0]; u = np.linspace(0, 1, len(k)); e = np.sin(np.clip(u, 0, 1) * PI) ** .45; f = np.zeros(N.n); f[k] = e; m = h * .40
     surf = lambda y: np.interp(y / h, [-.1, .15, .55, .86, 1.], [.027 * g, .032 * g, .026 * g, .010, .0012]); a_, b_ = m - .024 * f, m + .024 * f; ac = [N.p(q, surf(q) + .0022, k) for q in (a_, a_ * .5 + b_ * .5, b_)]; H.grid(np.stack(ac, 1), GRILLE); H.grid(np.stack(ac, 1), GRILLE, True); ferme = np.concatenate([ac[0], ac[2][::-1], ac[0][:1]]); H.tube(ferme, .0035, 6, CARBON, False); K['jupe3'] = H
     for q, H in K.items(): M = Mesh(); M.join(H).join(H, True); D[q] = M
+def marchepieds(vo, D): # tout-terrain : ils remplacent celui d'origine
+    f, r = vo.R[0], vo.R[1]; x1, x0 = f[0] - vo.ra[0] - .05, r[0] + vo.ra[1] + .05; q = vo.fp[(vo.fp[:, 0] > x0 + .1) & (vo.fp[:, 0] < x1 - .1) & (vo.fp[:, 2] > .4)]; yb = float(np.percentile(q[:, 1], 1)); zs = float(np.percentile(q[(q[:, 1] < yb + .16)][:, 2], 97)); y = yb - .035; K = {}; xm = (x0 + x1) / 2; ap = np.linspace(x0 + .16, x1 - .16, 4)
+    H = Mesh(); [H.tube(spline([(x0 + .02, y + .05, z - .10), (x0 + .05, y, z), (xm, y, z), (x1 - .05, y, z), (x1 - .02, y + .05, z - .10)], 30), .025, 14, CHROME) for z in (zs + .085,)]; H.tube([(x0 + .06, y, zs - .01), (x1 - .06, y, zs - .01)], .020, 12, CHROME); [H.bar([(k, y - .002, zs - .16), (k, y - .002, zs + .08)], .045, .014, GLOSS, (0, 1, 0), .4) for k in ap]
+    for k in (x1 - .42, x0 + .42): H.rbox((k, y + .018, zs + .040), (.34, .016, .115), .007, PLASTIC); [H.bar([(k - .15, y + .028, zs + .040 + d), (k + .15, y + .028, zs + .040 + d)], .010, .005, RUBBER, (0, 1, 0), .3) for d in (-.036, -.012, .012, .036)]
+    K['jupe1'] = H
+    H = Mesh(); H.rbox((xm, y + .002, zs + .030), (x1 - x0 - .06, .046, .175), .020, PLASTIC); H.rbox((xm, y + .027, zs + .032), (x1 - x0 - .16, .006, .130), .003, METAL); [H.bar([(k, y + .032, zs - .022), (k, y + .032, zs + .086)], .013, .005, RUBBER, (0, 1, 0), .3) for k in np.arange(x0 + .13, x1 - .12, .042)]; H.bar([(x0 + .05, y + .004, zs + .1185), (x1 - .05, y + .004, zs + .1185)], .012, .004, CHROME, (0, 0, 1), .3); [H.bar([(k, y - .012, zs - .17), (k, y - .012, zs + .02)], .06, .018, METAL, (0, 1, 0), .4) for k in ap]; K['jupe2'] = H
+    H = Mesh(); H.bar([(x0 + .02, y + .005, zs - .005), (x1 - .02, y + .005, zs - .005)], .072, .062, GLOSS, (0, 1, 0), .25); H.tube(spline([(x0 + .02, y + .005, zs + .01), (x0 + .16, y + .012, zs + .105), (xm, y + .012, zs + .100), (x1 - .16, y + .012, zs + .080), (x1 - .02, y + .005, zs + .01)], 34), .023, 14, GLOSS); [H.tube([(k, y + .008, zs + .01), (k, y + .012, zs + .095)], .015, 10, GLOSS) for k in np.linspace(x0 + .24, x1 - .24, 5)]; [H.bar([(k, y - .002, zs - .17), (k, y - .002, zs + .02)], .06, .040, METAL, (0, 1, 0), .4) for k in ap]; a, b = np.linspace(x0 + .26, x1 - .26, 5)[[0, 4]]; H.bar([(a, y + .020, zs + .055), (b, y + .020, zs + .050)], .050, .005, METAL, (0, 1, 0), .3); K['jupe3'] = H
+    for q, H in K.items(): M = Mesh(); M.join(H).join(H, True); D[q] = M
+def galerie(vo, D): # galerie de toit chargée, à la place de la rampe de phares seule
+    if vo.id not in ('titan', 'bucheron'): return
+    if vo.id == 'titan': D.pop('toit1', None) # il a déjà sa rampe d'origine
+    h = vo.j['h']; x = np.arange(-1.6, 1.4, .02); y = vo.y(x, np.full(len(x), .30)); top = float(np.nanpercentile(y[(y > .8 * h)], 60)); ok = np.abs(y - top) < .035; ok &= x < float(x[ok].max()) - (.20 if vo.id == 'titan' else .10); xa, xb = float(x[ok].min()) + .02, float(x[ok].max()); zt = vo.la * .66; Y = max(float(np.max(vo.y(np.linspace(xa, xb, 12), np.full(12, k)))) for k in (0., .3, zt)) + .085; M = Mesh(); xm = (xa + xb) / 2
+    for dy, r in ((0., .017), (.085, .014)): M.tube(spline([(xm, Y + dy, zt), (xb - .08, Y + dy, zt), (xb, Y + dy, zt - .08), (xb, Y + dy, 0), (xb, Y + dy, -zt + .08), (xb - .08, Y + dy, -zt), (xm, Y + dy, -zt), (xa + .08, Y + dy, -zt), (xa, Y + dy, -zt + .08), (xa, Y + dy, 0), (xa, Y + dy, zt - .08), (xa + .08, Y + dy, zt), (xm, Y + dy, zt)], 72), r, 10, GLOSS)
+    [M.bar([(k, Y, -zt), (k, Y, zt)], .040, .012, GLOSS, (0, 1, 0), .4) for k in np.linspace(xa + .06, xb - .06, 7)]; [M.tube([(k, Y, s * zt), (k, Y + .085, s * zt)], .009, 8, GLOSS) for k in np.linspace(xa + .10, xb - .10, 5) for s in (-1, 1)]
+    for k in (xa + .10, xb - .10):
+        for s in (-1, 1): g = float(vo.y(k, s * (zt - .03))); M.bar([(k, g - .004, s * (zt - .03)), (k, Y, s * zt)], .055, .016, METAL, (0, 0, 1), .4); M.rbox((k, g + .004, s * (zt - .03)), (.09, .014, .07), .005, RUBBER)
+    l = xb - xa; M.rbox((xm - l * .10, Y + .100, .20), (l * .56, .175, .40), .028, PLASTIC); [M.bar([(xm - l * .10 + d, Y + .012, .20 + s * .204), (xm - l * .10 + d, Y + .185, .20 + s * .204)], .028, .006, METAL, (0, 0, 1), .3) for d in (-l * .17, l * .17) for s in (-1, 1)]; M.rbox((xm - l * .10, Y + .125, .20), (l * .565, .010, .408), .004, RUBBER)
+    for i in range(2): c = A(xm - l * .22 + i * .25, Y + .105, -.24); M.rbox(c, (.20, .185, .33), .026, ACCENT); M.bar([c + A(-.06, .098, -.05), c + A(.06, .098, -.05)], .018, .016, ACCENT, (0, 1, 0), .5); M.rbox(c + A(0, .0, 0), (.206, .020, .336), .004, RUBBER)
+    D['toit5'] = M
 # ---------- 4. arrière
 def arriere(vo, D):
     st = STYLE[vo.id]
@@ -183,6 +210,7 @@ def becquet(vo, E, toit, haut, rec, av, mats): # lèvre fondue dans la tôle
 def ailerons(vo, D, plaque_v):
     ty = vo.o.get('aile')
     if not ty: return
+    vo = vo.nue('ail')
     toit = ty == 'toit'; st = STYLE[vo.id]; E = bord_ar(vo, toit); n = len(E); m = n // 2
     if st != 'van': D['ail1'] = becquet(vo, E, toit, .042 if not toit else .034 if st == 'van' else .004, .026 if not toit else .12, .12, [PAINT, CARBON, CARBON]); D['ail4'] = becquet(vo, E, toit, .088 if not toit else .080 if st == 'van' else .050, .050 if not toit else .25, .26 if not toit else .16, [PAINT if st != 'super' else CARBON, PLASTIC, PLASTIC])
     if not toit: # arche des années 1990 : l'aile naît des angles du coffre
@@ -261,7 +289,7 @@ def toits(vo, D, rampe):
     vo.pav = (x0, x1, zl); xa, xb = x0 + .04, x1 - .03; u, v = np.linspace(0, 1, 22), np.linspace(-1, 1, 23); P = np.array([[(xa + (xb - xa) * i + .05 * (1 - j * j) * (i - .5), 0, j * zl * .95) for j in v] for i in u]); y = vo.y(P[..., 0], P[..., 2]); med = y.copy()
     for _ in range(12): med[1:-1, 1:-1] = np.minimum(med[1:-1, 1:-1], (med[:-2, 1:-1] + med[2:, 1:-1] + med[1:-1, :-2] + med[1:-1, 2:]) / 4 + .002)
     if xb - xa > .45 and vo.id not in ('kryos', 'tempest') and np.percentile(y - med, 97) < .02: P[..., 1] = np.maximum(y, med) + .0035; M = Mesh(); q = np.cross(P[11, 11] - P[10, 11], P[10, 12] - P[10, 11]); M.grid(P, CARBON, q[1] < 0); R = np.concatenate([P[0], P[1:, -1], P[-1, ::-1][1:], P[::-1, 0][1:]]); B = R - A(0, .006, 0); M.grid(np.stack([R, B], 1), CARBON); M.grid(np.stack([R, B], 1), CARBON, True); D['toit3'] = M
-    if STYLE[vo.id] in ('sport', 'muscle') : # prise d'air de rallye, bouche vers l'avant
+    if STYLE[vo.id] in ('sport', 'muscle') or vo.id in ('aurion', 'selene', 'vulcan'): # prise d'air de rallye, bouche vers l'avant
         M = Mesh(); xm = xb - .26; w = .15; n = 17; u, v = np.meshgrid(np.linspace(0, 1, n), np.linspace(-1, 1, n), indexing='ij'); X = xm - .20 + .40 * u; Z = v * w * mix(.7, 1., u); H = .058 * np.sin(np.clip(u * 1.2, 0, 1) * PI / 2) * np.clip(1 - np.abs(v) ** 3.4, 0, 1) ** .55; g = np.stack([X, vo.y(X, Z) - .003 + H, Z], -1); q = np.cross(g[1, 8] - g[0, 8], g[0, 9] - g[0, 8]); M.grid(g, PAINT if vo.id != 'kairos' else CARBON, q[1] < 0); f = g[-1]; b = f.copy(); b[:, 1] = vo.y(b[:, 0], b[:, 2]) - .004; e = np.stack([f - A(.014, .008, 0), b - A(.014, 0, 0)]); M.grid(e, GRILLE); M.grid(e, GRILLE, True); M.tube(f - A(.004, .002, 0), .005, 8, PLASTIC); D['toit4'] = M
     if STYLE[vo.id] in ('luxe', 'van', 'sport') and vo.id not in ('comete', 'kairos') or vo.id == 'bucheron': # coffre de toit sur deux barres
         M = Mesh(); xm = (xa + xb) / 2 - .02; l = min(1.55, max(.9, (xb - xa) * .95)); zb = zl * .64; x2 = [xm - l * .27, xm + l * .27]; yt = max(float(vo.y(q, z)) for q in np.linspace(xm - l / 2, xm + l / 2, 9) for z in (0., .2)) + .055

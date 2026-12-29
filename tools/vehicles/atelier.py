@@ -9,7 +9,7 @@ ICI = os.path.dirname(os.path.abspath(__file__)); MOD = os.path.join(ICI, '..', 
 F = {
     'mistral': dict(c=[(1.90, .26), (1.76, .46), (1.45, .600), (1.06, .665)], m='l4', t=1, aile='toit', prise=1),
     'vesta': dict(c=[(2.02, .28), (1.86, .48), (1.45, .600), (.98, .655)], m='l4', aile='coffre', prise=1),
-    'kairos': dict(c=[(1.90, .30), (1.76, .56), (1.40, .660), (1.02, .675)], m='l4', t=1),
+    'kairos': dict(c=[(1.90, .30), (1.76, .56), (1.40, .660), (1.02, .675)], m='l4', t=1, aile='toit'),
     'solane': dict(c=[(2.24, .30), (2.10, .50), (1.70, .620), (1.10, .680)], m='v6', aile='coffre', prise=1),
     'brutus': dict(c=[(2.33, .55), (2.24, .70), (1.5, .725), (.74, .725)], m='v8', aile='coffre'),
     'celeste': dict(c=[(2.30, .28), (2.14, .50), (1.5, .635), (.92, .685)], m='v8', aile='coffre', prise=1),
@@ -22,11 +22,11 @@ F = {
     'kryos': dict(c=[(2.02, .24), (1.86, .43), (1.66, .54), (1.48, .58)], m='elec', aile='coffre'),
     'chronos': dict(c=[(1.98, .56), (1.40, .650), (.98, .650)], m='v6'),
     'comete': dict(c=[(2.00, .28), (1.80, .47), (1.40, .600), (.98, .650)], m='v8', prise=1),
-    'neon86': dict(c=[(1.98, .60), (1.40, .655), (.98, .665)], m='v8'),
-    'aurion': dict(c=[(-1.88, .50), (-1.30, .50), (-.80, .46)], m='v12', ar=1),
-    'selene': dict(c=[(-1.90, .30), (-1.40, .40), (-.84, .42)], m='v8', ar=1),
-    'vulcan': dict(c=[(-1.88, .42), (-1.30, .42), (-.84, .40)], m='v12', ar=1),
-    'tempest': dict(c=[(-1.90, .34), (-1.40, .36), (-.84, .34)], m='v6', ar=1),
+    'neon86': dict(c=[(1.98, .60), (1.40, .655), (.98, .665)], m='v8', aile='coffre'),
+    'aurion': dict(c=[(-1.88, .50), (-1.30, .50), (-.80, .46)], m='v12', ar=1, aile='coffre'),
+    'selene': dict(c=[(-1.90, .30), (-1.40, .40), (-.84, .42)], m='v8', ar=1, aile='coffre'),
+    'vulcan': dict(c=[(-1.88, .42), (-1.30, .42), (-.84, .40)], m='v12', ar=1, aile='coffre'),
+    'tempest': dict(c=[(-1.90, .34), (-1.40, .36), (-.84, .34)], m='v6', ar=1, aile='coffre'),
 }
 # ---------- 1. lecture et mesures
 def lire(n):
@@ -36,12 +36,54 @@ def lire(n):
         v = f(3); o += nv * 12; n_ = f(3); o += nv * 20 + (nv * 8 if fl & 1 else 0); c = np.frombuffer(b, np.uint8, nv * 4, o).reshape(-1, 4) / 255.; o += nv * 4; t = np.frombuffer(b, np.uint32, ni, o).reshape(-1, 3).astype(int); o += ni * 4; w = lambda a: np.stack([-a[:, 2], a[:, 1], a[:, 0]], 1); S[nm] = (w(v), w(n_), None, c, t[:, ::-1])
     return S
 matd = lambda C: np.floor(C[:, 3] * 255 / 8 + .01).astype(int)
+# pièces d'origine enlevées quand une autre prend leur place : famille ou pièce -> ce qui les reconnaît (coins de la boîte a, b ; matière m)
+OTE = {
+    'aurion': dict(ail=lambda a, b, m: m == CARBON and b[0] < -2.0 and a[1] > .87),
+    'selene': dict(ail=lambda a, b, m: m == CARBON and b[0] < -1.55 and a[1] > .74),
+    'vulcan': dict(ail=lambda a, b, m: m == CARBON and b[0] < -1.86 and a[1] > .84),
+    'tempest': dict(ail=lambda a, b, m: m in (CARBON, PAINT2) and b[0] < -1.60 and a[1] > .63 and b[1] > 1.02),
+    'neon86': dict(ail=lambda a, b, m: m in (PAINT, PAINT2, PLASTIC) and b[0] < -1.60 and a[1] > .82 and b[1] > 1.2),
+    'kairos': dict(ail=lambda a, b, m: m in (PLASTIC, PAINT2) and b[0] < -1.55 and a[1] > 1.32),
+    'nomade': dict(lame2=lambda a, b, m: a[0] > 2.01 and b[1] < .81 and b[0] > 2.11, jupe=lambda a, b, m: a[2] * b[2] > 0 and min(abs(a[2]), abs(b[2])) > .6 and b[1] < .56 and a[0] > -.8 and b[0] < .8 and max(abs(a[2]), abs(b[2])) > .85),
+    'bucheron': dict(lame2=lambda a, b, m: a[0] > 2.50 and b[1] < .72 and b[0] > 2.68, jupe=lambda a, b, m: a[2] * b[2] > 0 and min(abs(a[2]), abs(b[2])) > .7 and b[1] < .52 and a[0] > -1.2 and b[0] < 1.2 and max(abs(a[2]), abs(b[2])) > .95),
+    'titan': dict(lame1=lambda a, b, m: a[0] > 1.94 and b[0] > 2.19 and b[1] > 1.05, lame2=lambda a, b, m: a[0] > 1.94 and b[0] > 2.15, jupe=lambda a, b, m: a[2] * b[2] > 0 and min(abs(a[2]), abs(b[2])) > .8 and b[1] < .60 and a[1] > .5 and a[0] > -.7 and b[0] < .7),
+}
+def morceaux(S): # morceaux séparés d'un modèle : numéro de morceau de chaque triangle
+    F_ = S[4]; e = np.unique(np.round(S[0] / .0005).astype(int), axis=0, return_inverse=True)[1].ravel()[F_]; l = np.arange(e.max() + 1)
+    while True:
+        m = l[e].min(1); q = l.copy(); [np.minimum.at(q, e[:, k], m) for k in range(3)]; q = q[q]
+        if (q == l).all(): return l[e[:, 0]]
+        l = q
+DRAPEAU = {'lame1': 8, 'lame2': 16, 'jupe': 32, 'ail': 64} # écrits dans le bleu des sommets du modèle ; vehicule.gdshader les cache avec le réglage « ote » (mêmes valeurs dans modele.gd)
+def oter(id, lod=''): # {famille: triangles de la pièce d'origine}
+    if id not in OTE: return {}
+    S = lire('v_' + id + lod)['car']; c = morceaux(S); mt = matd(S[3]); V = S[0]; L = [np.where(c == q)[0] for q in np.unique(c)]; R = {}
+    for nom, g in OTE[id].items():
+        T = []
+        for f in L:
+            v = V[S[4][f]].reshape(-1, 3)
+            if g(v.min(0), v.max(0), int(np.bincount(mt[S[4][f]].ravel()).argmax())): T.append(f)
+        R[nom] = np.concatenate(T)
+    return R
+def marquer(id): # drapeau de chaque pièce d'origine remplaçable, dans les deux finesses du modèle
+    for lod in ('', '_1'):
+        R = oter(id, lod)
+        if not R: return
+        n = os.path.join(MOD, 'v_%s%s.vmsh' % (id, lod)); b = bytearray(open(n, 'rb').read()); assert b[8:40].split(b'\0')[0] == b'car'; nv, ni, fl = struct.unpack_from('<III', b, 40); o = 52 + nv * 32 + (nv * 8 if fl & 1 else 0); C = np.frombuffer(b, np.uint8, nv * 4, o).reshape(-1, 4).copy(); F_ = lire('v_%s%s' % (id, lod))['car'][4]; base = np.where((C[:, 2] == 255) | ((C[:, 2] >= 128) & (C[:, 2] < 255)), 128, 0); m = np.zeros(nv, int)
+        for nom, T in R.items(): m[np.unique(F_[T])] |= DRAPEAU[nom]
+        autre = np.setdiff1d(np.arange(len(F_)), np.unique(np.concatenate(list(R.values())))); assert not np.isin(np.unique(F_[autre]), np.where(m)[0]).any(), 'sommets partagés'
+        C[:, 2] = np.where(m > 0, base + m, np.where(base > 0, 255, 0)); b[o:o + nv * 4] = C.tobytes(); open(n, 'wb').write(b); print('  %s%s : %s' % (id, lod, {k: len(T) for k, T in R.items()}))
 class Voiture:
-    def __init__(s, id):
-        s.id, s.o = id, F[id]; S = lire('v_' + id); s.V, s.N, _, s.C, s.F = S['car']; s.m = matd(s.C)[s.F[:, 0]]; s.g = S.get('verre'); s.j = json.load(open(os.path.join(MOD, 'vehicules.json'), encoding='utf8'))[id]; M = (s.V, s.N, None, s.C, s.F)
+    def __init__(s, id, sans=None):
+        s.id, s.o = id, F[id]; S = lire('v_' + id); s.ote = oter(id) if sans is None else {}
+        if sans is not None: q = S['car']; k = np.ones(len(q[4]), bool); k[sans] = False; S['car'] = (*q[:4], q[4][k])
+        s.V, s.N, _, s.C, s.F = S['car']; s.m = matd(s.C)[s.F[:, 0]]; s.g = S.get('verre'); s.j = json.load(open(os.path.join(MOD, 'vehicules.json'), encoding='utf8'))[id]; M = (s.V, s.N, None, s.C, s.F)
         s.peau = [PAINT, PAINT2, GLOSS, PLASTIC, CARBON, WHITE]; s.tp = Proj(M, 1, 1, .008); s.sd = Proj((s.V, s.N, None, s.C, s.F[s.V[s.F].mean(1)[:, 2] > 0]), 2, 1, .008, only=s.peau); s.dess = Proj(M, 1, -1, .010)
         s.R = [(-w['p'][2], w['p'][1], abs(w['p'][0]), w['r'], w['w']) for w in s.j['roues'] if w['p'][0] > 0]; s.R.sort(key=lambda q: -q[0]); s.la = s.j['la'] / 2; s.ra = [s.arche(w) for w in s.R]
         fv = s.V[s.F[np.isin(s.m, s.peau)]].reshape(-1, 3); s.fp = fv; q = fv[fv[:, 1] < .55 * s.j['h']]; s.xf, s.xr = q[:, 0].max(), q[:, 0].min()
+    def nue(s, nom): # la même voiture sans la pièce d'origine que « nom » remplace
+        if nom not in s.ote: return s
+        v = Voiture(s.id, s.ote[nom]); [setattr(v, k, w) for k, w in s.__dict__.items() if not hasattr(v, k)]; v.xf, v.xr = s.xf, s.xr; return v
     def y(s, x, z): return s.tp.at(np.stack(np.broadcast_arrays(A(x), A(z)), -1).astype(float))[0][..., 1]
     def arche(s, w): # rayon réel du passage de roue, vu de côté
         T = s.V[s.F[np.isin(s.m, s.peau)]]; c = T.mean(1); n = unit(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])); k = (n[:, 2] > .55) & (c[:, 2] > w[2] - .02) & (np.abs(c[:, 0] - w[0]) < .7); q = T[k].reshape(-1, 3); d = np.hypot(q[:, 0] - w[0], q[:, 1] - w[1]); a = np.degrees(np.arctan2(q[:, 1] - w[1], q[:, 0] - w[0]))
@@ -317,17 +359,20 @@ def faire(id):
     t = time.time(); vo = Voiture(id); D = {}; capot(vo, D); baie(vo, D); moteur_visible(vo, D, 'autour'); pare_chocs(vo, D); e = []
     def oriente_tout(f, *k):
         n = set(D); f(vo, D, *k); [oriente(D[q], 0) for q in set(D) - n if D[q]]
-    for f, *k in ((kits.echappements, sorties, fond_pc), (kits.avant,), (kits.bas,), (kits.arriere,), (kits.ailerons, plaque_v), (kits.ailes,), (kits.capots,), (kits.toits, rampe), (interieur.sieges,), (interieur.arceaux, lire)):
+    for f, *k in ((kits.echappements, sorties, fond_pc), (kits.avant,), (kits.bas,), (kits.arriere,), (kits.ailerons, plaque_v), (kits.ailes,), (kits.capots,), (kits.toits, rampe), (kits.galerie,), (interieur.sieges,), (interieur.arceaux, lire)):
         try: oriente_tout(f, *k)
         except Exception as x: import traceback; e.append('%s : %s ligne %s' % (f.__name__, x, [q.lineno for q in traceback.extract_tb(x.__traceback__)][1:]))
     peints = [k for k in D if D[k] is None]; [D.pop(k) for k in peints]; e += controle(vo, D) + interieur.verifier(vo, D); souder(D); n = save('a_' + id, D); T = {k: sum(len(f) for f in m.F) for k, m in D.items()}; c = vo.cap
     G = c['G']; h = G[0][G.shape[1] // 2]; r = lambda q: round(float(q), 4)
-    f = dict(cp=[[r(b), r(-a), r(d)] for a, b, d in c['pl']], cy=[r(c['ya']), r(-c['yb'])], cb=[r(-c['b0']), r(-c['b1'])], cs=c['sg'], ch=[r(G[0][:, 1].min() - .01), r(-c['b0'])], av=[r(-vo.pc['av'][0]), r(vo.pc['av'][1])], ar=[r(-vo.pc['ar'][0]), r(vo.pc['ar'][1])], mo=vo.mo, p=[k for k in [*D, *peints] if k[:3] in ('ail', 'lam', 'jup', 'dif', 'ech', 'pri', 'toi', 'sie', 'arc')])
+    f = dict(cp=[[r(b), r(-a), r(d)] for a, b, d in c['pl']], cy=[r(c['ya']), r(-c['yb'])], cb=[r(-c['b0']), r(-c['b1'])], cs=c['sg'], ch=[r(G[0][:, 1].min() - .01), r(-c['b0'])], av=[r(-vo.pc['av'][0]), r(vo.pc['av'][1])], ar=[r(-vo.pc['ar'][0]), r(vo.pc['ar'][1])], mo=vo.mo, ote=list(vo.ote), p=[k for k in [*D, *peints] if k[:3] in ('ail', 'lam', 'jup', 'dif', 'ech', 'pri', 'toi', 'sie', 'arc')])
     if vo.o.get('tt'): f['tt'] = 1
+    if not f['ote']: del f['ote']
+    marquer(id)
+    if id in ('ambre61', 'brutus'): f['bandes'] = 1 # leurs bandes passent sur le capot carbone
     print('%-9s %6d triangles, %.0f s | arches %s | %s%s' % (id, n, time.time() - t, [round(x, 3) for x in vo.ra], ' '.join('%s %d' % q for q in T.items()), ''.join('\n   CONTROLE ' + x for x in e)), flush=True); return id, f
 if __name__ == '__main__':
     from multiprocessing import Pool
     ids = [a for a in sys.argv[1:] if a in F] or list(F)
     charger_moteurs()
     with Pool(min(6, len(ids)), charger_moteurs, (False,)) as P: R = P.map(faire, ids, 1)
-    J = json.load(open(JS, encoding='utf8')) if os.path.exists(JS) else {}; J.update(dict(R)); open(JS, 'w', encoding='utf8', newline='\n').write(json.dumps(J, ensure_ascii=False, separators=(',', ':')).replace('},"', '},\n"') + '\n')
+    J = json.load(open(JS, encoding='utf8')) if os.path.exists(JS) else {}; J.update(dict(R)); t = json.dumps(J, ensure_ascii=False, separators=(',', ':')).replace('},"', '},\n"') + '\n'; open(JS, 'w', encoding='utf8', newline='\n').write(t)
