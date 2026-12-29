@@ -4,7 +4,7 @@ Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour 
 
 ## 29/12/2026 : des moteurs qu'on reconnaît (Livio, B2)
 
-- **Vrais moteurs** : neuf familles viennent d'enregistrements CC0 (BigSoundBank) : V8 d'AC Cobra, Aston Martin pour le V12, Ducati, quad, 75 cm3, camion Iveco, voiture au pot percé, pelleteuse pour l'Échassier, avion à hélice. Les montées de régime servent à l'accélération, les descentes au lâcher de gaz. Quand l'enregistrement ne monte pas assez haut (V8 au-dessus de 4 000 tr/min, quatre cylindres au-dessus de 4 000), le moteur calculé prend le relais avec le timbre du vrai.
+- **Vrais moteurs** : neuf familles viennent d'enregistrements CC0 (BigSoundBank) : V8 d'AC Cobra, Aston Martin pour le V12, Ducati, quad, 75 cm3, camion Iveco, voiture au pot percé, pelleteuse pour l'Échassier, avion à hélice. Les montées de régime servent à l'accélération, les descentes au lâcher de gaz. Quand l'enregistrement ne monte pas assez haut, le moteur calculé prend le relais avec le timbre du vrai : V8 (moitié-moitié dès 2 400 tr/min, presque tout calculé à 4 600), quatre cylindres (à 4 500), V12 (à 8 400), quad (à 9 200).
 - **Une voix par véhicule** : hauteur, graves et aigus propres à 36 véhicules (`TIMBRE` dans `sons.gd`). La Néon 86 passe en quatre cylindres turbo. Le téléphone n'a que la hauteur, pas les graves ni les aigus.
 - **Démarreurs** enregistrés : voiture, V8, diesel, moto.
 - **Chocs** à trois forces : heurt, choc, grave (`fort1`, `fort2`). Crissement de pneus et pluie sur le toit enregistrés.
