@@ -37,7 +37,7 @@ func hall() -> Garage: ## construit au premier passage
 var traversent: Array = [] # piétons sur la chaussée : [position, vitesse]
 func _ready() -> void:
 	Engin.jeu = self
-	Cmd.init(); Reseau.init(); Sauve.init(); cam = main.cam; cam.fixe = false; Cmd.tactile = "--tel" in OS.get_cmdline_user_args() or DisplayServer.is_touchscreen_available() and (OS.has_feature("web") or OS.has_feature("mobile")); if Cmd.tactile: get_window().content_scale_size = Vector2i(960, 540)
+	Cmd.init(); Reseau.init(); Sols.init(); Sauve.init(); cam = main.cam; cam.fixe = false; Cmd.tactile = "--tel" in OS.get_cmdline_user_args() or DisplayServer.is_touchscreen_available() and (OS.has_feature("web") or OS.has_feature("mobile")); if Cmd.tactile: get_window().content_scale_size = Vector2i(960, 540)
 	Cmd.inverse = Sauve.d.reglages.inverse; main.atmos.tod = Sauve.d.heure; main.meteo.fixe = false
 	Mes.etape("jeu : début")
 	effets = Effets.new(); effets.jeu = self; main.add_child(effets); echelles = Echelles.new(); echelles.jeu = self; main.add_child(echelles); joueur = Joueur.new(); joueur.jeu = self; main.add_child(joueur); main.sol.foyers.append(joueur); habiller_rato(joueur.p); emb = Embarque.new(self); hud = Hud.new(); hud.jeu = self; add_child(hud); var J := Lieux.mon()
@@ -52,7 +52,7 @@ func _ready() -> void:
 func appliquer_reglages() -> void: ## réglages choisis par le joueur
 	var r: Dictionary = Sauve.d.reglages; Cmd.inverse = r.inverse; var q: Qualite = main.qualite
 	if int(r.qualite) != (q.niv if not q.auto else -1): q.appliquer(int(r.qualite))
-	q.ips = bool(r.get("ips", false)); cam.k_sec = float(r.secousses); trafic.cible_n = int(q.trafic() * float(r.trafic)); if veh: veh.aide = float(r.aide)
+	q.ips = bool(r.get("ips", false)); cam.k_sec = float(r.secousses); trafic.cible_n = int(q.trafic() * float(r.trafic)); Conduite.pilotage = int(r.get("pilotage", 2 if float(r.aide) < 0.25 else 1)); if veh: veh.aide = Conduite.AIDE_CONTRE[Conduite.pilotage]
 	Conduite.actives = bool(r.get("vibrations", true))
 	AudioServer.set_bus_volume_linear(0, maxf(float(r.volume), 0.0001)); var mu := AudioServer.get_bus_index("Musique"); if mu > 0: AudioServer.set_bus_volume_linear(mu, maxf(float(r.musique) * 1.1, 0.0001))
 func pos() -> Vector3: return veh.global_position if is_instance_valid(veh) else joueur.global_position
@@ -123,7 +123,7 @@ func monter(v: Vehicule, doux := false) -> void: ## doux : après l'animation, l
 	if v.has_meta("auto"): trafic.prendre(v)
 	veh = v; v.joueur = true; v.figer = false; v.freeze = false; v.moteur_on = true; joueur.visible = false; joueur.process_mode = Node.PROCESS_MODE_DISABLED; joueur.collision_layer = 0; main.sol.foyers.erase(joueur)
 	if not v in main.sol.foyers: main.sol.foyers.append(v)
-	effets.suivre(v); _asseoir(v); cond.visible = true; cam.suivre(v); v.aide = Sauve.d.reglages.aide; var f := v.c; hud.annonce(f.nom, f.marque, ICO.get(v.genre, "voiture"), UI.RARE[int(f.etoiles)] if f.etoiles > 3 else Color(0.30, 0.34, 0.40), 2.2)
+	effets.suivre(v); _asseoir(v); cond.visible = true; cam.suivre(v); v.aide = Conduite.AIDE_CONTRE[Conduite.pilotage]; var f := v.c; hud.annonce(f.nom, f.marque, ICO.get(v.genre, "voiture"), UI.RARE[int(f.etoiles)] if f.etoiles > 3 else Color(0.30, 0.34, 0.40), 2.2)
 	if Sons.I and not doux: Sons.I.jouer("porte")
 func _senti(q: float, _p: Vector3, v: Vehicule) -> void:
 	_choc_ressenti(v, q * Conduite.CAM_CHOC); if v == veh: auv.choc(q)
@@ -265,7 +265,7 @@ func _physics_process(_dt: float) -> void:
 	if not is_instance_valid(veh): return
 	if libre and not emb.geste(): Cmd.vehicule(veh)
 	vites.append(veh.linear_velocity); if vites.size() > 10: vites.pop_front()
-	veh.mouille = main.atmos.rain
+	veh.mouille = main.atmos.rain; Sols.hum = main.atmos.hum
 func _process(dt: float) -> void:
 	if veh and not is_instance_valid(veh): veh = null
 	if veh:

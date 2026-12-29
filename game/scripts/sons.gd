@@ -179,10 +179,12 @@ func _route(v: Vehicule, dt: float) -> void: ## contact avec le sol, l'eau et l'
 		if v.au_sol == 0: return
 		var k := clampf(s / 34.0, 0.0, 1.0); var pa := 0.0
 		for x in v.pat: pa = maxf(pa, x)
+		var eau := maxf(v.mouille, v.humide); var fl := 0.0; for x in v.sfl: fl = maxf(fl, x)
 		if v.surface == 0:
+			if not v.sne.is_empty() and v.sne[0] > 0.2: _b("pneu_neige", clampf(k * 0.6 + v.glisse * 0.3, 0.0, 0.7) * v.sne[0] * dedans, 0.80 + s * 0.007)
 			var gl := maxf(smoothstep(0.24, 0.85, v.glisse) * clampf(s / 6.0, 0.0, 1.0), smoothstep(0.25, 0.9, pa) * 0.8)
 			if v.frein > 0.9 and s > 12.0 and v.aide < 0.4: gl = maxf(gl, 0.4)
-			_b("pneu_roule", k * 0.42 * dedans, 0.70 + s * 0.0085); _b("pneu_cri", gl * 0.62 * (1.0 - 0.75 * v.mouille) * dedans, 0.86 + 0.16 * v.glisse + 0.0016 * s + 0.03 * sin(tt * 5.3)); _b("pneu_eau", clampf(v.mouille * 1.5, 0.0, 1.0) * maxf(k * 0.6, gl * 0.6) * dedans, 0.85 + s * 0.004)
+			_b("pneu_roule", k * 0.42 * dedans, 0.70 + s * 0.0085); _b("pneu_cri", gl * 0.62 * (1.0 - 0.75 * eau) * (1.0 - 0.9 * (v.sne[0] if not v.sne.is_empty() else 0.0)) * dedans, 0.86 + 0.16 * v.glisse + 0.0016 * s + 0.03 * sin(tt * 5.3)); _b("pneu_eau", clampf(eau * 1.5, 0.0, 1.0) * maxf(k * 0.6, gl * 0.6) * dedans * (1.0 + 0.9 * fl), 0.85 + s * 0.004 - 0.12 * fl)
 			if s > 9.0 and jeu.courses.etat != "": var g := v.global_position; var rd := World.route(g.x, g.z); if rd > -0.75 and rd < 0.9: _b("vibreur", 0.42, clampf(s / 34.0, 0.45, 1.9))
 		else: _b(["pneu_roule", "pneu_terre", "pneu_sable", "pneu_neige"][v.surface], clampf(k * 0.75 + v.glisse * 0.3 + pa * 0.3, 0.0, 0.85) * dedans, 0.78 + s * 0.007)
 	elif v.immerge > 0.02 and s > 1.5: _b("coque", clampf(s / 22.0, 0.0, 1.0) * 0.72, 0.75 + s * 0.008)

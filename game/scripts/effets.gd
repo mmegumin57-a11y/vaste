@@ -65,7 +65,8 @@ func _vehicule(suivi: Array, dt: float) -> void:
 			var gl := 0.0; if v.glisse > 0.25: gl = v.glisse
 			if v.pat[i] > 0.2: gl = maxf(gl, minf(v.pat[i], 1.0))
 			if v.frein > 0.85 and s > 9.0: gl = maxf(gl, 0.35)
-			var meuble := v.surface > 0; var fl := gl if not meuble else clampf(s * 0.05, 0.0, 0.5)
+			var fam: int = Sols.FAMILLE[v.sty[i]]; var bou := v.sbo[i]; if v.sne[i] > 0.5: fam = 3
+			var meuble := fam > 0; var fl := gl if not meuble else clampf(s * 0.05, 0.0, 0.5)
 			if fl > 0.24 and s > 0.8 or v.pat[i] > 0.3:
 				if D[i] != null and pt.distance_to(D[i]) > 0.24: trace(D[i], pt, v.hn[i], 0.24 if v.genre == "voiture" else 0.13, clampf(fl, 0.0, 1.0) * 0.85, meuble); D[i] = pt
 				elif D[i] == null: D[i] = pt
@@ -76,9 +77,15 @@ func _vehicule(suivi: Array, dt: float) -> void:
 				if rng.randf() < clampf(0.25 + s * 0.04, 0.0, 0.95): emettre(3, Vector3(pt.x, pt.y + gue, pt.z) + _a(0.12), vel * 0.45 + B.x * (signf(v.wp[i].x) if absf(v.wp[i].x) > 0.2 else signf(rng.randf() - 0.5)) * rng.randf_range(0.4, 1.6 + s * 0.10) + Vector3.UP * rng.randf_range(1.0, 2.2 + s * 0.12), 0.18, rng.randf_range(0.7, 1.5) * clampf(s / 14.0, 0.7, 1.7), rng.randf_range(0.6, 1.1), Color(0.86, 0.93, 0.98, 0.55), -5.0, 1.2)
 				if r and rng.randf() < 0.35: emettre(4, Vector3(pt.x, pt.y + gue + 0.03, pt.z), Vector3.ZERO, 0.4, 2.2, 1.8, Color(1, 1, 1, 0.55), 0.0, 0.0)
 				continue
-			if meuble and rng.randf() < clampf(s * 0.022, 0.0, 0.8) * (1.0 + gl): var c: Color = TON[v.surface if v.surface != 1 else 1]; emettre(2 if v.surface == 3 else 1, pt + _a(0.08), vel * 0.35 + _a(0.7) + Vector3.UP * 0.8, 0.18, rng.randf_range(0.8, 1.9), rng.randf_range(0.8, 1.7), Color(c, c.a * clampf(s * 0.05, 0.3, 1.0)), 0.25)
-			elif not meuble and gl > 0.35 and rng.randf() < gl * 0.75: emettre(0, pt + _a(0.08) + Vector3.UP * 0.1, vel * 0.22 + _a(0.6), 0.35, rng.randf_range(1.6, 3.4), rng.randf_range(1.0, 2.3), Color(0.86, 0.87, 0.90, 0.40 * gl * (1.0 - v.mouille * 0.7)), 0.45)
-			if v.mouille > 0.25 and s > 9.0 and rng.randf() < clampf(s * 0.018, 0.0, 0.85) * (1.0 if r else 0.4) and not meuble: emettre(3, pt + B.z * 0.25 + _a(0.08) + Vector3.UP * 0.12, vel * 0.55 + Vector3.UP * rng.randf_range(0.6, 1.8 + s * 0.02) + _a(0.4), 0.16, rng.randf_range(0.7, 1.5) * clampf(s / 30.0, 0.6, 1.4), rng.randf_range(0.5, 1.0), Color(0.80, 0.86, 0.94, 0.30 * v.mouille), -0.8, 1.9)
+			if bou > 0.3 and s > 2.5: # terre détrempée : mottes et giclées brunes, plus de poussière
+				if rng.randf() < clampf(s * 0.03 + v.pat[i] * 0.5, 0.0, 0.85) * (1.0 if r else 0.45): emettre(7, pt + B.z * 0.2 + _a(0.10) + Vector3.UP * 0.12, vel * rng.randf_range(0.25, 0.6) + B.z * v.pat[i] * 5.0 + _a(0.7) + Vector3.UP * rng.randf_range(1.2, 2.6 + s * 0.09), rng.randf_range(0.014, 0.042), 0.0, rng.randf_range(0.5, 1.0), Color(0.058, 0.039, 0.024) * rng.randf_range(0.6, 1.5), -9.0, 0.4)
+				if rng.randf() < clampf(s * 0.02, 0.0, 0.5): emettre(3, pt + _a(0.08) + Vector3.UP * 0.1, vel * 0.5 + B.x * signf(v.wp[i].x + 0.01) * rng.randf_range(0.2, 1.4) + Vector3.UP * rng.randf_range(0.6, 1.6 + s * 0.05), 0.14, rng.randf_range(0.4, 0.9), rng.randf_range(0.35, 0.7), Color(0.19, 0.135, 0.09, 0.60 * bou), -3.5, 1.2)
+			if v.sty[i] == Sols.PISTE and bou < 0.3 and s > 3.0 and rng.randf() < 0.10 + 0.5 * gl: emettre(7, pt + _a(0.1) + Vector3.UP * 0.05, vel * rng.randf_range(0.3, 0.7) + _a(0.9) + Vector3.UP * rng.randf_range(0.6, 2.2), rng.randf_range(0.008, 0.018), 0.0, rng.randf_range(0.4, 0.8), Color(0.15, 0.12, 0.09) * rng.randf_range(0.6, 1.2), -9.0, 0.4) # gravillons
+			if v.sfl[i] > 0.5 and s > 5.0 and rng.randf() < 0.55: # flaque : gerbe sur le côté
+				emettre(3, pt + _a(0.1) + Vector3.UP * 0.05, vel * 0.42 + B.x * (signf(v.wp[i].x) if absf(v.wp[i].x) > 0.2 else signf(rng.randf() - 0.5)) * rng.randf_range(0.8, 1.6 + s * 0.13) + Vector3.UP * rng.randf_range(0.8, 1.8 + s * 0.07), 0.10, rng.randf_range(0.35, 0.85) * clampf(s / 18.0, 0.7, 1.6), rng.randf_range(0.35, 0.65), Color(0.62, 0.68, 0.75, 0.15 * v.sfl[i]), -5.0, 1.2)
+			if meuble and rng.randf() < clampf(s * 0.022, 0.0, 0.8) * (1.0 + gl) * (1.0 - bou) * (1.0 if v.sne[i] < 0.5 else 0.45): var c: Color = TON[fam]; emettre(2 if fam == 3 else 1, pt + _a(0.08), vel * 0.35 + _a(0.7) + Vector3.UP * 0.8, 0.18, rng.randf_range(0.8, 1.9), rng.randf_range(0.8, 1.7), Color(c, c.a * clampf(s * 0.05, 0.3, 1.0)), 0.25)
+			elif not meuble and gl > 0.35 and v.humide < 0.6 and rng.randf() < gl * 0.75: emettre(0, pt + _a(0.08) + Vector3.UP * 0.1, vel * 0.22 + _a(0.6), 0.35, rng.randf_range(1.6, 3.4), rng.randf_range(1.0, 2.3), Color(0.86, 0.87, 0.90, 0.40 * gl * clampf(1.0 - v.humide * 1.5, 0.0, 1.0)), 0.45)
+			if maxf(v.mouille, v.humide) > 0.25 and s > 9.0 and rng.randf() < clampf(s * 0.018, 0.0, 0.85) * (1.0 if r else 0.4) and not meuble: emettre(3, pt + B.z * 0.25 + _a(0.08) + Vector3.UP * 0.12, vel * 0.55 + Vector3.UP * rng.randf_range(0.6, 1.8 + s * 0.02) + _a(0.4), 0.12, rng.randf_range(0.7, 1.7) * clampf(s / 30.0, 0.6, 1.4), rng.randf_range(0.4, 0.8), Color(0.66, 0.72, 0.80, 0.095 * maxf(v.mouille, v.humide * 0.8)), -1.2, 1.9)
 		if tic and v.immerge > 0.05 and v.immerge < 0.95 and s > 1.0: emettre(4, Vector3(v.global_position.x, World.vague(v.global_position.x, v.global_position.z) + 0.05, v.global_position.z), Vector3.ZERO, 0.8, 3.0, 2.0, Color(1, 1, 1, 0.7), 0.0, 0.0)
 	elif v.genre in ["bateau", "aeroglisseur"] or (v.genre == "avion" and not v.flott.is_empty()):
 		if tic and v.immerge > 0.05 and s > 2.0:

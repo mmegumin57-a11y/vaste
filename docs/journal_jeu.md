@@ -2,6 +2,20 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 29/12/2026 : la conduite change avec le sol et la météo (Livio, B3)
+
+- **Pour le joueur** : chaque sol se conduit différemment : route sèche ou mouillée, flaques, pavés, piste, boue, herbe, sable, neige, verglas. Les pistes de terre et les routes enneigées avaient jusqu'ici l'adhérence du goudron. La caisse penche et plonge un peu plus, les réceptions de saut écrasent la suspension. Boue, gravier et eau giclent sous les roues, avec un son pour la neige tassée et les flaques.
+- **Nouveau réglage** « Conduite » : Simple, Normale, Réaliste. En Réaliste, un freinage à fond bloque les roues et l'aide au contre-braquage est faible.
+- **Repères, Mistral, freinage depuis 100 km/h** : sec 29 m, mouillé 42, piste 35, boue 49, herbe 40, sable 47, neige 55. Le Nomade et le Criquet perdent beaucoup moins.
+- **Adversaires** : ils ralentissent sous la pluie, sur la neige et sur les sols mous.
+- **Fait** : `sols.gd` (nature du sol, adhérence, bosses) sert aux voitures, à l'attelage, au traîneau, aux effets et aux sons. Essais : `essai_sols.gd` (`sols:`, `pente:`, `saut:`, `modes:`, `nature`) et `tools/jeux/sol_*.json`.
+- **Vérifié** : les 21 courses se terminent. Physique `route route2 route3 air eau bosse glisse`. Images PC sur piste, boue, pluie, neige et sable ; rendu téléphone sur piste, boue, pluie et neige. Réglage cliqué sur les deux rendus.
+- **Fluidité** : pas de baisse mesurée sous la pluie et dans la boue. PC : 74 à 77 images/s. Rendu téléphone sur PC : 107 à 112. Au premier passage, des gels d'une demi-seconde apparaissent, avec ou sans ce changement.
+- **Nomade à 32°** : ce n'était pas un défaut. Il monte 38° sur un plan et 43° sur la vraie colline ; l'ancien essai l'envoyait contre une paroi de 55°.
+- **Pas fait** : remorques et charges lourdes, car aucun véhicule ne tracte de remorque aujourd'hui.
+- **Pas vérifié** : sons à l'oreille, vrai iPhone et manette (mis de côté).
+- **À savoir** : la Descente de la Couronne est plus difficile : environ 12 s de plus pour les premiers, et une voiture s'y accroche encore dans un virage. Le verglas vient de `World.verglas` (zone Monde) : le déplacer change la conduite.
+
 ## 29/12/2026 : revue des 48 véhicules, et des mains qui tiennent vraiment (Livio, B1)
 
 - **Pour le joueur** : Rato serre le volant, le guidon, le manche ou les rênes. Ses doigts se ferment jusqu'au contact, volant tourné compris. Il prend vraiment le levier de vitesses et le frein à main. Sa tête ne traverse plus le toit de la Lame 40, de la Tempest ni de l'Aéro 6. Feux de recul et clignotants marchent. Le train de la Foudre se replie. La nuit, les cadrans se lisent et les boutons n'éblouissent plus.

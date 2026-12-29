@@ -6,7 +6,7 @@ var T := 0.0
 var pil: Array[Dictionary] = []
 func _ready() -> void: _run.call_deferred()
 func _v(id: String, p: Vector3, yaw: float, v0 := 0.0) -> Vehicule:
-	var v := Vehicule.neuf(id); main.add_child(v); main.sol.foyers.append(v); main.sol.force(p); v.poser(p, yaw); v.joueur = true; v.linear_velocity = -v.global_basis.z * v0; v.choc.connect(func(f: float, q: Vector3) -> void: _dit_choc(id, v, f, q); v.set_meta("chocs", v.get_meta("chocs", 0) + 1); v.set_meta("cmax", maxf(v.get_meta("cmax", 0.0), f))); return v
+	var v := Vehicule.neuf(id); main.add_child(v); main.sol.foyers.append(v); main.sol.force(p); v.poser(p, yaw); v.joueur = true; v.aide = Conduite.AIDE_CONTRE[Conduite.pilotage]; v.linear_velocity = -v.global_basis.z * v0; v.choc.connect(func(f: float, q: Vector3) -> void: _dit_choc(id, v, f, q); v.set_meta("chocs", v.get_meta("chocs", 0) + 1); v.set_meta("cmax", maxf(v.get_meta("cmax", 0.0), f))); return v
 func _dit_choc(id: String, v: Vehicule, f: float, q: Vector3) -> void: ## où et contre quoi : les trois premiers chocs de chaque véhicule
 	if v.get_meta("chocs", 0) >= 3: return
 	var L := v.get_colliding_bodies().map(func(o: Node) -> String: return "%s/%s" % [o.get_parent().name, o.name]); print("  choc %s force %.0f en (%.1f, %.1f, %.1f), sol %.1f : %s" % [id, f, q.x, q.y, q.z, World.height(q.x, q.z), L])
@@ -14,6 +14,8 @@ func _att(s: float) -> void: for i in int(s * 120.0): await get_tree().physics_f
 func _fin(v: Vehicule) -> void: main.sol.foyers.erase(v); v.queue_free()
 func _run() -> void:
 	await get_tree().physics_frame; var J: Dictionary = main.vivant.J; var a := Vector3(J.piste.a[0], J.piste.a[1], J.piste.a[2]); var b := Vector3(J.piste.b[0], J.piste.b[1], J.piste.b[2]); var dv := (b - a).normalized(); var yaw := atan2(-dv.x, -dv.z); var t0 := Time.get_ticks_msec()
+	Reseau.init(); Sols.init(); if OS.has_environment("PILOTAGE"): Conduite.pilotage = int(OS.get_environment("PILOTAGE")) # 0 simple, 1 normale, 2 réaliste
+	if quoi.begins_with("modes") or quoi.begins_with("sols") or quoi.begins_with("pente") or quoi.begins_with("saut") or quoi.begins_with("nature"): await EssaiSols.new().lancer(self, quoi); print("durée %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0)); get_tree().quit(); return
 	if "route" in quoi:
 		for id: String in (["mistral", "aurion", "selene", "monoplace"] if quoi == "route" else (["kairos", "titan", "faucon", "lumen"] if quoi == "route2" else ["kryos", "puce", "brutus", "tempest"])):
 			var v := _v(id, a + dv * 60.0 + Vector3(0, 1.0, 0), yaw); await _att(1.2); var y0 := v.global_position.y; var r := {}; var t := 0.0; v.gaz = 1.0; var pos := v.global_position; var ecart := 0.0
