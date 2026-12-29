@@ -5,6 +5,9 @@ import collections, json, os, re
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); D = 'build/controle/'; R = {r['id']: r for r in json.load(open('game/assets/world/roads.json', encoding='utf8'))}
 lire = lambda f: open(D + f + '.txt', encoding='utf8', errors='replace').read().splitlines() if os.path.exists(D + f + '.txt') else []
 nom = lambda i: '%s (`%s`)' % (R[i]['name'], i) if i in R and R[i].get('name') else '`%s`' % i
+ATTENDUS = ('tour', 'gabarit', 'carte', 'trous', 'marches', 'obst', 'terre', 'surface', 'arbres', 'pose', 'riviere', 'villages')
+rates = [k for k in ATTENDUS if not lire(k) or any('Traceback' in l or 'MemoryError' in l for l in lire(k))] # un contrôle arrêté en route (mémoire pleine, erreur) ne vaut pas « zéro défaut »
+if rates: print('CONTRÔLE INCOMPLET : ' + ', '.join(rates) + ' : aucune liste écrite, relancer bash tools/tout_verifier.sh'); raise SystemExit(1)
 L = []; vus = set()
 def note(gravite, route, quoi, x, y, z, detail=''): # un même endroit (25 m) et un même genre de défaut ne comptent qu'une fois
     k = (route, quoi, round(x / 25), round(z / 25))

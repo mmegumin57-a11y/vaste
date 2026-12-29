@@ -15,9 +15,7 @@ def lit(A, x, z, c=2.): n = A.shape[0]; u = np.clip((np.asarray(x) + 4096) / c, 
 RIVE = grille() # distance au bord de la rivière
 for r in ROUTES.values(): # une route d'avant qui enjambe la rivière : un pont, même là où un remblai la barrait
     n_ = [i for i, p in enumerate(r['p']) if len(p) > 3 and not p[3] and p[1] - float(H[int((p[2] + 4096) / 2), int((p[0] + 4096) / 2)]) > 1.5 and RIVE[int((p[2] + 4096) / 4), int((p[0] + 4096) / 4)] < 45]
-    for i in n_: # un point de plus à chaque bout : le tablier repose sur la berge, il ne s'arrête pas au bord du vide
-        for j in (i - 1, i, i + 1):
-            if 0 <= j < len(r['p']) and len(r['p'][j]) > 3 and not r['p'][j][3]: r['p'][j][3] = 'bridge'
+    for i in n_: r['p'][i][3] = 'bridge'
 def eau(x, z): d_, y_, _ = bord(x, z, 4.); return np.where(d_ < 1.5, y_, np.where(LAC[np.clip(((np.asarray(z) + 4096) / 16).astype(int), 0, 511), np.clip(((np.asarray(x) + 4096) / 16).astype(int), 0, 511)], 26., 0.))
 def repere(P, boucle=False): # tangente et droite en chaque point (x, z)
     d = (np.roll(P, -1, 0) - np.roll(P, 1, 0)) if boucle else np.gradient(P, axis=0); t = d / np.maximum(1e-6, np.linalg.norm(d, axis=1))[:, None]; return t, np.stack([-t[:, 1], t[:, 0]], 1)
@@ -74,16 +72,17 @@ def genres(P, y, larg, boucle=False, tunnels=True, haut=6.): # '' au sol, 'bridg
             i = j + 1
     serie(0, 45); serie(2, 85); serie(1, 24)
     return np.array(['', 'bridge', 'tunnel'])[k]
-D1 = np.full((M, M), 999., np.float32); Y1 = np.zeros((M, M), np.float32); CS = np.zeros((M, M), np.float32); FS = np.zeros((M, M), np.float32); CAP = np.full((M, M), 9e3, np.float32); AU = None
+D1 = np.full((M, M), 999., np.float32); Y1 = np.zeros((M, M), np.float32); CS = np.zeros((M, M), np.float32); FS = np.zeros((M, M), np.float32); CAP = np.full((M, M), 9e3, np.float32); PO = np.full((M, M), 64, np.float32); AU = None
 def terrasser(P3, K, larg, deblai=.95, remblai=.55, R=64, acc=2.2): # note, autour des parties posées au sol, la distance au bord et l'altitude de la chaussée ; talus() taille ensuite le relief
     for a, b, k, k2 in zip(P3[:-1], P3[1:], K[:-1], K[1:]):
         if k == 'tunnel' and k2 == 'tunnel': continue
         if k2 == 'tunnel': k2 = k # jusqu'au pied de l'entrée du tunnel
         elif k == 'tunnel': k = k2
-        pont_ = bool(k and k2); q = (36 if pont_ else R) + larg / 2; i0, i1 = [int(np.clip((v + 4096) // 2, 0, M - 1)) for v in (min(a[0], b[0]) - q, max(a[0], b[0]) + q + 2)]; j0, j1 = [int(np.clip((v + 4096) // 2, 0, M - 1)) for v in (min(a[2], b[2]) - q, max(a[2], b[2]) + q + 2)]; X, Z = np.arange(i0, i1)[None] * 2. - 4096, np.arange(j0, j1)[:, None] * 2. - 4096; dx, dz = b[0] - a[0], b[2] - a[2]; t = np.clip(((X - a[0]) * dx + (Z - a[2]) * dz) / (dx * dx + dz * dz + 1e-9), 0, 1)
+        pont_ = bool(k and k2); q = (36 if pont_ else R) + larg / 2 + acc; i0, i1 = [int(np.clip((v + 4096) // 2, 0, M - 1)) for v in (min(a[0], b[0]) - q, max(a[0], b[0]) + q + 2)]; j0, j1 = [int(np.clip((v + 4096) // 2, 0, M - 1)) for v in (min(a[2], b[2]) - q, max(a[2], b[2]) + q + 2)]; X, Z = np.arange(i0, i1)[None] * 2. - 4096, np.arange(j0, j1)[:, None] * 2. - 4096; dx, dz = b[0] - a[0], b[2] - a[2]; t = np.clip(((X - a[0]) * dx + (Z - a[2]) * dz) / (dx * dx + dz * dz + 1e-9), 0, 1)
         d = np.hypot(X - a[0] - dx * t, Z - a[2] - dz * t) - larg / 2 - acc; s = np.s_[j0:j1, i0:i1]
         if pont_: CAP[s] = np.minimum(CAP[s], np.where(d < 34, a[1] + (b[1] - a[1]) * t - .25 + .95 * np.maximum(0, d), 9e3)); continue # sous un pont, rien n'est remblayé, mais la colline ne dépasse pas du tablier
-        m = d < D1[s]; D1[s] = np.where(m, d, D1[s]); Y1[s] = np.where(m, a[1] + (b[1] - a[1]) * t, Y1[s]); CS[s] = np.where(m, deblai, CS[s]); FS[s] = np.where(m, remblai, FS[s])
+        m = (d < D1[s]) & (d < R); PO[s] = np.where(m, R, PO[s]); D1[s] = np.where(m, d, D1[s]); # PO : portée du terrassement ; le talus rejoint le sol avant elle, sinon il laisse un mur droit au bord du carré calculé
+        Y1[s] = np.where(m, a[1] + (b[1] - a[1]) * t, Y1[s]); CS[s] = np.where(m, deblai, CS[s]); FS[s] = np.where(m, remblai, FS[s])
 def talus(): # déblais et remblais en pente, avec un peu de relief ; les routes et les bâtiments existants gardent leur sol
     global H
     n = 0
@@ -91,7 +90,7 @@ def talus(): # déblais et remblais en pente, avec un peu de relief ; les routes
         for i in range(0, M, 512):
             s = np.s_[j:j + 512, i:i + 512]; d = D1[s]
             if not ((d < 60).any() or (CAP[s] < 8e3).any()): continue
-            X, Z = np.meshgrid(np.arange(i, i + 512) * 2. - 4096, np.arange(j, j + 512) * 2. - 4096); h = H[s]; e = np.maximum(0, d); g = e * (1 + .35 * fbm(X / 23, Z / 23, 3, 61)); ha = Y1[s] - .15 + CS[s] * g * (.75 + .25 * ss(0, 16, e)); ba = Y1[s] - .15 - FS[s] * g; n_ = np.where(d < 60, np.clip(h, np.minimum(ba, ha), ha), h); n2 = np.minimum(h, CAP[s]); lib = ss(3, 14, np.minimum(lit(DO, X.ravel(), Z.ravel(), 4.), AU[s].ravel() if AU is not None else 99)).reshape(X.shape); f = ss(60, 44, e); ri_ = lit(RIVE, X.ravel(), Z.ravel(), 4.).reshape(X.shape); f = np.where(n_ > h, f * ss(-1.5, 3, ri_), f); g_ = h + (n_ - h) * lib * f; # aucun remblai dans la rivière
+            X, Z = np.meshgrid(np.arange(i, i + 512) * 2. - 4096, np.arange(j, j + 512) * 2. - 4096); h = H[s]; e = np.maximum(0, d); g = e * (1 + .35 * fbm(X / 23, Z / 23, 3, 61)); ha = Y1[s] - .15 + CS[s] * g * (.75 + .25 * ss(0, 16, e)); ba = Y1[s] - .15 - FS[s] * g; po = PO[s]; n_ = np.where(d < po, np.clip(h, np.minimum(ba, ha), ha), h); n2 = np.minimum(h, CAP[s]); lib = ss(3, 14, np.minimum(lit(DO, X.ravel(), Z.ravel(), 4.), AU[s].ravel() if AU is not None else 99)).reshape(X.shape); f = np.where(po > 60, ss(60, 44, e), ss(0, 1, (po * .93 - e) / (po * .58))); ri_ = lit(RIVE, X.ravel(), Z.ravel(), 4.).reshape(X.shape); f = np.where(n_ > h, f * ss(-1.5, 3, ri_), f); g_ = h + (n_ - h) * lib * f; # aucun remblai dans la rivière
             g_ = np.where(n2 < h, np.minimum(g_, h + (n2 - h) * lib), g_); m = np.abs(g_ - h) > .05; H[s] = g_; NEUF[s] |= m.astype(np.uint8); n += m.sum()
     log('terrassements : %.2f km²' % (n * 4e-6))
 def route(id, nom, t, w, P3, K, **k): L.append(dict(id=id, name=nom, t=t, w=w, p=[[round(float(v), 2) for v in p] + [str(q)] for p, q in zip(P3, K)], v3=1, voie=1, **k)); ROUTES[id] = L[-1]

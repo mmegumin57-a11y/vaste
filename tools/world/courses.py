@@ -192,6 +192,6 @@ for i, s in S.items():
     print(f"{i:9s} {g:5s} {'boucle' if b else 'sprint'} {L:6.0f} m, {n} points, virage mini {1 / max(np.abs(rayon(Q, b)).max(), 1e-6):5.0f} m, {len(pan)} chevrons, {len(fre)} panneaux, {len(por)} portiques, {len(s['bar'])} barrières")
 json.dump(O, open(W + 'courses.json', 'w'), separators=(',', ':')); print('courses.json', os.path.getsize(W + 'courses.json') // 1024, 'Ko')
 from PIL import Image, ImageDraw
-I = Image.open('build/course_plan.png').convert('RGB'); d = ImageDraw.Draw(I); f = 1500 / 8192; col = [(255, 60, 60), (60, 255, 90), (90, 200, 255), (255, 230, 60), (255, 120, 255), (255, 160, 40)]
+I = Image.open('build/course_plan.png').convert('RGB') if os.path.exists('build/course_plan.png') else Image.new('RGB', (1500, 1500), (30, 34, 40)); d = ImageDraw.Draw(I); f = 1500 / 8192; col = [(255, 60, 60), (60, 255, 90), (90, 200, 255), (255, 230, 60), (255, 120, 255), (255, 160, 40)]
 for k, (i, o) in enumerate(O.items()): p = np.array(o['p']).reshape(-1, 3) / 100; d.line([((x + 4096) * f, (z + 4096) * f) for x, y, z in p], fill=col[k % 6], width=3); q = p[o['d']]; d.text(((q[0] + 4096) * f + 6, (q[2] + 4096) * f), i, fill=(255, 255, 255)); d.ellipse([(q[0] + 4096) * f - 4, (q[2] + 4096) * f - 4, (q[0] + 4096) * f + 4, (q[2] + 4096) * f + 4], fill=(255, 255, 255))
 I.save('build/courses.png')
