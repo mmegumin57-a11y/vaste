@@ -109,7 +109,7 @@ func _collection() -> void: ## d'autres véhicules possédés : l'un levé sur l
 	for m: Node in expo: m.queue_free()
 	expo.clear(); var L: Array = Sauve.d.poss.keys().filter(func(v: String) -> bool: return v != id and v != Sauve.d.actif and Catalogue.fiche(v).genre == "voiture" and float(Modele.data()[v].l) < 5.0 and float(Modele.data()[v].la) < 2.12); L.sort_custom(func(x: String, y: String) -> bool: return Catalogue.fiche(x).etoiles > Catalogue.fiche(y).etoiles)
 	for i in mini(L.size(), 2 if World.hq else 1):
-		var P: Array = [PONT, PLACE][i]; var m := Modele.neuf(L[i], 1); Sauve.habiller(m, L[i]); add_child(m); m.position = P[0]; m.rotation.y = P[1] + (PI if i == 1 else 0.0); m.visible = not gros; expo.append(m)
+		var P: Array = [PONT, PLACE][i]; var m := Modele.neuf(L[i], 1); Sauve.habiller(m, L[i]); add_child(m); m.assiette(); m.position = P[0]; m.rotation.y = P[1] + (PI if i == 1 else 0.0); m.visible = not gros; expo.append(m)
 	_sol()
 var gros := false # véhicule trop long pour laisser le pont et les objets autour
 func _sol() -> void: ## ombre des voitures et néon sur le sol
@@ -123,7 +123,7 @@ func montrer(v: String, silhouette := false) -> void:
 	if modele and id == v and not silhouette: Sauve.habiller(modele, v); _poser(); _sol(); return
 	if modele: modele.queue_free()
 	if not silhouette and id != "": yaw = PI - 0.62
-	id = v; k_capot = 0.0; modele = Modele.neuf(v); plateau.add_child(modele); modele.repos(1.0); Sauve.habiller(modele, v); _poser(); modele.feu = 1.0; modele.mat.set_shader_parameter("phares", 0.55); if not silhouette: modele.scale = Vector3.ONE * 0.985; var t := modele.create_tween(); t.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(modele, "scale", Vector3.ONE, 0.35)
+	id = v; k_capot = 0.0; modele = Modele.neuf(v); plateau.add_child(modele); modele.repos(1.0); modele.assiette(); Sauve.habiller(modele, v); _poser(); modele.feu = 1.0; modele.mat.set_shader_parameter("phares", 0.55); if not silhouette: modele.scale = Vector3.ONE * 0.985; var t := modele.create_tween(); t.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(modele, "scale", Vector3.ONE, 0.35)
 	_sol(); if not plan.is_empty(): cadrer(plan.n)
 func _poser() -> void: modele.position = Vector3(0, SOL_Y + _garde(id) + Modele.hauteur(id, modele.perso), 1.75 if Catalogue.fiche(id).genre == "attelage" else 0.0) # l'attelage est centré entre le char et les motos
 func essayer(p: Dictionary) -> void: modele.equiper(p); _poser() ## pièce essayée avant l'achat

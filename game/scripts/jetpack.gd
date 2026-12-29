@@ -50,7 +50,8 @@ func tenir(c: Perso, dt: float) -> void:
 	if au_sol: c.anim = "vol" if glis > 0.5 else ("course" if pas > 4.2 else ("marche" if pas > 0.35 else "attente")); c.vit = pas; c.param = {"couche": 0.0, "sol": 1.0, "fl": arrivee}
 	else: c.anim = "vol"; c.vit = 0.0; c.param = {"couche": clampf(pen / 1.35, -0.6, 1.0), "sol": approche, "fl": 0.0, "dir": rou}
 	c.position.y = -0.16 * sin(PI * minf(arrivee, 1.0)) * float(au_sol)
-	var D: Dictionary = v.d; for s: float in [-1.0, 1.0]: var q := dos * p3([s * float(D.main[0]), D.main[1], D.main[2]]); c.cibles["mainD" if s > 0.0 else "mainG"] = (q - c.position) / c.scale.x
+	var D: Dictionary = v.d; for s: float in [-1.0, 1.0]:
+		var q := dos * p3([s * float(D.main[0]), D.main[1], D.main[2]]); c.cibles["mainD" if s > 0.0 else "mainG"] = (q - c.position) / c.scale.x; var pr: Array = Modele.prise(v.id).get("D" if s > 0.0 else "G", []); if c.os and pr.size() > 0: c.tenir("mainD" if s > 0.0 else "mainG", [q.x, q.y, q.z] + pr.slice(3), Basis.IDENTITY); c.prises["mainD" if s > 0.0 else "mainG"][0] = dos.basis.orthonormalized() * Vector3(pr[3], pr[4], pr[5])
 	if au_sol and arrivee > 0.02 and pas < 0.4: for s: float in [-1.0, 1.0]: c.cibles["piedD" if s > 0.0 else "piedG"] = Vector3(s * 0.12, 0.09 - c.position.y, 0.0)
 	else: c.cibles.erase("piedD"); c.cibles.erase("piedG")
 var dos := Transform3D.IDENTITY # place du sac dans le repère du corps

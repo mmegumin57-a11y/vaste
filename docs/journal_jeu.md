@@ -2,6 +2,16 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 29/12/2026 : revue des 48 véhicules, et des mains qui tiennent vraiment (Livio, B1)
+
+- **Pour le joueur** : Rato serre le volant, le guidon, le manche ou les rênes. Ses doigts se ferment jusqu'au contact, volant tourné compris. Il prend vraiment le levier de vitesses et le frein à main. Sa tête ne traverse plus le toit de la Lame 40, de la Tempest ni de l'Aéro 6. Feux de recul et clignotants marchent. Le train de la Foudre se replie. La nuit, les cadrans se lisent et les boutons n'éblouissent plus.
+- **Les fiches** : [VEHICULES.md](VEHICULES.md), une ligne par véhicule.
+- **Fait** : `prises.py` relève la commande tenue par chaque main (`prises.json`), `perso.gd` aligne la main (`_tenue`), `os_rato.gd` ferme les doigts (`_contact`), `auvolant.gd` suit la forme de la jante (`bord`). `feux.py` relève la place des feux (`feux.json`).
+- **Vérifié** : 48 véhicules mesurés, sur PC et en rendu téléphone : la main est à moins de 1 cm de sa commande. Tête mesurée droite, à gauche et à droite. Volant tourné en images sur 8 véhicules, vitesses et frein à main sur 4 voitures. Montée et descente sur 2 véhicules. Physique `route route2 route3 air eau bosse`.
+- **Fluidité** : pareille sur PC (environ 125 images/s dehors, 110 au volant). En rendu téléphone sur PC, environ 181 images/s contre 187 avant, soit 0,2 ms de plus par image.
+- **Pas vérifié** : vrai iPhone et manette, mis de côté pour l'instant.
+- **À savoir** : à relancer après un changement de volant, de guidon ou de manche : `prises.py`. La nuit, les passants tout près des phares paraissent trop clairs : vu, pas traité.
+
 ## 28/12/2026 : Rato vit au volant (D4)
 
 - **Pour le joueur** : Rato regarde dans le virage, vers ses voisins et ses rétroviseurs, et par-dessus l'épaule en marche arrière. Ses mains suivent le volant et le reprennent, sa main droite passe les vitesses au levier, ses pieds sont sur les pédales. Son corps encaisse freinages, virages et bosses. Il se crispe environ une demi-seconde avant un choc, puis il est sonné. Il réagit au froid, à la pluie, à la musique, à la victoire, à la défaite et à un accrochage. À l'arrêt, il s'occupe. À moto, il pose un pied.

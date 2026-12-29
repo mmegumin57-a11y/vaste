@@ -87,7 +87,7 @@ func _prendre_corps() -> void: ## le corps de Rato passe dans le repère du véh
 func _rendre_corps() -> void:
 	if p.get_parent() != j: p.get_parent().remove_child(p); j.add_child(p)
 	p.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT; j.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT
-	p.scale = Vector3.ONE; p.position = Vector3.ZERO; p.rotation = Vector3(0, j.cap, 0); p.cibles = {}; p.queue = ""; p.anim = "attente"; if p.os: p.os.prise = NAN
+	p.scale = Vector3.ONE; p.position = Vector3.ZERO; p.rotation = Vector3(0, j.cap, 0); p.cibles = {}; p.prises = {}; p.queue = ""; p.anim = "attente"; if p.os: p.os.prise = NAN
 	if is_instance_valid(jeu.cond): jeu.cond.visible = true
 func _bassin(c: Perso) -> Vector3: return c.position + c.basis * (c.J[0] + c.T)
 func _pieds(c: Perso) -> Array: var G := Pose.globales(c.J, c.par, c.R, c.T); return [c.transform * G[13].origin - Vector3(0, 0.088, 0), c.transform * G[16].origin - Vector3(0, 0.088, 0)]
@@ -241,7 +241,7 @@ func _poser(dt: float) -> void:
 	for g in 2:
 		var f := _suivre(pied[g], x); var F := Quaternion(Vector3.UP, float(f[1]) - cap); var ta := I * ((f[0] as Vector3) + Vector3(0, 0.088, 0)); var an := clampf(float(f[2]) * 3.0, 0.0, 0.5)
 		Pose.ik(p.J, p.par, Q, Vector3.ZERO, 11 + 3 * g, ta, (F * Vector3((2 * g - 1) * 0.16, 0.0, -1.0) + Vector3(0, 0.45, -0.3)).normalized(), F * Quaternion(Vector3.RIGHT, -an))
-	p.cibles = {}
+	p.cibles = {}; p.prises = {}
 	for g in 2:
 		var m := _prise(main_[g], x, kp); var w: float = m[1]; if w <= 0.01: continue
 		var ep := p._epaule(Q, Vector3.ZERO, 5 + 3 * g); var ci: Vector3 = I * (m[0] as Vector3); var dist := ep.distance_to(ci); w *= smoothstep(1.02, 0.72, dist); if w <= 0.01: continue # hors de portée : le bras ne s'étire pas

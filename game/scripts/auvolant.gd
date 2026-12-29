@@ -15,7 +15,7 @@ var sonne := 0.0; var colere := 0.0; var froid := 0.0; var joie := 0.0; var tris
 var rap := 1; var t_lev := 0.0; var une_main := 0.0
 var geste := ""; var tg := 0.0; var dg := 1.0; var t_rien := 6.0 # petit geste libre en cours
 var pris := [0.0, 0.0]; var rep := [-1.0, -1.0]; var de := [0.0, 0.0] # volant : angle tenu par chaque main (par rapport à sa place), reprise en cours, angle de départ
-var w := [0.0, 0.0]; var but := [Vector3.ZERO, Vector3.ZERO]; var pied := 0.0
+var w := [0.0, 0.0]; var but := [Vector3.ZERO, Vector3.ZERO]; var pied := 0.0; var dern: Array = [null, null] # levier que chaque main tient ou vient de lâcher
 var rng := RandomNumberGenerator.new()
 func _init(j: Jeu) -> void: jeu = j; rng.randomize(); j.courses.terminee.connect(_fini)
 func _fini(p: int) -> void:
@@ -28,14 +28,28 @@ func remise(o: Vehicule) -> void: ## il change de véhicule
 var deco: Node3D = null; var dvol: Node3D; var dmat: ShaderMaterial; var ang_ := 0.0; var t_deco := 0.0
 func _decor(o: Vehicule) -> void: ## vue de l'extérieur, la voiture conduite reçoit la vraie planche de bord, son levier et un volant qui tourne
 	if is_instance_valid(deco): deco.queue_free(); var a: Variant = deco.get_meta("v"); if is_instance_valid(a) and (a as Vehicule).m: (a as Vehicule).m.mat.set_shader_parameter("planche", 0.0)
-	deco = null; if not o.d.has("volant") or o.eng: return
+	deco = null; var manche: bool = o.id in ["foudre", "martinet"]; if (not o.d.has("volant") and not manche) or o.eng: return # manche visible à travers la verrière
 	deco = Node3D.new(); deco.set_meta("v", o); o.m.corps.add_child(deco); dmat = o.m.mat.duplicate(); ang_ = 0.0; for q: Array in [["nbosses", 0], ["ouvert", 0], ["garde", 0], ["dedans", 1.0], ["fp", 0.0], ["planche", 0.0], ["car_", load("res://assets/ui/car.png")]]: dmat.set_shader_parameter(q[0], q[1])
+	if manche: _manches(o); dvol = null; return
 	_piece("k_" + o.id, deco); if FileAccess.file_exists("res://assets/models/u_%s.vmsh" % o.id): _piece("u_" + o.id, deco)
 	dvol = Node3D.new(); dvol.position = Embarque.v3(o.d.volant.p); deco.add_child(dvol); _piece(o.d.volant.m, dvol)
 func _piece(n: String, p: Node3D) -> void: var i := MeshInstance3D.new(); i.mesh = Vmsh.load_mesh(n); i.material_override = dmat; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; p.add_child(i)
+static var man_ := {}
+func _manches(o: Vehicule) -> void: ## seulement les manches de la cabine détaillée : le reste dépasserait du fuselage
+	if not man_.has(o.id):
+		var m := Vmsh.load_mesh("k_" + o.id); var r := ArrayMesh.new(); var B: Array[AABB] = []
+		for q: Array in Modele.prise(o.id).values(): B.append(AABB(Vector3(q[0] - 0.05, q[1] - 0.24, q[2] - 0.08), Vector3(0.10, 0.36, 0.16)))
+		for s in m.get_surface_count():
+			var a := m.surface_get_arrays(s); var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var g := PackedInt32Array()
+			for t in range(0, ix.size(), 3):
+				for b in B:
+					if b.has_point(V[ix[t]]) and b.has_point(V[ix[t + 1]]) and b.has_point(V[ix[t + 2]]): g.append_array([ix[t], ix[t + 1], ix[t + 2]]); break
+			if not g.is_empty(): a[Mesh.ARRAY_INDEX] = g; r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		man_[o.id] = r
+	var i := MeshInstance3D.new(); i.mesh = man_[o.id]; i.material_override = dmat; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; deco.add_child(i)
 func _planche(dt: float, fp: bool) -> void:
-	var on: bool = not fp and not jeu.emb.geste(); if deco.visible != on or t_deco == 0.0: deco.visible = on; v.m.mat.set_shader_parameter("planche", float(on))
-	ang_ = lerpf(ang_, clampf(-v.braq * lerpf(3.4, 7.0, clampf(absf(v.vit) / 60.0, 0.0, 1.0)), -1.75, 1.75), 1.0 - exp(-dt * 14.0)); dvol.basis = Basis(Vector3.RIGHT, -float(v.d.volant.t)) * Basis(Vector3.BACK, ang_ * (0.8 if v.d.volant.y else 1.0))
+	var on: bool = not fp and not jeu.emb.geste(); if deco.visible != on or t_deco == 0.0: deco.visible = on; if dvol: v.m.mat.set_shader_parameter("planche", float(on))
+	if dvol: ang_ = lerpf(ang_, clampf(-v.braq * lerpf(3.4, 7.0, clampf(absf(v.vit) / 60.0, 0.0, 1.0)), -1.75, 1.75), 1.0 - exp(-dt * 14.0)); if dvol: dvol.basis = Basis(Vector3.RIGHT, -float(v.d.volant.t)) * Basis(Vector3.BACK, ang_ * (0.8 if v.d.volant.y else 1.0))
 	t_deco -= dt; if t_deco <= 0.0: t_deco = 0.14; for q: String in ["phares", "feux", "frein", "cadran"]: dmat.set_shader_parameter(q, v.m.mat.get_shader_parameter(q))
 func choc(q: float) -> void: ## force ressentie ; appelé par jeu.gd
 	if v == null: return
@@ -125,9 +139,16 @@ func _coup_oeil(B: Basis, s: float) -> void: ## un voisin, un rétroviseur, le p
 	if s < 1.0: e = [Vector2(rng.randf_range(-0.9, 0.9), rng.randf_range(-0.10, 0.18)), rng.randf_range(0.9, 2.2)]
 	coup_.o = e[0]; coup_.d = e[1]; coup_.att = float(e[1]) + (rng.randf_range(1.2, 3.0) if s < 1.0 else rng.randf_range(4.0, 8.0))
 # --- mains ---
+static func place(q: Dictionary) -> float: return deg_to_rad(float(q.a) if q.y else maxf(float(q.a), 24.0)) ## angle des mains : au-dessus des branches
+static func jante(q: Dictionary, s: float, a: float) -> Array: ## point de la jante, axe vers le pouce et rayon
+	var th := a if s > 0.0 else PI - a; var u := bord(q, th); return [float(q.p[0]) + u[0].x, float(q.p[1]) + u[0].y, float(q.p[2]), s * u[1].x, s * u[1].y, 0.0, q.b]
+static func bord(q: Dictionary, th: float) -> Array[Vector2]: ## point de la jante à l'angle th du volant et sa tangente : certains volants ont un bas ou des côtés plats
+	var F: Array = Modele.prise(q.m).get("r", []); if F.is_empty() or q.y: return [Vector2.from_angle(th) * float(q.r), Vector2.from_angle(th).orthogonal() * -1.0]
+	var P := func(t: float) -> Vector2: var x := fposmod(t, TAU) / TAU * F.size(); var i := int(x) % F.size(); return Vector2.from_angle(t) * lerpf(F[i], F[(i + 1) % F.size()], x - floorf(x))
+	return [P.call(th), ((P.call(th + 0.12) as Vector2) - (P.call(th - 0.12) as Vector2)).normalized()]
 func _loc(p: Vector3) -> Vector3: return (p - c.position) / c.scale.x # du véhicule au personnage
 func _volant(a: Array[Vector3], dt: float) -> void: ## chaque main suit la jante, puis lâche et la reprend plus loin : on ne croise jamais les bras
-	var q: Dictionary = v.d.volant; var hab := jeu.cam.hab if jeu.dedans and is_instance_valid(jeu.cam.hab) and jeu.cam.hab.vol else null; var ang: float = (hab.ang if hab else ang_) * (0.8 if q.y else 1.0); var B := Basis(Vector3.RIGHT, -float(q.t)); var r: float = q.r; var a0 := deg_to_rad(q.a)
+	var q: Dictionary = v.d.volant; var hab := jeu.cam.hab if jeu.dedans and is_instance_valid(jeu.cam.hab) and jeu.cam.hab.vol else null; var ang: float = (hab.ang if hab else ang_) * (0.8 if q.y else 1.0); var B := Basis(Vector3.RIGHT, -float(q.t)); var a0 := place(q)
 	for g in 2:
 		var s := 2.0 * g - 1.0; var dep: float = ang - pris[g] # écart entre la main et sa place de repos
 		if rep[g] < 0.0 and rep[1 - g] < 0.0 and absf(dep) > 0.95 and not q.y: rep[g] = 0.0; de[g] = dep
@@ -135,16 +156,16 @@ func _volant(a: Array[Vector3], dt: float) -> void: ## chaque main suit la jante
 		if rep[g] >= 0.0: rep[g] += dt / 0.24; var u: float = minf(rep[g], 1.0); u = u * u * (3.0 - 2.0 * u); dep = lerpf(de[g], 0.0 - signf(de[g]) * 0.30, u); le = sin(u * PI) * 0.055; if rep[g] >= 1.0: rep[g] = -1.0; pris[g] = ang - dep
 		elif absf(ang) < 0.10 and absf(dep) > 0.12 and rep[1 - g] < 0.0: pris[g] = lerpf(pris[g], ang, 1.0 - exp(-dt * 5.0)); dep = ang - pris[g]
 		if g == 1 and une_main > 0.0: dep += une_main * 1.05
-		a[g] = _loc(Embarque.v3(q.p) + B * (Basis(Vector3.BACK, dep) * Vector3(s * cos(a0) * r, sin(a0) * r, 0.03 + le)))
+		var th := (a0 if g == 1 else PI - a0) + dep - ang; var u := bord(q, th); var R := Basis(Vector3.BACK, ang); a[g] = _loc(Embarque.v3(q.p) + B * (R * Vector3(u[0].x, u[0].y, le))); var n: String = ["mainG", "mainD"][g]; if c.prises.has(n): c.prises[n] = [B * (R * Vector3(s * u[1].x, s * u[1].y, 0)), float(q.b) / c.scale.x, 1.0 - minf(le / 0.03, 1.0)]
 func _mains(a: Array[Vector3], s: float, dt: float, volant: bool, guidon: bool) -> void:
-	var S := Embarque.v3(v.d.siege); var o: Array = [null, null]; var vit := 8.0; var ferm := [NAN, NAN]; var cx := S.x if not guidon else 0.0; var hp := S.y + (0.0 if not guidon else 0.04) # hanches
+	var S := Embarque.v3(v.d.siege); var o: Array = [null, null]; var vit := 8.0; var ferm := [NAN, NAN]; var bar: Array = [null, null]; var cx := S.x if not guidon else 0.0; var hp := S.y + (0.0 if not guidon else 0.04) # hanches
 	var cote := -1.0 if S.x > 0.05 else 1.0; var gi := 1 if cote > 0.0 else 0 # main du côté du levier
 	t_lev -= dt
 	if volant and not String(v.d.volant.m).split("_")[1] in ["super", "proto", "kart", "course"] and absf(S.x) > 0.2: # levier au plancher
-		var q: Dictionary = v.d.volant; var ut: bool = q.m in ["kv_util", "kv_classic"]; var L := Vector3(0, q.p[1] - (0.13 if ut else 0.16), q.p[2] + 0.218)
+		var pl := Modele.prise(v.id); var lv: Array = pl.get("lev", []); var fm: Array = pl.get("frein", [])
 		if v.rapport != rap: if absf(v.braq) < 0.16 and v.derape < 0.2 and rep[gi] < 0.0: t_lev = 0.62 if t_lev <= 0.0 else maxf(t_lev, 0.36); set_meta("lv", 1.0 if v.rapport % 2 == 0 else -1.0)
-		if v.main > 0.3 and s > 3.0: o[gi] = Vector3(-0.045 * cote, L.y - 0.02 + 0.07 * minf(v.main, 1.0), L.z + 0.20); vit = 17.0; ferm[gi] = 0.95
-		elif t_lev > 0.0: o[gi] = L + Vector3(-0.025 * cote, -0.01, float(get_meta("lv", 1.0)) * 0.045 * smoothstep(0.42, 0.26, t_lev)); vit = 15.0; ferm[gi] = 0.7
+		if v.main > 0.3 and s > 3.0 and fm.size() > 0: o[gi] = Vector3(fm[0], fm[1], fm[2]); vit = 17.0; ferm[gi] = 0.95; bar[gi] = [Vector3(fm[3], fm[4], fm[5]), fm[6], Vector3(cote * 1.6, 0.2, 0)] # la main se pose par-dessus
+		elif t_lev > 0.0 and lv.size() > 0: o[gi] = Vector3(lv[0], lv[1], lv[2] + float(get_meta("lv", 1.0)) * 0.012 * smoothstep(0.42, 0.26, t_lev)); vit = 15.0; ferm[gi] = 0.7; bar[gi] = [Vector3(-cote, 0.25, -0.1).normalized(), lv[3]]
 	rap = v.rapport
 	if v.vit < -0.7 and volant and absf(S.x) > 0.2 and jeu.dedans == false: o[gi] = Vector3(cote * 0.20, S.y + 0.52, S.z + 0.16); ferm[gi] = 0.25; vit = 6.0 # la main sur le dossier d'à côté pour reculer
 	# conduite tranquille : une main en haut du volant, l'autre sur la cuisse
@@ -154,7 +175,13 @@ func _mains(a: Array[Vector3], s: float, dt: float, volant: bool, guidon: bool) 
 	if peur > 0.35: o = [null, null] if geste != "bras" else o; vit = 14.0
 	for g in 2:
 		if o[g] != null: but[g] = (but[g] as Vector3).lerp(o[g], 1.0 - exp(-dt * vit * 1.4)) if w[g] > 0.02 else o[g]
+		if bar[g] != null: dern[g] = bar[g]
+		elif o[g] != null: dern[g] = null
 		w[g] = move_toward(w[g], 1.0 if o[g] != null else 0.0, dt * vit * 0.42); var k: float = w[g]; k = k * k * (3.0 - 2.0 * k); c.lache["mainD" if g == 1 else "mainG"] = k
+		var pn: String = ["mainG", "mainD"][g]
+		if k > 0.0 and c.prises.has(pn): # il lâche la commande, puis serre le levier
+			if k < 0.5 or dern[g] == null: c.prises[pn][2] = minf(c.prises[pn][2], maxf(1.0 - 2.0 * k, 0.0))
+			else: c.prises[pn] = [dern[g][0], float(dern[g][1]) / c.scale.x, 2.0 * k - 1.0] + (dern[g] as Array).slice(2)
 		if k > 0.0: var d := _loc(but[g]); a[g] = a[g].lerp(d, k) + Vector3(0, sin(k * PI) * 0.045, 0); if c.os: c.os.ferm[g] = ferm[g] if k > 0.6 else (0.35 if k > 0.1 else NAN)
 	if c.os and rythme > 0.3: c.os.tape = rythme * _bps() # les doigts battent la mesure
 func _gestes(o: Array, ferm: Array, s: float, cx: float, hp: float, S: Vector3, guidon: bool, dt: float) -> void: ## colère, victoire, froid, et ce qu'on fait quand on attend

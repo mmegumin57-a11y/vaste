@@ -151,7 +151,8 @@ func _asseoir(v: Vehicule, cond_: Perso = null) -> void:
 	var cond := cond_
 	if cond.get_parent(): cond.get_parent().remove_child(cond)
 	cond.queue = ""; v.m.corps.add_child(cond); if v.eng: v.eng.rato = cond; v.eng.asseoir(cond); cond.maj(9.0); return
-	var g := v.genre; var mo: bool = g in ["moto", "quad", "motovolante"] or v.c.son == "jetski"; cond.anim = "moto" if mo else "volant"; var s := v3(v.d.siege); cond.scale = Vector3.ONE * (1.0 if mo or g in ["helico", "bateau"] else 0.92); cond.position = s - Vector3(0, cond.J[0].y * cond.scale.y - (0.10 if mo else 0.06), 0); cond.rotation = Vector3.ZERO; cond.vit = 0.0; cond.cibles = {}; _mains(v, cond); cond.maj(9.0)
+	var g := v.genre; var mo: bool = g in ["moto", "quad", "motovolante"] or v.c.son == "jetski"; cond.anim = "moto" if mo else "volant"; cond.prises = {}; cond.coudes = 0.0 if v.id == "monoplace" else 0.55; if cond.os: cond.os.plie = {"tempest": 1.5, "aero": 0.5, "foudre": 0.3}.get(v.id, 0.0)
+	var s := v3(v.d.siege); cond.scale = Vector3.ONE * (1.0 if mo or g == "helico" or (g == "bateau" and v.id != "lame") else 0.86 if v.id == "tempest" else 0.92); cond.position = s - Vector3(-0.02 if v.id == "tempest" else 0.0, cond.J[0].y * cond.scale.y - (0.10 if mo else 0.06) + (0.025 if v.id == "tempest" else 0.0), 0); cond.rotation = Vector3.ZERO; cond.vit = 0.0; cond.cibles = {}; _mains(v, cond); cond.maj(9.0)
 func _yeux(dt: float) -> void: ## deux-roues, quad, jet-ski : la vue part des yeux de Rato, penché sur son guidon
 	if not dedans or not (cond.anim == "moto" or veh.id == "monoplace") or not is_instance_valid(cam.hab) or veh.eng: return
 	if veh.id == "monoplace": cam.hab.oeil = cond.transform * (cond.sk.get_bone_global_pose(4).origin + Vector3(0, 0.10, -0.10)); return
@@ -169,11 +170,16 @@ func _mains(v: Vehicule, cond_: Perso = null) -> void: ## mains sur le guidon ou
 	var cond: Perso = cond_ if cond_ else self.cond; var d := v.d; var o := cond.position; var k := cond.scale.x; var guidon: bool = v.genre in ["moto", "quad", "motovolante"]
 	for s: float in [-1.0, 1.0]:
 		var n := "mainD" if s > 0.0 else "mainG"
-		if d.has("volant"): var B := Basis(Vector3.RIGHT, -float(d.volant.t)) * Basis(Vector3.BACK, (cam.hab.ang if cond == self.cond and cam.mode == 2 and is_instance_valid(cam.hab) and cam.hab.vol else clampf(-v.braq * 3.2, -1.2, 1.2)) * (0.8 if d.volant.y else 1.0)); var a := deg_to_rad(d.volant.a); var r: float = d.volant.r; cond.cibles[n] = (v3(d.volant.p) + B * Vector3(s * cos(a) * r, sin(a) * r, 0.03) - o) / k
+		if d.has("volant"):
+			var B := Basis(Vector3.RIGHT, -float(d.volant.t)) * Basis(Vector3.BACK, (cam.hab.ang if cond == self.cond and cam.mode == 2 and is_instance_valid(cam.hab) and cam.hab.vol else clampf(-v.braq * 3.2, -1.2, 1.2)) * (0.8 if d.volant.y else 1.0)); var a := AuVolant.place(d.volant); var r: float = d.volant.r
+			if cond.os: cond.tenir(n, AuVolant.jante(d.volant, s, a), B, v3(d.volant.p))
+			else: cond.cibles[n] = (v3(d.volant.p) + B * Vector3(s * cos(a) * r, sin(a) * r, 0.03) - o) / k
 		elif d.has("main"):
 			var m := v3(d.main) if v.id != "ecume" or dedans else Vector3(0.165, 1.03, -0.01); var q := Vector3((0.0 if guidon else o.x) + s * m.x, m.y + 0.03, m.z + 0.03)
+			var pr: Array = Modele.prise("ecume_ext" if v.id == "ecume" and not dedans else v.id).get("D" if s > 0.0 else "G", [])
+			if cond.os and pr.size() > 0: cond.tenir(n, pr, Basis(Vector3(0, 0.92, 0.40).normalized(), -v.braq * 1.1) if d.has("pivot") else Basis.IDENTITY, v3(d.pivot) if d.has("pivot") else Vector3.ZERO); m = Vector3.INF
 			if d.has("pivot"): var pv := v3(d.pivot); q = pv + Basis(Vector3(0, 0.92, 0.40).normalized(), -v.braq * 1.1) * (q - pv)
-			cond.cibles[n] = (q - o) / k
+			if m != Vector3.INF: cond.cibles[n] = (q - o) / k
 		if d.has("volant") and v.id != "monoplace" and v.id != "puce": # pieds sur les pédales : le droit passe de l'accélérateur au frein
 			var S := v3(d.siege); var fr := smoothstep(0.05, 0.4, v.frein) if s > 0.0 else 0.0; var q := Vector3(S.x + (lerpf(0.125, 0.015, fr) if s > 0.0 else -0.115), S.y - (0.09 if v.id == "scarabee" else 0.15) + 0.03 * sin(fr * PI), S.z - 0.62 - (0.035 * maxf(clampf(v.gaz, 0.0, 1.0) * (1.0 - fr), fr * v.frein) if s > 0.0 else 0.0)); cond.cibles["piedD" if s > 0.0 else "piedG"] = (q - o) / k
 		if d.has("pied"): var p := v3(d.pied); cond.cibles["piedD" if s > 0.0 else "piedG"] = (Vector3((0.0 if guidon else o.x) + s * p.x, p.y + 0.07, p.z) - o) / k
