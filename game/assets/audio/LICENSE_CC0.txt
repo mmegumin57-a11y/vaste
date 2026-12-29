@@ -1,0 +1,4 @@
+Sons enregistrés, libres de droits (CC0 1.0), retravaillés par tools/son/libres.py. Tous les autres sons du jeu sont calculés.
+
+brasier.wav : "Fireplace Sound loop", PagDev, https://opengameart.org/content/fireplace-sound-loop
+verre1 à verre3, tole1 à tole3 : "75 CC0 breaking / falling / hit sfx", rubberduck, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx

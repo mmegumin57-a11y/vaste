@@ -12,7 +12,9 @@ func _physics_process(dt: float) -> void:
 	if repos: return
 	v.y -= 9.81 * dt; v *= 1.0 - 0.25 * dt; var p := global_position; q.from = p + Vector3.UP * 0.6; q.to = p + v * dt - Vector3.UP * (ep + 0.05); var h := get_world_3d().direct_space_state.intersect_ray(q); p += v * dt; var sol: float = h.position.y if not h.is_empty() else World.height(p.x, p.z) if World.height(p.x, p.z) > p.y - ep else -1e9
 	if p.y - ep <= sol: # rebond, puis glissade à plat
-		var n: Vector3 = h.normal if not h.is_empty() else Vector3.UP; p.y = sol + ep; var vn := v.dot(n); if vn < 0.0: v -= n * vn * (1.28 if vn < -1.2 else 1.0)
+		var n: Vector3 = h.normal if not h.is_empty() else Vector3.UP; p.y = sol + ep; var vn := v.dot(n)
+		if vn < -1.2 and Sons.I: Sons.I.jouer("tole", clampf(-vn * 0.11, 0.12, 0.7), p, randf_range(1.0, 1.25))
+		if vn < 0.0: v -= n * vn * (1.28 if vn < -1.2 else 1.0)
 		v = v.move_toward(Vector3.ZERO, 6.5 * dt); w *= 1.0 - minf(3.5 * dt, 1.0); var u := global_basis[axe]; if u.y < 0.0: u = -u
 		w += u.cross(n) * 26.0 * dt; if v.length() < 0.25 and w.length() < 0.35 and u.dot(n) > 0.985: repos = true
 	global_position = p; if w.length() > 0.001: global_basis = (Basis(w.normalized(), w.length() * dt) * global_basis).orthonormalized()

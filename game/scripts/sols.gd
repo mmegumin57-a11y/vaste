@@ -16,6 +16,10 @@ const GLACE := 0.40 # adhérence perdue sur une plaque de verglas
 const TASSEE := [0.60, 0.84] # adhérence de la neige tassée des routes de montagne : véhicule de route, tout-terrain
 static var hum := 0.0 # humidité du sol, la même que celle qui fait briller la route
 static var type := 0; static var mu := 1.0; static var res := 0.01; static var mou := 0.0; static var flaque := 0.0; static var neige := 0.0; static var boue := 0.0 # réponse de lire()
+static var taches: Array[Dictionary] = [] # huile au sol : p place, r rayon ; posées par feu.gd
+static func huile(p: Vector3) -> float: ## 0 à 1 : roue dans une flaque d'huile (les gouttes ne comptent pas)
+	var k := 0.0; for t in taches: if t.has("r") and float(t.r) > 0.4: var e: Vector3 = p - t.p; if absf(e.y) < 1.5 and absf(e.x) < 1.6 and absf(e.z) < 1.6: k = maxf(k, smoothstep(float(t.r), float(t.r) * 0.75, Vector2(e.x, e.z).length()))
+	return k
 static var _p := PackedByteArray() # pistes et pavés, par carrés de 4 m
 static var _bio: PackedByteArray; static var _br: PackedByteArray; static var _nb := 512
 static func init() -> void:

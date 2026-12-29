@@ -9,10 +9,12 @@ var it := 0
 var suivis: Array = [] # [véhicule, positions précédentes des roues, chrono]
 var ph: SpotLight3D
 var jeu: Node
+var feu: Feu
 var rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; if not World.hq: N = 420; M = 700
 	mm = _mm(N, "res://shaders/bouffee.gdshader", QuadMesh.new(), 1 << 5); var p := PlaneMesh.new(); p.size = Vector2.ONE; mt = _mm(M, "res://shaders/trace.gdshader", p, 1)
+	feu = Feu.new(self); add_child(feu); feu.pret()
 	ph = SpotLight3D.new(); ph.spot_range = 130.0; ph.spot_angle = 36.0; ph.spot_angle_attenuation = 0.9; ph.spot_attenuation = 0.42; ph.light_energy = 0.0; ph.light_color = Color(1.0, 0.95, 0.86); ph.shadow_enabled = World.hq; ph.shadow_bias = 0.06; ph.light_specular = 0.6; ph.visible = false; add_child(ph); if World.hq: ph.light_projector = _faisceau()
 	if not World.hq: ph.spot_angle = 46.0; ph.spot_angle_attenuation = 5.0; ph.spot_attenuation = 0.30 # pas de projecteur sur téléphone : cône au bord fondu, incliné vers la route
 func _mm(n: int, sh: String, me: Mesh, ly: int) -> MultiMesh:
@@ -108,8 +110,9 @@ func _vehicule(suivi: Array, dt: float) -> void:
 	if tic and v.pousse:
 		var T: Array = v.d.get("tuyeres", [[-0.35, v.d.h * 0.30, v.d.l * 0.5], [0.35, v.d.h * 0.30, v.d.l * 0.5]]) if v.genre != "bateau" else []
 		for a: Array in T: emettre(6, v.global_transform * Vector3(a[0], a[1], a[2]), vel + B.z * 7.0 + _a(0.25), 0.13, 0.30, 0.10, Color(0.35, 0.55, 1.0, 0.9), 0.0, 1.0)
-	if tic and v.degats > 0.35 and v.degats <= 0.55 and v.genre == "voiture" and rng.randf() < 0.22: emettre(0, v.global_transform * Vector3(rng.randf_range(-0.3, 0.3), v.d.h * 0.62, -v.d.l * 0.40), vel * 0.7 + Vector3.UP * 1.0 + _a(0.2), 0.12, 1.1, 1.1, Color(0.90, 0.92, 0.94, 0.26), 0.7) # vapeur du radiateur percé
-	if tic and v.degats > 0.55 and v.moteur_on and rng.randf() < v.degats * 0.35: emettre(0, v.global_transform * Vector3(0, v.d.h * 0.7, -v.d.l * 0.36), vel * 0.7 + Vector3.UP * 1.2 + _a(0.3), 0.25, 1.9, 1.6, Color(0.20, 0.20, 0.21, 0.45 * v.degats), 0.9)
+	if tic and (v.degats > 0.35 or v.fuite > 0.0 or v.brule > 0.0) and v.genre == "voiture" and v.eng == null: feu.maj(v, s, vel)
+	elif tic and v.degats > 0.55 and v.moteur_on and rng.randf() < v.degats * 0.35: emettre(0, v.global_transform * Vector3(0, v.d.h * 0.7, -v.d.l * 0.36), vel * 0.7 + Vector3.UP * 1.2 + _a(0.3), 0.25, 1.9, 1.6, Color(0.20, 0.20, 0.21, 0.45 * v.degats), 0.9)
+	elif feu.suivi.has(v) and float(feu.suivi[v].b) > 0.0: feu.maj(v, s, vel) # réparée : la peinture revient
 func torche(q: Vector3, vise: Vector3, on: bool, dt: float) -> void: ## lampe du plongeur, dans le sens du regard
 	ph.light_energy = lerpf(ph.light_energy, 46.0 * (1.0 if World.hq else 0.14) if on else 0.0, 1.0 - exp(-dt * 8.0)); ph.visible = ph.light_energy > 0.05
 	if ph.visible: ph.global_transform = Transform3D(Basis.looking_at(vise, Vector3.UP if absf(vise.y) < 0.95 else Vector3.RIGHT), q)

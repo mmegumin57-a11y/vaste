@@ -5,9 +5,9 @@ static func clic() -> void: if I: I.jouer("clic", 0.5)
 static func son(n: String, v := 1.0, h := 1.0) -> void: if I: I.jouer(n, v, Vector3.INF, h) ## raccourci pour l'interface
 const D := "res://assets/audio/"
 const FM := [["Automatique", ""], ["Brume FM", "mus_brume"], ["Néon 100", "mus_neon"], ["Horizon", "mus_horizon"], ["Couronne", "mus_couronne"], ["Café Lofi", "mus_lofi"], ["Vitesse", "mus_course"], ["Radio éteinte", "-"]]
-const VAR := {"choc": 3, "heurt": 2, "petarade": 3, "tonnerre": 3, "pas_dur": 3, "pas_herbe": 3, "pas_sable": 3, "pas_neige": 3, "pas_eau": 3} # plusieurs prises
+const VAR := {"choc": 3, "heurt": 2, "verre": 3, "tole": 3, "petarade": 3, "tonnerre": 3, "pas_dur": 3, "pas_herbe": 3, "pas_sable": 3, "pas_neige": 3, "pas_eau": 3} # plusieurs prises
 const BREF := {"klaxon": 0.42, "klaxon2": 0.5, "camion": 0.8, "corne": 1.2} # boucles coupées court
-const REPOS := {"clic": 0.03, "plouf": 0.5, "choc": 0.10, "heurt": 0.09, "verre": 0.6, "petarade": 0.10, "passage": 0.22, "porte_ok": 0.1, "rapport": 0.08, "decharge": 0.25} # écart minimal entre deux
+const REPOS := {"clic": 0.03, "plouf": 0.5, "choc": 0.10, "heurt": 0.09, "verre": 0.6, "tole": 0.16, "petarade": 0.10, "passage": 0.22, "porte_ok": 0.1, "rapport": 0.08, "decharge": 0.25} # écart minimal entre deux
 const ECRAN := ["clic", "page", "ok", "refus", "notif", "credit", "bip", "depart", "victoire", "fin", "porte_ok", "photo", "invocation", "impact", "revele3", "revele4", "revele5", "spot", "ovation", "etoile", "comete"]
 const FORCE := {"elec": 0.55, "jet": 0.95, "reac": 0.75, "heli": 0.9, "f1": 0.85, "kart": 0.75, "scoot": 0.7, "helice": 0.9, "l4": 0.85, "diesel": 0.85, "ovni": 0.6, "marche": 0.7}
 const COURSE := {"nuit": "mus_neon", "ciel": "mus_horizon", "regate": "mus_horizon", "lianes": "mus_horizon", "royale": "mus_couronne", "couronne": "mus_couronne", "brumes": "mus_horizon", "selene": "mus_couronne"}
@@ -42,7 +42,7 @@ func _ready() -> void:
 	for i in 7: var p := AudioStreamPlayer.new(); p.bus = "Moteurs"; add_child(p); M.append(p)
 	for i in 6 if hq else 3: var x := Voix.new(); x.p = _p3("Moteurs"); voix.append(x)
 	for i in 2: var p := AudioStreamPlayer.new(); p.bus = "Musique"; add_child(p); mus.append(p)
-	for n in ["clic", "porte", "rapport", "decharge", "demarre", "klaxon", "choc1", "choc2", "choc3", "heurt1", "heurt2", "verre", "plouf", "passage", "bip", "depart", "pneu_cri", "pneu_roule", "vent", "nitro"]: flux(n)
+	for n in ["clic", "porte", "rapport", "decharge", "demarre", "klaxon", "choc1", "choc2", "choc3", "heurt1", "heurt2", "verre1", "verre2", "verre3", "tole1", "tole2", "tole3", "plouf", "passage", "bip", "depart", "pneu_cri", "pneu_roule", "vent", "nitro"]: flux(n)
 	var r: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/river.json")); var l: Array = r.p[int(r.lip)]; chute = Vector3(l[0], l[1] - 20.0, l[2])
 	jeu.main.meteo.tonnerre = func() -> void: var d := randf_range(0.5, 4.5); await get_tree().create_timer(d).timeout; jouer("tonnerre", clampf(1.15 - d * 0.17, 0.3, 1.0))
 func _p3(b: String) -> AudioStreamPlayer3D:
@@ -76,6 +76,7 @@ func choc(f: float, p: Vector3, v: Vehicule) -> void: ## appelé par la physique
 	if f > 3.2:
 		jouer("choc", clampf(0.45 + f * 0.05, 0.0, 1.0), p, randf_range(0.92, 1.08) - minf(f * 0.008, 0.12))
 		if f > 6.5 and v.genre in ["voiture", "avion", "helico"]: jouer("verre", 0.6, p, randf_range(0.9, 1.1))
+		if f > 11.0 and v.genre != "marche": jouer("tole", clampf(0.2 + f * 0.018, 0.0, 0.85), p, randf_range(0.85, 1.05)) # la tôle qui plie et les pièces qui lâchent
 	elif f > 1.0: jouer("heurt", clampf(0.25 + f * 0.18, 0.0, 0.9), p, randf_range(0.9, 1.12))
 func _b(n: String, v: float, h := 1.0) -> void: ## volume voulu d'une boucle pour cette image
 	if not B.has(n):
@@ -87,6 +88,7 @@ func _m_process(dt: float) -> void:
 	if jeu == null or jeu.cam == null: return
 	tt += dt; tv -= dt; te -= dt; var m := jeu.menu; var muet: bool = m.dans or get_tree().paused; monde = move_toward(monde, 0.0 if muet else (0.75 if m.page == "titre" else 1.0), dt * (4.0 if muet else 1.6)); AudioServer.set_bus_volume_linear(AudioServer.get_bus_index("Monde"), maxf(monde * monde * 0.84, 0.0001))
 	for n: String in B: B[n][2] = 0.0
+	if Feu.I and Feu.I.pres > 0.02: _b("brasier", clampf(Feu.I.pres * 0.85, 0.0, 0.8))
 	if te < 0.0: te = 0.35; _lieu()
 	var v: Vehicule = jeu.veh if is_instance_valid(jeu.veh) else null; _moteur(v, dt); _route(v, dt); _nature(v)
 	if v and jeu.libre and Input.is_action_pressed("klaxon"): _b("corne" if v.genre in ["bateau", "sousmarin"] else ("camion" if v.id in ["bucheron", "atlas", "livreur", "bus", "camion"] else ("klaxon2" if v.c.etoiles >= 4 else "klaxon")), 0.55)

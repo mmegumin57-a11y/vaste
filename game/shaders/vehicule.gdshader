@@ -39,6 +39,7 @@ uniform sampler2D plaques : source_color, filter_linear_mipmap_anisotropic, repe
 uniform int plaque = 3; // numéro de plaque, 0 à 15
 uniform float retro_on = 0.0;
 uniform vec4 cadran = vec4(0.0); // vitesse km/h, régime 0..1, rapport, éclat
+uniform vec4 foyer = vec4(0.0); // moteur qui a brûlé : place, puis noirci de 0 à 1
 uniform vec4 casse = vec4(0.0); // phares avant gauche, avant droit, feux arrière gauche, arrière droit : 1 = cassé
 uniform int motif = 0; // bandes peintes : 1 deux bandes, 2 bande décalée, 3 bas de caisse
 uniform float perce = 0.0; // disques percés
@@ -121,6 +122,9 @@ void fragment() {
 	if (m == 23 && fp > 0.5) em += al * vec3(1.0, 0.80, 0.55) * 0.16 * on * night; // fond des manomètres, la nuit
 	float ds = dirt * sale; if (ds > 0.0) { float low = smoothstep(0.95, 0.15, lp.y) * 0.75 + 0.18, k = clamp(ds * low * (0.5 + 1.2 * n1) * (0.6 + 0.8 * n2), 0.0, 0.92); al = mix(al, vec3(0.17, 0.135, 0.10), k); ro = mix(ro, 0.9, k); cc *= 1.0 - k; me *= 1.0 - k; }
 	if (wet > 0.02 && m != 10 && m != 11 && m < 26 && dedans < 0.5) { vec3 wn_ = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); vec2 q = abs(wn_.y) > 0.55 ? lp.xz : vec2(lp.z + lp.x, lp.y * 0.55 + (wn_.y < 0.5 ? wtime * 0.05 : 0.0)); vec2 g = q * 62.0, id = floor(g); vec3 r = h33(vec3(id, 7.0)); vec2 d = fract(g) - 0.5 - (r.xy - 0.5) * 0.6; float R = 0.10 + 0.26 * r.z, b = smoothstep(R, R * 0.5, length(d)) * step(0.35, r.z) * wet * (1.0 - smoothstep(0.004, 0.02, px)); n = normalize(n + (VIEW_MATRIX * vec4(normalize(vec3(d.x, 0.25, d.y)), 0.0)).xyz * b * 0.9); ro = mix(ro, 0.06, max(b, wet * 0.35)); cc = max(cc, wet * 0.8); al *= 1.0 - 0.18 * wet * (1.0 - cc * 0.5); }
+	if (foyer.w > 0.01 && m != 26) { // peinture cloquée, suie, braises au bord
+		vec3 d_ = (lp - foyer.xyz) * vec3(0.75, 0.8, 0.9); float t_ = texture(w_noise, lp.xz * 0.9 + lp.y * 0.6).r * 0.6 + texture(w_noise, lp.zx * 3.7 + lp.yy * 2.0).g * 0.4, R_ = 0.35 + 1.55 * foyer.w, b_ = smoothstep(R_, R_ - 0.65, length(d_) + (t_ - 0.5) * 1.1) * min(foyer.w * 5.0, 1.0);
+		al = mix(al, mix(vec3(0.007), vec3(0.060, 0.056, 0.054), smoothstep(0.52, 0.8, t_)), smoothstep(0.0, 0.7, b_)); ro = mix(ro, 0.93, b_); cc *= 1.0 - b_; me *= 1.0 - 0.8 * b_; em *= 1.0 - b_; }
 	vec3 wn2 = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz); em += al * (1.0 - me * 0.6) * lamp_light(wp, wn2.y) * ao;
 	ALBEDO = cecr(al); ROUGHNESS = max(ro, 0.05); METALLIC = me; SPECULAR = sp; NORMAL = n; AO = ao; ao_l = AO; AO_LIGHT_AFFECT = 0.25; CLEARCOAT = cc; vern_ = cc; CLEARCOAT_ROUGHNESS = max(cr, 0.045); EMISSION = cecr(em);
 }

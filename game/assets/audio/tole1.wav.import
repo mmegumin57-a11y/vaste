@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://cdthlgliwei5g"
-path="res://.godot/imported/verre.wav-1634c4dc42009579971df81b564fc259.sample"
+uid="uid://bt0okennd5eip"
+path="res://.godot/imported/tole1.wav-42e1c756f90a2e017f29d6bc71d6ab1f.sample"
 
 [deps]
 
-source_file="res://assets/audio/verre.wav"
-dest_files=["res://.godot/imported/verre.wav-1634c4dc42009579971df81b564fc259.sample"]
+source_file="res://assets/audio/tole1.wav"
+dest_files=["res://.godot/imported/tole1.wav-42e1c756f90a2e017f29d6bc71d6ab1f.sample"]
 
 [params]
 

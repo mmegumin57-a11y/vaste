@@ -36,7 +36,7 @@ Les bugs et le tracé des routes passent en premier : agrandir ou décorer une r
 | B1 | Passer tous les véhicules en revue, un par un : forme, intérieur, lumières, défauts visibles | G | fait |
 | B2 | Sons de moteur reconnaissables, échappement, pneus, chocs, intérieur | M | |
 | B3 | Conduite : poids, freinage, pluie, neige, terre, boue, sauts, remorques | M | fait, sauf remorques |
-| B4 | Accidents : tôle, vitres, roues arrachées, tonneaux, feu, pièces qui traînent | G | en cours : roues et portières faites |
+| B4 | Accidents : tôle, vitres, roues arrachées, tonneaux, feu, pièces qui traînent | G | en cours : roues, portières, feu, huile et fumée faits |
 | B5 | Motos : chute de Rato, roue arrière, roue avant, dérapage | M | |
 | B6 | Bateaux, avions, hélicoptères : même niveau de finition que les voitures | M | |
 | B7 | Usure : essence, saleté, lavage, réparation, crevaison, stations dans le monde | M | |
