@@ -34,7 +34,7 @@ Les bugs et le tracé des routes passent en premier : agrandir ou décorer une r
 | N° | À faire | Taille | État |
 | --- | --- | --- | --- |
 | B1 | Passer tous les véhicules en revue, un par un : forme, intérieur, lumières, défauts visibles | G | fait |
-| B2 | Sons de moteur reconnaissables, échappement, pneus, chocs, intérieur | M | |
+| B2 | Sons de moteur reconnaissables, échappement, pneus, chocs, intérieur | M |  fait, reste l'écoute par Livio et Megumin |
 | B3 | Conduite : poids, freinage, pluie, neige, terre, boue, sauts, remorques | M | fait, sauf remorques |
 | B4 | Accidents : tôle, vitres, roues arrachées, tonneaux, feu, pièces qui traînent | G | fait |
 | B5 | Motos : chute de Rato, roue arrière, roue avant, dérapage | M | |
