@@ -1,0 +1,71 @@
+[
+{
+"w": 1
+},
+{
+"code": "jeu.courses.auto = true\njeu.courses.lancer('nacre_nuit', 1, '', false)"
+},
+{
+"w": 7
+},
+{
+"p": "jeu.courses.pilotes.map(func(q): return q.v.id)"
+},
+{
+"code": "var v = jeu.courses.moi.v\nvar B: Basis = v.global_basis\nvar p: Vector3 = v.global_position - B.z * 9 + B.x * 4 + Vector3.UP * 1.6\nvar c = main.cam\nc.fixe = true\nc.set_process(false)\nc.global_position = p\nc.look_at(v.global_position - B.z * -6 + Vector3.UP * 1.0)\nc.fov = 42\njeu.hud.visible = false\njeu.courses.hud.visible = false\nfor q in jeu.get_children(): if q is CanvasLayer: q.visible = false"
+},
+{
+"w": 0.3
+},
+{
+"shot": "grille_av"
+},
+{
+"code": "var v = jeu.courses.moi.v\nvar B: Basis = v.global_basis\nvar p: Vector3 = v.global_position - B.z * -9 + B.x * -3.6 + Vector3.UP * 2.4\nvar c = main.cam\nc.fixe = true\nc.set_process(false)\nc.global_position = p\nc.look_at(v.global_position - B.z * 14 + Vector3.UP * 1.0)\nc.fov = 50\njeu.hud.visible = false\njeu.courses.hud.visible = false\nfor q in jeu.get_children(): if q is CanvasLayer: q.visible = false"
+},
+{
+"w": 0.3
+},
+{
+"shot": "grille_ar"
+},
+{
+"code": "main.cam.set_process(true)\nmain.cam.fixe = false\njeu.hud.visible = true\njeu.courses.hud.visible = true\nfor q in jeu.get_children(): if q is CanvasLayer: q.visible = true"
+},
+{
+"w": 9
+},
+{
+"shot": "route0"
+},
+{
+"w": 9
+},
+{
+"shot": "route1"
+},
+{
+"w": 9
+},
+{
+"shot": "route2"
+},
+{
+"w": 9
+},
+{
+"shot": "route3"
+},
+{
+"w": 9
+},
+{
+"shot": "route4"
+},
+{
+"w": 9
+},
+{
+"shot": "route5"
+}
+]

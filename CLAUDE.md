@@ -4,11 +4,12 @@ Jeu de conduite en monde ouvert (8 km × 8 km, 9 régions, 48 véhicules, 21 cou
 
 Réponds en français, avec des mots simples : la plupart des personnes de l'équipe ne sont pas développeuses.
 
-## Où on en est (28/12/2026)
+## Où on en est (29/12/2026)
 
 - **Version PC** : complète et jouable. Les 21 courses se terminent et la physique est contrôlée.
 - **Version iPhone** : page web complète, jouée au doigt dans un navigateur réglé comme un iPhone. **Jamais essayée sur un vrai iPhone** : c'est la première chose à faire.
-- **Carte V3** : domaine skiable, circuit de Nacre, désert agrandi, océan profond, structures dans tous les biomes. Tout est dans `docs/V3.md`.
+- **Règles pour rendre le monde vivant** (reproches des joueurs, idées à suivre) : `docs/INSPIRATIONS.md`, à lire avant d'ajouter un lieu.
+- **Carte V3** : autoroute en boucle, pistes, domaine skiable, circuit de Nacre, désert agrandi, océan profond, structures dans tous les biomes. Tout est dans `docs/V3.md`.
 - **Adresse publique** : https://mmegumin57-a11y.github.io/vaste-iphone/ (dépôt `vaste-iphone`). `bash tools/en_ligne.sh` la met à jour, avec l'accord de la personne.
 - **La suite** : les tâches prêtes, partagées en deux zones, sont dans `docs/EQUIPE.md`. Si la personne ne sait pas par quoi commencer, propose-lui la première tâche libre de sa zone.
 
@@ -68,6 +69,8 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Contrôler que rien ne dépasse sur les routes | `python tools/world/verif_obst.py` |
 | Contrôler toute la carte (eau, vide, routes superposées, objets qui flottent) | `python tools/world/verif_carte.py`, `verif_pose.py`, `verif_surface.py`, `verif_terre.py` (dans `tools/world`) |
 | Refaire seulement les routes (`infra.mjs`) dans la carte livrée | `bash tools/world/refaire_routes.sh`, `python tools/world/courses.py`, puis `python tools/alleger.py`. Sur le PC de Jules seulement (il faut son `build/world`) |
+| Contrôler la rivière, les parcours des courses, les accès des villages, les pistes par région | `python tools/world/verif_riviere.py`, `verif_courses.py`, `villages.py`, `pistes_regions.py` (dans `tools/world`) |
+| Ajouter une route ou une piste | `tools/world/v3/liaisons.json`, puis `bash tools/world/v3/tout.sh` (voir `docs/V3.md`) |
 | Chercher les murs de soutènement recouverts par la terre (`terre_murs.py` les dégage pendant l'assemblage) | `python -W ignore tools/world/verif_murs.py 6` (`lo` à la fin : relief du téléphone) |
 | Chercher les murs droits du relief et les lumières éblouissantes | `python tools/world/verif_droites.py 84`, `python tools/world/verif_lampes.py 6 14` |
 | Photographier toute la carte, carré par carré | `python tools/tournee.py jour` (`TOD=23` : nuit, `GL=1` : téléphone, `ROUTES=1` : au volant). Une ligne `PURGE` signale un pixel au calcul impossible |
@@ -85,7 +88,7 @@ Repère du monde : x vers l'est, z vers le sud, de −4096 à 4096. Altitudes co
 ## Tester avant de proposer un changement
 
 - `bash tools/verif.sh` après chaque modification de script. Il ne voit pas les erreurs de shader : cherche `SHADER ERROR` dans la sortie de `jeu.sh`.
-- `bash tools/tout_verifier.sh` après chaque changement du monde ou des routes : eau, trous, marches, objets sur la chaussée, et une voiture qui parcourt toutes les routes dans les deux sens.
+- `bash tools/tout_verifier.sh` après chaque changement du monde ou des routes : eau, rivière, trous, marches, objets sur la chaussée, et une voiture qui parcourt toutes les routes dans les deux sens. La liste des défauts s'écrit dans `docs/DEFAUTS_CARTE.md` : elle doit rester vide. Un objet surélevé normal, vérifié en photo, se note dans `tools/world/vus_en_photo.json`.
 - `bash tools/jeu.sh tools/jeux/s1.json` rejoue une partie écrite étape par étape et range les captures dans `build/jeu/`. `GL=1 PLUS=--tel` la rejoue avec le rendu du téléphone. Les étapes possibles sont décrites en tête de `scenario.gd`. **Regarde toujours les images produites.**
 - `bash tools/essai.sh route route2 route3 air eau bosse` contrôle la physique, sans affichage. `glisse:mistral,brutus` contrôle les façons de partir en dérapage, `accident:` les chocs.
 - `bash tools/courses_essai.sh cala nuit` fait courir des pilotes automatiques. Une course modifiée doit se terminer.
@@ -108,6 +111,7 @@ Repère du monde : x vers l'est, z vers le sud, de −4096 à 4096. Altitudes co
 - GDScript : dans `if a: x; y; z` sur une ligne, tout dépend du `if`. `:=` échoue sur une valeur sans type. Un nouveau `class_name` demande un import (`verif.sh` s'en charge).
 - Shaders Godot : `E`, `PI` et `TAU` existent déjà. Un `//` au milieu d'une ligne coupe la suite. `PROJECTION_MATRIX[3][3] > 0.5` indique la passe d'ombre du soleil.
 - Shaders : une valeur `out` ou une variable jamais remplie donne un pixel au hasard, que le halo change en éclair blanc. Attention aux paires `if (x < a)` / `if (x > a)` : le cas `x == a` est oublié.
+- La rivière n'est ni dans le lac ni dans la mer pour les outils : `tools/world/v3/riviere.py` dit où elle est.
 - Relief V3 : une altitude « plancher » doit descendre sous le sol naturel avant le bord de la fenêtre `fen(...)`, sinon elle laisse un mur droit.
 - Terrain : `lodk` doit rester au-dessus de 2,83, sinon des fentes apparaissent entre les tuiles.
 - Les modèles regardent vers −Z. Dans `tools/vehicles`, x va vers l'avant, y vers le haut, z vers la droite.

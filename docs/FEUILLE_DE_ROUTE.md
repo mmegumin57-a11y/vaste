@@ -14,11 +14,11 @@ Les bugs et le tracé des routes passent en premier : agrandir ou décorer une r
 
 | N° | À faire | Taille | État |
 | --- | --- | --- | --- |
-| A1 | Relever les défauts entre routes, terrain et maisons : trous, marches, routes qui flottent, maisons enfoncées ou en travers. Liste avec lieu et capture | P | |
-| A2 | Corriger ces défauts, et ajouter un contrôle automatique pour qu'ils ne reviennent pas | G | |
-| A3 | Autoroutes : bretelles, échangeurs, ponts, tunnels, péages, aires de repos | G | |
-| A4 | Routes secondaires : plus de liaisons entre les régions, ronds-points, carrefours, panneaux, glissières | G | |
-| A5 | Chemins de terre, pistes, sentiers et raccourcis, pour le tout-terrain et la marche | M | |
+| A1 | Relever les défauts entre routes, terrain et maisons : trous, marches, routes qui flottent, maisons enfoncées ou en travers. Liste avec lieu et capture | P | fait |
+| A2 | Corriger ces défauts, et ajouter un contrôle automatique pour qu'ils ne reviennent pas | G | fait |
+| A3 | Autoroutes : bretelles, échangeurs, ponts, tunnels, péages, aires de repos | G | fait |
+| A4 | Routes secondaires : plus de liaisons entre les régions, ronds-points, carrefours, panneaux, glissières | G | fait |
+| A5 | Chemins de terre, pistes, sentiers et raccourcis, pour le tout-terrain et la marche | M | fait |
 | A6 | Neige : montagnes plus hautes et plus variées, crêtes, glaciers, parois | G | |
 | A7 | Neige : routes en lacets, congères, verglas, chasse-neige, tunnels, col fermé par gros temps | M | |
 | A8 | Agrandir la Citadelle (pas de nouveau château) : bien plus grande, avec cour, remparts, tours, salles et souterrains | G | |
@@ -98,7 +98,7 @@ Les bugs et le tracé des routes passent en premier : agrandir ou décorer une r
 | G2 | Identité « Rato » : logo, couleurs, règles du personnage, écran titre | M | |
 | G3 | Avant tout usage commercial : vérifier que le nom est libre, puis les droits de tout ce que contient le jeu | M | |
 | G4 | Prise en main : début guidé, réglages, manette, langues, accessibilité | M | |
-| G5 | Fluidité et mémoire contrôlées après chaque gros ajout | P, à répéter | |
+| G5 | Fluidité et mémoire contrôlées après chaque gros ajout | P, à répéter | fait pour l’étape 1 |
 | G6 | Version iPhone : essai sur un vrai téléphone, puis mise à jour | M | |
 | G7 | Préparer Steam : page, bande-annonce, succès, sauvegarde en ligne, version d'essai | G | |
 

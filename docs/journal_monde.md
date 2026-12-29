@@ -2,6 +2,15 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 29/12/2026 : étape 1 « Les bases » (Megumin)
+
+- **Pour le joueur** : le Grand Prix de Nacre se court en monoplace, sur un circuit nettoyé (murs, bordures, tribunes, stands, vibreurs). Une autoroute de 21 km fait le tour de la carte, avec échangeurs, tunnels, viaducs, péages et aires de repos, et on fait le grand tour sans la quitter, au milieu du trafic. Chaque village a au moins deux accès. Trois pistes ou plus par région : bosses, gués dans le lac, ponts et clôtures de bois. Le GPS connaît toutes les routes. La rivière coule enfin librement : quatre digues de terre, deux maisons, un camping et deux vaches étaient dedans.
+- **Rendu** : ciel, mer, roche et bâtiments retravaillés ; sur téléphone, les montagnes font de l'ombre au-delà de la portée des ombres.
+- **Vérifié** : `tout_verifier.sh`, qui contrôle maintenant aussi la rivière, et `verif_courses.py` (aucun obstacle sur les 21 parcours). Au départ : 5 défauts graves, 476 gênants, 511 légers. À la fin : voir [DEFAUTS_CARTE.md](DEFAUTS_CARTE.md). 182 trajets de GPS, tous trouvés.
+- **Fluidité (G5)**, en alternant avec la V3.2 : PC +2,8 % de temps de carte graphique, 133 à 234 images par seconde. Rendu téléphone : environ +4 %, images par seconde inchangées. Mémoire des textures : 679 Mo contre 674 (PC), 392 contre 385 (téléphone). Données du téléphone : 61 Mo. Version iPhone jouée dans un navigateur, avec la petite puce graphique du PC : 68 images par seconde.
+- **Pour Livio, dans sa zone** : quatre lignes dans `effets.gd`, pour les gerbes d'eau des roues dans un gué. D1 à D5 restent à faire de son côté.
+- **À savoir** : pas essayé sur un vrai iPhone. Carte livrée produite sur le PC de Jules (`build/v3`).
+
 ## 28/12/2026 : travail de Livio réuni, voiture qui file droit (Jules)
 
 - **Pour le joueur** : les cinq engins insolites de Livio et ses nouveaux dérapages sur la carte corrigée. En ligne droite, la voiture ne zigzague plus après un petit coup de volant. Après un gros choc, la direction tire un instant puis revient droite toute seule. Sur une route penchée, la voiture glisse moins vers le bas.
