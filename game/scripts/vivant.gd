@@ -53,11 +53,13 @@ func _phare() -> void:
 	beam = Node3D.new(); beam.position = _v(J.phare); add_child(beam); var m := ShaderMaterial.new(); m.shader = load("res://shaders/faisceau.gdshader")
 	for s in 2:
 		var c := CylinderMesh.new(); c.top_radius = 26.0; c.bottom_radius = 0.6; c.height = 520.0; c.radial_segments = 24; c.rings = 1; c.cap_top = false; c.cap_bottom = false; var st := SurfaceTool.new(); st.create_from(c, 0); var mi := MeshInstance3D.new(); mi.mesh = c; mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.transform = Transform3D(Basis(Vector3.BACK, PI * 0.5 if s == 0 else -PI * 0.5), Vector3(-260 if s == 0 else 260, 0, 0)); beam.add_child(mi)
+var vap: Array = [] # téléphone : matières des fumées, sans éclairage, donc assombries la nuit
 func _fumee(p: Vector3, col: Color, sz: float, h: float, n: int, life: float) -> GPUParticles3D:
 	var g := GPUParticles3D.new(); g.amount = n if World.hq else n / 2; g.lifetime = life; g.preprocess = life; g.position = p; g.visibility_aabb = AABB(Vector3(-h, -20, -h), Vector3(h * 2.0, h * 1.6, h * 2.0)); g.fixed_fps = 20
 	var pm := ParticleProcessMaterial.new(); pm.direction = Vector3(0.25, 1, 0.1); pm.spread = 14.0; pm.gravity = Vector3(1.2, 0.0, 0.5); pm.initial_velocity_min = h / life * 0.8; pm.initial_velocity_max = h / life * 1.25; pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE; pm.emission_sphere_radius = sz * 0.6; pm.scale_min = 0.7; pm.scale_max = 1.3; pm.angle_min = -180; pm.angle_max = 180; pm.angular_velocity_min = -5; pm.angular_velocity_max = 5
 	var cv := Curve.new(); cv.add_point(Vector2(0, 0.35)); cv.add_point(Vector2(1, 1)); var ct := CurveTexture.new(); ct.curve = cv; pm.scale_curve = ct; var gr := Gradient.new(); gr.set_color(0, Color(col, 0.0)); gr.set_color(1, Color(col, 0.0)); gr.add_point(0.12, Color(col, col.a)); gr.add_point(0.6, Color(col, col.a * 0.55)); var gt := GradientTexture1D.new(); gt.gradient = gr; pm.color_ramp = gt; g.process_material = pm
-	var q := QuadMesh.new(); q.size = Vector2.ONE * sz * 3.2; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX if World.hq else BaseMaterial3D.SHADING_MODE_UNSHADED; m.vertex_color_use_as_albedo = true; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; m.albedo_texture = _bouffee(); m.disable_receive_shadows = true; q.material = m; g.draw_pass_1 = q; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g); return g
+	var q := QuadMesh.new(); q.size = Vector2.ONE * sz * 3.2; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX if World.hq else BaseMaterial3D.SHADING_MODE_UNSHADED; m.vertex_color_use_as_albedo = true; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; m.albedo_texture = _bouffee(); m.disable_receive_shadows = true; q.material = m; g.draw_pass_1 = q; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g); if not World.hq: vap.append([m])
+	return g
 static var _bf: ImageTexture
 static func _bouffee() -> ImageTexture:
 	if _bf: return _bf
@@ -101,6 +103,7 @@ func _feuilles() -> void: # pluie de feuilles d'or autour de l'arbre
 func _sur(d: float) -> Vector3: # point du câble à la fraction d
 	var f := clampf(d, 0.0, 0.9999) * (tp.size() - 1); var i := int(f); return tp[i].lerp(tp[i + 1], f - i)
 func update(t: float, night: float) -> void:
+	for v: Array in vap: var k := lerpf(1.0, 0.09, night); (v[0] as StandardMaterial3D).albedo_color = Color(k, k, k * 1.08)
 	var cam := get_viewport().get_camera_3d()
 	if cam: v3.update(t, cam.global_position); ab.update(cam.global_position); val.update(t, cam.global_position); terres.update(t, cam.global_position)
 	for r: Array in rot: r[0].basis = r[1] * Basis(r[2], fmod(t * r[3], TAU))

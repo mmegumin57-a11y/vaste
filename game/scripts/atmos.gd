@@ -12,6 +12,7 @@ var env: Environment
 var we: WorldEnvironment
 var mat: ShaderMaterial
 var sd := Vector3.UP
+var hiver := 0.0 # neige d'hiver (meteo.gd) : aurores partout
 var nightf := 0.0
 var wofs := Vector2(1200, 700)
 var time := 0.0
@@ -104,7 +105,7 @@ func apply(cp: Vector3) -> void:
 	if val > 0.0: amb = amb.lerp(Vector3(0.50, 1.04, 1.62) * amb.dot(Vector3(0.25, 0.60, 0.15)) * 1.22, val)
 	var reb := col * maxf(ld.y, 0.0) * 0.115 + Vector3(0.004, 0.004, 0.005) * nightf + Vector3(0.245, 0.240, 0.290) * exp(-pow((sd.y - 0.045) / 0.095, 2.0)) * (1.0 - 0.5 * ov) + Vector3(0.105, 0.112, 0.138) * smoothstep(0.05, 0.20, sd.y) * smoothstep(0.75, 0.30, sd.y) * (1.0 - 0.6 * ov); env.ambient_light_color = Color(minf(reb.x * 1.04, 1.0), minf(reb.y, 1.0), minf(reb.z * 0.92, 1.0)).linear_to_srgb(); env.ambient_light_energy = 2.0; env.ambient_light_sky_contribution = 0.5 # ciel + soleil renvoyé par le sol et les façades
 	_ciel("sd", sd); _ciel("md", md); _ciel("light_c", lc if use_sun else col * 1.15); _ciel("amb_c", amb); _ciel("nightf", nightf); _ciel("cam_h", clampf(cp.y, 2.0, 1400.0)); _ciel("haze", hz); _ciel("dark", storm); _ciel("t", time)
-	_ciel("aurora", nightf * smoothstep(-1200.0, -2400.0, cp.z) * smoothstep(1500.0, -300.0, cp.x) * (1.0 - ov))
+	_ciel("aurora", nightf * maxf(maxf(smoothstep(-1200.0, -2400.0, cp.z) * smoothstep(1500.0, -300.0, cp.x), smoothstep(-3000.0, -3500.0, cp.x) * smoothstep(1100.0, 600.0, cp.z)), hiver) * (1.0 - ov))
 	env.fog_density = (0.000032 + 0.000038 * haze + rain * 0.00075) * fogk * lerpf(1.0, 0.72, smoothstep(60.0, 500.0, cp.y)); env.fog_height = 60.0; env.fog_height_density = 0.0
 	env.tonemap_exposure = lerpf(lerpf(1.0, 1.70, smoothstep(0.30, 0.0, sd.y)), 4.6, smoothstep(0.02, -0.11, sd.y)) * lerpf(1.0, 1.35, ov) * expo * oeil
 	if under > 0.5: var pf := maxf(niveau - cp.y, 0.0) + 2.5; sun.light_color = Color(sun.light_color.r * exp(-pf * lerpf(0.11, 0.060, large)), sun.light_color.g * exp(-pf * lerpf(0.022, 0.0125, large)), sun.light_color.b * exp(-pf * lerpf(0.014, 0.0078, large))); env.ambient_light_energy *= exp(-maxf(pf - 20.0, 0.0) * 0.0085); env.ambient_light_color = Color(env.ambient_light_color.r * 0.45, env.ambient_light_color.g, minf(env.ambient_light_color.b * 1.15, 1.0)); env.tonemap_exposure = lerpf(env.tonemap_exposure * 1.45, 4.2, large * smoothstep(45.0, 150.0, pf)); env.fog_density = 0.0; var kf := large * smoothstep(60.0, 180.0, pf); am_fond = Vector3(0.016, 0.040, 0.058) * kf; env.ambient_light_color = env.ambient_light_color.lerp(Color(0.52, 0.68, 0.78), kf); env.ambient_light_sky_contribution = lerpf(0.5, 0.0, kf); env.background_energy_multiplier = lerpf(1.0, 0.06, kf); nuit_mer = Vector3(0.71, 1.0, 1.57) * maxf(1.35 - col.y * maxf(ld.y, 0.0) * 0.36 - amb.y, 0.0) * kf # jour ou nuit, le grand fond a la même lumière ; au fond, l’œil s’habitue au noir
