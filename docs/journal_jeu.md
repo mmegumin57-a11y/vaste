@@ -2,6 +2,21 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 29/12/2026 : la Salamandre, un engin à vis (Livio, B8)
+
+- **Pour le joueur** : un 49e véhicule, onglet « Insolites », à gagner dans l'invocation « Horizon sans limite ». Deux grandes vis à la place des roues : elle avance sur la lave (57 km/h), dans la neige (80), la boue (72) et l'eau (30), mais se traîne sur la route (28).
+- **Conduite** : chaque vis a sa vitesse. Elle pivote sur place, et frein à main + direction la fait partir de côté, en crabe.
+- **Effets** : les vis rougissent dans la lave, puis fument dans l'eau et la neige. Elles laissent deux sillons.
+- **Dégâts** : un gros choc fausse la vis touchée et l'engin tire de ce côté, jusqu'à la réparation.
+- **Rato** : une main sur chaque levier, qui suit sa vis. Il monte par une échelle, la verrière s'ouvre en arrière. Il refuse de descendre sur la lave.
+- **Change aussi les autres véhicules** : la lave n'était qu'un décor, on roulait dessous. Maintenant une voiture, une moto ou un quad s'y enfonce, chauffe et s'abîme. Au bout de quelques secondes, le véhicule est remis sur la route.
+- **Fait** : `vis.gd`, `lave.gd`, `tools/vehicles/salamandre.py`, `tools/lave/lave.py` (lit la lave dans les monuments, sans toucher à la carte). `vignettes.sh` sait ajouter un véhicule nouveau.
+- **Vérifié** : sols, lac de lave, coulée, eau, chocs, retournement, montée et descente, cabine, garage, sur PC et en rendu téléphone ; 21 courses finies ; `route`, `air`, `eau`, `bosse`.
+- **Fluidité** au même endroit : PC 84 à 91 images/s, Mistral 81 à 90 ; rendu téléphone sur ce PC 209 à 218, Mistral 206 à 220.
+- **Pas vérifié** : les sons à l'oreille, le ressenti en jouant.
+- **Limites** : les aiguilles de ses cadrans ne bougent pas. À pied, Rato ne craint pas encore la lave.
+- **À voir avec la zone Monde** : en rendu téléphone, un trou dans la paroi du cratère laisse voir le ciel, depuis le lac de lave.
+
 ## 29/12/2026 : des bateaux, avions et hélicoptères plus vrais (Livio, B6)
 
 - **Instruments** : les avions et les hélicoptères ont un horizon artificiel, un altimètre, un variomètre, un compas et un écran de vol qui disent vrai. En panne, l'écran s'entoure de rouge. Avant, c'était un écran de voiture, avec un rapport de boîte.

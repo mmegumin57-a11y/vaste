@@ -3,7 +3,7 @@ class_name Gacha
 const PRIX := 160
 const BAN := [
 	{"nom": "Ascension nocturne", "v5": ["selene", "monoplace", "kryos", "aurion", "tempest", "vulcan", "neon86", "comete"], "v4": ["celeste", "brutus", "kairos", "ambre61", "titan", "scarabee"]},
-	{"nom": "Horizon sans limite", "v5": ["zephyr", "chronos", "foudre", "lumen", "condor", "lame", "nautile", "echassier", "reacteur", "orbe"], "v4": ["blizzard", "quadrige", "faucon", "spectre", "martinet", "colibri", "riviera", "aero"]},
+	{"nom": "Horizon sans limite", "v5": ["zephyr", "chronos", "foudre", "lumen", "condor", "lame", "nautile", "echassier", "reacteur", "orbe"], "v4": ["salamandre", "blizzard", "quadrige", "faucon", "spectre", "martinet", "colibri", "riviera", "aero"]},
 ]
 static func semaine() -> int: return int(Time.get_unix_time_from_system() / 604800.0)
 static func vedette(b: int) -> String: var L: Array = BAN[b].v5; return L[(semaine() + b) % L.size()]

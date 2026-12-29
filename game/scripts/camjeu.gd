@@ -48,7 +48,7 @@ func _vehicule(dt: float, r: Vector2, v: Vehicule) -> void:
 	ty += clampf(v.tourne * Conduite.CAM_VIRAGE, -0.30, 0.30) * v.derape; lac = lerp_angle(lac, ty, 1.0 if coupe else 1.0 - exp(-dt * (lerpf(5.0, 8.5, minf(k, 1.0)) if v.genre != "avion" else 3.4))); var tp := asin(clampf(dirv.y, -0.95, 0.95)) * (0.85 if fl else 0.75); tan_ = lerpf(tan_, tp, 1.0 if coupe else 1.0 - exp(-dt * 4.0))
 	var g := clampf(-acc.dot(f) * 0.012, -0.22, 0.34); var dd := (L * 1.05 + 2.1) * (1.0 if mode == 0 else 1.5) * (1.0 + k * 0.10) - g * 1.2; if v.genre == "avion": dd = L * 1.35 + 3.0
 	elif v.genre == "helico": dd = L * 1.15 + 3.0
-	elif v.eng: dd = float({"marcheur": 12.5, "jetpack": 4.3, "traineau": 9.4, "attelage": 7.6, "soucoupe": 9.8}[v.genre]) * (1.0 if mode == 0 else 1.5) * (1.0 + k * 0.16) - g
+	elif v.eng: dd = float({"marcheur": 12.5, "jetpack": 4.3, "traineau": 9.4, "attelage": 7.6, "soucoupe": 9.8, "vis": 9.6}[v.genre]) * (1.0 if mode == 0 else 1.5) * (1.0 + k * 0.16) - g
 	var ch: Vehicule = (v.eng as Soucoupe).charge if sou else null; if not is_instance_valid(ch): ch = null
 	charg = lerpf(charg, 1.0 if ch else 0.0, 1.0 if coupe else 1.0 - exp(-dt * 2.2)); if ch: ch_l = float(ch.d.l); ch_h = float(ch.d.h) # la voiture portée doit tenir dans l'image, sous la soucoupe
 	dd += charg * (3.2 + ch_l * 0.85 + ch_h * 0.8)

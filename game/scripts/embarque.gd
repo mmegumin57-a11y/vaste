@@ -174,14 +174,19 @@ func _selle(S: Vector3, FS: Array, P0: Vector3, F0: Array, y0: float, D: Vector3
 	_f(b, 0.06, F0[b], y0); _f(b, 0.40, Vector3(x + s * 0.16, D.y, S.z + 0.20), y, 0.06); _f(b, 0.48, Vector3(x + s * 0.16, D.y, S.z + 0.20), y); _f(b, 0.76, Vector3(s * 0.08, S.y + 0.02, S.z + 0.62), s * 0.7, 0.20); _f(b, 1.16, Vector3(FS[b].x - s * 0.06, FS[b].y + 0.02, FS[b].z + 0.04), 0.0, 0.10); _f(b, 1.26, FS[b], 0.0)
 	for g in 2: var vo := _volant(g); var r := 0.0 if g == a else 0.10; _m(g, 0.08 + r, vo, 0.0); _m(g, 0.36 + r, vo, 1.0); _m(g, 1.5, vo, 1.0)
 func _grimpe(S: Vector3, FS: Array, P0: Vector3, F0: Array, y0: float, D: Vector3, P: Dictionary, k0 := 0.0) -> void: ## bateau, avion, cabine haute, buggy : il pose les mains, monte par paliers et enjambe le bord
-	var a := 0 if sg < 0 else 1; var b := 1 - a; var s := float(sg); var arr := absf(D.x) < 0.05; var st := D.y + p.J[0].y; var h := S.y - (0.06 if v.genre == "attelage" else -0.42) - D.y - p.J[0].y; var tr := P.has("tr"); if tr: h = float(P.tr[1]) - D.y # hauteur à gagner avant d'enjamber
+	var a := 0 if sg < 0 else 1; var b := 1 - a; var s := float(sg); var arr := absf(D.x) < 0.05; var st := D.y + p.J[0].y; var h := S.y - (0.06 if v.genre == "attelage" else -0.42) - D.y - p.J[0].y; var tr := P.has("tr"); if tr: h = float(P.tr[1]) - D.y
+	var mp := v.genre == "vis"; if mp: h = 1.13 - D.y # engin à vis : une échelle jusqu'au marchepied, puis il enjambe le bord ; sinon, hauteur à gagner avant d'enjamber
 	var debout := v.genre == "attelage"; var la := _larg(); var y := 0.0 if arr else s * 1.15; var bord := Vector3(0, 0, D.z) if arr else Vector3(s * clampf(la - 0.05, 0.42, 1.1), 0, S.z + 0.05); if tr: bord = Vector3(s * 0.30, 0, D.z)
+	if mp: bord.x = s * 1.06
 	var n := clampi(ceili(maxf(h, 0.0) / 0.42), 0, 9); var T := 0.38
 	_k(0, P0, y0); _k(T, Vector3(D.x, st - 0.03, D.z), y, -0.08); _f(a, 0, F0[a], y0); _f(b, 0.06, F0[b], y0); _f(a, 0.32, D + Vector3(-s * 0.02, 0, -0.10), y, 0.05); _f(b, 0.38, D + Vector3(-s * 0.02, 0, 0.10), y, 0.05); var pas := 0.30 if n < 4 else 0.24
 	if v.genre == "marcheur" or v.id == "foudre": _echelle(Vector3(bord.x + s * 0.07, D.y, bord.z), h, n, s)
+	if mp: _echelle(Vector3(s * 1.49, D.y, bord.z), h, n, s)
 	for i in n: # barreaux
-		var yy := D.y + h * float(i + 1) / n; T += pas; var g := b if i % 2 == 0 else a; var q := bord + Vector3(s * 0.12 if not arr else 0.0, 0, 0); _k(T, Vector3(q.x + s * 0.24, yy + p.J[0].y - 0.10, q.z), y, -0.16, s * 0.05 * (1 if i % 2 == 0 else -1)); _f(g, T, Vector3(q.x, yy - h / n * 0.25, q.z + (0.10 if g == b else -0.10)), y, 0.06)
+		var yy := D.y + h * float(i + 1) / n; T += pas; var g := b if i % 2 == 0 else a; var q := bord + Vector3(s * 0.12 if not arr else 0.0, 0, 0); if mp and i < n - 1: q.x = s * 1.54
+		_k(T, Vector3(q.x + s * 0.24, yy + p.J[0].y - 0.10, q.z), y, -0.16, s * 0.05 * (1 if i % 2 == 0 else -1)); _f(g, T, Vector3(q.x, yy - (0.0 if mp and i == n - 1 else h / n * 0.25), q.z + (0.10 if g == b else -0.10)), y, 0.06)
 		var m := 1 - g; _m(m, T - pas * 0.5, Vector3(q.x - s * 0.06, yy + 1.10, q.z + (0.16 if m == b else -0.16)), 1.0)
+	if mp: T += pas; var g := b if n % 2 == 0 else a; _k(T, Vector3(bord.x + s * 0.24, D.y + h + p.J[0].y - 0.04, bord.z), y, -0.14); _f(g, T, Vector3(bord.x + s * 0.14, D.y + h, bord.z + (0.10 if g == b else -0.10)), y, 0.08) # les deux pieds sur le marchepied
 	if n == 0: for g in 2: var q := Vector3(bord.x, S.y + 0.22, S.z + (0.18 if g == b else -0.26)); _m(g, 0.15, q, 0.0); _m(g, 0.40, q, 0.9); _m(g, T + 0.35, q, 0.7); _m(g, T + 0.55, q, 0.0)
 	else: for g in 2: _m(g, T + 0.10, Vector3(bord.x, S.y + 0.35, S.z + (0.2 if g == b else -0.2)), 0.8); _m(g, T + 0.45, Vector3(bord.x, S.y + 0.35, S.z), 0.0)
 	var mi := (bord + S) * 0.5; if debout: _k(T + 0.40, Vector3(S.x, S.y, S.z + 0.30), 0.0, -0.20); _k(T + 0.70, S); _f(b, T + 0.34, FS[b], 0.0, 0.14); _f(a, T + 0.62, FS[a], 0.0, 0.14); dur = T + 0.85

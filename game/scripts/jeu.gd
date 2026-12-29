@@ -109,7 +109,7 @@ func livrer(id: String, p := Vector3.INF, yaw := 0.0) -> Vehicule: ## fait venir
 	mien = creer(id, q, yaw); Sauve.habiller(mien, id); Entretien.lire(mien); Sauve.d.actif = id; Sauve.note()
 	if dedans: monter(mien); mien.linear_velocity = Basis(Vector3.UP, yaw) * Vector3(0, 0, -minf(vl, mien.vtop))
 	return mien
-const ICO := {"moto": "moto", "motovolante": "moto", "quad": "moto", "bateau": "bateau", "sousmarin": "ancre", "aeroglisseur": "bateau", "avion": "avion", "helico": "helico", "jetpack": "helico", "soucoupe": "helico", "attelage": "moto", "traineau": "neige"}
+const ICO := {"moto": "moto", "motovolante": "moto", "quad": "moto", "bateau": "bateau", "sousmarin": "ancre", "aeroglisseur": "bateau", "avion": "avion", "helico": "helico", "jetpack": "helico", "soucoupe": "helico", "attelage": "moto", "traineau": "neige", "vis": "reglages"}
 var sort_t := 0.0
 var emb: Embarque # gestes pour monter et descendre
 func camera_pieton() -> void: ## la vue passe sur Rato sans changer de direction
@@ -216,7 +216,7 @@ func descendre() -> void:
 		var q := v.eng.sortie(); if q == "attends": sort_t = 5.0; return
 		if q != "": _message(q); return
 	var lance := v.linear_velocity.length() > 5.0
-	if lance and not (v.genre in ["voiture", "moto", "quad", "motovolante", "traineau"] and v.au_sol > 0): _message("Ralentis pour descendre"); return
+	if lance and not (v.genre in ["voiture", "moto", "quad", "motovolante", "traineau", "vis"] and v.au_sol > 0): _message("Ralentis pour descendre"); return
 	if lance: _message("" if emb.demander_saut() else "Appuie encore pour sauter en marche"); return
 	var gp := v.global_position
 	if (v.genre in ["avion", "helico"] or v.en_vol) and gp.y - maxf(World.height(gp.x, gp.z), World.water_y(gp.x, gp.z)) > 4.5 and v.au_sol == 0: _message("Pose-toi pour descendre"); return
