@@ -31,6 +31,7 @@ func _run() -> void:
 	if "trace" in quoi:
 		var v := _v(quoi.get_slice(":", 1), a + dv * 60.0 + Vector3(0, 1.0, 0), yaw); await _att(1.0); v.gaz = 1.0
 		for i in 26: await _att(0.25); print("%.2f s  v %.0f km/h  haut %.2f  roulis %.0f° tangage %.0f° lacet %.2f  comp %s sol %d  N %.2f rapport %d braq %.2f dérive %.2f choc %s" % [i * 0.25, v.vit * 3.6, v.global_position.y - a.y, rad_to_deg(asin(v.global_basis.x.y)), rad_to_deg(asin(-v.global_basis.z.y)), v.angular_velocity.y, str(v.comp.map(func(x: float) -> float: return snappedf(x, 0.01))), v.au_sol, v.regime, v.rapport, v.braq, v.derive, v.get_meta("cmax", 0.0)])
+	if quoi.begins_with("avaries"): await _avaries(quoi.get_slice(":", 1)); print("durée %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0)); get_tree().quit(); return # avaries:helico, avaries:avion, avaries:bateau : vent, pannes, toits, amarrage
 	if quoi.begins_with("moto"): # moto:faucon,criquet : roues levées, chutes, figures, moto relevée
 		for id: String in (quoi.get_slice(":", 1).split(",") if ":" in quoi else PackedStringArray(["faucon", "criquet", "libellule"])): await _moto(id, a + dv * 40.0 + Vector3.UP * 0.4, yaw)
 	if "bosse" in quoi: # relief : plaines, dunes, neige, forêt
@@ -200,3 +201,47 @@ func _moto(id: String, p: Vector3, yaw: float) -> void:
 		if chute > 0.0:
 			s += " | CHUTE %s à %.1f s et %d km/h, glisse %.0f m, à plat %.2f, dégâts %.2f" % [ch[0], chute, cote * 3.6, p0.distance_to(v.global_position), v.global_basis.y.y, v.degats]; v.dr.relever(); v.joueur = true; v.main = 0.0; v.frein = 0.0; v.gaz = 0.0; v.tang = 0.0; v.dir = 0.0; await _att(1.6); s += ", relevée : droit %.2f" % v.global_basis.y.y; v.gaz = 0.6; await _att(2.0); s += ", repart à %d km/h" % (v.vit * 3.6)
 		print(s); _fin(v)
+func _haut(v: Vehicule) -> float: return v.global_position.y - maxf(World.height(v.global_position.x, v.global_position.z), World.water_y(v.global_position.x, v.global_position.z))
+func _avaries(quel: String) -> void:
+	Vehicule.solide = false; var vent := Avaries.vent
+	if quel in ["", "avaries", "helico"]:
+		for id: String in ["colibri", "condor"]:
+			for cas: String in ["toit", "panne subie", "panne amortie", "queue", "vent"]:
+				var p := Vector3(167.4, 176.0, 2431.4) if cas == "toit" else Vector3(-200, World.height(-200, 700) + 60.0, 700); var v := _v(id, p, 0.0); v.spool = 1.0; v.figure.connect(func(_a: String, _b: String) -> void: pass); var dit := [""]; v.avarie.connect(func(a: String, _b: String) -> void: dit[0] += a + " "); Avaries.vent = Vector3(9, 0, 0) if cas == "vent" else Vector3.ZERO
+				if cas.begins_with("panne"): v.degats = 0.8
+				await _att(0.2); if cas == "queue": v.ava.touche(Vector3(0, 0.5, float(v.d.l) * 0.45), 9.0)
+				var ch := 0.0; var tt := 0.0; var p0 := v.global_position; var lac := 0.0; var pose := 0.0; var vy_ := 0.0
+				while tt < 16.0:
+					await get_tree().physics_frame; tt += 1.0 / 120.0; var h := v.ava.sol_sous(v.global_position); if v.au_sol == 0: vy_ = v.linear_velocity.y
+					lac += absf(v.angular_velocity.y) / 120.0
+					match cas:
+						"toit": v.monte = -1.0
+						"panne amortie": v.monte = 1.0 if h < 14.0 else 0.0
+					if v.au_sol > 0 and pose == 0.0: pose = tt; print("    touche à %.1f m/s" % vy_); ch = float(v.get_meta("cmax", 0.0))
+					if pose > 0.0 and tt > pose + 1.5: break
+				print("%-8s %-14s posé à %.1f s, haut %.1f m (terrain %.1f), choc %.0f, droit %.2f, dégâts %.2f, dérive %.0f m, a tourné de %.0f° | %s" % [id, cas, pose, v.ava.sol_sous(v.global_position), _haut(v), float(v.get_meta("cmax", ch)), v.global_basis.y.y, v.degats, Vector2(v.global_position.x - p0.x, v.global_position.z - p0.z).length(), rad_to_deg(lac), dit[0]]); _fin(v)
+	if quel in ["", "avaries", "avion"]:
+		for id: String in ["alize", "foudre"]:
+			for cas: String in ["calme", "vent", "tousse", "panne", "aile", "aile tenue"]:
+				var p := Vector3(-1500, 700, 1500); var v := _v(id, p, 0.0, 62.0 if id == "alize" else 110.0); v.spool = 0.8; Avaries.vent = Vector3(10, 0, 0) if cas == "vent" else Vector3.ZERO; v.degats = {"tousse": 0.55, "panne": 0.8}.get(cas, 0.0); await _att(0.1); if cas.begins_with("aile"): v.ava.aile = 0.4
+				var ro := 0.0
+				for i in 12 * 120: await get_tree().physics_frame; ro = maxf(ro, absf(rad_to_deg(atan2(v.global_basis.x.y, v.global_basis.y.y)))); if cas == "aile tenue": v.dir = clampf(v.global_basis.x.y * 3.0, -1.0, 1.0)
+				print("%-8s %-10s en 12 s : avance %d m, dérive %d m, altitude %+d m, %d km/h, roulis max %.0f°, moteur %.2f, droit %.2f" % [id, cas, p.z - v.global_position.z, v.global_position.x - p.x, v.global_position.y - p.y, v.vit * 3.6, ro, v.ava.moteur, v.global_basis.y.y]); _fin(v)
+	if quel == "sonde": # coupe du port : ce que rencontrent des rayons verticaux
+		var dv := Vector3(-170, 0, 168).normalized(); var n := Vector3(-dv.z, 0, dv.x); var vb := _v("ecume", Vector3(-600, 0.6, 3380), 0.0); await _att(2.0); vb.freeze = true; var es := main.get_world_3d().direct_space_state
+		for u in range(30, 200, 5):
+			var l := "%3d " % u
+			for k in range(-14, 15): var o := Vector3(-436, 6, 3352) + dv * float(u) + n * float(k); var h := es.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + Vector3.DOWN * 7.0, 0xFFFFFFFF, [vb.get_rid()])); l += "  . " if h.is_empty() else "%4.1f" % h.position.y
+			print(l)
+	if quel in ["", "avaries", "bateau"]:
+		for id: String in ["riviera", "lame", "ecume"]:
+			for cas: String in ["sain", "voie d'eau", "vent"]:
+				var v := _v(id, Vector3(1500, 0.6, 3750), PI); Avaries.vent = Vector3(9, 0, 0) if cas == "vent" else Vector3.ZERO; v.degats = 0.7 if cas == "voie d'eau" else 0.0; await _att(1.0); var y0 := 0.0; var p0 := v.global_position; var plein := 0.0
+				for i in 30 * 120: await get_tree().physics_frame; v.gaz = float(i > 20 * 120) if cas != "vent" else 0.0; y0 += (v.global_position.y - World.vague(v.global_position.x, v.global_position.z)) / 3600.0; if plein == 0.0 and v.ava.eau > 0.98: plein = i / 120.0
+				print("%-8s %-10s flotte à %.2f m, eau %.2f (pleine à %.0f s), %d km/h, dérive %d m, droit %.2f" % [id, cas, y0, v.ava.eau, plein, v.vit * 3.6, v.global_position.x - p0.x, v.global_basis.y.y]); _fin(v)
+		var dv := Vector3(-606 + 436, 0, 3520 - 3352).normalized(); var n := Vector3(-dv.z, 0, dv.x)
+		for k: Array in [[85.0, 1.0], [85.0, -1.0], [110.0, 1.0], [140.0, -1.0]]:
+			var c: Vector3 = Vector3(-436, 0.6, 3352) + dv * float(k[0]) + n * float(k[1]) * 4.6; var v := _v("riviera", c, atan2(-dv.x, -dv.z)); Avaries.vent = n * float(k[1]) * 9.0; var dit := [""]; v.avarie.connect(func(a: String, _b: String) -> void: dit[0] += a + " "); await _att(1.0)
+			await _att(5.0); var a := v.global_position; await _att(10.0); var b := v.global_position; v.gaz = 1.0; await _att(3.0)
+			print("quai %s : %s bouge de %.2f m en 10 s, écart %.1f, repart à %d km/h, eau dessous %.1f m, dégâts %.2f" % [k, dit[0], a.distance_to(b), absf((b - Vector3(-436, 0, 3352)).dot(n)), v.vit * 3.6, -World.height(c.x, c.z), v.degats]); _fin(v)
+	Avaries.vent = vent

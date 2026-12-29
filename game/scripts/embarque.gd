@@ -42,8 +42,10 @@ func _larg() -> float: ## demi-largeur à longer : le fuselage, pas les ailes
 func _bloque(s: int) -> bool: ## un mur ou une autre voiture empêche de passer
 	var b := BoxShape3D.new(); b.size = Vector3(0.62, 0.8, 0.9); var q := PhysicsShapeQueryParameters3D.new(); q.shape = b; q.collision_mask = 3; q.exclude = [v.get_rid(), j.get_rid()]
 	q.transform = Transform3D(v.global_basis.orthonormalized(), v.global_transform * Vector3(s * (_larg() + 0.50), maxf(_sol_en(Vector3(s * (_larg() + 0.5), 0, v.d.siege[2])) + 1.10, 0.6), v.d.siege[2])); return not v.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+func _amarre() -> bool: return v.ava != null and v.ava.quai > 0.5
 func _cote_libre(s: int) -> int:
 	if v.id == "bus": return 1
+	if _amarre(): return 1 if v.ava.bord_n.dot(v.global_basis.x) < 0.0 else -1 # du côté du quai
 	return -s if _bloque(s) and not _bloque(-s) else s
 func _cote() -> int:
 	var l := v.global_transform.affine_inverse() * j.global_position; var a := 1 if l.x > 0.0 else -1
@@ -61,7 +63,7 @@ func _place(s: int) -> Vector3: ## où il se tient avant de monter, dans le rep�
 		"attelage": return Vector3(0, 0, S.z + 1.15)
 		"soucoupe", "marcheur": return Vector3(s * (_larg() + 0.35), 0, S.z)
 		"jetpack": return Vector3(0, 0, 0.55)
-	return Vector3(s * (_larg() + (0.42 if P.is_empty() else 0.50)), 0, z)
+	return Vector3(s * (maxf((v.global_position - v.ava.bord).dot(v.ava.bord_n) + 0.45, _larg() + 0.42) if _amarre() else _larg() + (0.42 if P.is_empty() else 0.50)), 0, z)
 static func v3(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 # --- approche ---
 func _viser() -> void: # prochain point à rejoindre, en contournant le véhicule

@@ -71,6 +71,8 @@ func _m_physics_process(dt: float) -> void:
 	if figer or freeze: return
 	var B := global_basis; vit = linear_velocity.dot(-B.z); var gl0 := glisse * float(joueur); glisse = 0.0; nitro = minf(nitro + dt * Conduite.NITRO_RECHARGE * kturbo + dt * 0.06 * gl0 * float(vit > 8.0), 1.0) if not pousse else nitro; pousse = false; coupe = maxf(coupe - dt, 0.0); sonne = maxf(sonne - dt, 0.0); if sonne <= 0.0: tire = move_toward(tire, 0.0, dt * 0.02) # après un choc, la direction tire un instant puis revient droite
 	if genre == "voiture" and eng == null and (fuite > 0.0 or degats > Conduite.FEU_DEGATS or chauffe > 0.0 or feu > 0.0): _suites(dt)
+	if ava == null and eng == null and genre in ["avion", "helico", "bateau"]: ava = Avaries.new(self)
+	if ava: ava.pas(dt)
 	match genre if eng == null else "engin":
 		"engin": eng.phys(dt)
 		"voiture", "quad", "moto":
@@ -80,6 +82,7 @@ func _m_physics_process(dt: float) -> void:
 		"helico": _helico(dt)
 		"motovolante": _vol(dt)
 		_: _eau(dt)
+	if ava: ava.apres(dt)
 	if genre in ["voiture", "quad", "moto", "attelage"]:
 		var we := World.water_y(global_position.x, global_position.z); if not en_vol and global_position.y < we - 0.3 and _sous_eau(we): apply_central_force(Vector3.UP * mass * 9.81 * clampf((we - global_position.y) / 1.2, 0.0, 0.92) - linear_velocity * mass * 1.4); apply_torque(-angular_velocity * inert * 2.0); immerge += dt
 		else: immerge = 0.0
@@ -105,6 +108,8 @@ func _susp(dt: float, i: int, k: float, z: float) -> float:
 func _sous(t: int) -> void: sol = t; surface = Sols.FAMILLE[t]; humide = Sols.hum
 var diag: PackedStringArray = []
 var dr: DeuxRoues = null # moto : roues levées, chute, figures
+var ava: Avaries = null # avions, hélicoptères, bateaux : vent, pannes, amarres
+signal avarie(titre: String, detail: String)
 signal chute_moto(sorte: String)
 signal figure(nom: String, detail: String)
 func _route(dt: float) -> void:
@@ -268,7 +273,7 @@ func _flotte(k_amort: float, prof: float) -> float:
 		if h > -0.05: s += 1; var pv := linear_velocity + angular_velocity.cross(wpos - com); apply_force(Vector3.UP * (mass * 9.81 / flott.size() * clampf((h + 0.05) / prof, 0.0, 3.2) - pv.y * mass / flott.size() * k_amort), wpos - gp)
 	return float(s) / flott.size()
 func _eau(dt: float) -> void:
-	var B := global_basis; var up := B.y; var v := linear_velocity; var w := angular_velocity; var vs := v.length(); var gp := global_position; var P: float = c.kw * 900.0 * facteur; var ti: float = d.get("tirant", 0.3); braq = lerpf(braq, dir, 1.0 - exp(-dt * 7.0 / R.inertie)); au_sol = 0
+	var B := global_basis; var up := B.y; var v := linear_velocity; var w := angular_velocity; var vs := v.length(); var gp := global_position; var P: float = c.kw * 900.0 * facteur * (ava.moteur if ava else 1.0); var ti: float = d.get("tirant", 0.3); braq = lerpf(braq, dir, 1.0 - exp(-dt * 7.0 / R.inertie)); au_sol = 0
 	if turbo and nitro > 0.02 and gaz > 0.2: pousse = true; nitro = maxf(nitro - dt * 0.2, 0.0)
 	var F := gaz - frein * 0.45; regime = clampf(0.25 + 0.75 * absf(F) * clampf(0.4 + vs / vtop, 0.0, 1.0), 0.0, 1.0); derive = atan2(v.dot(B.x), maxf(absf(vit), 3.0)) if vs > 3.0 else 0.0
 	if genre == "sousmarin":
@@ -297,7 +302,7 @@ func gp_sol() -> float: var p := global_position; return maxf(p.y - maxf(World.h
 func _avion(dt: float) -> void:
 	var B := global_basis; var up := B.y; var fwd := -B.z; var v := linear_velocity; var w := angular_velocity; var vs := v.length(); var jet := d.has("jet"); var vd := 66.0 if jet else vtop * 0.30; var ef := clampf(vit / vd, 0.0, 1.0); spool = move_toward(spool, clampf(spool + (gaz - frein) * dt * 0.75, 0.0, 1.0), dt)
 	if turbo and nitro > 0.02: pousse = true; nitro = maxf(nitro - dt * 0.10, 0.0)
-	regime = 0.22 + 0.78 * spool; _train(dt, clampf(frein, 0.0, 1.0) * float(spool < 0.05)); var T := spool * minf(c.kw * 1000.0 / maxf(vit, vd * 0.55), mass * (11.0 if jet else (6.4 if flott.is_empty() else 7.6))); if pousse: T += mass * 9.0
+	regime = 0.22 + 0.78 * spool; _train(dt, clampf(frein, 0.0, 1.0) * float(spool < 0.05)); var T := spool * minf(c.kw * 1000.0 / maxf(vit, vd * 0.55), mass * (11.0 if jet else (6.4 if flott.is_empty() else 7.6))) * (ava.moteur if ava else 1.0); if pousse: T += mass * 9.0 * (ava.moteur if ava else 1.0)
 	apply_central_force(fwd * T - v * vs * c.kw * 1000.0 / pow(vtop, 3.0) - v * mass * 0.004)
 	if flott.size() > 0: var s := _flotte(2.4, 0.30); if s > 0.0: apply_central_force(-B.x * v.dot(B.x) * mass * 1.2 * s - v * mass * (0.05 + 0.10 * (1.0 - ef)) * s); _couple(up, (-(dir + lacet) * 0.7 - w.dot(up)) * 3.0 * s)
 	var lift := minf(vit * absf(vit) / (vd * vd), 1.0) if vit > 0.0 else 0.0; var hs := gp_sol(); var inc := atan2(-v.dot(up), maxf(vit, 8.0)) if vs > 6.0 else 0.0; decroche = lerpf(decroche, smoothstep(0.24, 0.42, absf(inc)) * float(au_sol == 0), 1.0 - exp(-dt * 6.0)) # incidence de l'aile : trop cabré, l'air décolle, la portance tombe
@@ -324,7 +329,8 @@ func _helico(dt: float) -> void:
 	if turbo and nitro > 0.02: pousse = true; nitro = maxf(nitro - dt * 0.12, 0.0)
 	var fx := clampf(gaz - frein + tang * -1.0, -1.0, 1.0); var f := -global_basis.z; f.y = 0.0; f = f.normalized(); var r := f.cross(Vector3.UP); var sol := au_sol > 0 and monte <= 0.05
 	if sol: apply_central_force(-h * mass * 0.6); return
-	_penche(fx * (0.50 if not pousse else 0.66), R.gite * clampf(dir * 0.42 * clampf(vit / 24.0, 0.0, 1.0) + roul * 0.45, -0.7, 0.7), 16.0 / (R.inertie * R.inertie), 6.5 / R.inertie); var vy := monte * 13.0; var hs := global_position.y - maxf(World.height(global_position.x, global_position.z), World.water_y(global_position.x, global_position.z)); if vy < 0.0: vy = maxf(vy, -maxf(hs - 0.5, 0.0) * 0.8 - 1.4)
+	_penche(fx * (0.50 if not pousse else 0.66), R.gite * clampf(dir * 0.42 * clampf(vit / 24.0, 0.0, 1.0) + roul * 0.45, -0.7, 0.7), 16.0 / (R.inertie * R.inertie), 6.5 / R.inertie); var vy := monte * 13.0; var hs := ava.sol_sous(global_position); if vy < 0.0: vy = maxf(vy, -maxf(hs - 0.5, 0.0) * 0.8 - 1.4)
+	vy = ava.descente(vy, v.y, hs, dt)
 	var acc := clampf((vy - v.y) * 2.4, -8.0, 12.0); var a := mass * 9.81 * 0.72; var vm := vtop * (1.25 if pousse else 1.0)
 	apply_central_force(Vector3.UP * mass * (9.81 + acc) + f * tan(asin(clampf(global_basis.z.y, -0.7, 0.7))) * a * 2.4 + r * tan(asin(clampf(-global_basis.x.y, -0.7, 0.7))) * a - h * h.length() * mass * 7.0 / (vm * vm) - h * mass * 0.03 - r * v.dot(r) * mass * 0.35); _couple(global_basis.y, (-(dir * R.agile * lerpf(1.25, 0.8, clampf(vit / vtop, 0.0, 1.0)) + lacet) - angular_velocity.y) * 4.0)
 func _vol(dt: float) -> void: ## engins à réacteurs : coussin près du sol, vol libre au-dessus
@@ -357,6 +363,7 @@ func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
 		return
 	e.y *= 0.35
 	m.cabosser(p, e.lerp((center_of_mass - p).normalized(), 0.3).normalized(), minf(mx * Conduite.CHOC_TOLE * (0.4 if dessous else 1.0), Conduite.CHOC_TOLE_MAX), mx if not dessous else 0.0, minf(large, 1.1))
+	if ava: ava.touche(p, plus)
 	if not dessous: _heurte_roue.call_deferred(p, plus)
 	if mx > 3.0 and not dessous:
 		var t := minf((mx - 3.0) * Conduite.CHOC_SONNE, 1.9) * (1.0 if joueur or has_meta("auto") else 0.3); if t > sonne: sonne = t; sonne_t = t
@@ -424,7 +431,9 @@ func regler(p: Dictionary) -> void: ## applique les améliorations au véhicule
 		if p0_app < 0.0: p0_app = appui
 		appui = p0_app + appui_pieces(p, c.off)
 var haut := 0.0; var p0_app := -1.0 # caisse levée (+) ou baissée (-), appui d'origine
-func reparer() -> void: fuite = 0.0; bidon = 1.0; chauffe = 0.0; feu = 0.0; brule = 0.0; toit = 0.0; abime = false; fausse = 0.0; voile.fill(0.0); sans.fill(false); coups_r.fill(0.0); degats = 0.0; sonne = 0.0; tire = 0.0; m.neuf_etat()
+func reparer() -> void:
+	if ava: ava.remise()
+	fuite = 0.0; bidon = 1.0; chauffe = 0.0; feu = 0.0; brule = 0.0; toit = 0.0; abime = false; fausse = 0.0; voile.fill(0.0); sans.fill(false); coups_r.fill(0.0); degats = 0.0; sonne = 0.0; tire = 0.0; m.neuf_etat()
 
 func _process(dt: float) -> void: Mes.deb(); _m_process(dt); Mes.fin("vehic image")
 func _m_process(dt: float) -> void:

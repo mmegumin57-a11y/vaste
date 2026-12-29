@@ -39,6 +39,8 @@ uniform sampler2D plaques : source_color, filter_linear_mipmap_anisotropic, repe
 uniform int plaque = 3; // numéro de plaque, 0 à 15
 uniform float retro_on = 0.0;
 uniform vec4 cadran = vec4(0.0); // vitesse km/h, régime 0..1, rapport, éclat
+uniform vec4 air = vec4(0.0); // avions et hélicoptères : altitude (m), montée (m/s), roulis, tangage (rad)
+uniform vec4 air2 = vec4(0.0); // cap (rad), échelle du compteur (0 : pas un appareil volant), panne moteur
 uniform vec4 foyer = vec4(0.0); // moteur qui a brûlé : place, puis noirci de 0 à 1
 uniform vec4 casse = vec4(0.0); // phares avant gauche, avant droit, feux arrière gauche, arrière droit : 1 = cassé
 uniform int motif = 0; // bandes peintes : 1 deux bandes, 2 bande décalée, 3 bas de caisse
@@ -101,7 +103,7 @@ void fragment() {
 	else if (m == 21) { al = vec3(0.16, 0.13, 0.12) * (0.7 + 0.6 * n2); me = 0.85; ro = 0.45; em = vec3(1.0, 0.22, 0.03) * chaud * chaud * 2.2; }
 	else if (m == 22) { al = vec3(0.03); ro = 0.9; em = mix(vec3(0.02, 0.05, 0.10), vec3(0.55, 0.75, 1.0), clamp(chaud, 0.0, 1.0)) * chaud * 9.0; }
 	else if (m == 24) { al = vec3(0.022, 0.022, 0.024); { vec2 g = abs(ln.y) > 0.6 ? lp.xz : (abs(ln.x) > 0.6 ? lp.zy : lp.xy); n = normalize(n + vec3(texture(w_noise, g * 39.0).rg - 0.5, 0.0) * 0.30 * (1.0 - smoothstep(0.0008, 0.003, px))); } ro = 0.58; sp = 0.45; }
-	else if (m == 26) { al = vec3(0.004); ro = 0.16; sp = 0.35; cc = 0.35; dirt = 0.0; em = cadr(UV, max(COLOR.g * 4.0, 0.2), MODEL_MATRIX[3].xz, normalize(-MODEL_MATRIX[2].xz + 1e-5)) * mix(0.50, 0.13, night) * (1.0 + 0.9 * smoothstep(0.1, 0.5, sun_dir.y) * (1.0 - night)) * (UV.x > 3.9 && UV.x < 9.1 ? mix(3.2, 4.2, night) : 1.0); }
+	else if (m == 26) { al = vec3(0.004); ro = 0.16; sp = 0.35; cc = 0.35; dirt = 0.0; em = cadr(UV, max(COLOR.g * 4.0, 0.2), MODEL_MATRIX[3].xz, normalize(-MODEL_MATRIX[2].xz + 1e-5)) * mix(0.50, 0.13, night) * (1.0 + 0.9 * smoothstep(0.1, 0.5, sun_dir.y) * (1.0 - night)) * (UV.x > 17.9 || UV.x > 3.9 && UV.x < 9.1 ? mix(3.2, 4.2, night) : 1.0); }
 	else if (m == 27) { float s = fract(UV.y / 0.0056); if (UV.y > 0.0 && UV.x <= 1.001 && s < 0.22 && dedans > 0.5 && COLOR.b < 0.1 && COLOR.r > 0.999) discard; al = mix(clin(accent), vec3(0.55, 0.50, 0.42), 0.35) * 1.15; ro = 0.62; n = normalize(n + vec3((UV.x - 0.5) * 0.9, 0.0, 0.0)); dirt = 0.0; }
 	else if (m == 28) { al = vec3(0.0); ro = 0.04; sp = 0.4; dirt = 0.0; vec3 rf = reflect(-V, n), wr = (INV_VIEW_MATRIX * vec4(rf, 0.0)).xyz; vec3 ar = normalize((MODEL_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz), dr = normalize((MODEL_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xyz); { float ra = dot(wr, ar), rb = wr.y; wr += ar * (ra * -0.13 - rb * 0.49) + vec3(0.0, ra * 0.49 - rb * 0.13, 0.0); float rl = dot(wr, dr); wr += dr * ((rl - sign(lp.x) * 0.40) * 2.4 - rl) + vec3(0.0, wr.y * 1.2, 0.0); } // glace bombée, réglée vers l'arrière
 		vec3 ci = mix(sky_h.rgb, sky_z.rgb, pow(max(wr.y, 0.0), 0.5));

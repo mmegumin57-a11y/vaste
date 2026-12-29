@@ -118,7 +118,7 @@ func monter(v: Vehicule, doux := false) -> void: ## doux : après l'animation, l
 	if emb and emb.actif(): emb.oublier()
 	if doux and cam.mode != 2: cam.enchainer(0.70); cam.yaw = 0.0; cam.pit = 0.0
 	if is_instance_valid(veh): veh.joueur = false
-	if not v.has_meta("senti"): v.set_meta("senti", true); v.choc.connect(_senti.bind(v)); v.en_feu.connect(func() -> void: if v == veh: hud.annonce("Moteur en feu", "Descends, ou bouton ↻ pour réparer" if Cmd.tactile else "E pour descendre · R pour réparer", "info", UI.ORANGE, 5.0)); v.culbute.connect(func() -> void: if v == veh: cam.secouer(0.5); ralentir()); v.roue_perdue.connect(func() -> void: if v == veh: hud.annonce("Roue arrachée", "Bouton ↻ pour réparer" if Cmd.tactile else "R pour réparer", "info", UI.ORANGE)); v.atterri.connect(func(q: float) -> void: _choc_ressenti(v, q * 0.8)); v.chute_moto.connect(func(s: String) -> void: if v == veh: ejecte(v, s)); v.figure.connect(func(n: String, q: String) -> void: if v == veh and courses.etat == "": hud.annonce(n, q, "moto", UI.BLEU, 2.2))
+	if not v.has_meta("senti"): v.set_meta("senti", true); v.choc.connect(_senti.bind(v)); v.en_feu.connect(func() -> void: if v == veh: hud.annonce("Moteur en feu", "Descends, ou bouton ↻ pour réparer" if Cmd.tactile else "E pour descendre · R pour réparer", "info", UI.ORANGE, 5.0)); v.culbute.connect(func() -> void: if v == veh: cam.secouer(0.5); ralentir()); v.roue_perdue.connect(func() -> void: if v == veh: hud.annonce("Roue arrachée", "Bouton ↻ pour réparer" if Cmd.tactile else "R pour réparer", "info", UI.ORANGE)); v.atterri.connect(func(q: float) -> void: _choc_ressenti(v, q * 0.8)); v.avarie.connect(func(n: String, q: String) -> void: if v == veh: hud.annonce(n, q, ICO.get(v.genre, "info"), UI.BLEU if n == "Amarré" else UI.ORANGE, 4.0)); v.chute_moto.connect(func(s: String) -> void: if v == veh: ejecte(v, s)); v.figure.connect(func(n: String, q: String) -> void: if v == veh and courses.etat == "": hud.annonce(n, q, "moto", UI.BLEU, 2.2))
 	if joueur.visible: mode_pied = cam.mode
 	if v.has_meta("auto"): trafic.prendre(v)
 	veh = v; v.joueur = true; v.figer = false; v.freeze = false; v.moteur_on = true; joueur.visible = false; joueur.process_mode = Node.PROCESS_MODE_DISABLED; joueur.collision_layer = 0; main.sol.foyers.erase(joueur)
@@ -269,6 +269,7 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: Cmd.regard += e.relative * 0.0021 * float(Sauve.d.reglages.sensi)
 	elif e is InputEventMouseButton and e.pressed and libre and not Cmd.tactile and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: souris(true)
 func _physics_process(_dt: float) -> void:
+	var at: Atmos = main.atmos; Avaries.vent = Vector3(at.wdir.x, 0, at.wdir.y).normalized() * (1.2 + 2.0 * at.cover + 8.0 * at.storm)
 	Vehicule.solide = courses.etat != ""; if Vehicule.solide and _ral and _ral.is_running(): _ral.kill(); Engine.time_scale = 1.0
 	if not is_instance_valid(veh): return
 	if libre and not emb.geste(): Cmd.vehicule(veh)
