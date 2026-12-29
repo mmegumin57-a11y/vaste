@@ -1,7 +1,8 @@
 class_name Vmsh
 ## Lecteur du format maillage maison (.vmsh) avec cache.
 static var cache := {}
-static func load_mesh(n: String, dir := "models") -> ArrayMesh:
+static func load_mesh(n: String, dir := "models") -> ArrayMesh: ## « fichier#surface » : une seule surface du fichier
+	if "#" in n: var q := n.split("#"); return surface(q[0], q[1])
 	var key := dir + "/" + n
 	if cache.has(key): return cache[key]
 	var m := parse(Donnees.lire("res://assets/%s/%s.vmsh" % [dir, n])); cache[key] = m; return m

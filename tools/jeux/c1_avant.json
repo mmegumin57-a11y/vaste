@@ -1,0 +1,140 @@
+[
+{
+"tod": 11
+},
+{
+"code": "Sauve.d.credits=900000\nSauve.d.poss['mistral']={}\nSauve.d.poss['brutus']={}"
+},
+{
+"code": "jeu.menu.entrer_garage('accueil')"
+},
+{
+"w": 3
+},
+{
+"code": "jeu.menu.G.montrer('mistral')\njeu.menu.sel='mistral'\njeu.menu.aller('atelier', false)"
+},
+{
+"code": "jeu.menu.onglet=1\njeu.menu.rayon=''\njeu.menu._rafraichir(true)"
+},
+{
+"w": 2.5
+},
+{
+"shot": "mistral0_ext"
+},
+{
+"code": "jeu.menu.onglet=2\njeu.menu.rayon='cpt'\njeu.menu._rafraichir(true)"
+},
+{
+"w": 2.2
+},
+{
+"shot": "mistral0_int"
+},
+{
+"code": "jeu.menu.rayon='siege'\njeu.menu._rafraichir(true)"
+},
+{
+"w": 2.2
+},
+{
+"shot": "mistral0_sie"
+},
+{
+"code": "jeu.menu.G.montrer('brutus')\njeu.menu.sel='brutus'\njeu.menu.aller('atelier', false)"
+},
+{
+"code": "jeu.menu.onglet=1\njeu.menu.rayon=''\njeu.menu._rafraichir(true)"
+},
+{
+"w": 2.5
+},
+{
+"shot": "brutus0_ext"
+},
+{
+"code": "jeu.menu.onglet=2\njeu.menu.rayon='cpt'\njeu.menu._rafraichir(true)"
+},
+{
+"w": 2.2
+},
+{
+"shot": "brutus0_int"
+},
+{
+"code": "jeu.menu.rayon='siege'\njeu.menu._rafraichir(true)"
+},
+{
+"w": 2.2
+},
+{
+"shot": "brutus0_sie"
+},
+{
+"code": "Sauve.d.poss['mistral']={\"lame\": 5, \"jupe\": 3, \"ail\": 5, \"ailes\": 2, \"diff\": 2, \"echap\": 2, \"prise\": 3, \"toit\": 4, \"siege\": 1, \"volant\": 1, \"cpt\": 1, \"arceau\": 2}"
+},
+{
+"code": "Sauve.d.poss['brutus']={\"lame\": 2, \"jupe\": 2, \"ail\": 2, \"ailes\": 1, \"diff\": 1, \"echap\": 4, \"prise\": 5, \"siege\": 4, \"volant\": 3, \"cpt\": 4, \"sellerie\": \"a86a34\"}"
+},
+{
+"code": "jeu.menu.G.montrer('mistral')\njeu.menu.sel='mistral'\njeu.menu.aller('atelier', false)"
+},
+{
+"code": "jeu.menu.onglet=1\njeu.menu.rayon=''\njeu.menu._rafraichir(true)"
+},
+{
+"w": 2.5
+},
+{
+"shot": "mistral1_ext"
+},
+{
+"code": "jeu.menu.onglet=2\njeu.menu.rayon='cpt'\njeu.menu._rafraichir(true)"
+},
+{
+"w": 2.2
+},
+{
+"shot": "mistral1_int"
+},
+{
+"code": "jeu.menu.rayon='siege'\njeu.menu._rafraichir(true)"
+},
+{
+"w": 2.2
+},
+{
+"shot": "mistral1_sie"
+},
+{
+"code": "jeu.menu.G.montrer('brutus')\njeu.menu.sel='brutus'\njeu.menu.aller('atelier', false)"
+},
+{
+"code": "jeu.menu.onglet=1\njeu.menu.rayon=''\njeu.menu._rafraichir(true)"
+},
+{
+"w": 2.5
+},
+{
+"shot": "brutus1_ext"
+},
+{
+"code": "jeu.menu.onglet=2\njeu.menu.rayon='cpt'\njeu.menu._rafraichir(true)"
+},
+{
+"w": 2.2
+},
+{
+"shot": "brutus1_int"
+},
+{
+"code": "jeu.menu.rayon='siege'\njeu.menu._rafraichir(true)"
+},
+{
+"w": 2.2
+},
+{
+"shot": "brutus1_sie"
+}
+]

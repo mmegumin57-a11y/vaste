@@ -37,12 +37,11 @@ static func _ecrans(n: String) -> ArrayMesh: ## les seules faces « écran » (m
 		r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	ecr_[n] = r; return r
 func _bati() -> void:
-	mat = v.m.mat.duplicate(); mat.set_shader_parameter("nbosses", 0); mat.set_shader_parameter("ouvert", 0); mat.set_shader_parameter("dedans", 1.0); mat.set_shader_parameter("fp", 0.0); mat.set_shader_parameter("car_", load("res://assets/ui/car.png")); var g: String = v.genre
+	mat = v.m.mat.duplicate(); mat.set_shader_parameter("baquet", Vector4.ZERO); mat.set_shader_parameter("nbosses", 0); mat.set_shader_parameter("ouvert", 0); mat.set_shader_parameter("dedans", 1.0); mat.set_shader_parameter("fp", 0.0); mat.set_shader_parameter("car_", load("res://assets/ui/car.png")); var g: String = v.genre
 	ecr = ShaderMaterial.new(); ecr.shader = load("res://shaders/ecran.gdshader"); ecr.set_shader_parameter("car_", load("res://assets/ui/car.png")); var ne: Variant = mat.get_shader_parameter("neon"); if ne != null: ecr.set_shader_parameter("neon", ne)
 	if d.has("volant"):
-		_m("k_" + v.id, self, mat)
-		if FileAccess.file_exists("res://assets/models/u_%s.vmsh" % v.id): _m("u_" + v.id, self, mat)
-		if d.volant.m in ["kv_super", "kv_proto", "kv_retro"]: mat.set_shader_parameter("ciel", Color(0.27, 0.27, 0.28))
+		for n in v.m.habillage(): _m(n, self, mat)
+		if Modele.data()[v.id].volant.m in ["kv_super", "kv_proto", "kv_retro"]: mat.set_shader_parameter("ciel", Color(0.27, 0.27, 0.28))
 		v.m.mat.set_shader_parameter("cab", Vector4(d.cab[0], d.cab[1], d.cab[2], d.cab[3])); vol = Node3D.new(); add_child(vol); vol.position = _v(d.volant.p); _m(d.volant.m, vol, mat); oeil = _v(d.oeil)
 	elif d.has("k"): # avions et hélicoptères : cabine détaillée
 		_m("k_" + v.id, self, mat); oeil = _v(d.oeil); if d.has("cab"): v.m.mat.set_shader_parameter("cab", Vector4(d.cab[0], d.cab[1], d.cab[2], d.cab[3]))
