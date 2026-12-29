@@ -2,6 +2,17 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 29/12/2026 : des moteurs qu'on reconnaît (Livio, B2)
+
+- **Vrais moteurs** : neuf familles viennent d'enregistrements CC0 (BigSoundBank) : V8 d'AC Cobra, Aston Martin pour le V12, Ducati, quad, 75 cm3, camion Iveco, voiture au pot percé, pelleteuse pour l'Échassier, avion à hélice. Les montées de régime servent à l'accélération, les descentes au lâcher de gaz. Quand l'enregistrement ne monte pas assez haut, le moteur calculé prend le relais avec le timbre du vrai : V8 (moitié-moitié dès 2 400 tr/min, presque tout calculé à 4 600), quatre cylindres (à 4 500), V12 (à 8 400), quad (à 9 200).
+- **Une voix par véhicule** : hauteur, graves et aigus propres à 36 véhicules (`TIMBRE` dans `sons.gd`). La Néon 86 passe en quatre cylindres turbo. Le téléphone n'a que la hauteur, pas les graves ni les aigus.
+- **Démarreurs** enregistrés : voiture, V8, diesel, moto.
+- **Chocs** à trois forces : heurt, choc, grave (`fort1`, `fort2`). Crissement de pneus et pluie sur le toit enregistrés.
+- **Déjà là, gardé** : passages de vitesse, retours d'échappement, pneus selon le sol, son étouffé à l'intérieur et écho dans les tunnels (PC).
+- **Fait** : `tools/son/reels.py` (suit le régime, découpe des cycles, les recolle en boucles), `tools/son/libres.py`. Après `moteurs.py`, relancer `reels.py`, sinon les moteurs calculés reviennent.
+- **Vérifié** : 18 véhicules enregistrés dans le jeu et regardés en spectre, pas de saturation dans la vidéo, 21 courses, `chocs:mistral`, `accident:mistral`, `route bosse`, rendu PC et téléphone sans erreur ; les sons coûtent 0,4 ms par image, comme avant.
+- **Pas vérifié** : l'écoute. Personne n'a encore jugé ces sons à l'oreille. Un à-coup d'environ 250 ms existe au premier départ sur le rendu téléphone, avec ou sans ce changement.
+
 ## 29/12/2026 : passe sur les détails du feu et de l'huile (Livio, fin de B4)
 
 - **Feu** : vraies volutes de flammes (planche de Unity, licence CC0) au lieu du rideau blanc. Elles sortent de six endroits, joints du capot, passages de roues et calandre, chacun à son rythme et de plus en plus nombreux. La fumée est éclairée en orange par en dessous. La nuit, elles ne sont plus brûlées de blanc.

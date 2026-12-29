@@ -1,4 +1,17 @@
-Sons enregistrés, libres de droits (CC0 1.0), retravaillés par tools/son/libres.py. Tous les autres sons du jeu sont calculés.
+Sons enregistrés, libres de droits (CC0 1.0), retravaillés par tools/son/libres.py et tools/son/reels.py. Tous les autres sons du jeu sont calculés.
 
 brasier.wav : "Fireplace Sound loop", PagDev, https://opengameart.org/content/fireplace-sound-loop
-verre1 à verre3, tole1 à tole3 : "75 CC0 breaking / falling / hit sfx", rubberduck, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+verre1 à verre3, tole1 à tole3, fort1 et fort2 : "75 CC0 breaking / falling / hit sfx", rubberduck, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+BigSoundBank, Joseph Sardin, CC0, https://bigsoundbank.com/licenses.html (page de chaque son : https://bigsoundbank.com/detail-NUMERO.html) :
+mot_v8, demarre_v8 : "AC Cobra Engine", 0534
+mot_v12 : "Acceleration Aston Martin", 0600
+mot_bicyl, demarre_bicyl : "Starting a motorcycle", 0884
+mot_cross : "Quad - Accelerations", 0712
+mot_scoot : "75 cm3 Motorcycle Acceleration", 0603
+mot_diesel, demarre_diesel : "Truck engine", 1145, 1146 et 1147
+mot_l4 : "Damaged muffler (accelerations, parked car)", 0675
+mot_marche : "Excavator, engine", 2147
+mot_helice : "Passage of Small Propeller Plane", 2478
+demarre : "Small gasoline engine", 0966
+pneu_cri : "Tire squeal", 0500
+pluie_toit : "Big rain on car roof", 1294
