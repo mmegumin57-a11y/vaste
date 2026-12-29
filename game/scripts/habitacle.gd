@@ -81,7 +81,13 @@ func _exit_tree() -> void:
 	if is_instance_valid(v) and v.m: v.m.mat.set_shader_parameter("fp", 0.0)
 	for n in extra: if is_instance_valid(n) and n.get_parent() != self: n.queue_free()
 	for n in mains: if is_instance_valid(n) and n.get_parent() != vol and n.get_parent() != self: n.queue_free()
+var vu_b := -1
+static func toit(m: Modele, q: ShaderMaterial, vu: int) -> int: ## le plafond et les montants suivent le toit écrasé ; la planche de bord n'est pas touchée. Renvoie le numéro de la dernière bosse vue
+	var n := m.nb * 100 + m.B.size(); if n == vu: return vu
+	var b: Array[Vector4] = []; var c: Array[Vector4] = []; for i in m.B.size(): if m.C[i].y < -0.6: b.append(m.B[i]); c.append(m.C[i])
+	q.set_shader_parameter("nbosses", b.size()); b.resize(Modele.NB); c.resize(Modele.NB); q.set_shader_parameter("bosses", b); q.set_shader_parameter("creux", c); return n
 func maj(dt: float, env: Environment) -> void:
+	vu_b = toit(v.m, mat, vu_b)
 	var k := clampf(absf(v.vit) / 60.0, 0.0, 1.0); var c := clampf(-v.braq * lerpf(3.0, 7.0, k), -1.75, 1.75)
 	if vol: ang = lerpf(ang, c, 1.0 - exp(-dt * 14.0)); vol.basis = Basis(Vector3.RIGHT, -float(d.volant.t)) * Basis(Vector3.BACK, ang * (0.8 if d.volant.y else 1.0))
 	for q: String in ["phares", "feux", "frein"]: mat.set_shader_parameter(q, v.m.mat.get_shader_parameter(q))

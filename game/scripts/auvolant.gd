@@ -17,6 +17,7 @@ var geste := ""; var tg := 0.0; var dg := 1.0; var t_rien := 6.0 # petit geste l
 var pris := [0.0, 0.0]; var rep := [-1.0, -1.0]; var de := [0.0, 0.0] # volant : angle tenu par chaque main (par rapport à sa place), reprise en cours, angle de départ
 var w := [0.0, 0.0]; var but := [Vector3.ZERO, Vector3.ZERO]; var pied := 0.0; var dern: Array = [null, null] # levier que chaque main tient ou vient de lâcher
 var rng := RandomNumberGenerator.new()
+var vu_b := -1 # dernière bosse du toit reportée sur l'habitacle
 func _init(j: Jeu) -> void: jeu = j; rng.randomize(); j.courses.terminee.connect(_fini)
 func _fini(p: int) -> void:
 	if p == 1: joie = 5.0
@@ -29,7 +30,7 @@ var deco: Node3D = null; var dvol: Node3D; var dmat: ShaderMaterial; var ang_ :=
 func _decor(o: Vehicule) -> void: ## vue de l'extérieur, la voiture conduite reçoit la vraie planche de bord, son levier et un volant qui tourne
 	if is_instance_valid(deco): deco.queue_free(); var a: Variant = deco.get_meta("v"); if is_instance_valid(a) and (a as Vehicule).m: (a as Vehicule).m.mat.set_shader_parameter("planche", 0.0)
 	deco = null; var manche: bool = o.id in ["foudre", "martinet"]; if (not o.d.has("volant") and not manche) or o.eng: return # manche visible à travers la verrière
-	deco = Node3D.new(); deco.set_meta("v", o); o.m.corps.add_child(deco); dmat = o.m.mat.duplicate(); ang_ = 0.0; for q: Array in [["nbosses", 0], ["ouvert", 0], ["garde", 0], ["dedans", 1.0], ["fp", 0.0], ["planche", 0.0], ["car_", load("res://assets/ui/car.png")]]: dmat.set_shader_parameter(q[0], q[1])
+	deco = Node3D.new(); deco.set_meta("v", o); o.m.corps.add_child(deco); dmat = o.m.mat.duplicate(); vu_b = -1; ang_ = 0.0; for q: Array in [["nbosses", 0], ["ouvert", 0], ["garde", 0], ["dedans", 1.0], ["fp", 0.0], ["planche", 0.0], ["car_", load("res://assets/ui/car.png")]]: dmat.set_shader_parameter(q[0], q[1])
 	if manche: _manches(o); dvol = null; return
 	_piece("k_" + o.id, deco); if FileAccess.file_exists("res://assets/models/u_%s.vmsh" % o.id): _piece("u_" + o.id, deco)
 	dvol = Node3D.new(); dvol.position = Embarque.v3(o.d.volant.p); deco.add_child(dvol); _piece(o.d.volant.m, dvol)
@@ -48,7 +49,7 @@ func _manches(o: Vehicule) -> void: ## seulement les manches de la cabine détai
 		man_[o.id] = r
 	var i := MeshInstance3D.new(); i.mesh = man_[o.id]; i.material_override = dmat; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; deco.add_child(i)
 func _planche(dt: float, fp: bool) -> void:
-	var on: bool = not fp and not jeu.emb.geste(); if deco.visible != on or t_deco == 0.0: deco.visible = on; if dvol: v.m.mat.set_shader_parameter("planche", float(on))
+	vu_b = Habitacle.toit(v.m, dmat, vu_b); var on: bool = not fp and not jeu.emb.geste(); if deco.visible != on or t_deco == 0.0: deco.visible = on; if dvol: v.m.mat.set_shader_parameter("planche", float(on))
 	if dvol: ang_ = lerpf(ang_, clampf(-v.braq * lerpf(3.4, 7.0, clampf(absf(v.vit) / 60.0, 0.0, 1.0)), -1.75, 1.75), 1.0 - exp(-dt * 14.0)); if dvol: dvol.basis = Basis(Vector3.RIGHT, -float(v.d.volant.t)) * Basis(Vector3.BACK, ang_ * (0.8 if v.d.volant.y else 1.0))
 	t_deco -= dt; if t_deco <= 0.0: t_deco = 0.14; for q: String in ["phares", "feux", "frein", "cadran"]: dmat.set_shader_parameter(q, v.m.mat.get_shader_parameter(q))
 func choc(q: float) -> void: ## force ressentie ; appelé par jeu.gd

@@ -5,7 +5,9 @@ const CAS := [ # nom, vitesse (droite, avant) en km/h, obstacle : taille (largeu
 	["mur 50", 0, 50, 20.0, 1.0, 0.0, 12.0, 0.0], ["mur 110", 0, 110, 20.0, 1.0, 0.0, 12.0, 0.0], ["coin gauche 60", 0, 60, 2.0, 2.0, -1.45, 12.0, 0.0], ["coin gauche 120", 0, 120, 2.0, 2.0, -1.45, 12.0, 0.0], ["poteau 70", 0, 70, 0.4, 0.4, 0.0, 12.0, 0.0],
 	["mur en biais 90", 0, 90, 30.0, 1.0, 0.0, 14.0, 0.6], ["côté droit 40", 40, 0, 0.4, 0.4, 5.0, 0.0, 0.0], ["côté droit 80", 80, 0, 0.4, 0.4, 6.0, 0.0, 0.0], ["roue arrière 70", 70, 0, 0.4, 0.4, 6.0, -1.4, 0.0], ["arrière 60", 0, -60, 20.0, 1.0, 0.0, -10.0, 0.0]]
 func lancer(e: Essai, q: String) -> void:
-	E = e; Sols.hum = 0.0; if q.begins_with("chocsfeu"): await _feu(q.get_slice(":", 1)); return
+	E = e; Sols.hum = 0.0; if q.begins_with("chocston"): for id in q.get_slice(":", 1).split(","): for k in 4: await _tonneau(id, k)
+	if q.begins_with("chocston"): return
+	if q.begins_with("chocsfeu"): await _feu(q.get_slice(":", 1)); return
 	for id in q.get_slice(":", 1).split(","): for c: Array in CAS: await _un(id, c)
 func _feu(id: String) -> void: ## l'huile fait glisser, le moteur abîmé chauffe, brûle, puis s'éteint ; l'eau l'éteint plus vite ; jamais de feu en course
 	var sol := _boite(Vector3(900, 4, 3000), Vector3(0, 2500, 0), 0.0)
@@ -22,6 +24,21 @@ func _feu(id: String) -> void: ## l'huile fait glisser, le moteur abîmé chauff
 		print("%-9s %-13s : prend feu à %.0f s, éteint à %.0f s, flammes %.2f, brûlé %.2f, dégâts %.2f" % [id, cas[0], td, tf, fm, v.brule, v.degats]); Vehicule.solide = false; v.reparer(); if v.feu + v.brule + v.chauffe + v.fuite > 0.0: print("RÉPARATION INCOMPLÈTE")
 		v.queue_free()
 	sol.queue_free()
+func _tonneau(id: String, k: int) -> void: ## trois façons de se retourner, puis une simple bosse qui ne doit rien provoquer
+	var sol := _boite(Vector3(900, 4, 3000), Vector3(0, 2500, 0), 0.0); var o: StaticBody3D; var v := await _pose(id); var L: float = v.d.la
+	match k:
+		0: o = _boite(Vector3(0.3, 0.7, 40), Vector3(7, 2502, 0), 0.0); v.linear_velocity = Vector3(22, 0, -6)
+		1: o = _boite(Vector3(L * 0.62, 1.2, 14), Vector3(L * 0.5, 2501.9, -20), 0.0); o.rotation.x = 0.16; v.linear_velocity = Vector3(0, 0, -30)
+		2: o = _boite(Vector3(0.3, 0.7, 40), Vector3(7, 2502, 0), 0.0); v.linear_velocity = Vector3(33, 0, -10)
+		3: o = _boite(Vector3(L * 0.62, 0.3, 3), Vector3(L * 0.5, 2501.9, -20), 0.0); o.rotation.x = 0.05; v.linear_velocity = Vector3(0, 0, -20)
+	var a := 0.0; var t := 0.0; var fin := 0.0; var chocs := [0]; var env := 0.0; v.choc.connect(func(_f: float, _p: Vector3) -> void: chocs[0] += 1); var red := false; var p0 := v.global_position
+	while t < 9.0:
+		var y0 := v.global_basis.y.y; await E.get_tree().physics_frame; t += 1.0 / 120.0; a += v.angular_velocity.dot(-v.global_basis.z) / 120.0; if v.au_sol == 0: env += 1.0 / 120.0
+		if OS.has_environment("TRACE") and int(t * 120.0) % 24 == 0 and t < 6.0: print("   t %.1f  x %.1f y %.2f  v %.1f vy %.1f  haut %.2f  tourne %.1f  ton %.1f rel %.1f sol %d" % [t, v.global_position.x, v.global_position.y - 2502.0, v.linear_velocity.length(), v.linear_velocity.y, v.global_basis.y.y, v.angular_velocity.dot(-v.global_basis.z), v.tonneau, v.releve, v.au_sol])
+		if y0 < 0.3 and v.global_basis.y.y > 0.9: red = true
+		if v.linear_velocity.length() > 1.0: fin = t
+	var H: float = v.d.h; var to := 0.0; for x: float in [-0.5, 0.0, 0.5]: to = maxf(to, H - v.m.enfonce(Vector3(x, H, 0.1)).y)
+	print("%-9s %-16s : %.1f tours, arrêt à %.1f s, %d m, roues en l'air %.1f s, %d chocs, dégâts %.2f, toit enfoncé de %.0f cm, %s%s" % [id, ["fauchée 80", "tremplin 110", "fauchée 125", "petite bosse"][k], absf(a) / TAU, fin, p0.distance_to(v.global_position), env, chocs[0], v.degats, to * 100.0, "debout" if v.global_basis.y.y > 0.7 else "retournée", ", remise debout d'un coup" if red else ""]); v.queue_free(); o.queue_free(); sol.queue_free(); await E._att(0.1)
 func _pose(id: String) -> Vehicule: var v := Vehicule.neuf(id); E.main.add_child(v); v.joueur = true; v.sol_essai = 0; v.aide = 1.0; v.poser(Vector3(0, 2502.6, 0), 0.0); await E._att(0.6); return v
 func _boite(s: Vector3, p: Vector3, r: float) -> StaticBody3D:
 	var b := StaticBody3D.new(); b.collision_layer = 17; var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = s; c.shape = x; b.add_child(c); E.main.add_child(b); b.global_transform = Transform3D(Basis(Vector3.UP, r), p); return b

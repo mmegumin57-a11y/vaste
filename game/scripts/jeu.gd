@@ -118,7 +118,7 @@ func monter(v: Vehicule, doux := false) -> void: ## doux : après l'animation, l
 	if emb and emb.actif(): emb.oublier()
 	if doux and cam.mode != 2: cam.enchainer(0.70); cam.yaw = 0.0; cam.pit = 0.0
 	if is_instance_valid(veh): veh.joueur = false
-	if not v.has_meta("senti"): v.set_meta("senti", true); v.choc.connect(_senti.bind(v)); v.en_feu.connect(func() -> void: if v == veh: hud.annonce("Moteur en feu", "Descends ou répare" if Cmd.tactile else "E pour descendre · R pour réparer", "info", UI.ORANGE, 5.0)); v.roue_perdue.connect(func() -> void: if v == veh: hud.annonce("Roue arrachée", "" if Cmd.tactile else "R pour réparer", "info", UI.ORANGE)); v.atterri.connect(func(q: float) -> void: _choc_ressenti(v, q * 0.8))
+	if not v.has_meta("senti"): v.set_meta("senti", true); v.choc.connect(_senti.bind(v)); v.en_feu.connect(func() -> void: if v == veh: hud.annonce("Moteur en feu", "Descends ou répare" if Cmd.tactile else "E pour descendre · R pour réparer", "info", UI.ORANGE, 5.0)); v.culbute.connect(func() -> void: if v == veh: cam.secouer(0.5); ralentir()); v.roue_perdue.connect(func() -> void: if v == veh: hud.annonce("Roue arrachée", "" if Cmd.tactile else "R pour réparer", "info", UI.ORANGE)); v.atterri.connect(func(q: float) -> void: _choc_ressenti(v, q * 0.8))
 	if joueur.visible: mode_pied = cam.mode
 	if v.has_meta("auto"): trafic.prendre(v)
 	veh = v; v.joueur = true; v.figer = false; v.freeze = false; v.moteur_on = true; joueur.visible = false; joueur.process_mode = Node.PROCESS_MODE_DISABLED; joueur.collision_layer = 0; main.sol.foyers.erase(joueur)
@@ -127,9 +127,15 @@ func monter(v: Vehicule, doux := false) -> void: ## doux : après l'animation, l
 	if Sons.I and not doux: Sons.I.jouer("porte")
 func _senti(q: float, _p: Vector3, v: Vehicule) -> void:
 	_choc_ressenti(v, q * Conduite.CAM_CHOC); if v == veh: auv.choc(q)
+	if v == veh and q > Conduite.RALENTI: ralentir()
 	if v == veh and courses.etat == "" and q > float(EJECTE.get(v.genre, 1e9)): ejecte(v)
 func _choc_ressenti(v: Vehicule, q: float) -> void: ## un choc ou un atterrissage secoue la caméra et fait vibrer, seulement pour le véhicule conduit
 	if v == veh: cam.secouer(clampf(q, 0.0, 0.75)); Conduite.choc(clampf(q * 1.4, 0.0, 1.0))
+var _ral: Tween; var _ral_t := -99999 # ralenti en cours, heure du dernier
+func ralentir() -> void: ## une demi-seconde au ralenti sur les plus gros chocs, jamais en course
+	if courses.etat != "" or courses.auto or not bool(Sauve.d.reglages.get("ralenti", true)) or Time.get_ticks_msec() - _ral_t < 12000: return
+	_ral_t = Time.get_ticks_msec(); if _ral: _ral.kill()
+	Engine.time_scale = 0.25; _ral = create_tween().set_ignore_time_scale(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS); _ral.tween_interval(0.5); _ral.tween_property(Engine, "time_scale", 1.0, 0.35)
 const EJECTE := {"moto": 6.5, "quad": 9.0} # force du choc qui fait tomber Rato
 var vites: Array[Vector3] = [] # vitesses des derniers instants : un choc arrête le véhicule avant qu'on le sache
 func ejecte(v: Vehicule) -> void: ## Rato passe par-dessus le guidon, le véhicule continue sans lui
@@ -262,7 +268,7 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: Cmd.regard += e.relative * 0.0021 * float(Sauve.d.reglages.sensi)
 	elif e is InputEventMouseButton and e.pressed and libre and not Cmd.tactile and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: souris(true)
 func _physics_process(_dt: float) -> void:
-	Vehicule.solide = courses.etat != ""
+	Vehicule.solide = courses.etat != ""; if Vehicule.solide and _ral and _ral.is_running(): _ral.kill(); Engine.time_scale = 1.0
 	if not is_instance_valid(veh): return
 	if libre and not emb.geste(): Cmd.vehicule(veh)
 	vites.append(veh.linear_velocity); if vites.size() > 10: vites.pop_front()

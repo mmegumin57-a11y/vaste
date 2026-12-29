@@ -5,6 +5,7 @@ var M := 2200
 var mm: MultiMesh
 var mt: MultiMesh
 var ip := 0
+var ec: MultiMesh; var ie := 0; var NE := 420 # éclats posés au sol
 var it := 0
 var suivis: Array = [] # [véhicule, positions précédentes des roues, chrono]
 var ph: SpotLight3D
@@ -12,9 +13,9 @@ var jeu: Node
 var feu: Feu
 var rng := RandomNumberGenerator.new()
 func _ready() -> void:
-	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; if not World.hq: N = 420; M = 700
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; if not World.hq: N = 420; M = 700; NE = 150
 	mm = _mm(N, "res://shaders/bouffee.gdshader", QuadMesh.new(), 1 << 5); var p := PlaneMesh.new(); p.size = Vector2.ONE; mt = _mm(M, "res://shaders/trace.gdshader", p, 1)
-	feu = Feu.new(self); add_child(feu); feu.pret()
+	ec = _mm(NE, "res://shaders/eclat.gdshader", _tesson(), 1); feu = Feu.new(self); add_child(feu); feu.pret()
 	ph = SpotLight3D.new(); ph.spot_range = 130.0; ph.spot_angle = 36.0; ph.spot_angle_attenuation = 0.9; ph.spot_attenuation = 0.42; ph.light_energy = 0.0; ph.light_color = Color(1.0, 0.95, 0.86); ph.shadow_enabled = World.hq; ph.shadow_bias = 0.06; ph.light_specular = 0.6; ph.visible = false; add_child(ph); if World.hq: ph.light_projector = _faisceau()
 	if not World.hq: ph.spot_angle = 46.0; ph.spot_angle_attenuation = 5.0; ph.spot_attenuation = 0.30 # pas de projecteur sur téléphone : cône au bord fondu, incliné vers la route
 func _mm(n: int, sh: String, me: Mesh, ly: int) -> MultiMesh:
@@ -45,11 +46,22 @@ func etincelles(p: Vector3, v: Vector3, f: float) -> void:
 	if f > 5.0: # morceaux de plastique et de verre projetés
 		for i in int(clampf(f * 1.6, 6.0, 34.0) * (1.0 if World.hq else 0.5)): var g := rng.randf(); emettre(7, p + _a(0.2), v * rng.randf_range(0.3, 0.9) + _a(1.4 + f * 0.12) + Vector3.UP * rng.randf_range(0.5, 3.5), rng.randf_range(0.02, 0.065), 0.0, rng.randf_range(0.8, 1.7), Color(0.75, 0.80, 0.84) if g < 0.3 else Color(0.03, 0.03, 0.035) * (0.5 + g), -9.0, 0.35)
 	if f > 3.0: for i in int(clampf(f * 0.8, 5.0, 14.0)): emettre(0, p + _a(0.2), v * 0.3 + _a(0.6), 0.3, 1.5, 1.0, Color(0.55, 0.54, 0.52, 0.35), 0.3)
+func _tesson() -> ArrayMesh: ## petit morceau plat aux bords irréguliers
+	var P := PackedVector3Array([Vector3(-0.9, 0, -0.5), Vector3(0.2, 0.10, -1.0), Vector3(1.0, 0, -0.1), Vector3(0.4, 0.06, 0.9), Vector3(-0.7, 0, 0.7)]); var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = P; a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3, 0, 3, 4]); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return m
+func eclats(p: Vector3, v: Vehicule, f: float) -> void: ## verre, plastique et peinture qui restent sur la route une minute et quart
+	if f < 5.0 or not v.genre in ["voiture", "quad", "moto"] or v.immerge > 0.0: return
+	var q := PhysicsRayQueryParameters3D.new(); q.collision_mask = 1; var W := get_world_3d().direct_space_state; var vel := v.linear_velocity; var pe := Color(v.c.c1).srgb_to_linear(); if v.m.mat: var c1: Variant = v.m.mat.get_shader_parameter("c1"); if c1 is Color: pe = (c1 as Color).srgb_to_linear()
+	for i in int(clampf(f * 2.2, 9.0, 60.0) * (1.0 if World.hq else 0.45)):
+		var o := p + _a(0.18); var u := vel * rng.randf() * rng.randf_range(0.05, 0.75) + _a(0.8 + f * 0.05) + Vector3.UP * rng.randf_range(0.6, 3.6); var g := 0 if i % 5 < 3 else (1 if rng.randf() < 0.6 else 2)
+		var T := (u.y + sqrt(maxf(u.y * u.y + 19.62 * 0.6, 0.0))) / 9.81; var b := o + Vector3(u.x, 0, u.z) * (T + 0.16); q.from = Vector3(b.x, p.y + 1.6, b.z); q.to = Vector3(b.x, p.y - 7.0, b.z); var h := W.intersect_ray(q); if h.is_empty(): continue
+		var so: float = h.position.y; if World.water_y(b.x, b.z) > so: continue
+		ec.set_instance_transform(ie, Transform3D(Basis(u, Vector3([rng.randf_range(0.013, 0.034), rng.randf_range(0.03, 0.11), rng.randf_range(0.02, 0.07)][g], rng.randf_range(65.0, 85.0), so), Vector3(g, rng.randf(), rng.randf_range(-0.25, 0.25) * float(g > 0))), Vector3(o.x, maxf(o.y, so + 0.05), o.z)))
+		ec.set_instance_color(ie, [Color(0.30, 0.36, 0.36), Color(0.022, 0.022, 0.024) * rng.randf_range(0.7, 2.0), pe][g]); ec.set_instance_custom_data(ie, Color(jeu.main.atmos.time, 1, 0, 0)); ie = (ie + 1) % NE
 func confettis(p: Vector3, n: int) -> void:
 	for i in n: emettre(7, p + _a(0.6), _a(3.5) + Vector3.UP * rng.randf_range(4.0, 11.0), rng.randf_range(0.03, 0.06), 0.0, rng.randf_range(2.5, 5.0), Color.from_hsv(rng.randf(), 0.75, 0.95), -2.6, 0.9)
 func suivre(v: Vehicule) -> void:
 	for q: Array in suivis: if is_instance_valid(q[0]) and q[0] == v: return
-	suivis.append([v, [], 0.0]); v.choc.connect(func(f: float, p: Vector3) -> void: etincelles(p, v.linear_velocity, f); if Sons.I: Sons.I.choc(f, p, v))
+	suivis.append([v, [], 0.0]); v.choc.connect(func(f: float, p: Vector3) -> void: etincelles(p, v.linear_velocity, f); eclats(p, v, f); if Sons.I: Sons.I.choc(f, p, v))
 func _physics_process(dt: float) -> void: Mes.deb(); _m_physics_process(dt); Mes.fin("effets")
 func _m_physics_process(dt: float) -> void:
 	for i in range(suivis.size() - 1, -1, -1):
@@ -92,6 +104,14 @@ func _vehicule(suivi: Array, dt: float) -> void:
 			if meuble and rng.randf() < clampf(s * 0.022, 0.0, 0.8) * (1.0 + gl) * (1.0 - bou) * (1.0 if v.sne[i] < 0.5 else 0.45): var c: Color = TON[fam]; emettre(2 if fam == 3 else 1, pt + _a(0.08), vel * 0.35 + _a(0.7) + Vector3.UP * 0.8, 0.18, rng.randf_range(0.8, 1.9), rng.randf_range(0.8, 1.7), Color(c, c.a * clampf(s * 0.05, 0.3, 1.0)), 0.25)
 			elif not meuble and gl > 0.35 and v.humide < 0.6 and rng.randf() < gl * 0.75: emettre(0, pt + _a(0.08) + Vector3.UP * 0.1, vel * 0.22 + _a(0.6), 0.35, rng.randf_range(1.6, 3.4), rng.randf_range(1.0, 2.3), Color(0.86, 0.87, 0.90, 0.40 * gl * clampf(1.0 - v.humide * 1.5, 0.0, 1.0)), 0.45)
 			if maxf(v.mouille, v.humide) > 0.25 and s > 9.0 and rng.randf() < clampf(s * 0.018, 0.0, 0.85) * (1.0 if r else 0.4) and not meuble: emettre(3, pt + B.z * 0.25 + _a(0.08) + Vector3.UP * 0.12, vel * 0.55 + Vector3.UP * rng.randf_range(0.6, 1.8 + s * 0.02) + _a(0.4), 0.12, rng.randf_range(0.7, 1.7) * clampf(s / 30.0, 0.6, 1.4), rng.randf_range(0.4, 0.8), Color(0.66, 0.72, 0.80, 0.095 * maxf(v.mouille, v.humide * 0.8)), -1.2, 1.9)
+		if tic and v.racle_t > 0.0 and s > 2.5: # la caisse racle : étincelles sur le dur, terre soulevée ailleurs
+			var dur: bool = Sols.FAMILLE[Sols.lire(v.racle, true, 0.0, v.sol_essai)] == 0; var k := clampf(s * 0.06, 0.2, 1.0)
+			for j in 3:
+				if rng.randf() > k: continue
+				if dur: emettre(5, v.racle + _a(0.25) + Vector3.UP * 0.04, vel * rng.randf_range(0.3, 0.8) + _a(1.4) + Vector3.UP * rng.randf_range(0.4, 2.4), 0.010, 0.0, rng.randf_range(0.2, 0.6), Color(1.0, 0.62, 0.22), -9.0, 0.7)
+				else: emettre(1, v.racle + _a(0.3), vel * 0.3 + _a(1.0) + Vector3.UP * 1.4, 0.3, rng.randf_range(1.5, 3.2), rng.randf_range(1.0, 2.0), Color(TON[1], 0.6 * k), 0.25)
+			if dur and rng.randf() < 0.3 * k: emettre(0, v.racle, vel * 0.2 + _a(0.4), 0.3, 1.8, 1.2, Color(0.6, 0.6, 0.6, 0.25), 0.4)
+			if Sons.I and v == Sons.I.mv: Sons.I.frot = maxf(Sons.I.frot, 0.8 * k)
 		if tic and v.immerge > 0.05 and v.immerge < 0.95 and s > 1.0: emettre(4, Vector3(v.global_position.x, World.vague(v.global_position.x, v.global_position.z) + 0.05, v.global_position.z), Vector3.ZERO, 0.8, 3.0, 2.0, Color(1, 1, 1, 0.7), 0.0, 0.0)
 	elif v.genre in ["bateau", "aeroglisseur"] or (v.genre == "avion" and not v.flott.is_empty()):
 		if tic and v.immerge > 0.05 and s > 2.0:
