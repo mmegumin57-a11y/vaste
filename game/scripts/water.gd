@@ -57,6 +57,7 @@ func onde(p: Vector3, f: float) -> void: ## un anneau part de ce point (x, z, in
 	var n := 24 if World.hq else 10; if od.size() == 0: od.resize(24); for i in 24: od[i] = Vector4(0, 0, -99, 0)
 	od[oi] = Vector4(p.x, p.z, time, f); oi = (oi + 1) % n; ot = time; on_ = true
 	for m: ShaderMaterial in [ocean, lakem]: m.set_shader_parameter("ondes", od); m.set_shader_parameter("n_ondes", n)
+func nageur(p: Vector3, o: bool) -> void: for m: ShaderMaterial in [ocean, lakem]: m.set_shader_parameter("nageur", Vector3(p.x, p.z, float(o)))
 func _lake() -> void:
 	var v := {} # maillage par blocs de 256 m
 	for j in 512: for i in 512:

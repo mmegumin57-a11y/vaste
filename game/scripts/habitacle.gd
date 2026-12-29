@@ -1,5 +1,5 @@
 class_name Habitacle extends Node3D
-## Vue conducteur : habitacle détaillé, volant, mains gantées et manches, vitres vues de l'intérieur, rétroviseurs vivants.
+## Vue conducteur : habitacle détaillé, volant, vraies mains de Rato, vitres vues de l'intérieur, rétroviseurs vivants.
 const W := Vector3(0.047, -0.030, 0.083)
 var v: Vehicule
 var d: Dictionary
@@ -16,9 +16,11 @@ var vp: SubViewport
 var rc: Camera3D
 var fr := 0
 var tch := 0.0; var chif := 0.0
+var guidon := false # vue plongeante et plus large : on voit ses mains et le tableau de bord
+var vrai := false # les vraies mains de Rato remplacent les gants
 static var heure := 12.0 # affichée au tableau de bord
 var extra: Array[Node3D] = []
-static func neuf(veh: Vehicule) -> Habitacle: var h := Habitacle.new(); h.v = veh; h.d = veh.d; h._bati(); return h
+static func neuf(veh: Vehicule) -> Habitacle: var h := Habitacle.new(); h.v = veh; h.d = veh.d; h.vrai = veh.d.has("volant") or veh.d.has("main") or veh.eng != null; h._bati(); return h
 func _m(n: String, p: Node3D, m: Material) -> MeshInstance3D:
 	var i := MeshInstance3D.new(); i.mesh = Vmsh.load_mesh(n); i.material_override = m; i.layers = 1 | (1 << 9); i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; p.add_child(i)
 	if World.hq and _ecrans(n): var e := MeshInstance3D.new(); e.mesh = _ecrans(n); e.material_override = ecr; e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.add_child(e)
@@ -46,17 +48,17 @@ func _bati() -> void:
 		_m("k_" + v.id, self, mat); oeil = _v(d.oeil); if d.has("cab"): v.m.mat.set_shader_parameter("cab", Vector4(d.cab[0], d.cab[1], d.cab[2], d.cab[3]))
 	else:
 		var s := _v(d.siege); oeil = Vector3(0, float(d.main[1]) + 0.47, float(d.main[2]) + 0.52) if d.has("main") and (g in ["moto", "quad", "motovolante"] or v.c.son == "jetski") else s + Vector3(0, 0.66, -0.10)
-	var guidon: bool = g in ["moto", "quad", "motovolante"] or v.c.son == "jetski"
+	var guid: bool = g in ["moto", "quad", "motovolante"] or v.c.son == "jetski"
 	if v.eng and d.has("oeil"): oeil = _v(d.oeil)
-	if guidon and d.has("main"):
+	if guid and d.has("main"):
 		var f: Node3D = v.m.pieces.get("fourche", null); var t := _m("k_moto", f if f else self, mat); t.position = Vector3(0, d.main[1], d.main[2]) - (f.position if f else Vector3.ZERO); extra.append(t)
-	for k in 2:
+	for k in 2 if not vrai else 0:
 		var n := Node3D.new(); mains[k] = n; var s := 1.0 if k == 0 else -1.0
 		if vol: # sur le volant
 			var a := deg_to_rad(d.volant.a); var r: float = d.volant.r; vol.add_child(n); n.transform = Transform3D(Basis(Vector3(s * cos(a), sin(a), 0), Vector3(-s * sin(a), cos(a), 0), Vector3.BACK), Vector3(s * cos(a) * r, sin(a) * r, 0))
 		elif d.has("main") and not g in ["jetpack", "attelage"]:
-			var p := _v(d.main); p.x = _v(d.siege).x + s * p.x if not guidon else s * p.x; var par: Node3D = v.m.pieces.get("fourche", null) if guidon else null; var B := Basis(Vector3(0, 1, 0), Vector3(-s, 0, 0), Vector3.BACK) if guidon else Basis(Vector3(s, 0, 0), Vector3(0, 1, 0), Vector3.BACK)
-			if guidon: B = Basis(Vector3.RIGHT, 0.30) * B
+			var p := _v(d.main); p.x = _v(d.siege).x + s * p.x if not guid else s * p.x; var par: Node3D = v.m.pieces.get("fourche", null) if guid else null; var B := Basis(Vector3(0, 1, 0), Vector3(-s, 0, 0), Vector3.BACK) if guid else Basis(Vector3(s, 0, 0), Vector3(0, 1, 0), Vector3.BACK)
+			if guid: B = Basis(Vector3.RIGHT, 0.30) * B
 			if par: par.add_child(n); n.transform = Transform3D(B, p - par.position)
 			else: add_child(n); n.transform = Transform3D(B, p)
 		else: n.free(); mains[k] = null; continue

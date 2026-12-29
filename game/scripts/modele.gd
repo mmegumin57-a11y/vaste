@@ -81,7 +81,7 @@ var B: Array[Vector4] = []; var C: Array[Vector4] = [] # mêmes données que le 
 var demi := 2.2; var fend := 0.0; var casse := Vector4.ZERO; var coups := [0.0, 0.0] # force reçue à l'avant et à l'arrière
 var mats_: Array[ShaderMaterial] = [] # copies de la matière : pièces à part, pièces ajoutées, roues d'une voiture accidentée
 var mate: ShaderMaterial; var matr: ShaderMaterial; var matm: ShaderMaterial
-var zones := {} # pièces dessinées à part : 1 capot, 2 pare-chocs avant, 4 pare-chocs arrière -> {n, e} ; e : 1 ouverte, 2 qui pend, 3 partie
+var zones := {} # pièces dessinées à part : 1 capot, 2 pare-chocs avant, 4 pare-chocs arrière, 8 et 16 portières -> {n, e} ; e : 1 ouverte, 2 qui pend, 3 partie
 var eq := {}; var perso := {}; var baie: Node3D
 signal arrache(piece: Node3D, centre: Vector3, taille: Vector3) # pièce qui se détache : le véhicule la jette dans le décor
 func _zones(q: ShaderMaterial, A: Dictionary) -> void:
@@ -191,6 +191,39 @@ func capot(k: float) -> void: ## ouverture du capot dans le garage, de 0 (fermé
 	var A := atelier(id); if A.is_empty(): return
 	if k < 0.004: _refermer(1); return
 	var Z := _separer(1); if is_instance_valid(Z.n): Z.n.rotation.x = float(A.cs) * k * 1.02
+static var _po := {}
+static func portes(vid: String) -> Dictionary: ## contour, charnière et poignées des portières (portes.json) ; vide si ce véhicule n'en a pas
+	if _po.is_empty(): _po = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/portes.json"))
+	return _po.get(vid, {})
+var angle_p := {} # ouverture de chaque portière : {-1 (gauche) ou 1 (droite): 0 à 1}
+func porte(sg: int, k: float) -> void: ## ouvre une portière, de 0 (fermée) à 1 ; sg : -1 gauche, 1 droite
+	var P := portes(id); if P.is_empty(): return
+	var z := 8 if sg < 0 or (P.o == "v" and P.zi[2] > 0.5) else 16; angle_p[sg] = k # une verrière entière compte comme la porte gauche
+	if k < 0.002: angle_p.erase(sg); _refermer(z); return
+	if not zones.has(z):
+		var c := PackedVector2Array(); for a: Array in P.c: c.append(Vector2(a[0], a[1]))
+		for q: ShaderMaterial in [mat, vitre] + mats_: q.set_shader_parameter("z_po", c); q.set_shader_parameter("z_npo", int(P.n)); q.set_shader_parameter("z_pi", Vector4(P.zi[0], P.zi[1], P.zi[2], P.zi[3]))
+		var q := _copie(z); var v: ShaderMaterial = vitre.duplicate(); v.set_shader_parameter("garde", z); v.set_shader_parameter("ouvert", 0); var n := Node3D.new(); corps.add_child(n); var o := charniere(P, sg); n.position = o; var t := Node3D.new(); t.position = -o; n.add_child(t)
+		var i := MeshInstance3D.new(); i.mesh = mailles[0].mesh; i.layers = 1 | (1 << 9); for s in i.mesh.get_surface_count(): i.set_surface_override_material(s, v if (i.mesh as ArrayMesh).surface_get_name(s) == "verre" else q)
+		t.add_child(i); var cote := "G" if sg < 0 else "D"
+		for a: Array in [["porte", t], ["cadre", corps]]:
+			var me := Vmsh.surface("p_" + id, a[0] + cote); if me == null: continue
+			var g := MeshInstance3D.new(); g.mesh = me; g.layers = i.layers; g.set_surface_override_material(0, _entiere()); a[1].add_child(g); if a[0] == "cadre": g.set_meta("z", z)
+		zones[z] = {"n": n, "t": t, "e": 1, "o": o, "v": v, "q": q, "a": 0.0}; _ouvert(); if B.size() > 0: _bosseler()
+	(zones[z].n as Node3D).transform = Transform3D(pivot(P, sg, k), charniere(P, sg) + glisse(P, sg, k))
+static func charniere(P: Dictionary, sg: int) -> Vector3: return Vector3(sg * float(P.ch[1]), P.ch[2], P.ch[0])
+static func glisse(P: Dictionary, sg: int, k: float) -> Vector3: ## porte coulissante : elle se décolle, puis recule
+	if P.o != "s": return Vector3.ZERO
+	return Vector3(sg * 0.075 * smoothstep(0.0, 0.2, k), 0, smoothstep(0.08, 1.0, k) * 0.94 * (float(P.c[int(P.n) - 1][0]) - float(P.ch[0])))
+static func pivot(P: Dictionary, sg: int, k: float) -> Basis:
+	match String(P.o):
+		"s": return Basis.IDENTITY
+		"v": return Basis(Vector3.RIGHT, float(P.a) * k) # verrière : l'avant se lève
+		"c": return Basis(Vector3.UP, sg * 0.10 * minf(k * 4.0, 1.0)) * Basis(Vector3.RIGHT, -1.05 * k) # ciseaux : la porte monte
+		"p": return Basis(Vector3.UP, sg * 0.80 * k) * Basis(Vector3.RIGHT, -0.52 * k) # papillon : elle s'écarte et se lève
+	return Basis(Vector3.UP, sg * 1.12 * k)
+func sur_porte(sg: int, k: float, p: Vector3) -> Vector3: ## où se trouve un point de la portière quand elle est ouverte de k
+	var P := portes(id); var o := charniere(P, sg); return o + glisse(P, sg, k) + pivot(P, sg, k) * (p - o)
 func _pend(z: int, sg: float) -> void:
 	var Z := _separer(z); if int(Z.e) == 3: return
 	Z.e = 2; Z["sg"] = sg
@@ -229,7 +262,7 @@ func equiper(p: Dictionary) -> void: ## pose les pièces choisies ; p : personna
 	if p.has("cjante") or matr != null: # la couleur des jantes reste sur les roues : ni moteur, ni chromes
 		_lisse().set_shader_parameter("jante", Color(String(p.cjante)) if p.has("cjante") else Color(0.62, 0.63, 0.65))
 		for n in roues: _rhabille(n, matr)
-	vitre.set_shader_parameter("opaque", [0.80, 0.90, 0.97][clampi(int(p.get("vitres", 0)), 0, 2)])
+	vitre.set_shader_parameter("opaque", [0.30, 0.72, 0.97][clampi(int(p.get("vitres", 0)), 0, 2)])
 static func hauteur(vid: String, p: Dictionary) -> float: ## réglage de la caisse, en mètres : 0 origine, 1 sport, 2 piste ; un tout-terrain monte au lieu de descendre
 	var A := atelier(vid); if A.is_empty(): return 0.0
 	return [0.0, 0.035, 0.07][clampi(int(p.get("garde", 0)), 0, 2)] if A.has("tt") else [0.0, -0.022, -0.042][clampi(int(p.get("garde", 0)), 0, 2)]

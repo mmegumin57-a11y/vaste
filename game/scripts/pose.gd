@@ -27,7 +27,7 @@ static func calc(J: PackedVector3Array, a: String, p: float, k := {}) -> Array:
 			if a == "moto": # il se déhanche dans le virage, rentre le buste, garde la tête droite et regarde la sortie ; il se couche à grande vitesse, se redresse au freinage, se lève sur les bosses
 				var tu: float = k.get("tuck", 0.0); var fr: float = k.get("frein", 0.0); var le: float = k.get("leve", 0.0); var pn: float = k.get("pente", 0.0); var pb := pe - 0.30 * tu + 0.34 * fr - 0.16 * le - clampf(pn, -0.5, 0.5) * 0.55
 				T = Vector3(la * 0.14, -absf(la) * 0.04 + 0.13 * le - 0.02 * tu, 0.09 * tu + 0.05 * fr - 0.05 * le); R[H] = e(pb * 0.55, -la * 0.10, -la * 0.11); R[DOS] = e(pb * 0.40, -la * 0.04, -la * 0.11); R[TOR] = e(pb * 0.12, 0.0, -la * 0.07); R[COU] = e(-pb * 0.45 + 0.08 * tu, -la * 0.24, la * 0.22); R[TET] = e(-pb * 0.55 + 0.10 * tu, -la * 0.34 + 0.05 * sin(p * 0.5), la * 0.30)
-			elif a == "volant" and la != 0.0: R[DOS] = R[DOS] * e(0.0, 0.0, la * 0.10); R[COU] = e(-pe * 0.4, -la * 0.16, -la * 0.06); R[TET] = e(-pe * 0.55, -la * 0.34 + 0.08 * sin(p * 0.5), -la * 0.08)
+			elif a == "volant" and la != 0.0: R[DOS] = R[DOS] * e(0.0, 0.0, la * 0.10); R[COU] = e(-pe * 0.4, 0.0, -la * 0.06); R[TET] = e(-pe * 0.55, 0.04 * sin(p * 0.5), -la * 0.06) # le regard vient d'auvolant.gd
 			if a == "banc": R[BG] = e(0.55, 0, -0.08); R[BD] = e(0.55, 0, 0.08); R[AG] = e(0.95); R[AD] = e(0.95)
 		"vol": # sac à dos volant : corps gainé, jambes qui traînent ; près du sol, elles descendent et se plient pour la réception
 			var co: float = k.get("couche", 0.0); var so: float = k.get("sol", 0.0); var tt: float = k.get("tt", 0.0); var di: float = k.get("dir", 0.0); var av := maxf(co, 0.0)

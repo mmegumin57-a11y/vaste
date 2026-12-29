@@ -355,7 +355,7 @@ func _p_rato() -> void:
 		c.add_child(UI.texte(q[0], 20, 700)); var g := HFlowContainer.new(); g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 8)
 		for o: Array in q[2]: g.add_child(UI.bouton(o[0], "", func() -> void: r[q[1]] = o[1]; maj.call(); jeu.habiller_rato(jeu.joueur.p); aller("rato", false), "plein" if r.get(q[1], "") == o[1] else "verre", 46))
 		c.add_child(g)
-	for q: Array in [["Blouson", "1"], ["Pantalon", "2"], ["Chaussures", "3"], ["Détails", "10"], ["Pelage", "7"]]:
+	for q: Array in [["Sweat", "1"], ["Pantalon", "2"], ["Chaussures", "3"], ["Détails", "10"], ["Pelage", "7"]]:
 		c.add_child(UI.texte(q[0], 20, 700)); var T := ["2c3036", "101114", "e8e6de", "7a1a1c", "b06a18", "1c4a2c", "18466e", "3a2a6a", "6a4a30", "8a8e94", "c8a878", "c03a6a"] if q[1] != "7" else ["6a5a4e", "2a2622", "a08a74", "c8bca8", "4a4a50", "8a5a34"]
 		c.add_child(_pastilles(T, r.c.get(q[1], ""), func(k: String) -> void: r.c[q[1]] = k; maj.call(); jeu.habiller_rato(jeu.joueur.p); aller("rato", false), 46))
 

@@ -28,6 +28,7 @@ global uniform vec4 sky_z;
 uniform float fp = 0.0; // vue conducteur : masque la planche simple
 uniform vec4 cab = vec4(9.0, 0.6, -9.0, 0.0); // volume de la cabine : la caisse y est ouverte en vue conducteur
 uniform vec3 ciel : source_color = vec3(0.36, 0.35, 0.33);
+uniform float planche = 0.0; // 1 : la planche de bord simple laisse la place à la détaillée
 uniform float dedans = 0.0; // habitacle détaillé
 uniform sampler2D car_ : filter_linear_mipmap, repeat_disable;
 uniform sampler2D retro : filter_linear, repeat_disable;
@@ -49,7 +50,7 @@ vec3 h33(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yx
 void vertex() { MONTS((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 	lp = VERTEX; ln = NORMAL; dm = 0.0;
 	if (nbosses > 0) { vec3 t = normalize(abs(NORMAL.y) < 0.8 ? cross(NORMAL, vec3(0.0, 1.0, 0.0)) : cross(NORMAL, vec3(1.0, 0.0, 0.0))), b = cross(NORMAL, t); float z = 0.0; VERTEX = enfonce(lp, dm); if (int(floor(COLOR.a * 255.0 / 8.0 + 0.01)) == 15) VERTEX += NORMAL * 0.03 * dm; if (dm > 0.0) NORMAL = normalize(cross(enfonce(lp + t * 0.02, z) - VERTEX, enfonce(lp + b * 0.02, z) - VERTEX)); }
-	if (fp > 0.5 && COLOR.b > 0.5) VERTEX = vec3(0.0, 0.2, 0.0);
+	if ((fp > 0.5 || planche > 0.5) && COLOR.b > 0.5) VERTEX = vec3(0.0, 0.2, 0.0);
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 void fragment() {

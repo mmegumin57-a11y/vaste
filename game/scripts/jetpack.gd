@@ -44,7 +44,7 @@ func phys(dt: float) -> void:
 func _toucher(vy: float, s: float, g: Vector3) -> void:
 	au_sol = true; arrivee = clampf(vy / 6.0 + 0.25, 0.2, 1.0); if effets(): effets().poussiere(g + Vector3.UP * 0.05, v.linear_velocity * 0.3, int(clampf(3.0 + s, 3.0, 14.0)))
 	son("heurt1", clampf(0.25 + vy * 0.06, 0.2, 0.8), g, 0.8); if vy > 5.0: v.atterri.emit(clampf(vy / 16.0, 0.2, 1.0))
-func asseoir(c: Perso) -> void: c.scale = Vector3.ONE; c.position = Vector3.ZERO; c.rotation = Vector3.ZERO; c.anim = "attente"; c.vit = 0.0; c.cibles = {}
+func asseoir(c: Perso) -> void: c.scale = Vector3.ONE; c.position = Vector3.ZERO; c.rotation = Vector3.ZERO; c.anim = "attente"; c.vit = 0.0; c.cibles = {}; c.queue = "basse"
 func tenir(c: Perso, dt: float) -> void:
 	arrivee = move_toward(arrivee, 0.0, dt * 2.6)
 	if au_sol: c.anim = "vol" if glis > 0.5 else ("course" if pas > 4.2 else ("marche" if pas > 0.35 else "attente")); c.vit = pas; c.param = {"couche": 0.0, "sol": 1.0, "fl": arrivee}

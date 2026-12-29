@@ -16,6 +16,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 ## Direction du jeu, à respecter
 
 - **Rendu réaliste et propre, jamais cartoon.** La beauté de la carte passe avant tout le reste : grandeur, lumière basse, brume, un repère colossal à chaque horizon. Détails dans `docs/DESIGN.md`.
+- **Des gestes humains, jamais robotiques.** Tout personnage bouge comme une vraie personne : poids, élan, buste vivant, rythme irrégulier. Ses membres ne partent pas dans tous les sens, ses articulations restent dans des angles possibles, et rien (mains, pieds, genoux, tête, queue) ne traverse les murs, le sol ou les véhicules. À contrôler image par image avant de proposer.
 - **Fluide partout** : 60 images par seconde ou plus. Toute nouveauté se mesure avant d'être gardée.
 - **Le monde ne doit jamais paraître vide.** Du mouvement et de la vie dans chaque région.
 - **Interface sobre, façon iOS.** Gros boutons, peu de texte, verre dépoli (`ui.gd`).
@@ -53,9 +54,9 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Circulation, piétons, public | `trafic.gd`, `foule.gd`, `public.gd`, `pilote.gd` |
 | Courses | `courses.gd`, `course_hud.gd`, `decor.gd`, `balises.gd` |
 | Menus et progression | `menu.gd`, `garage.gd`, `gacha.gd`, `sauve.gd`, `ui.gd`, `hud.gd`, `carte_vue.gd` |
-| Commandes, caméra, personnage | `cmd.gd`, `tactile.gd`, `camjeu.gd`, `joueur.gd`, `perso.gd`, `pose.gd` |
+| Commandes, caméra, personnage | `cmd.gd`, `tactile.gd`, `camjeu.gd`, `joueur.gd`, `escalade.gd` (franchir, se hisser, échelles), `echelles.gd` (échelles des immeubles, murets des toits), `allure.gd` (marche, nage, reptation, glissade), `gestes.gd` (gestes relevés sur de vraies personnes, voir `docs/GESTES.md`), `culbute.gd` (corps qui tombe), `embarque.gd` (monter, descendre, sauter d'un véhicule), `auvolant.gd` (Rato aux commandes : regard, mains, corps, réactions), `perso.gd`, `os_rato.gd` (doigts, visage, épaules de Rato), `pose.gd` |
 | Sons | `sons.gd` |
-| Essais | `scenario.gd`, `essai.gd`, `film.gd`, `shots.gd`, `studio.gd`, `mes.gd` |
+| Essais | `controle.gd` (articulations impossibles, membres dans les murs, à-coups), `scenario.gd`, `essai.gd`, `film.gd`, `shots.gd`, `studio.gd`, `mes.gd` |
 
 `game/shaders` contient les matériaux. Les plus gros : `bati.gdshader` (un numéro de style par matière), `terrain.gdshader`, `water.gdshader`, `vehicule.gdshader`.
 
@@ -77,9 +78,13 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Photographier des endroits de la carte | `python tools/vues.py nom x,y,z,distance` (`GL=1` : rendu du téléphone) |
 | Véhicules | `cd tools/vehicles && python garage_cars.py && python cockpit.py` |
 | Pièces de l’atelier et moteurs (après un changement de voiture) | `cd tools/vehicles && python atelier.py` ; jantes : `jantes_atelier.py` dans Blender |
+| Portes, verrières et trappes qui s’ouvrent (après un changement de carrosserie) | `cd tools/vehicles && PYTHONUTF8=1 python portes.py`, puis `python tools/alleger.py geo` |
 | Garage (pièce, lumière, logo) | `python tools/blender/atelier_images.py`, puis `atelier_decor.py -- cuire` dans Blender |
 | Voitures de circulation | `tools/vehicles/peaux.py`, puis `lointain.py` |
-| Personnages | `tools/persos/perso.py` |
+| Passants | `tools/persos/perso.py` |
+| Rato, ses vêtements et ses accessoires | `bash tools/persos/rato.sh` (Blender 5.x, environ 1 min 20), puis `python tools/alleger.py geo` |
+| Gestes de Rato à pied (relevés dans `build/mocap/`) | `python tools/persos/gestes.py build/mocap/g.png` (voir `docs/GESTES.md`) |
+| Échelles vers les toits (après un changement des immeubles) | `tools/echelles.py` (mode d’emploi en tête) |
 | Sons | `cd tools/son && python moteurs.py && python effets.py && python musique.py` |
 | Données légères et versions à distribuer | `bash tools/exporter.sh pc` ou `iphone` |
 

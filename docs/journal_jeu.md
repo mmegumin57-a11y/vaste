@@ -2,6 +2,35 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 28/12/2026 : Rato vit au volant (D4)
+
+- **Pour le joueur** : Rato regarde dans le virage, vers ses voisins et ses rétroviseurs, et par-dessus l'épaule en marche arrière. Ses mains suivent le volant et le reprennent, sa main droite passe les vitesses au levier, ses pieds sont sur les pédales. Son corps encaisse freinages, virages et bosses. Il se crispe environ une demi-seconde avant un choc, puis il est sonné. Il réagit au froid, à la pluie, à la musique, à la victoire, à la défaite et à un accrochage. À l'arrêt, il s'occupe. À moto, il pose un pied.
+- **Vu de dehors** : les vitres d'origine sont plus claires, la voiture conduite reçoit la vraie planche de bord et un volant qui tourne. Rato y est en version détaillée sur PC.
+- **Fait** : `auvolant.gd` (nouveau). `Perso.plus`, `lache` et `vif` ajoutent ses mouvements à la pose. `planche` (`vehicule.gdshader`) cache la planche de bord simple, `cabine` (`perso.gdshader`) éclaire Rato dans un habitacle.
+- **Vérifié** : images de 13 véhicules, dont 2 aussi en vue intérieure, choc contre un mur, montée et descente, rendu téléphone de 2 véhicules, physique `route`, `bosse` et `accident`, course `cala`. Coût : 0,1 ms par image pour la planche de bord, 0,04 ms de calcul.
+- **Pas vérifié** : vrai iPhone, manette, fluidité du rendu téléphone, réactions de victoire et de défaite à la fin d'une vraie course (seulement déclenchées à la main).
+- **À savoir** : avions, hélicoptères et sous-marin : la tête et le corps vivent, mais les mains restent aux commandes. Les vitres de l'Alizé et du Colibri restent opaques vues de dehors. Les engins spéciaux n'ont pas les gestes des mains.
+
+## 28/12/2026 : Rato moins robotique, et glissade sur la neige (retour de Livio)
+
+- **Pour le joueur** : au départ, la tête et le buste partent en avant avant les jambes. En course, les épaules tournent à l'opposé du bassin, le buste se penche et se tasse à chaque foulée. En descente, les bras s'écartent pour l'équilibre. S'il court dans une pente enneigée, il glisse : genoux pliés, bras qui cherchent l'équilibre, queue en balancier, traces et poudre. On dirige à gauche et à droite, on freine en tirant vers l'arrière. S'il percute un arbre, il tombe.
+- **Fait** : état `glisse` dans `allure.gd` (`_glisse`, `_torse`, `elan`, `equi`) et `_glisse` dans `joueur.gd`. Partie d'essai : `tools/jeux/rato_glisse.json`.
+- **Vérifié** : glissade, virages, freinage, choc contre un sapin, sauts, roulade, demi-tour, 4 chutes en forte pente ; images PC et rendu téléphone.
+- **Pas vérifié** : fluidité remesurée, vrai iPhone, manette, son de la glissade à l'oreille.
+- **Après réunion avec la carte V3** : marche, glissade, chutes, moto et choc rejoués, les 21 courses se terminent. La caméra à pied garde la règle des tunnels.
+- **À savoir** : en rendu téléphone, les traces dans la neige sont plus foncées que sur PC.
+
+## 28/12/2026 : Rato marche, court, tombe et se relève (Livio, D1 et D2)
+
+- **Pour le joueur, à pied** : Rato a du poids. Il marche, trotte puis court, freine avant de repartir dans l'autre sens, ralentit en montée et dans la neige. Ses pieds se posent vraiment sur les pentes et les trottoirs. Il saute avec son élan, plie les genoux en retombant et fait une roulade si c'est haut. La queue, les oreilles et la tête suivent. À l'arrêt, il renifle, se gratte, s'étire, regarde autour de lui.
+- **Pour le joueur, les chutes** : une voiture le renverse, un choc à moto ou en quad l'éjecte (pas pendant une course), une grande chute le met au sol. Il se protège la tête, glisse selon le sol, puis se relève à sa façon selon qu'il est sur le dos ou sur le ventre. Jamais de sang.
+- **Pour le joueur, caméra à pied** : plus douce, elle évite les murs et recule un peu au sprint.
+- **Fait** : `allure.gd` (pas, sauts, roulade, relevé, queue, oreilles), `culbute.gd` (corps souple en 13 points avec limites aux articulations), `joueur.gd` réécrit, caméra `_pied` dans `camjeu.gd`, `ejecte` dans `jeu.gd`, bruit de pas lancé par le pied qui se pose (`sons.gd`), oreilles mobiles dans les shaders du personnage.
+- **Vérifié** : `verif.sh`. Pied posé : 0 cm de glissement en marche, trot et course établis, jusqu'à 2,6 cm par image au freinage, au demi-tour et sur un escarpement. Plus de 20 chutes au hasard sur six lieux : il se relève toujours, aucun genou à l'envers de plus de 5 cm. Sur les 12 chutes contrôlées avec le vrai sol, aucun membre dessous. Monter en voiture, descendre, nager, vue à la première personne. Essais de physique des véhicules, 17 courses terminées (avant le dernier réglage du bassin, qui ne touche que Rato à pied). Images regardées sur PC et en rendu téléphone.
+- **Fluidité** en ville : 56 à 73 images/s après, 58 à 68 avant, avec un autre jeu ouvert sur le PC. Les scripts de Rato prennent environ 0,1 ms de plus par image. À remesurer au calme.
+- **Pas vérifié** : un vrai iPhone, la manette, les sons à l'oreille, une traversée complète de la ville et d'une montagne sans coupure.
+- **À savoir** : sur une paroi très raide il glisse longtemps, et met jusqu'à 8 secondes à se relever. `World.height` s'écarte du vrai sol de collision jusqu'à 38 cm en pente raide : pour poser quelque chose précisément, utiliser un rayon.
+
 ## 28/12/2026 : retours de Livio sur les vidéos (dérapage, moto, avion, engins)
 
 - **Pour le joueur** : en dérapage, la voiture tourne vraiment du côté où on braque au lieu de filer tout droit. Rato se déhanche sur la moto, regarde la sortie du virage, se couche à grande vitesse et se lève sur les bosses. L'avion a de l'inertie, serre ses virages quand on tire, y perd de la vitesse et peut décrocher. Le Réacteur se penche à fond dans tous les sens et ses flammes évitent les pieds. Les pattes de l'Échassier ne se croisent plus et l'eau réagit à chacune. La neige du Blizzard ne bouche plus la vue. La caméra de l'Orbe recule quand elle porte une voiture.
@@ -247,3 +276,40 @@ Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour 
 ## 27/12/2026 : mode admin
 
 Réglages, Partie, « Mode admin » : prête les 43 véhicules. Le couper ne retire que les véhicules prêtés (liste `admin` de la sauvegarde) ; un véhicule gagné entre-temps reste acquis. Vérifié sur PC avec `tools/jeux/admin.json`.
+
+## 28/12/2026 : nouveau Rato (Livio)
+
+- **Pour le joueur** : Rato est refait entièrement. Vraie tête de rat (museau, oreilles fines, paupières, mâchoire, incisives), mains roses à cinq doigts, sweat à capuche, jean et baskets aux plis simulés. Il cligne des yeux, regarde autour de lui, renifle, bouge les oreilles et ouvre la gueule quand il est essoufflé. Ses doigts s'écartent en tombant et se ferment sur les commandes.
+- **Dans les véhicules** : la queue ne traverse plus rien. Elle est enroulée sur les genoux dans les cabines, relevée derrière sur les motos, quads et jet-skis, pendante sous le réacteur dorsal. Le dos se penche si les commandes sont loin.
+- **Vêtements** : séparés du corps (`p_hab_*.vprs`), accrochés par `Perso.habits({haut, bas, pieds})`. Pour en ajouter un, il faut un patron dans `rato.py` et une simulation dans `rato_blender.py`. Le corps nu (`p_rato_nu`) existe mais le jeu ne l'affiche pas encore : enlever une pièce laisse un vide.
+- **Technique** : les 23 os d'avant n'ont pas bougé, donc toutes les poses marchent. 52 os d'appoint sont calculés par `os_rato.gd`. `Perso.J` ne contient que les 23 premiers. Casquette, bonnet, casque, lunettes et audio sont retaillés sur la nouvelle tête.
+- **À faire après une mise à jour** : `python tools/alleger.py`, sinon le rendu téléphone lit les anciens modèles (sous Windows, mettre `PYTHONUTF8=1` devant si la commande s'arrête sur une flèche).
+- **Vérifié** : marche, course, saut, chutes, glissade, choc à moto, tous les accessoires, une vingtaine de véhicules, rendus PC et téléphone. Coût en ville : 0,1 ms au plus sur 9,4 ms par image.
+- **Reste** : en vue conducteur, les mains sont encore les anciens gants de cuir. Pas essayé sur un vrai iPhone. Une perte de la carte graphique au démarrage d'un essai, avec trois parties lancées ensemble ; elle n'est pas revenue sur les essais suivants.
+
+## 28/12/2026 : monter et descendre des véhicules (Livio)
+
+- **Pour le joueur** : Rato marche jusqu'à la porte, l'ouvre, s'installe et la referme. Chaque famille a son geste : portes battantes, en ciseaux ou en papillon, portes coulissantes des avions et du bus, verrières qui se lèvent, trappe du sous-marin, échelle dépliable du jet et de l'échassier, dôme de la soucoupe, jambe par-dessus la selle, sangles du réacteur dorsal. Porte bloquée par un mur : il passe par l'autre côté.
+- **Sauter en marche** : au-dessus de 18 km/h, appuyer deux fois. Il roule sur lui-même s'il va lentement, s'étale sinon.
+- **Jamais bloquant** : un nouvel appui saute l'animation, et on peut accélérer ou marcher avant la fin. Repartir pendant l'approche annule.
+- **Vue conducteur** : les gants sont remplacés par les vraies mains, manches et jambes de Rato. Sur les deux-roues, la vue part de ses yeux.
+- **Technique** : `embarque.gd` (gestes), `portes.py` (formes, `p_*.vmsh` et `portes.json`), `tole.gdshaderinc` (découpe). La carrosserie n'est pas modifiée. `jeu.monter(v)` et `mettre_au_volant()` restent instantanés pour les courses, le garage et les essais.
+- **Vérifié** : les 23 véhicules à portières ouverts un par un, une vingtaine de montées, sept descentes, sauts, deux côtés bloqués, geste interrompu, course lancée en plein geste, mer, pente, rendus PC et téléphone, essais de physique. Coût : dans la marge d'erreur des mesures (environ 9,7 ms par image en vue conducteur, avec ou sans le corps).
+- **Reste** : changer de place une fois assis n'existe pas. Le rendu téléphone a été vu sur ce PC, pas sur un vrai iPhone.
+
+## 28/12/2026 : grimper, ramper, nager (Livio)
+
+- **Pour le joueur** : Rato enjambe les murets (Saut, ou tout seul en sprint), se hisse jusqu'à 2,70 m, monte les marches, s'accroupit (Ctrl), rampe (Ctrl maintenu), monte et descend aux échelles (E), nage la brasse et le crawl, plonge et sort de l'eau sur un quai. Sur une pente trop raide, il dévale assis au lieu de rester debout. Au téléphone, le bouton « plonger » sert aussi à s'accroupir et à ramper.
+- **Dans la ville** : 35 échelles mènent aux toits de Port-Solane, et le muret qui entoure ces toits est devenu solide. **Megumin** : tout est dans `echelles.json`, à part des données du monde, qui n'ont pas changé. Si des immeubles bougent, refaire `tools/echelles.py`.
+- **Corrigé au passage** : l'écume ne blanchit plus le corps du nageur ; depuis l'eau, on monte dans un bateau même avec de la houle ; sur certaines falaises, Rato n'est plus remonté sans fin par le filet de sécurité (le vrai sol y est plus bas que l'altitude théorique).
+- **Technique** : `escalade.gd` cherche le rebord avec des rayons et pose les mains et les pieds dessus. Les véhicules ne s'escaladent pas ainsi (leur forme solide est plus basse que la carrosserie) ; on peut toujours sauter dessus.
+- **Vérifié** : parcours d'obstacles de 0,7 à 2,5 m, passage de 72 cm, montée et descente d'une échelle, vue conducteur, sortie de l'eau, six pentes, anciens essais de marche, chutes et neige, rendus PC et téléphone. Coût des échelles en ville sur PC : dans la marge d'erreur, qui est d'environ 1 ms sur 14 ms.
+- **Reste** : une partie des échelles seulement a été montée. Bouton tactile et manette pas essayés, vrai iPhone non plus.
+
+## 29/12/2026 : des gestes humains (Livio)
+
+- **Pour le joueur** : tous les mouvements de Rato à pied sont refaits à partir de vraies personnes : marche, course, sprint, saut, roulade, accroupi, quatre pattes, brasse, crawl, plongée, murs, murets, échelles, se relever sur le ventre ou sur le dos. En haut d'une échelle, il enjambe le muret du toit une jambe après l'autre.
+- **Chutes** : les coudes et les genoux ne se plient plus à l'envers.
+- **Technique** : tout est expliqué dans `docs/GESTES.md` (sources, licences, contrôle automatique). La glissade debout sur la neige reste calculée : aucun relevé libre ne la contient.
+- **Vérifié** : contrôle image par image (articulations, membres dans le décor, à-coups) et à l'œil. Marche, nage et bateau : aucun défaut. Il reste quelques images limites en haut des murs, dans les sauts de muret, la roulade et au sol après une grosse chute. Anciens essais de marche, chutes et neige refaits. Rendu téléphone vu pour la marche, le sprint et l'échelle. Coût : 0,16 à 0,23 ms par image sur ce PC.
+- **Reste** : bouton tactile, manette et vrai iPhone pas essayés.

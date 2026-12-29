@@ -35,7 +35,7 @@ func _deux_axes() -> bool: return mode in ["pied", "avion", "vol"]
 func _socle(o: Vector2, d: Vector2) -> void: ## capsule du volant ou cercle du manche
 	ancre = o; var z := Vector2(150, 150) if _deux_axes() else Vector2(236, 78); rail.set_corner_radius_all(int(z.y * 0.5)); socle.size = z; socle.position = o - z * 0.5; manche.position = o + d - manche.size * 0.5
 func _vues() -> Array: ## boutons utiles maintenant
-	if mode == "pied": return ["saut", "courir", "pause", "camera"] + (["plonger"] if jeu.joueur.nage else [])
+	if mode == "pied": return ["saut", "courir", "plonger", "pause", "camera"]
 	if jeu.courses.etat == "feux": return ["gaz", "frein"] # au feu rouge : le pouce se place déjà sur les gaz
 	var v: Vehicule = jeu.veh; var L := ["pause", "camera", "klaxon", "phares"]; L.append("reset" if jeu.courses.etat != "" else "sortir")
 	if mode == "vol": L.append_array(["monter", "baisser"])
