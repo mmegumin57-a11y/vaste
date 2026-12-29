@@ -2,6 +2,19 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 29/12/2026 : beaucoup plus de pièces, dehors et dedans (Livio, C1, voitures seulement)
+
+- **Carrosserie refaite** : chaque pièce est dessinée sur la vraie forme de chaque voiture. Jusqu'à 5 lames avant, 5 ailerons, 5 capots, 4 échappements, 3 bas de caisse, 3 diffuseurs, 2 élargisseurs d'ailes, et selon la voiture un toit carbone, une prise d'air, un coffre ou une rampe. Une pièce qui allait mal sur un modèle n'y est pas proposée.
+- **Onglet « Intérieur »** : 4 sièges, 5 volants, 4 compteurs, 3 arceaux et la couleur du cuir. La vue passe dans l'habitacle, et les pièces se voient aussi en conduisant.
+- **L'arceau sert** : dans le même tonneau, le toit s'enfonce de 10 cm sans arceau, 4 avec le demi-arceau, 2 avec la cage.
+- **En chiffres** : 171 pièces avant, 523 maintenant sur 20 voitures, sans compter les volants et les compteurs.
+- **Moteur central** : l'atelier montre maintenant leur capot arrière.
+- **Fait** : `kits.py`, `interieur.py`, `cockpit.py` (`volant_tulipe`, `compteurs`), `Modele.volant`, `Modele.habillage`, `Modele.cabine`. `bash tools/pieces.sh` photographie tout.
+- **Vérifié** : photos des pièces de carrosserie et des sièges sur les 20 voitures ; cabine avec Rato au volant sur les 20, un équipement par voiture ; sortie par la portière (Mistral, Vesta) ; achat, refus sans crédits et relecture ; 21 courses finies ; `route`, `air`, `eau`, `bosse`, chocs, tonneaux ; rendu téléphone sur Mistral, Aurion et Ambre 61.
+- **Fluidité**, Mistral d'origine puis tout équipée : PC 97 et 97 images/s dehors, 92 et 106 dedans ; rendu téléphone sur ce PC 246 et 252, 249 et 255.
+- **Limites** : pas d'arceau sur le Livreur, seulement le demi-arceau sur Tempest, trop étroite. Les aiguilles des trois manomètres ne bougent pas (celles des autres compteurs, si). Le siège rétro n'a pas d'appui-tête. Motos, camions et engins étranges : pas traités, au choix de Livio.
+- **Piège** : lancer deux fois `tools/essai.sh` avec le même essai mélange les résultats, ils s'écrivent dans le même fichier.
+
 ## 29/12/2026 : la Salamandre, un engin à vis (Livio, B8)
 
 - **Pour le joueur** : un 49e véhicule, onglet « Insolites », à gagner dans l'invocation « Horizon sans limite ». Deux grandes vis à la place des roues : elle avance sur la lave (57 km/h), dans la neige (80), la boue (72) et l'eau (30), mais se traîne sur la route (28).

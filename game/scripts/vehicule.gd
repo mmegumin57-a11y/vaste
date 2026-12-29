@@ -358,9 +358,10 @@ func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
 	var suite := now - dernier_choc <= 0.12; var plus := mx - (dern_f if suite else 0.0); dernier_choc = now; dern_f = mx; var p := s.transform.affine_inverse() * pt; choc.emit.call_deferred(mx, pt)
 	if mx <= 2.2: return
 	var e := (s.transform.basis.transposed() * som).normalized(); var dessous := genre in ["voiture", "quad", "moto"] and e.y > 0.6 # retombée sur le ventre : pas un accident
-	degats = minf(degats + plus * (0.0025 if dessous else Conduite.CHOC_DEGATS), 1.0); bosse += 1; var dessus := genre == "voiture" and e.y < -0.35 and p.y > float(d.h) * 0.55
+	var dessus := genre == "voiture" and e.y < -0.35 and p.y > float(d.h) * 0.55; var arc: float = [1.0, 0.45, 0.2, 0.2][clampi(int(m.perso.get("arceau", 0)), 0, 3)] if dessus else 1.0 # l'arceau tient le toit
+	degats = minf(degats + plus * (0.0025 if dessous else Conduite.CHOC_DEGATS) * lerpf(0.4, 1.0, arc), 1.0); bosse += 1
 	if dessus: # le poids de la voiture écrase le toit et fait éclater les vitres
-		var fo := minf(mx * 0.030, Conduite.TOIT_MAX - toit); toit += maxf(fo, 0.0); m.fend = maxf(m.fend, minf(0.45 + mx * 0.05, 0.85))
+		var fo := minf(mx * 0.030, Conduite.TOIT_MAX - toit / arc) * arc; toit += maxf(fo, 0.0); m.fend = maxf(m.fend, minf(0.45 + mx * 0.05, 0.85))
 		if fo > 0.01: m.cabosser(Vector3(p.x * 0.8, float(d.h), clampf(p.z, -float(d.l) * 0.12, float(d.l) * 0.22)), Vector3(e.x * 0.5, -1.0, e.z * 0.15).normalized(), fo, 0.0, 0.8)
 		return
 	e.y *= 0.35
@@ -435,10 +436,14 @@ func _arrache(n: Node3D, centre: Vector3, taille: Vector3) -> void: ## pièce ar
 static func valeurs(vid: String, p: Dictionary) -> Dictionary: ## performances réelles avec les améliorations achetées : moteur, pneus, freins, turbo (0 à 3) et rang de doublons. Sert à la conduite et aux menus
 	var b := Catalogue.fiche(vid); var r := float(p.get("rang", 0)); var f := 1.0 + 0.05 * float(p.get("moteur", 0)) + 0.02 * r
 	return {"facteur": f, "kw": b.kw * f, "vmax": b.vmax * (1.0 + 0.022 * float(p.get("moteur", 0)) + 0.01 * r), "grip": b.grip * (1.0 + 0.035 * float(p.get("pneus", 0)) + 0.01 * r), "frein": 1.0 + 0.07 * float(p.get("freins", 0)), "turbo": 1.0 + 0.22 * float(p.get("turbo", 0))}
-static func appui_pieces(p: Dictionary, off: float) -> float: return 0.06 * float(int(p.get("ail", 0)) >= 2) + 0.05 * float(int(p.get("ail", 0)) == 3) + 0.04 * float(int(p.get("lame", 0)) > 0 and off < 0.5) + 0.03 * float(int(p.get("diff", 0)) > 0) ## appui gagné avec les pièces, sert aussi aux menus
+const APPUI := {"ail": [0.0, 0.0, 0.06, 0.11, 0.03, 0.04], "lame": [0.0, 0.04, 0.04, 0.02, 0.03, 0.03], "diff": [0.0, 0.03, 0.03, 0.015]} # par numéro de pièce
+static func appui_pieces(p: Dictionary, off: float) -> float: ## appui gagné avec les pièces, sert aussi aux menus
+	var s := 0.0; for k: String in APPUI: if k != "lame" or off < 0.5: s += APPUI[k][clampi(int(p.get(k, 0)), 0, APPUI[k].size() - 1)]
+	return s
 func regler(p: Dictionary) -> void: ## applique les améliorations au véhicule
 	var q := valeurs(id, p); facteur = q.facteur; c = c.duplicate(); c.grip = q.grip; vtop = q.vmax / 3.6; kfrein = q.frein; kturbo = q.turbo; a_nitro = Catalogue.nitro(id) == 2 or int(p.get("turbo", 0)) > 0
 	if genre == "voiture" and not Modele.atelier(id).is_empty(): # châssis et pièces visibles : petits effets, jamais plus forts que les pneus ou le moteur
+		if d.has("volant"): d = d.duplicate(); d["volant"] = Modele.volant(id, p)
 		haut = Modele.hauteur(id, p); for i in wp.size(): wp[i].y = float(d.roues[i].p[1]) - haut
 		if p0_app < 0.0: p0_app = appui
 		appui = p0_app + appui_pieces(p, c.off)

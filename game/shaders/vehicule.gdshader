@@ -45,6 +45,8 @@ uniform vec4 air = vec4(0.0); // avions et hélicoptères : altitude (m), monté
 uniform vec4 air2 = vec4(0.0); // cap (rad), échelle du compteur (0 : pas un appareil volant), panne moteur
 uniform vec4 foyer = vec4(0.0); // moteur qui a brûlé : place, puis noirci de 0 à 1
 uniform vec4 casse = vec4(0.0); // phares avant gauche, avant droit, feux arrière gauche, arrière droit : 1 = cassé
+uniform float capcar = 0.0; // 1 : capot en carbone
+uniform vec4 baquet = vec4(0.0); // place des sièges avant remplacés (x, y, z) ; w = 1 : ceux d'origine sont cachés
 uniform int motif = 0; // bandes peintes : 1 deux bandes, 2 bande décalée, 3 bas de caisse
 uniform float perce = 0.0; // disques percés
 #include "res://shaders/tole.gdshaderinc"
@@ -59,11 +61,12 @@ void vertex() { MONTS((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 	lp = VERTEX; ln = NORMAL; dm = 0.0;
 	if (nbosses > 0) { vec3 t = normalize(abs(NORMAL.y) < 0.8 ? cross(NORMAL, vec3(0.0, 1.0, 0.0)) : cross(NORMAL, vec3(1.0, 0.0, 0.0))), b = cross(NORMAL, t); float z = 0.0; VERTEX = enfonce(lp, dm); if (int(floor(COLOR.a * 255.0 / 8.0 + 0.01)) == 15) VERTEX += NORMAL * 0.03 * dm; if (dm > 0.0) NORMAL = normalize(cross(enfonce(lp + t * 0.02, z) - VERTEX, enfonce(lp + b * 0.02, z) - VERTEX)); }
 	if ((fp > 0.5 || planche > 0.5) && COLOR.b > 0.5) VERTEX = vec3(0.0, 0.2, 0.0);
+	if (baquet.w > 0.5) { vec3 q = vec3(abs(lp.x) - baquet.x, lp.yz - baquet.yz); int mb = int(floor(COLOR.a * 255.0 / 8.0 + 0.01)); if ((mb == 10 || mb == 11) && abs(q.x) < 0.236 && q.y > -0.19 && q.y < 0.76 && q.z > -0.29 && q.z < 0.53) VERTEX = vec3(0.0, 0.2, 0.0); }
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 void fragment() {
 	if (cachee(lp)) discard;
-	int m = int(floor(COLOR.a * 255.0 / 8.0 + 0.01)); float ao = COLOR.r; if (fp > 0.5 && (m <= 2 || m == 20 || m == 24 || m == 16 || (m == 6 && cab.w > 50.0)) && lp.y < cab.w && lp.y > 0.25 && abs(lp.x) < cab.y && lp.z < cab.z && lp.z > cab.x + 0.25 * (lp.x / cab.y) * (lp.x / cab.y)) discard; vec3 n = NORMAL, V = VIEW; float nv = clamp(dot(n, V), 0.0, 1.0), px = length(fwidth(lp)); vec3 al = vec3(0.5), em = vec3(0.0); float ro = 0.5, me = 0.0, sp = 0.5, cc = 0.0, cr = 0.03, dirt = 1.0;
+	int m = int(floor(COLOR.a * 255.0 / 8.0 + 0.01)); float ao = COLOR.r; if (fp > 0.5 && (m <= 2 || m == 20 || m == 24 || m == 16 || (m == 6 && cab.w > 50.0)) && lp.y < cab.w && lp.y > 0.25 && abs(lp.x) < cab.y && lp.z < cab.z && lp.z > cab.x + 0.25 * (lp.x / cab.y) * (lp.x / cab.y)) discard; vec3 n = NORMAL, V = VIEW; float nv = clamp(dot(n, V), 0.0, 1.0), px = length(fwidth(lp)); if (capcar > 0.5 && (m == 0 || m == 1 || m == 23) && piece(lp) == 1) m = 20; vec3 al = vec3(0.5), em = vec3(0.0); float ro = 0.5, me = 0.0, sp = 0.5, cc = 0.0, cr = 0.03, dirt = 1.0;
 	float n1 = texture(w_noise, lp.xz * 0.9 + lp.y * 0.61).r, n2 = texture(w_noise, vec2(lp.z + lp.x * 0.7, lp.y) * 2.3).g; float on = max(phares, 0.0);
 	if (dm > 0.03 && m != 7 && m != 8 && m != 15) { // froissures fines, à l'échelle du pixel
 		vec3 a1 = vec3(1.0, 0.0, 0.0), a2 = vec3(0.0, 0.0, 1.0); if (abs(ln.y) < 0.6) { a2 = vec3(0.0, 1.0, 0.0); if (abs(ln.x) > 0.6) a1 = vec3(0.0, 0.0, 1.0); }

@@ -77,7 +77,9 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Photographier toute la carte, carré par carré | `python tools/tournee.py jour` (`TOD=23` : nuit, `GL=1` : téléphone, `ROUTES=1` : au volant). Une ligne `PURGE` signale un pixel au calcul impossible |
 | Photographier des endroits de la carte | `python tools/vues.py nom x,y,z,distance` (`GL=1` : rendu du téléphone) |
 | Véhicules | `cd tools/vehicles && python garage_cars.py && python cockpit.py` |
-| Pièces de l’atelier et moteurs (après un changement de voiture) | `cd tools/vehicles && python atelier.py` ; jantes : `jantes_atelier.py` dans Blender |
+| Pièces de l’atelier et moteurs (après un changement de voiture) | `cd tools/vehicles && PYTHONUTF8=1 python atelier.py [voitures]` (carrosserie : `kits.py`, sièges et arceaux : `interieur.py`), puis `python tools/alleger.py geo` ; jantes : `jantes_atelier.py` dans Blender |
+| Volants et compteurs à acheter | `cd tools/vehicles && python cockpit.py` (`kv_…` et `kc_<voiture>`), puis `PYTHONUTF8=1 python prises.py` si un volant change |
+| Photographier les pièces posées sur les voitures | `bash tools/pieces.sh [voitures] [-- familles]` (`GL=1` : téléphone, `NUM=2,5` : seulement ces numéros). Une seule série à la fois |
 | Portes, verrières et trappes qui s’ouvrent (après un changement de carrosserie) | `cd tools/vehicles && PYTHONUTF8=1 python portes.py`, puis `python tools/alleger.py geo` |
 | Place des feux et commandes tenues par Rato (après un changement de carrosserie, de volant, de guidon ou de manche) | `cd tools/vehicles && PYTHONUTF8=1 python feux.py && PYTHONUTF8=1 python prises.py` |
 | Salamandre (engin à vis) | `blender -b --python tools/vehicles/salamandre.py -- salamandre v 1`, puis `prises.py`, `portes.py salamandre` (dans `tools/vehicles`), `python tools/alleger.py geo` et `bash tools/ui/vignettes.sh salamandre` |

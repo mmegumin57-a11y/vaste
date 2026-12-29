@@ -215,7 +215,10 @@ func _regle(k: String, v: Variant) -> void:
 	else: p[k] = v
 	Sauve.note(); G.montrer(sel); _rafraichir()
 # --- atelier ---
-const RAYONS := [["ail", "Aileron", "Appui à haute vitesse", ["Becquet", "GT", "Course"], [1800, 3600, 6500]], ["lame", "Avant", "Lame de pare-chocs", ["Sport", "Course"], [2200, 4200]], ["prise", "Capot", "Nourrit et refroidit le moteur", ["Prise d’air", "Carbone"], [2400, 4800]], ["jupe", "Bas de caisse", "", ["Sport", "Course"], [1600, 3200]], ["ailes", "Ailes", "Voie plus large, rivets apparents", ["Élargies"], [5200]], ["diff", "Diffuseur", "Plaque l’arrière au sol", ["Course"], [3400]], ["echap", "Échappement", "", ["Chrome", "Titane"], [1500, 3800]], ["toit", "Toit", "", ["Rampe de phares"], [1800]]]
+const RAYONS := [["ail", "Aileron", "Appui à haute vitesse", ["Becquet", "GT", "Course", "Queue de canard", "Arche"], [1800, 3600, 6500, 2600, 3200]], ["lame", "Avant", "Pare-chocs avant", ["Lèvre sport", "Lame de course", "Lèvre discrète", "Bavette", "Angles carbone"], [2200, 4200, 1400, 1900, 2800]], ["prise", "Capot", "Nourrit et refroidit le moteur", ["Prise d’air", "Capot aéré", "Deux naseaux", "Capot carbone", "Capot bossé"], [2400, 4800, 2800, 5200, 3000]], ["jupe", "Bas de caisse", "", ["Sport", "Course", "Élargi"], [1600, 3200, 2600]], ["ailes", "Ailes", "Voie plus large", ["À rivets", "Moulées"], [5200, 6400]], ["diff", "Diffuseur", "Plaque l’arrière au sol", ["Sport", "Course", "Angles"], [3400, 4600, 2200]], ["echap", "Échappement", "", ["Chrome", "Titane", "Carbone ovale", "Carré"], [1500, 3800, 3400, 2600]], ["toit", "Toit", "", ["Rampe de phares", "Coffre de toit", "Toit carbone", "Prise d’air"], [1800, 1600, 4400, 2200]]]
+const RAYONS_INT := [["siege", "Sièges", "Conducteur et passager", ["Baquet sport", "Baquet de course", "Grand confort", "Rétro"], [2600, 4800, 3800, 2200]], ["volant", "Volant", "Rato le prend en main", ["Suédine", "Tulipe", "Bois", "Méplat carbone", "Course"], [1400, 1200, 1800, 3400, 4600]], ["cpt", "Compteurs", "", ["Trois manomètres", "Écran de course", "Gros compte-tours", "Cadrans ronds"], [1300, 3600, 1900, 2400]], ["arceau", "Arceau", "Protège en cas de tonneau", ["Demi-arceau", "Cage complète", "Cage peinte"], [2800, 5600, 6200]]] # pièces de l'intérieur
+const SELLERIES := ["0b0b0c", "3a3a3c", "d8cdb8", "a86a34", "5a3018", "7a1518", "1c2f55", "2c4a30"]
+const NOMS_TT := {"lame": ["Pare-buffle", "Treuil", "Plaque de protection"]}
 const JANTES := [["etoile", "Étoile"], ["forgee", "Forgée"], ["treillis", "Treillis"], ["turbine", "Turbine"], ["monobloc", "Monobloc"]]
 const JANTES_TT := [["acier", "Acier"], ["cercle", "Cerclée"], ["monobloc", "Monobloc"]]
 const TEINTES_J := ["9ea1a6", "e8e6de", "2c3036", "101114", "8a5a24", "b08a3a", "b3121a", "1f6fd8"]
@@ -224,15 +227,21 @@ var essai := {} # pièce essayée sur la voiture, pas encore achetée : k, v, no
 var rayon := "" # famille de pièces ouverte
 var champ := "" # ligne choisie : amélioration, couleur, finition…
 var carte_ouverte := -1 # fiche du véhicule dépliée : -1 au choix du jeu, 0 non, 1 oui
-const ICONES := {"Moteur": "vitesse", "Carrosserie": "voiture", "Roues": "pneu", "Peinture": "peinture", "Néon": "neon"}
+const ICONES := {"Moteur": "vitesse", "Carrosserie": "voiture", "Intérieur": "volant", "Roues": "pneu", "Peinture": "peinture", "Néon": "neon"}
 const MOTEUR_VU := ["Moteur d’origine", "Admission directe et durites", "Collecteurs et cache-culasses", "Préparation course complète"]
-func _onglets() -> Array: return ["Moteur", "Carrosserie", "Roues", "Peinture", "Néon"] if not Modele.atelier(sel).is_empty() else ["Moteur", "Peinture", "Néon"]
+func _onglets() -> Array: return ["Moteur", "Carrosserie", "Intérieur", "Roues", "Peinture", "Néon"] if not Modele.atelier(sel).is_empty() else ["Moteur", "Peinture", "Néon"]
 func _rayons() -> Array: ## familles de pièces de ce véhicule : [clé, nom, détail, [[valeur, nom, prix], …]]
 	var A := Modele.atelier(sel); var tt := A.has("tt"); var S := []
 	for q: Array in RAYONS:
-		var L := []; for i in (q[3] as Array).size(): if (String(q[0]) if q[0] == "ailes" else "%s%d" % [q[0], i + 1]) in A.p: L.append([i + 1, "Pare-buffle" if q[0] == "lame" and tt else q[3][i], int(q[4][i])])
+		var L := []; for i in (q[3] as Array).size(): if Modele.piece(q[0], i + 1) in A.p: L.append([i + 1, NOMS_TT[q[0]][i] if tt and sel != "atlas" and NOMS_TT.has(q[0]) else q[3][i], int(q[4][i])])
 		if not L.is_empty(): S.append([q[0], q[1], q[2] if not tt else "", L])
 	S.append(["garde", "Hauteur", "Garde au sol", [[1, "Rehaussée" if tt else "Sport", 2600], [2, "Très haute" if tt else "Piste", 4600]]]); return S
+func _dedans() -> Array: ## familles de l'intérieur ; le volant déjà monté d'origine n'est pas proposé
+	var A := Modele.atelier(sel); var S := []
+	for q: Array in RAYONS_INT:
+		var L := []; for i in (q[3] as Array).size(): if (Modele.VOLANTS[i][0] != Modele.data()[sel].volant.m if q[0] == "volant" else (Vmsh.surface("kc_" + sel, "cpt%d" % (i + 1)) != null if q[0] == "cpt" else "%s%d" % [q[0], i + 1] in A.p)): L.append([i + 1, q[3][i], int(q[4][i])])
+		if not L.is_empty(): S.append([q[0], q[1], q[2], L])
+	return S
 func _jantes() -> Array: return ["jante", "Jantes", "", (JANTES_TT if Modele.atelier(sel).has("tt") else JANTES).map(func(q: Array) -> Array: return [q[0], q[1], 2800])]
 func _pose(p: Dictionary, k: String, v: Variant) -> bool: return str(p.get(k, 0)) == str(v) or p.has(k) and v is int and int(str(p[k])) == v ## les nombres relus de la sauvegarde sont à virgule
 func _rang(t: String, on: bool, f: Callable, droite: Array = [], actif := true) -> Button: ## une ligne de liste ; choisie : fond blanc
@@ -262,11 +271,11 @@ func _p_atelier(neuf := true) -> void: ## à gauche : onglets, une liste courte,
 	if champ == "": champ = {"Peinture": "c1", "Néon": "neon"}.get(o, "")
 	G.montrer(sel); var q2 := {}
 	if not essai.is_empty(): q2 = p.duplicate(); q2[essai.k] = essai.v; G.essayer(q2)
-	var vue_p: String = rayon if rayon != "" else champ; if vue_p in ["", "c1", "c2", "finition"]: vue_p = {"Moteur": "moteur", "Roues": "roues", "Carrosserie": "caisse"}.get(o, "atelier")
+	var vue_p: String = rayon if rayon != "" else champ; if vue_p in ["", "c1", "c2", "finition"]: vue_p = {"Moteur": "moteur", "Roues": "roues", "Carrosserie": "caisse", "Intérieur": "interieur"}.get(o, "atelier")
 	if G.plan.get("n", "") != vue_p: G.cadrer(vue_p); G._sol()
 	_haut("Atelier", f.nom); var l := 330.0 if bas() else 392.0; var y := 98.0 if bas() else 100.0; var C := UI.colonne(10); C.add_child(_barre_onglets(T, l)); C.position = Vector2(30, y); C.custom_minimum_size.x = l
 	var L := UI.colonne(3); var note := ""
-	if rayon != "": note = _liste_pieces(L, _jantes() if rayon == "jante" else _rayons().filter(func(q: Array) -> bool: return q[0] == rayon)[0], p)
+	if rayon != "": note = _liste_pieces(L, _jantes() if rayon == "jante" else (_rayons() + _dedans()).filter(func(q: Array) -> bool: return q[0] == rayon)[0], p)
 	match o if rayon == "" else "":
 		"Moteur":
 			for q: Array in PERF:
@@ -276,10 +285,11 @@ func _p_atelier(neuf := true) -> void: ## à gauche : onglets, une liste courte,
 				var prix := int(roundf(float({3: 4000, 4: 9000, 5: 18000}[f.etoiles]) * [1.0, 2.2, 4.0, 0.0][n] / 100.0) * 100.0)
 				L.add_child(_rang(q[1], on, func() -> void: champ = q[0]; essai = {"k": q[0], "v": n + 1, "nom": "%s niveau %d" % [q[1], n + 1], "prix": prix, "code": ""} if n < 3 else {}; _rafraichir(), [_points(n, on)]))
 				if on: note = ("Niveau maximum" if n >= 3 else MOTEUR_VU[n + 1]) if q[0] == "moteur" and complet else q[3]
-		"Carrosserie":
-			for q: Array in _rayons():
+		"Carrosserie", "Intérieur":
+			for q: Array in (_rayons() if o == "Carrosserie" else _dedans()):
 				var nom := "Origine"; for z: Array in q[3]: if _pose(p, q[0], z[0]): nom = z[1]
-				L.add_child(_rang(q[1], false, func() -> void: rayon = q[0]; _rafraichir(), [nom, "@suivant"]))
+				L.add_child(_rang(q[1], false, func() -> void: rayon = q[0]; champ = ""; _rafraichir(), [nom, "@suivant"]))
+			if o == "Intérieur": L.add_child(_rang("Couleur du cuir", champ == "sellerie", func() -> void: champ = "sellerie"; _rafraichir(), [_pastille(p.sellerie, champ == "sellerie")] if p.has("sellerie") else ["Origine"]))
 		"Roues":
 			var nom := "Origine"; for z: Array in _jantes()[3]: if _pose(p, "jante", z[0]): nom = z[1]
 			L.add_child(_rang("Jantes", false, func() -> void: rayon = "jante"; champ = ""; _rafraichir(), [nom, "@suivant"]))
@@ -326,7 +336,7 @@ func _bande(p: Dictionary, f: Dictionary, l: float) -> void: ## en bas : couleur
 	if not noms.is_empty():
 		g.columns = noms.size() if not bas() or noms.size() < 5 else 3; for i in noms.size(): g.add_child(UI.bouton(noms[i], "", func() -> void: _style(i), "plein" if i == act else "verre", t))
 	else:
-		var C: Array = {"c1": COUL, "c2": COUL, "cjante": TEINTES_J, "etrier": ETRIERS, "neon": NEONS}[champ]; var c := champ; if c in ["cjante", "etrier", "neon"]: var r := UI.bouton("Éteint" if c == "neon" else "Origine", "", func() -> void: _regle(c, null), "verre" if p.has(c) else "plein", t); r.custom_minimum_size.x = 104; g.add_child(r)
+		var C: Array = {"c1": COUL, "c2": COUL, "cjante": TEINTES_J, "etrier": ETRIERS, "neon": NEONS, "sellerie": SELLERIES}[champ]; var c := champ; if c in ["cjante", "etrier", "neon", "sellerie"]: var r := UI.bouton("Éteint" if c == "neon" else "Origine", "", func() -> void: _regle(c, null), "verre" if p.has(c) else "plein", t); r.custom_minimum_size.x = 104; g.add_child(r)
 		var G2 := _pastilles(C, p.get(c, f.get(c, "")), func(q: String) -> void: _regle(c, q), t); g.columns = 12 if c in ["c1", "c2"] else C.size() + 1; for n in G2.get_children(): G2.remove_child(n); g.add_child(n)
 		G2.free()
 	R.add_child(b); UI.ancre(b, Control.PRESET_CENTER_BOTTOM, (l + 30.0 - (0.0 if bas() else 300.0)) * 0.5, -26)

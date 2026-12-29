@@ -30,9 +30,9 @@ var deco: Node3D = null; var dvol: Node3D; var dmat: ShaderMaterial; var ang_ :=
 func _decor(o: Vehicule) -> void: ## vue de l'extérieur, la voiture conduite reçoit la vraie planche de bord, son levier et un volant qui tourne
 	if is_instance_valid(deco): deco.queue_free(); var a: Variant = deco.get_meta("v"); if is_instance_valid(a) and (a as Vehicule).m: (a as Vehicule).m.mat.set_shader_parameter("planche", 0.0)
 	deco = null; var manche: bool = o.id in ["foudre", "martinet"]; if (not o.d.has("volant") and not manche) or o.eng: return # manche visible à travers la verrière
-	deco = Node3D.new(); deco.set_meta("v", o); o.m.corps.add_child(deco); dmat = o.m.mat.duplicate(); vu_b = -1; ang_ = 0.0; for q: Array in [["nbosses", 0], ["ouvert", 0], ["garde", 0], ["dedans", 1.0], ["fp", 0.0], ["planche", 0.0], ["car_", load("res://assets/ui/car.png")]]: dmat.set_shader_parameter(q[0], q[1])
+	deco = Node3D.new(); deco.set_meta("v", o); o.m.corps.add_child(deco); dmat = o.m.mat_dedans(); vu_b = -1; ang_ = 0.0
 	if manche: _manches(o); dvol = null; return
-	_piece("k_" + o.id, deco); if FileAccess.file_exists("res://assets/models/u_%s.vmsh" % o.id): _piece("u_" + o.id, deco)
+	for n in o.m.habillage(): _piece(n, deco)
 	dvol = Node3D.new(); dvol.position = Embarque.v3(o.d.volant.p); deco.add_child(dvol); _piece(o.d.volant.m, dvol)
 func _piece(n: String, p: Node3D) -> void: var i := MeshInstance3D.new(); i.mesh = Vmsh.load_mesh(n); i.material_override = dmat; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; p.add_child(i)
 static var man_ := {}
@@ -162,7 +162,7 @@ func _mains(a: Array[Vector3], s: float, dt: float, volant: bool, guidon: bool) 
 	var S := Embarque.v3(v.d.siege); var o: Array = [null, null]; var vit := 8.0; var ferm := [NAN, NAN]; var bar: Array = [null, null]; var cx := S.x if not guidon else 0.0; var hp := S.y + (0.0 if not guidon else 0.04) # hanches
 	var cote := -1.0 if S.x > 0.05 else 1.0; var gi := 1 if cote > 0.0 else 0 # main du côté du levier
 	t_lev -= dt
-	if volant and not String(v.d.volant.m).split("_")[1] in ["super", "proto", "kart", "course"] and absf(S.x) > 0.2: # levier au plancher
+	if volant and not String(Modele.data()[v.id].volant.m).split("_")[1] in ["super", "proto", "kart", "course"] and absf(S.x) > 0.2: # levier au plancher
 		var pl := Modele.prise(v.id); var lv: Array = pl.get("lev", []); var fm: Array = pl.get("frein", [])
 		if v.rapport != rap: if absf(v.braq) < 0.16 and v.derape < 0.2 and rep[gi] < 0.0: t_lev = 0.62 if t_lev <= 0.0 else maxf(t_lev, 0.36); set_meta("lv", 1.0 if v.rapport % 2 == 0 else -1.0)
 		if v.main > 0.3 and s > 3.0 and fm.size() > 0: o[gi] = Vector3(fm[0], fm[1], fm[2]); vit = 17.0; ferm[gi] = 0.95; bar[gi] = [Vector3(fm[3], fm[4], fm[5]), fm[6], Vector3(cote * 1.6, 0.2, 0)] # la main se pose par-dessus

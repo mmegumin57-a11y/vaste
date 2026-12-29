@@ -46,7 +46,7 @@ Les bugs et le tracé des routes passent en premier : agrandir ou décorer une r
 
 | N° | À faire | Taille | État |
 | --- | --- | --- | --- |
-| C1 | Plus de pièces visibles : moteur, carrosserie, ailerons, jantes, échappement, intérieur | G | |
+| C1 | Plus de pièces visibles : moteur, carrosserie, ailerons, jantes, échappement, intérieur | G | fait (voitures) |
 | C2 | Réglages fins : suspension, boîte, répartition des freins, pression des pneus | M | |
 | C3 | Comparer avant et après, et essayer une pièce sur piste avant de l'acheter | M | |
 | C4 | Peinture : matières, motifs, stickers libres, plaques, néons, klaxon, partage | G | |
