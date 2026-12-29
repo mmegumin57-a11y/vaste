@@ -40,6 +40,7 @@ const CHOC_DEGATS := 0.017 # dégâts par unité de force (1 = épave)
 const CHOC_TOLE := 0.024 # enfoncement de la tôle, en mètres par unité de force
 const CHOC_TOLE_MAX := 0.44
 const CHOC_CAPOT := 11.0 # force reçue qui fait sauter le capot ; il s'arrache vers le double
+const CREVE := 11.0 # force d'un seul coup près d'une roue qui crève le pneu
 const CHOC_ROUE := 6.0 # force reçue près d'une roue qui commence à la tordre
 const CHOC_ROUE_PART := 22.0 # force totale qui l'arrache
 const FUITE := 13.0 # force reçue du côté du moteur qui perce le carter

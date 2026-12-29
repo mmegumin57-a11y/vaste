@@ -97,7 +97,7 @@ func _input(e: InputEvent) -> void:
 			var n: Panel = B[k].n; if not n.visible: continue
 			var r := n.get_global_rect(); var q := p.clamp(r.position, r.end).distance_to(p); if q < dm: dm = q; mieux = k
 		if mieux != "": doigts[e.index] = {k = "b", id = mieux, o = p}; _presser(mieux, true); return
-		var a: Control = jeu.hud.aide; if a.visible and a.get_global_rect().grow(18.0).has_point(p): var ac: String = {"E": "action", "F": "voler"}.get(k_aide, "action"); doigts[e.index] = {k = "aide", id = ac, o = p}; _action(ac, true); return
+		var a: Control = jeu.hud.aide; if a.visible and a.get_global_rect().grow(18.0).has_point(p): var ac: String = {"E": "action", "F": "voler", "T": "service"}.get(k_aide, "action"); doigts[e.index] = {k = "aide", id = ac, o = p}; _action(ac, true); return
 		if Rect2(BORD - 40.0, 8.0, 190.0, 160.0).has_point(p): _action("carte", true); doigts[e.index] = {k = "aide", id = "carte", o = p}; return
 		if p.x < R.size.x * 0.45 and not _doigt("dir"): doigts[e.index] = {k = "dir", id = "", o = p}; _socle(Vector2(maxf(p.x, 90.0), minf(p.y, R.size.y - 56.0)), Vector2.ZERO); return
 		doigts[e.index] = {k = "cam", id = "", o = p}

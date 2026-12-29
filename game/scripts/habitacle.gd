@@ -92,11 +92,11 @@ func maj(dt: float, env: Environment) -> void:
 	if vol: ang = lerpf(ang, c, 1.0 - exp(-dt * 14.0)); vol.basis = Basis(Vector3.RIGHT, -float(d.volant.t)) * Basis(Vector3.BACK, ang * (0.8 if d.volant.y else 1.0))
 	for q: String in ["phares", "feux", "frein"]: mat.set_shader_parameter(q, v.m.mat.get_shader_parameter(q))
 	var ca: Vector4 = v.m.mat.get_shader_parameter("cadran"); tch -= dt; if tch < 0.0: tch = 0.14; chif = ca.x # les chiffres changent 7 fois par seconde, comme un vrai compteur : nets
-	for q: ShaderMaterial in [mat, ecr]: q.set_shader_parameter("cadran", Vector4(chif, ca.y, ca.z, ca.w)); q.set_shader_parameter("bord", Vector4(0.72, 0.42, v.feux_.x + v.feux_.y * 2.0, heure))
+	for q: ShaderMaterial in [mat, ecr]: q.set_shader_parameter("cadran", Vector4(chif, ca.y, ca.z, ca.w)); q.set_shader_parameter("bord", Vector4(0.03 + 0.94 * v.ess, 0.42 + 0.5 * v.chauffe, v.feux_.x + v.feux_.y * 2.0, heure))
 	if v.genre in ["avion", "helico"]: # altitude, montée, roulis, tangage, cap
 		var B := v.global_basis; var gl := Vector4(v.global_position.y, v.linear_velocity.y, atan2(-B.x.y, B.y.y), asin(clampf(-B.z.y, -1.0, 1.0))); var g2 := Vector4(atan2(-B.z.x, B.z.z), 2.0 if v.vtop > 66.0 else 1.0, 1.0 if v.ava and v.ava.moteur < 0.5 else 0.0, 0.0)
 		for q: ShaderMaterial in [mat, ecr]: q.set_shader_parameter("air", gl); q.set_shader_parameter("air2", g2)
-	if vol == null: v.m.mat.set_shader_parameter("bord", Vector4(0.72, 0.42, 0.0, heure))
+	if vol == null: v.m.mat.set_shader_parameter("bord", Vector4(0.03 + 0.94 * v.ess, 0.42 + 0.5 * v.chauffe, 0.0, heure))
 	ecr.set_shader_parameter("phares", v.m.mat.get_shader_parameter("phares"))
 	vi.set_shader_parameter("vit", absf(v.vit)); vi.set_shader_parameter("sous", World.sous); var inv := global_transform.affine_inverse(); var j := 0
 	for i in 2:

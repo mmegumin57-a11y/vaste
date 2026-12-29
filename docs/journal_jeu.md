@@ -442,3 +442,18 @@ Réglages, Partie, « Mode admin » : prête les 43 véhicules. Le couper ne ret
 - **Technique** : tout est expliqué dans `docs/GESTES.md` (sources, licences, contrôle automatique). La glissade debout sur la neige reste calculée : aucun relevé libre ne la contient.
 - **Vérifié** : contrôle image par image (articulations, membres dans le décor, à-coups) et à l'œil. Marche, nage et bateau : aucun défaut. Il reste quelques images limites en haut des murs, dans les sauts de muret, la roulade et au sol après une grosse chute. Anciens essais de marche, chutes et neige refaits. Rendu téléphone vu pour la marche, le sprint et l'échelle. Coût : 0,16 à 0,23 ms par image sur ce PC.
 - **Reste** : bouton tactile, manette et vrai iPhone pas essayés.
+
+## 29/12/2026 : usure et entretien (Livio)
+
+- **Pour le joueur** : les voitures et les motos ont un réservoir (ou une batterie), se salissent, crèvent, et se soignent. Une seule touche, **T**, ou l'étiquette à toucher sur téléphone.
+- **Essence** : environ 45 km avec un plein en conduite calme. Une petite jauge apparaît sous 25 %, une alerte à 15 %, avec l'itinéraire vers la station la plus proche. À vide, le moteur se coupe et la voiture finit sur son élan. La jauge du tableau de bord suit le vrai réservoir. Se coupe dans Réglages, « Essence et batterie ».
+- **Saleté** : boue, poussière, sable, neige et sel ont chacun leur couleur et montent depuis le bas. La pluie et l'eau rincent, la neige fond hors de la montagne.
+- **Stations Hélios** : les 9 stations de la carte servent enfin. Aux pompes : plein (tuyau branché) et réparation. À côté, un portique de lavage aux rouleaux ; les motos et les gros véhicules sont lavés au jet. Elles sont sur la carte.
+- **Crevaison** : un gros choc près d'une roue crève le pneu. La voiture tire de ce côté et accroche moins. On met la roue de secours, une seule par voiture, rendue en station ou au garage.
+- **Dépannage sur place** : 40 crédits, offert si on n'a plus rien. La touche R reste gratuite et redonne un fond de réservoir : on n'est jamais bloqué.
+- **Garage** : on en ressort réparé, lavé, avec une roue de secours. L'essence se fait en station.
+- **Jamais en course** : ni essence, ni crevaison.
+- **Technique** : `entretien.gd` ; positions dans `assets/decor/stations.json`, relevées dans les lampes des pompes (`lamps.bin`). La carte n'est pas modifiée, le portique est dessiné par le jeu quand on approche et se pose seul sur le sol, même en pente. **Si une station bouge, refaire ce fichier.** L'état de chaque véhicule est dans la sauvegarde. Icône `pompe` ajoutée.
+- **Vérifié** : partie complète (`tools/jeux/entretien.json`), 9 portiques vus en photo, sans argent, réglage coupé, sauvegarde, toucher du doigt simulé, chocs, motos, dérapage, 21 courses sur 21, rendus PC et téléphone. Fluidité identique avec ou sans portique : environ 107 images/s sur ce PC, 245 en rendu téléphone.
+- **Reste** : bateaux, avions et hélicoptères n'ont pas d'essence. Les sons (lavage, tuyau, pneu à plat) réutilisent ceux du jeu et n'ont pas été écoutés. Changer la roue se fait en fondu, sans geste de Rato.
+- **Vu pour la zone Monde** : en rendu téléphone, des herbes et des fougères poussent à travers le bitume de l'Aire des Érables.

@@ -27,7 +27,7 @@ func _monter(lod: int) -> void:
 	var L: float = d.l; var W: float = d.la; var H: float = d.h; vtop = c.vmax / 3.6; a_nitro = Catalogue.nitro(id) == 2
 	for w: Dictionary in d.get("roues", []): wp.append(Vector3(w.p[0], w.p[1], w.p[2])); wr.append(w.r); wd.append(w.dir > 0)
 	for a: Array in d.get("appuis", []): if genre in ["avion", "helico", "traineau"]: wp.append(Vector3(a[0], a[1], a[2])); wr.append(a[3]); wd.append(false)
-	for i in wp.size(): comp.append(0.0); rot.append(0.0); pat.append(0.0); hit.append(Vector3.ZERO); hn.append(Vector3.UP); smu.append(1.0); gras.append(0.0); sre.append(0.01); smo.append(0.0); sfl.append(0.0); sbo.append(0.0); sne.append(0.0); sty.append(0); voile.append(0.0); sans.append(false); coups_r.append(0.0)
+	for i in wp.size(): comp.append(0.0); rot.append(0.0); pat.append(0.0); hit.append(Vector3.ZERO); hn.append(Vector3.UP); smu.append(1.0); gras.append(0.0); sre.append(0.01); smo.append(0.0); sfl.append(0.0); sbo.append(0.0); sne.append(0.0); sty.append(0); voile.append(0.0); sans.append(false); creve.append(false); coups_r.append(0.0)
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	match genre if not genre in Engin.GENRES else "engin":
 		"engin": pass
@@ -92,7 +92,7 @@ func _couple(axe: Vector3, a: float) -> void: ## accélération angulaire autour
 
 # --- route ---
 func _susp(dt: float, i: int, k: float, z: float) -> float:
-	var B := global_basis; var top := global_transform * (wp[i] + Vector3(0, deb + 0.5, 0)); var de := det * R.det; var L := deb + 0.5 + wr[i] * (0.52 if sans[i] else 1.0) + de; q.from = top; q.to = top - B.y * L; var h := get_world_3d().direct_space_state.intersect_ray(q)
+	var B := global_basis; var top := global_transform * (wp[i] + Vector3(0, deb + 0.5, 0)); var de := det * R.det; var L := deb + 0.5 + wr[i] * (0.52 if sans[i] else (0.84 if creve[i] else 1.0)) + de; q.from = top; q.to = top - B.y * L; var h := get_world_3d().direct_space_state.intersect_ray(q)
 	if h.is_empty(): comp[i] = move_toward(comp[i], 0.0, dt * 2.0); return 0.0
 	var x := clampf(L - top.distance_to(h.position), 0.0, L); hit[i] = h.position; hn[i] = h.normal; au_sol += 1; dur = h.collider is StaticBody3D and h.collider.collision_layer & 16 != 0
 	if joueur or i == 0: # le joueur sent le sol roue par roue
@@ -150,6 +150,7 @@ func _route(dt: float) -> void:
 	if ratios.size() > 1 and coupe <= 0.0 and not reverse:
 		if regime > 0.965 and rapport < ratios.size() and gz > 0.1: rapport += 1; coupe = 0.10 if c.etoiles >= 5 else 0.17
 		elif rapport > 1 and av < ratios[rapport - 2] * (0.72 if gz > 0.6 else 0.56): rapport -= 1; coupe = 0.05
+	if not moteur_on: turbo = false
 	if turbo and nitro > 0.02 and gaz > 0.2 and au_sol > 0 or turbo and c.fusee > 0 and nitro > 0.02: pousse = true; nitro = maxf(nitro - dt * (0.16 if c.fusee > 0 else 0.24), 0.0)
 	var tq := (0.80 + 0.48 * regime - 0.28 * regime * regime) if ratios.size() > 1 else 1.0; var pw: float = c.kw * Conduite.WATT * facteur * (1.0 - 0.45 * smoothstep(0.25, 1.0, degats)); var F := signf(gz) * absf(gz) * minf(pw * tq / maxf(av, 5.5), mass * g * (float(Conduite.DEPART[clampi(int(c.etoiles) - 3, 0, 2)]) if not bike else 1.15)); if coupe > 0.0: F *= 0.15
 	if reverse: F *= clampf(1.0 - av / 13.0, 0.0, 1.0)
@@ -384,7 +385,8 @@ func _heurte_roue(p: Vector3, f: float) -> void: ## un choc près d'une roue la 
 		if sans[i]: continue
 		var nez := maxf(float(d.l) * 0.5 - absf(wp[i].z) - 0.95, 0.0) * float(absf(p.z) > absf(wp[i].z)) # long porte-à-faux : le choc passe quand même à l'essieu
 		var r := f * smoothstep(1.7, 0.4, Vector2(p.x - wp[i].x, maxf(absf(p.z - wp[i].z) - nez, 0.0)).length()) * (1.7 if absf(p.x) > absf(wp[i].x) * 0.9 and absf(p.z - wp[i].z) < 0.45 else 1.0); if r < 1.0: continue
-		coups_r[i] += r; if coups_r[i] <= Conduite.CHOC_ROUE: continue
+		coups_r[i] += r; if joueur and r > Conduite.CREVE: crever(i)
+		if coups_r[i] <= Conduite.CHOC_ROUE: continue
 		abime = true; voile[i] = clampf((coups_r[i] - Conduite.CHOC_ROUE) / (Conduite.CHOC_ROUE_PART - Conduite.CHOC_ROUE), 0.0, 0.5 if solide else 1.0)
 		if not solide and coups_r[i] > Conduite.CHOC_ROUE_PART and r > 7.0: perdre_roue(i)
 	_fausse()
@@ -406,16 +408,25 @@ func _suites(dt: float) -> void: ## l'huile se vide, le moteur abîmé chauffe, 
 		var but := 0.0 if noye or feu_t > 42.0 else 1.0; feu = move_toward(feu, but, dt * (0.085 if but > 0.0 else (0.9 if immerge > 0.1 else 0.11)))
 		if feu <= 0.0: chauffe = 0.0
 func _fausse() -> void:
-	fausse = 0.0; for i in wp.size(): if wd[i]: fausse += signf(wp[i].x) * (0.045 if sans[i] else 0.030 * voile[i])
+	fausse = 0.0; for i in wp.size(): if wd[i]: fausse += signf(wp[i].x) * (0.045 if sans[i] else 0.030 * voile[i] + 0.022 * float(creve[i]))
 func perdre_roue(i: int) -> void:
 	if sans[i]: return
-	sans[i] = true; abime = true; voile[i] = 1.0; degats = maxf(degats, 0.56); _fausse(); var n := m.perdre_roue(i); if n == null or not is_inside_tree() or not visible: return
+	sans[i] = true; creve[i] = false; abime = true; voile[i] = 1.0; degats = maxf(degats, 0.56); _fausse(); var n := m.perdre_roue(i); if n == null or not is_inside_tree() or not visible: return
 	var r := global_basis * wp[i]; Debris.rouler(get_parent(), n, global_transform * wp[i], global_basis, wr[i], linear_velocity * 0.85 + global_basis.x * signf(wp[i].x) * randf_range(1.5, 3.5) + Vector3.UP * randf_range(1.5, 3.0) + angular_velocity.cross(r))
 	if joueur: roue_perdue.emit()
 signal roue_perdue
+signal crevaison
+# --- essence, saleté, pneus : voir entretien.gd ---
+var ess := 1.0; var sale := 0.0; var sale_c := Vector3(0.15, 0.135, 0.115); var sale_vu := 0.0; var sale_cv := Vector3.ZERO; var secours := true; var creve: Array[bool] = [] # réservoir, saleté, sa couleur, roue de secours à bord, pneus à plat
+func crever(i: int) -> void:
+	if genre != "voiture" or eng != null or solide or i >= creve.size() or creve[i] or sans[i]: return
+	creve[i] = true; abime = true; _fausse(); if joueur: crevaison.emit()
+func recontroler() -> void: ## après une roue changée : la voiture n'est plus abîmée si rien d'autre ne l'est
+	abime = sans.has(true) or creve.has(true) or voile.any(func(x: float) -> bool: return x > 0.0); _fausse()
 func _roues_abimees() -> void: ## une roue tordue freine et accroche moins ; sans roue, le moyeu racle le sol de ce côté
 	for i in wp.size():
 		if sans[i]: smu[i] *= 0.40; sre[i] += 0.30
+		elif creve[i]: smu[i] *= 0.60; sre[i] += 0.050
 		elif voile[i] > 0.0: smu[i] *= 1.0 - 0.28 * voile[i]; sre[i] += 0.045 * voile[i]
 func _arrache(n: Node3D, centre: Vector3, taille: Vector3) -> void: ## pièce arrachée : elle part avec l'élan d'avant le choc
 	if not is_inside_tree() or not visible: return
@@ -433,7 +444,7 @@ func regler(p: Dictionary) -> void: ## applique les améliorations au véhicule
 var haut := 0.0; var p0_app := -1.0 # caisse levée (+) ou baissée (-), appui d'origine
 func reparer() -> void:
 	if ava: ava.remise()
-	fuite = 0.0; bidon = 1.0; chauffe = 0.0; feu = 0.0; brule = 0.0; toit = 0.0; abime = false; fausse = 0.0; voile.fill(0.0); sans.fill(false); coups_r.fill(0.0); degats = 0.0; sonne = 0.0; tire = 0.0; m.neuf_etat()
+	fuite = 0.0; bidon = 1.0; chauffe = 0.0; feu = 0.0; brule = 0.0; toit = 0.0; abime = false; fausse = 0.0; voile.fill(0.0); sans.fill(false); creve.fill(false); coups_r.fill(0.0); degats = 0.0; sonne = 0.0; tire = 0.0; m.neuf_etat()
 
 func _process(dt: float) -> void: Mes.deb(); _m_process(dt); Mes.fin("vehic image")
 func _m_process(dt: float) -> void:
