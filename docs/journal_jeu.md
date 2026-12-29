@@ -2,6 +2,19 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 29/12/2026 : une caméra qui donne la vitesse (Livio)
+
+Idées prises dans trois vidéos choisies par Livio (liste et liens dans l'artefact « La route de Vaste », partie « Solutions à retenir »).
+
+- **Turbo** : la vue s'ouvre d'un coup et la voiture prend de l'avance sur la caméra, puis tout revient en deux secondes.
+- **Vitesse** : la caméra descend un peu vers la route.
+- **Virages** : l'horizon penche, deux fois plus à moto.
+- **Réglage** : « tremblements » à zéro coupe le coup de champ et l'horizon penché.
+- **Fait** : `CAM_COUP`, `CAM_ECHAPPE`, `CAM_PENCHE`, `CAM_BASSE` (`conduite.gd`), `camjeu.gd`.
+- **Vérifié** : images avant et après sur PC, virage et vitesse en rendu téléphone, 21 courses.
+- **Pas vérifié** : turbo en image sur le rendu téléphone, horizon penché à moto, confort sur une longue partie.
+- **À essayer** (zone Monde) : ne pas dessiner ce qui est caché derrière les immeubles de Port-Solane.
+
 ## 29/12/2026 : des moteurs qu'on reconnaît (Livio, B2)
 
 - **Vrais moteurs** : neuf familles viennent d'enregistrements CC0 (BigSoundBank) : V8 d'AC Cobra, Aston Martin pour le V12, Ducati, quad, 75 cm3, camion Iveco, voiture au pot percé, pelleteuse pour l'Échassier, avion à hélice. Les montées de régime servent à l'accélération, les descentes au lâcher de gaz. Quand l'enregistrement ne monte pas assez haut, le moteur calculé prend le relais avec le timbre du vrai : V8 (moitié-moitié dès 2 400 tr/min, presque tout calculé à 4 600), quatre cylindres (à 4 500), V12 (à 8 400), quad (à 9 200).
