@@ -9,7 +9,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 - **Version PC** : complète et jouable. Les 21 courses se terminent et la physique est contrôlée.
 - **Version iPhone** : page web complète, jouée au doigt dans un navigateur réglé comme un iPhone. **Jamais essayée sur un vrai iPhone** : c'est la première chose à faire.
 - **Règles pour rendre le monde vivant** (reproches des joueurs, idées à suivre) : `docs/INSPIRATIONS.md`, à lire avant d'ajouter un lieu.
-- **Monde de 12 km** (branche `agrandir-regions`) : Val des Pétales, Champs de Cendre, Désert de Sel, Rizières de Céladon, Delta de la Sylve, Landes d'Argent ; casino, stade, musée, opéra, saisons. Refait sur le PC de Jules seulement (`build/v4`). Version jouable : V3.4.
+- **Monde de 12 km** (branche `agrandir-regions`) : Val des Pétales, Champs de Cendre, Désert de Sel, Rizières de Céladon, Delta de la Sylve, Landes d'Argent ; casino, stade, musée, opéra, saisons. Refait sur le PC de Jules seulement (`build/v4`). Version jouable : V3.5 (réunie avec les motos et les accidents de Livio).
 - **Carte V3** : autoroute en boucle, pistes, domaine skiable, circuit de Nacre, désert agrandi, océan profond, structures dans tous les biomes. Tout est dans `docs/V3.md`.
 - **Adresse publique** : https://mmegumin57-a11y.github.io/vaste-iphone/ (dépôt `vaste-iphone`). `bash tools/en_ligne.sh` la met à jour, avec l'accord de la personne.
 - **La suite** : les tâches prêtes, partagées en deux zones, sont dans `docs/EQUIPE.md`. Si la personne ne sait pas par quoi commencer, propose-lui la première tâche libre de sa zone.
@@ -51,7 +51,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Point d'entrée, chef d'orchestre | `main.gd`, `jeu.gd`, `world.gd` (altitude, routes, constantes) |
 | Paysage | `terrain.gd`, `water.gd`, `veg.gd`, `bati.gd` (routes, ville, monuments), `fond.gd` (sous la mer), `vivant.gd` et `vivant_v3.gd` (tout ce qui bouge), `abysse.gd` (grand fond), `faune.gd` (animaux), `evenements.gd` (dauphins, feu d'artifice), `alentours.gd` (vols, papillons autour du joueur), `spectacles.gd` (arc-en-ciel, étoiles filantes, lanternes, tourbillons, lave), `lampes.gd` |
 | Ciel, temps, image | `atmos.gd`, `voute.gd`, `meteo.gd`, `cinema.gd`, `occlusion.gd`, `purge.gd`, `qualite.gd` |
-| Véhicules | `vehicule.gd` (physique), `modele.gd` (apparence), `habitacle.gd` (vue conducteur), `effets.gd`, `catalogue.gd` (fiches) |
+| Véhicules | `vehicule.gd` (physique), `deuxroues.gd` (motos : roues levées, chute, figures), `sols.gd` (adhérence, bosses et nature du sol), `conduite.gd` (réglages de conduite), `modele.gd` (apparence), `habitacle.gd` (vue conducteur), `effets.gd`, `feu.gd` (huile, fumée et feu du moteur), `debris.gd` (pièces arrachées), `catalogue.gd` (fiches) |
 | Circulation, piétons, public | `trafic.gd`, `foule.gd` (ville, villages, promeneurs de campagne), `public.gd`, `pilote.gd` |
 | Courses | `courses.gd`, `course_hud.gd`, `decor.gd`, `balises.gd` |
 | Menus et progression | `menu.gd`, `garage.gd`, `gacha.gd`, `sauve.gd`, `ui.gd`, `hud.gd`, `carte_vue.gd` |
@@ -84,6 +84,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Véhicules | `cd tools/vehicles && python garage_cars.py && python cockpit.py` |
 | Pièces de l’atelier et moteurs (après un changement de voiture) | `cd tools/vehicles && python atelier.py` ; jantes : `jantes_atelier.py` dans Blender |
 | Portes, verrières et trappes qui s’ouvrent (après un changement de carrosserie) | `cd tools/vehicles && PYTHONUTF8=1 python portes.py`, puis `python tools/alleger.py geo` |
+| Place des feux et commandes tenues par Rato (après un changement de carrosserie, de volant, de guidon ou de manche) | `cd tools/vehicles && PYTHONUTF8=1 python feux.py && PYTHONUTF8=1 python prises.py` |
 | Garage (pièce, lumière, logo) | `python tools/blender/atelier_images.py`, puis `atelier_decor.py -- cuire` dans Blender |
 | Voitures de circulation | `tools/vehicles/peaux.py`, puis `lointain.py` |
 | Passants | `tools/persos/perso.py` |
@@ -92,7 +93,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Rato, ses vêtements et ses accessoires | `bash tools/persos/rato.sh` (Blender 5.x, environ 1 min 20), puis `python tools/alleger.py geo` |
 | Gestes de Rato à pied (relevés dans `build/mocap/`) | `python tools/persos/gestes.py build/mocap/g.png` (voir `docs/GESTES.md`) |
 | Échelles vers les toits (après un changement des immeubles) | `tools/echelles.py` (mode d’emploi en tête) |
-| Sons | `cd tools/son && python moteurs.py && python effets.py && python musique.py` |
+| Sons | `cd tools/son && python moteurs.py && python effets.py && python musique.py`, puis les sons enregistrés, toujours en dernier : `python reels.py && python libres.py` (`pip install soundfile`) |
 | Données légères et versions à distribuer | `bash tools/exporter.sh pc` ou `iphone` |
 
 Repère du monde : x vers l'est, z vers le sud, de −6144 à 6144. Altitudes codées de −310 à 1290 m. Mer à y = 0, lac à 26, ville à 6, garage en (100, 112, 380).
@@ -102,7 +103,7 @@ Repère du monde : x vers l'est, z vers le sud, de −6144 à 6144. Altitudes co
 - `bash tools/verif.sh` après chaque modification de script. Il ne voit pas les erreurs de shader : cherche `SHADER ERROR` dans la sortie de `jeu.sh`.
 - `bash tools/tout_verifier.sh` après chaque changement du monde ou des routes : eau, rivière, trous, marches, objets sur la chaussée, et une voiture qui parcourt toutes les routes dans les deux sens. La liste des défauts s'écrit dans `docs/DEFAUTS_CARTE.md` : elle doit rester vide. Un objet surélevé normal, vérifié en photo, se note dans `tools/world/vus_en_photo.json`.
 - `bash tools/jeu.sh tools/jeux/s1.json` rejoue une partie écrite étape par étape et range les captures dans `build/jeu/`. `GL=1 PLUS=--tel` la rejoue avec le rendu du téléphone. Les étapes possibles sont décrites en tête de `scenario.gd`. **Regarde toujours les images produites.**
-- `bash tools/essai.sh route route2 route3 air eau bosse` contrôle la physique, sans affichage. `glisse:mistral,brutus` contrôle les façons de partir en dérapage, `accident:` les chocs.
+- `bash tools/essai.sh route route2 route3 air eau bosse` contrôle la physique, sans affichage. `glisse:mistral,brutus` contrôle les façons de partir en dérapage, `accident:` les chocs. `sols:mistral`, `pente:`, `saut:`, `modes:` et `nature` contrôlent la conduite selon le sol (`essai_sols.gd`). `moto:faucon` contrôle les roues levées, les chutes et les figures. `chocs:mistral` fait dix chocs différents et dit ce qui casse, `chocsfeu:mistral` contrôle l'huile et le feu, `chocston:mistral` les tonneaux (`essai_chocs.gd`).
 - `bash tools/courses_essai.sh cala nuit` fait courir des pilotes automatiques. Une course modifiée doit se terminer.
 - `bash tools/essai_web.sh tools/jeux/nav_depart.json --tel` joue la version iPhone dans un navigateur sans fenêtre et mesure la fluidité. Avec `GPU=intel`, il utilise la petite puce graphique du processeur, plus proche d’un iPhone. Avec `DOSSIER="Vaste - iPhone" SANS=1` en plus, il joue la version livrée elle-même.
 - `python tools/cartes_cmp.py`, après `carte_gl.json` (avec `GL=1 PLUS=--tel`) et `carte_pc.json`, compare les couleurs des deux rendus.

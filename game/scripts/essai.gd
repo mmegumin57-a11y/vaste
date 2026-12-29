@@ -6,7 +6,7 @@ var T := 0.0
 var pil: Array[Dictionary] = []
 func _ready() -> void: _run.call_deferred()
 func _v(id: String, p: Vector3, yaw: float, v0 := 0.0) -> Vehicule:
-	var v := Vehicule.neuf(id); main.add_child(v); main.sol.foyers.append(v); main.sol.force(p); v.poser(p, yaw); v.joueur = true; v.linear_velocity = -v.global_basis.z * v0; v.choc.connect(func(f: float, q: Vector3) -> void: _dit_choc(id, v, f, q); v.set_meta("chocs", v.get_meta("chocs", 0) + 1); v.set_meta("cmax", maxf(v.get_meta("cmax", 0.0), f))); return v
+	var v := Vehicule.neuf(id); main.add_child(v); main.sol.foyers.append(v); main.sol.force(p); v.poser(p, yaw); v.joueur = true; v.aide = Conduite.AIDE_CONTRE[Conduite.pilotage]; v.linear_velocity = -v.global_basis.z * v0; v.choc.connect(func(f: float, q: Vector3) -> void: _dit_choc(id, v, f, q); v.set_meta("chocs", v.get_meta("chocs", 0) + 1); v.set_meta("cmax", maxf(v.get_meta("cmax", 0.0), f))); return v
 func _dit_choc(id: String, v: Vehicule, f: float, q: Vector3) -> void: ## où et contre quoi : les trois premiers chocs de chaque véhicule
 	if v.get_meta("chocs", 0) >= 3: return
 	var L := v.get_colliding_bodies().map(func(o: Node) -> String: return "%s/%s" % [o.get_parent().name, o.name]); print("  choc %s force %.0f en (%.1f, %.1f, %.1f), sol %.1f : %s" % [id, f, q.x, q.y, q.z, World.height(q.x, q.z), L])
@@ -14,6 +14,9 @@ func _att(s: float) -> void: for i in int(s * 120.0): await get_tree().physics_f
 func _fin(v: Vehicule) -> void: main.sol.foyers.erase(v); v.queue_free()
 func _run() -> void:
 	await get_tree().physics_frame; var J: Dictionary = main.vivant.J; var a := Vector3(J.piste.a[0], J.piste.a[1], J.piste.a[2]); var b := Vector3(J.piste.b[0], J.piste.b[1], J.piste.b[2]); var dv := (b - a).normalized(); var yaw := atan2(-dv.x, -dv.z); var t0 := Time.get_ticks_msec()
+	Reseau.init(); Sols.init(); if OS.has_environment("PILOTAGE"): Conduite.pilotage = int(OS.get_environment("PILOTAGE")) # 0 simple, 1 normale, 2 réaliste
+	if quoi.begins_with("chocs"): await EssaiChocs.new().lancer(self, quoi); print("durée %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0)); get_tree().quit(); return
+	if quoi.begins_with("modes") or quoi.begins_with("sols") or quoi.begins_with("pente") or quoi.begins_with("saut") or quoi.begins_with("nature"): await EssaiSols.new().lancer(self, quoi); print("durée %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0)); get_tree().quit(); return
 	if "route" in quoi:
 		for id: String in (["mistral", "aurion", "selene", "monoplace"] if quoi == "route" else (["kairos", "titan", "faucon", "lumen"] if quoi == "route2" else ["kryos", "puce", "brutus", "tempest"])):
 			var v := _v(id, a + dv * 60.0 + Vector3(0, 1.0, 0), yaw); await _att(1.2); var y0 := v.global_position.y; var r := {}; var t := 0.0; v.gaz = 1.0; var pos := v.global_position; var ecart := 0.0
@@ -28,6 +31,8 @@ func _run() -> void:
 	if "trace" in quoi:
 		var v := _v(quoi.get_slice(":", 1), a + dv * 60.0 + Vector3(0, 1.0, 0), yaw); await _att(1.0); v.gaz = 1.0
 		for i in 26: await _att(0.25); print("%.2f s  v %.0f km/h  haut %.2f  roulis %.0f° tangage %.0f° lacet %.2f  comp %s sol %d  N %.2f rapport %d braq %.2f dérive %.2f choc %s" % [i * 0.25, v.vit * 3.6, v.global_position.y - a.y, rad_to_deg(asin(v.global_basis.x.y)), rad_to_deg(asin(-v.global_basis.z.y)), v.angular_velocity.y, str(v.comp.map(func(x: float) -> float: return snappedf(x, 0.01))), v.au_sol, v.regime, v.rapport, v.braq, v.derive, v.get_meta("cmax", 0.0)])
+	if quoi.begins_with("moto"): # moto:faucon,criquet : roues levées, chutes, figures, moto relevée
+		for id: String in (quoi.get_slice(":", 1).split(",") if ":" in quoi else PackedStringArray(["faucon", "criquet", "libellule"])): await _moto(id, a + dv * 40.0 + Vector3.UP * 0.4, yaw)
 	if "bosse" in quoi: # relief : plaines, dunes, neige, forêt
 		for e: Array in [["kairos", -200, 700, 0.5], ["titan", 2700, 1100, 1.0], ["criquet", 2700, 900, 2.0], ["scarabee", 2900, 1300, 3.0], ["mistral", 250, 600, 1.0], ["selene", 100, 700, 2.6], ["nomade", -1500, -1500, 0.4]]:
 			var p := Vector3(e[1], World.height(e[1], e[2]) + 1.0, e[2]); var v := _v(e[0], p, e[3]); await _att(1.0); var vmax := 0.0; var amax := 0.0; var ret := 0; v.gaz = 1.0
@@ -165,3 +170,33 @@ func _tour(moi: int, nb: int, seule: String) -> void: ## une voiture parcourt ch
 			if f != "": var k := "%s %s %d %d" % [o.n, f.get_slice(" ", 0), g.x / 25.0, g.z / 25.0]; if not vu.has(k): vu[k] = 1; print("DEFAUT %-14s %-20s %s à %d km/h, %.1f m de sa voie" % [o.n, f, g.round(), v.vit * 3.6, Vector2(g.x - q.x, g.z - q.z).length()])
 			if p.fini or o.t > o.lim: act.erase(o); _fin(v)
 	print("TOUR %d/%d : %.1f km parcourus, %d défauts" % [moi, nb, km, vu.size()])
+func _moto(id: String, p: Vector3, yaw: float) -> void:
+	for cas: String in ["dose", "gourmand", "avant", "avant fort", "virage", "virage freiné", "freinage droit", "arriere glisse", "salto", "salto rate", "plane", "couchee", "bosse", "arret"]:
+		var saut := cas in ["salto", "salto rate", "plane", "couchee", "bosse"]; var v := _v(id, p, yaw, 0.0 if cas == "arret" else (8.0 if cas in ["dose", "gourmand"] else 24.0)); v.solide = false; var ch := [""]; var fi := [""]; v.chute_moto.connect(func(s: String) -> void: ch[0] = s; v.joueur = false; v.main = 1.0); v.figure.connect(func(n: String, q: String) -> void: fi[0] += n + " (" + q + ") "); await _att(0.4 if cas != "arret" else 1.5)
+		if saut: v.linear_velocity += Vector3.UP * 10.0
+		var am := 0.0; var rl := 0.0; var tt := 0.0; var chute := 0.0; var d := 0.0; var cote := 0.0; var vit0 := v.vit; var p0 := v.global_position; var der := 0.0; var bas := 9.0
+		for i in int(120 * 7.0):
+			await get_tree().physics_frame; tt += 1.0 / 120.0
+			if v.joueur:
+				var h: float = v.dr.ang if v.dr else 0.0
+				match cas:
+					"dose": v.tang = 1.0 if h < 0.35 and tt < 3.5 else 0.0; v.gaz = (1.0 if h < 0.75 else 0.2) if tt < 3.5 else 0.0
+					"gourmand": v.tang = 1.0; v.gaz = 1.0
+					"avant": v.tang = -1.0 if h > -0.3 and tt < 0.9 else 0.0; v.frein = 0.8 if tt < 0.9 else 0.0
+					"avant fort": v.tang = -1.0; v.frein = 1.0
+					"virage": v.dir = 1.0; v.gaz = 0.5
+					"virage freiné": v.dir = 1.0; v.gaz = 0.0 if tt > 1.2 else 0.5; v.frein = 1.0 if tt > 1.2 else 0.0
+					"freinage droit": v.frein = 1.0
+					"arriere glisse": v.dir = 0.7; v.main = 1.0 if tt < 1.0 else 0.0
+					"salto": v.tang = 1.0 if v.air > 0.12 and v.dr.salto < 5.0 else 0.0
+					"salto rate": v.tang = 1.0 if v.air > 0.12 and v.dr.salto < 2.2 else (0.21 if v.air > 0.0 else 0.0)
+					"plane": v.main = 1.0 if v.air > 0.2 and tt < 1.3 else 0.0
+					"couchee": v.dir = 1.0 if v.air > 0.0 and tt < 0.9 else 0.0
+			var B := v.global_basis; var pi := rad_to_deg(asin(clampf(-B.z.y, -1.0, 1.0))); am = pi if absf(pi) > absf(am) else am; rl = maxf(rl, rad_to_deg(asin(clampf(absf(B.x.y), 0.0, 1.0)))); der = maxf(der, absf(v.derive)); bas = minf(bas, v.global_position.y - World.height(v.global_position.x, v.global_position.z))
+			if ch[0] != "" and chute == 0.0: chute = tt; p0 = v.global_position; cote = v.vit
+			if chute > 0.0 and tt > chute + 5.0: break
+		var s := "%-9s %-15s tangage max %4.0f°, penchée max %3.0f°, dérive %.0f°, plus bas %.2f, fin %3d km/h" % [id, cas, am, rl, rad_to_deg(der), bas, v.linear_velocity.length() * 3.6]
+		if fi[0] != "": s += " | " + fi[0]
+		if chute > 0.0:
+			s += " | CHUTE %s à %.1f s et %d km/h, glisse %.0f m, à plat %.2f, dégâts %.2f" % [ch[0], chute, cote * 3.6, p0.distance_to(v.global_position), v.global_basis.y.y, v.degats]; v.dr.relever(); v.joueur = true; v.main = 0.0; v.frein = 0.0; v.gaz = 0.0; v.tang = 0.0; v.dir = 0.0; await _att(1.6); s += ", relevée : droit %.2f" % v.global_basis.y.y; v.gaz = 0.6; await _att(2.0); s += ", repart à %d km/h" % (v.vit * 3.6)
+		print(s); _fin(v)

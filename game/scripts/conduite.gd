@@ -7,6 +7,16 @@ const CAM_VITESSE := 25.0 # élargissement à très grande vitesse : plus haut =
 const CAM_TURBO := 9.0 # élargissement en plus avec le turbo
 const CAM_TREMBLE := 0.018 # tremblement à grande vitesse
 const CAM_SOL := 0.010 # tremblement sur terre, sable et neige
+const CAM_COUP := 11.0 # coup de champ quand le turbo part : la vue s'ouvre d'un coup, puis revient
+const CAM_ECHAPPE := 1.5 # mètres que la voiture prend sur la caméra au même instant
+const CAM_PENCHE := 0.0042 # horizon qui penche en virage, par m/s² (motos : le double)
+const CAM_BASSE := 0.095 # la caméra descend vers la route avec la vitesse (radians)
+# motos
+const CABRE_EQ := 0.95 # point d'équilibre en roue arrière (radians)
+const CABRE_MAX := 1.22 # au-delà, la moto se retourne
+const CHUTE_ADHERENCE := [9.0, 1.14, 1.03] # part de l'adhérence demandée qui fait glisser : simple, normale, réaliste
+const FIGURE_TANGAGE := 9.5 # force des saltos
+const RECEPTION := 0.80 # écart avec le sol encore rattrapé à la réception (radians)
 const CAM_CHOC := 0.07 # secousse par unité de force de choc
 const CAM_GLISSE := 0.62 # en dérapage, part du regard tournée vers la direction réelle (0 = suit l'avant de la voiture)
 const DERAPE_TENUE := 3.4 # vitesse à laquelle la voiture prend l'angle de dérapage voulu
@@ -26,8 +36,20 @@ const CHOC_DEGATS := 0.017 # dégâts par unité de force (1 = épave)
 const CHOC_TOLE := 0.024 # enfoncement de la tôle, en mètres par unité de force
 const CHOC_TOLE_MAX := 0.44
 const CHOC_CAPOT := 11.0 # force reçue qui fait sauter le capot ; il s'arrache vers le double
+const CHOC_ROUE := 6.0 # force reçue près d'une roue qui commence à la tordre
+const CHOC_ROUE_PART := 22.0 # force totale qui l'arrache
+const FUITE := 13.0 # force reçue du côté du moteur qui perce le carter
+const FEU_DEGATS := 0.72 # dégâts à partir desquels le moteur chauffe jusqu'à prendre feu
+const HUILE := 0.58 # adhérence perdue sur une flaque d'huile
+const CHOC_PORTE := 9.0 # force reçue sur le côté qui ouvre une portière ; elle s'arrache vers le double
+const TONNEAU := 13.0 # vitesse de travers, en m/s, à partir de laquelle un obstacle bas retourne la voiture
+const TOIT_MAX := 0.24 # enfoncement du toit au plus, en mètres : la tête de Rato tient dessous
+const RALENTI := 24.0 # force du choc qui déclenche le ralenti
 const CHOC_PARECHOC := 15.0 # force reçue qui décroche un pare-chocs
 const FREIN_COTE := 2.2 # en m/s : sous cette vitesse, sans toucher aux pédales, la voiture se retient toute seule en côte
+const AIDE_LACET := [1.15, 1.0, 0.55] # conduite simple, normale, réaliste : force qui garde la voiture dans l'axe du volant
+const AIDE_CONTRE := [1.0, 1.0, 0.3] # contre-braquage automatique
+const SIMPLE_SOL := 0.35 # conduite simple : part de l'adhérence perdue (pluie, neige, terre) qui est rendue
 const VIB_MANETTE := 1.0 # force des vibrations de la manette
 const VIB_TEL := 1.0 # force des vibrations du téléphone (sans effet sur iPhone, Safari ne le permet pas)
 
@@ -75,8 +97,9 @@ const AUTRES := {
 }
 
 # ─── 3. Traduction des notes en physique (à ne toucher que si toute une colonne est trop forte ou trop faible) ───
-var det := 1.0; var amorti := 0.42; var barre := 0.55; var bras_r := 0.72; var bras_t := 0.72; var volant := 13.0; var lacet := 7.0; var arriere := 1.06; var motrice := 1.0; var tenue := 0.0; var angle := 0.0; var couche := 7.5; var incl := 1.04
+var det := 1.0; var amorti := 0.42; var barre := 0.55; var bras_r := 0.72; var bras_t := 0.72; var volant := 13.0; var lacet := 7.0; var arriere := 1.06; var motrice := 1.0; var tenue := 0.0; var angle := 0.0; var couche := 7.5; var incl := 1.04; var detente := 1.35
 var agile := 1.0; var gite := 1.0; var inertie := 1.0; var joueur := false
+static var pilotage := 1 # réglage du joueur : 0 simple, 1 normale, 2 réaliste
 static var NEUTRE := Conduite.new()
 static var _n := {}
 static func pour(v: Vehicule) -> Conduite:
@@ -85,7 +108,7 @@ static func pour(v: Vehicule) -> Conduite:
 	if AUTRES.has(v.id): var a: Array = AUTRES[v.id]; r.agile = a[0]; r.gite = a[1]; r.inertie = a[2]
 	var n: Array = ROUTE.get(v.id, [5.0, 5.0, 5.0, 4.0] if v.genre in ["voiture", "quad", "moto"] else []); if n.is_empty(): return r
 	var s: float = n[0] * 0.1; var p: float = n[1] * 0.1; var f: float = n[2] * 0.1; var g: float = n[3] * 0.1; var off: float = v.c.off
-	r.det = lerpf(0.85, lerpf(2.1, 1.25, off), s); r.amorti = lerpf(0.60, 0.27, s); r.barre = lerpf(0.90, 0.16, p); r.bras_r = lerpf(0.66, 0.0, p); r.bras_t = lerpf(0.50, -0.25, p)
+	r.det = lerpf(0.85, lerpf(2.1, 1.25, off), s); r.amorti = lerpf(0.60, 0.27, s); r.barre = lerpf(0.80, 0.14, p); r.bras_r = lerpf(0.52, -0.12, p); r.bras_t = lerpf(0.36, -0.36, p); r.detente = lerpf(1.35, 0.95, s)
 	r.volant = 2.2 + 14.8 * f * f; r.lacet = lerpf(2.6, 9.0, f); r.arriere = lerpf(1.09, 0.99, g); r.motrice = lerpf(1.05, 0.80, g) if v.genre != "moto" else 1.0; r.tenue = smoothstep(0.0, 0.75, g); r.angle = lerpf(0.26, 0.74, g)
 	r.couche = lerpf(4.2, 9.5, f); r.incl = lerpf(0.86, 1.08, p); return r
 

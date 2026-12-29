@@ -1,5 +1,5 @@
 # Moteurs : chaque explosion est placée au bon angle de vilebrequin, puis passe dans l'échappement. python tools/son/moteurs.py [types]
-import sys; from base import *; from multiprocessing import Pool
+import sys, zlib; from base import *; from multiprocessing import Pool
 CR=[0,1,1,0,1,0,0,1] # V8 à vilebrequin en croix : rangées en ordre irrégulier (grondement)
 # type : cylindres, angles (deg) ou None, rangées, régimes des couches, échappement (retour ms, r), coupe, formants, mordant, bruit, autres
 M={
@@ -45,7 +45,7 @@ def boucle(k,rpm,charge,rng,dk=0):
     if m.get('tb'): w=max(1,int(round(L/SR*(1500+rpm*.62)))); t=np.arange(L)/L; x=x+(m['tb']*.30 if charge else .015)*np.sin(PI2*w*t+.5*np.sin(PI2*3*t))*(1+.2*lent(L,9,rng=rng))
     return x
 def couche(a):
-    k,i,charge=a; rng=np.random.default_rng(abs(hash((k,i)))%9999+int(charge)); rpm=M[k]['rpm'][i]; x=boucle(k,rpm,charge,rng)
+    k,i,charge=a; rng=np.random.default_rng(zlib.crc32(f'{k}{i}'.encode())%9999+int(charge)); rpm=M[k]['rpm'][i]; x=boucle(k,rpm,charge,rng)
     if M[k].get('duo'): x=x+.9*boucle(k,rpm,charge,rng,1)
     ecrire(f'mot_{k}_{"c" if charge else "l"}{i}',niveau(x,.17 if charge else .13),True)
 def elec():

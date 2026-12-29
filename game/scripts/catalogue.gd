@@ -11,7 +11,7 @@ const V := {
 	"comete": ["Comète Rocket", "Vesta Racing", 5, 1390, 560, 330, 1.5, 1, 0.1, 6, "v8", "a80c10", "d8a018", 0.6, "Un moteur de fusée sur le coffre. Oui, vraiment."],
 	"zephyr": ["Zéphyr Mk II", "Aérion", 5, 340, 420, 290, 1.0, 1, 1.0, 1, "reac", "14161a", "24262a", 0.7, "Moto volante à quatre réacteurs. Route, mer, ciel : partout."],
 	"lumen": ["Lumen", "Hélion", 5, 260, 260, 330, 1.6, 1, 0.0, 1, "elec", "08090b", "101114", 0.6, "Moto de lumière sans moyeux. Glisse dans la nuit."],
-	"neon86": ["Néon 86", "Solane Speed", 5, 980, 610, 338, 1.72, 1, 0.0, 6, "v8", "e4e2dc", "d0104a", 0.2, "Championne des années 80, calandre basse et aileron géant."],
+	"neon86": ["Néon 86", "Solane Speed", 5, 980, 610, 338, 1.72, 1, 0.0, 6, "turbo", "e4e2dc", "d0104a", 0.2, "Championne des années 80, calandre basse et aileron géant."],
 	"foudre": ["Foudre F-9", "Aérion", 5, 9800, 9000, 1450, 1.0, 1, 0.0, 1, "jet", "4a5056", "22262b", 0.25, "Chasseur supersonique. Le monde devient petit."],
 	"lame": ["Lame 40", "Cala Marine", 5, 3100, 1500, 185, 1.0, 1, 0.0, 1, "offshore", "e8e8ea", "b01020", 0.3, "Catamaran de course, quatre moteurs, 1 800 ch."],
 	"nautile": ["Nautile", "Abyssale", 5, 1900, 110, 62, 1.0, 1, 0.0, 1, "elec", "d08a10", "14161a", 0.2, "Mini sous-marin à bulle panoramique."],

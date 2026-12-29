@@ -2,6 +2,15 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 29/12/2026 : réunion avec le travail de Livio (Megumin)
+
+- **Réuni** : le monde de 12 km (V3.4) avec la conduite selon le sol, les accidents, le feu, les tonneaux, les sons enregistrés, la caméra et les motos de Livio (branche `motos`, qui contient déjà `main`).
+- **Six fichiers touchés des deux côtés** : `effets.gd`, `foule.gd`, `sons.gd`, `bouffee.gdshader`, `foule.gdshader`, `CLAUDE.md`. Les deux apports sont gardés.
+- **Corrigé dans `sols.gd` (zone de Livio)** : l'adhérence était calculée pour la carte de 8 km. Elle suit maintenant celle de 12 km (`DEMI`, `COTE`, `NB`). Les Rizières de Céladon comptent comme de l'herbe, plus comme du sable.
+- **À savoir** : si le contour des rizières change dans `terres.json`, changer aussi `RIZ` dans `sols.gd`. `tools/jeux/sols_carte.json` dit la nature du sol en dix endroits et sur toutes les routes.
+- **Vérifié sur le jeu réuni** : 21 courses sur 21, contrôle de la carte à zéro, essais de route, d'avion, de bateau, de dérapage, de moto, de feu et de tonneaux. Feu et choc en ville regardés en photo sur PC, choc de nuit en rendu du téléphone.
+- **Fluidité** : PC de 86 à 204 images par seconde en dix lieux ; rendu du téléphone sur PC de 180 à 261 en huit lieux. Version V3.5 lancée et regardée.
+
 ## 29/12/2026 : monde de 12 km et étape 3, version V3.4 (Megumin)
 
 - **Pour le joueur** :

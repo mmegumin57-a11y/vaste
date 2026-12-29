@@ -21,7 +21,7 @@ func _run() -> void:
 				for k in 10: await get_tree().process_frame
 				await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s_%d.png" % [s.out, j]); j += 1
 			P.queue_free(); await get_tree().process_frame; continue
-		var c: Array = s.get("c", [0.45, 0.03, 0.04]); var m := Modele.neuf(s.id, s.get("lod", 0)); add_child(m); m.teinte(Color(c[0], c[1], c[2]), Color(0.02, 0.02, 0.025), s.get("metal", 0.6)); m.mat.set_shader_parameter("phares", s.get("phares", 0.0)); m.position.y = s.get("y", 0.0)
+		var c: Array = s.get("c", [0.45, 0.03, 0.04]); var m := Modele.neuf(s.id, s.get("lod", 0)); add_child(m); m.assiette(); m.train(s.get("train", 0.0)); if s.has("cligno"): m.mat.set_shader_parameter("cligno", Vector2(s.cligno[0], s.cligno[1])); m.mat.set_shader_parameter("recul", s.get("recul", 0.0)); m.teinte(Color(c[0], c[1], c[2]), Color(0.02, 0.02, 0.025), s.get("metal", 0.6)); m.mat.set_shader_parameter("phares", s.get("phares", 0.0)); m.position.y = s.get("y", 0.0)
 		if s.has("c2"): m.mat.set_shader_parameter("peinture2", Color(s.c2[0], s.c2[1], s.c2[2]))
 		atmos.tod = s.get("tod", 9.5); atmos.cover = s.get("cover", 0.35); atmos.rain = s.get("rain", 0.0); var i := 0; var L: float = m.d.get("l", 4.4)
 		for v: Array in s.vues:

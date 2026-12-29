@@ -32,9 +32,6 @@ def chocs():
         for k in range(26): a=int(abs(r.normal())*.22*SR+.02*SR); n=int(.10*SR); a=min(a,L-n-1); e[a:a+n]+=modes(.1,r.uniform(900,7000,3),[.02]*3,r.uniform(.05,.3,3),r)[:n]*np.exp(-a/SR/.4)
         coup(f'choc{i+1}',reverb(np.tanh((th+cr+me*.55)*1.2)+e*.8,.7,.18,rng=r)[:int(1.7*SR)])
     for i in range(2): r=rng_(f'pt{i}'); t=T(.45); coup(f'heurt{i+1}',np.sin(PI2*(95+30*i)*t)*np.exp(-t/.045)+.7*b_(len(t),lambda f:bp(f,480+200*i,.8),r)*np.exp(-t/.030)+.25*modes(.45,(620,1130,1840),(.06,.05,.03),(.6,.5,.4),r),.75)
-    r=rng_('verre'); d=1.3; L=int(d*SR); x=b_(L,lambda f:bp(f,5200,.6),r)*np.exp(-T(d)/.05)*.9
-    for k in range(70): a=int(r.beta(1.1,4.5)*1.0*SR); m=modes(.22,r.uniform(2600,11000,3),r.uniform(.015,.07,3),r.uniform(.1,.5,3),r); n=min(len(m),L-a); x[a:a+n]+=m[:n]*np.exp(-a/SR/.45)
-    coup('verre',x,.7)
     r=rng_('plouf'); d=1.8; t=T(d); L=len(t); x=b_(L,lambda f:bp(f,800,.45),r)*np.minimum(t/.012,1)*np.exp(-t/.28)+.6*b_(L,lambda f:bp(f,3200,.6),r)*np.minimum(t/.05,1)*np.exp(-t/.5)*.7+np.sin(PI2*70*t)*np.exp(-t/.09); 
     for k in range(24): a=int(r.uniform(.15,1.3)*SR); n=int(.05*SR); q=r.uniform(500,1600); u=np.arange(n)/SR; x[a:a+n]+=.25*np.sin(PI2*(q*u+q*5*u*u))*np.exp(-u/.014)
     coup('plouf',x,.85)

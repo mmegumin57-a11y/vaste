@@ -324,7 +324,7 @@ func _init_fleches() -> void:
 func _fleches() -> void: ## trajectoire conseillée devant le joueur
 	if fleches == null: return
 	var on: bool = T.g == "route" and etat in ["feux", "course"] and Sauve.d.reglages.get("ligne", true) and niv < 3 and prof_j != null and id != "duel"; if not on: fleches.visible_instance_count = 0; return
-	var v := maxf(moi.v.vit, 0.0); var n := 0; var dec := 8.2 * clampf(float(moi.v.c.grip) / 1.4, 0.7, 1.6); var N: int = T.n
+	var v := maxf(moi.v.vit, 0.0); var n := 0; var dec := 8.2 * clampf(float(moi.v.c.grip) / 1.4, 0.7, 1.6) * (clampf(moi.v.smu[0], 0.45, 1.0) if not moi.v.smu.is_empty() else 1.0); var N: int = T.n
 	for i in range(3, 3 + 34 * 2, 2):
 		var k := moi.k + i; if k % 2 != 0: k += 1
 		if not T.b and k >= int(T.f): break

@@ -13,7 +13,8 @@ func _hab(o: bool) -> void:
 	if not o: hab = null
 	elif not is_instance_valid(hab) and cible is Vehicule: hab = Habitacle.neuf(cible); (cible as Vehicule).m.corps.add_child(hab)
 var charg := 0.0; var ch_l := 4.0; var ch_h := 1.4; var roc := 0.0 # soucoupe : place laissée à la voiture portée ; avion : roulis de la caméra, en retard sur l'appareil
-var k_sec := 1.0 # réglage « tremblements »
+var k_sec := 1.0 # réglage « tremblements » (à zéro : ni coup de champ, ni horizon penché)
+var coup := 0.0; var coup_l := 0.0; var pous := false; var pen := 0.0; var bas := 0.0 # départ du turbo, horizon penché, caméra basse
 var part := 1.0; var gene := 0.0 # part de la distance voulue laissée par les obstacles, durée de la gêne
 func secouer(f: float) -> void: trauma = minf(trauma + f, 1.0)
 func _process(dt: float) -> void:
@@ -32,12 +33,16 @@ func _vehicule(dt: float, r: Vector2, v: Vehicule) -> void:
 		if coupe: lac = v.global_rotation.y
 		lac = wrapf(lac - r.x - v.dir * dt * 0.75 * smoothstep(0.6, 1.6, repos), -PI, PI); v.vise = lac; r.x = 0.0; yaw = 0.0
 	yaw = wrapf(yaw - r.x, -PI, PI); pit = clampf(pit - r.y, -1.1, 0.9); if repos > 1.4 and s > 2.0 or arriere: yaw = lerp_angle(yaw, 0.0, 1.0 - exp(-dt * 3.0)); pit = lerpf(pit, 0.0, 1.0 - exp(-dt * 3.0))
-	var ref := 95.0 if v.genre != "avion" else v.vtop * 0.9; var k := clampf(s / ref, 0.0, 1.25); var sh: float = trauma * trauma * 0.35 + pow(k, 1.7) * Conduite.CAM_TREMBLE + (Conduite.CAM_SOL if v.surface > 0 and v.au_sol > 0 else 0.0) * minf(s / 15.0, 1.0) + v.buffet * 0.05; sh *= k_sec
+	var ref := 95.0 if v.genre != "avion" else v.vtop * 0.9; var k := clampf(s / ref, 0.0, 1.25); var sh: float = trauma * trauma * 0.35 + pow(k, 1.7) * Conduite.CAM_TREMBLE + Conduite.CAM_SOL * float(Sols.T[v.sol][5]) * 50.0 * float(v.au_sol > 0) * minf(s / 15.0, 1.0) + v.buffet * 0.05; sh *= k_sec
 	if mode == 2:
 		_hab(true); hab.maj(dt, env_retro); var e := hab.oeil; var B := X.basis; var la := B.transposed() * acc; e += Vector3(clampf(-la.x * 0.0022, -0.05, 0.05), clampf(-la.y * 0.0012, -0.03, 0.03), clampf(-la.z * 0.0022, -0.05, 0.05))
 		if v.genre == "moto" or v.genre == "motovolante": B = B.orthonormalized().slerp(Basis.looking_at(f, Vector3.UP), 0.60)
 		var ly := yaw - clampf(v.braq * 0.35, -0.2, 0.2) * float(not fl); if arriere: ly = PI
 		global_transform = Transform3D(B * Basis(Vector3.UP, ly) * Basis(Vector3.RIGHT, pit - (0.075 if hab.vol else (0.28 if hab.guidon else 0.16))), X * e); global_basis = global_basis * Basis.from_euler(_bruit(9.0) * sh * 0.55); fovc = lerpf(fovc, 62.0 + (11.0 if hab.guidon else 0.0) + 17.0 * pow(k, 0.8) + (7.0 if v.pousse else 0.0), 1.0 - exp(-dt * 4.0)); fov = fovc; near = 0.03; return
+	if v.pousse and not pous and s > 4.0 and coup < 0.08: coup = 1.0
+	pous = v.pousse; coup *= exp(-dt * 1.7); coup_l = lerpf(coup_l, coup, 1.0 - exp(-dt * 16.0)); var ks := minf(k_sec, 1.0); var sol_: bool = v.genre in ["voiture", "moto", "quad"] and not v.en_vol
+	var pv := clampf(-acc.dot(X.basis.x) * Conduite.CAM_PENCHE * (1.0 if v.genre == "voiture" else 2.0), -0.10, 0.10) * smoothstep(8.0, 25.0, s) * float(sol_ and v.au_sol > 0 and absf(yaw) < 0.3 and not arriere) * ks
+	pen = 0.0 if coupe else lerpf(pen, pv, 1.0 - exp(-dt * 3.2)); bas = lerpf(bas, smoothstep(0.22, 0.75, k) * float(sol_ and mode == 0), 1.0 if coupe else 1.0 - exp(-dt * 2.0))
 	near = 0.12; var vd := vel.normalized() if s > 5.0 else f; var rear := v.vit < -3.0; var dirv := f.lerp(vd, lerpf(0.45, Conduite.CAM_GLISSE, v.derape) if not rear else 0.0); if v.genre == "avion": dirv = f.lerp(vd, 0.3)
 	var ty := atan2(-dirv.x, -dirv.z) if not sou else lac; if sou: dirv = Vector3.ZERO
 	ty += clampf(v.tourne * Conduite.CAM_VIRAGE, -0.30, 0.30) * v.derape; lac = lerp_angle(lac, ty, 1.0 if coupe else 1.0 - exp(-dt * (lerpf(5.0, 8.5, minf(k, 1.0)) if v.genre != "avion" else 3.4))); var tp := asin(clampf(dirv.y, -0.95, 0.95)) * (0.85 if fl else 0.75); tan_ = lerpf(tan_, tp, 1.0 if coupe else 1.0 - exp(-dt * 4.0))
@@ -47,7 +52,8 @@ func _vehicule(dt: float, r: Vector2, v: Vehicule) -> void:
 	var ch: Vehicule = (v.eng as Soucoupe).charge if sou else null; if not is_instance_valid(ch): ch = null
 	charg = lerpf(charg, 1.0 if ch else 0.0, 1.0 if coupe else 1.0 - exp(-dt * 2.2)); if ch: ch_l = float(ch.d.l); ch_h = float(ch.d.h) # la voiture portée doit tenir dans l'image, sous la soucoupe
 	dd += charg * (3.2 + ch_l * 0.85 + ch_h * 0.8)
-	dist = lerpf(dist, dd, 1.0 if coupe else 1.0 - exp(-dt * 5.0)); var by := Basis(Vector3.UP, lac + yaw + (PI if arriere else 0.0)); var bp := Basis(Vector3.RIGHT, tan_ + pit - (0.17 if mode == 0 else 0.22) - charg * 0.10); var piv := X.origin + Vector3.UP * (H * 0.62 + 0.42 + L * 0.03) + (f * 1.3 if v.genre == "attelage" else (Vector3.UP * 0.6 if v.genre == "traineau" else Vector3.DOWN * charg * (0.7 + ch_h * 0.45))); var o := by * bp * Vector3(0, 0, dist); var c := piv + o
+	dd += Conduite.CAM_ECHAPPE * coup_l * ks
+	dist = lerpf(dist, dd, 1.0 if coupe else 1.0 - exp(-dt * 5.0)); var by := Basis(Vector3.UP, lac + yaw + (PI if arriere else 0.0)); var bp := Basis(Vector3.RIGHT, tan_ + pit - (0.17 if mode == 0 else 0.22) - charg * 0.10 + bas * Conduite.CAM_BASSE); var piv := X.origin + Vector3.UP * (H * 0.62 + 0.42 + L * 0.03) + (f * 1.3 if v.genre == "attelage" else (Vector3.UP * 0.6 if v.genre == "traineau" else Vector3.DOWN * charg * (0.7 + ch_h * 0.45))); var o := by * bp * Vector3(0, 0, dist); var c := piv + o
 	var q := PhysicsRayQueryParameters3D.create(piv, c + o.normalized() * 0.35, 1); var h := v.get_world_3d().direct_space_state.intersect_ray(q) if not Engine.is_in_physics_frame() or true else {}
 	var pl := 1.0 if h.is_empty() else clampf((h.position.distance_to(piv) - 0.35) / maxf(dist, 0.1), 0.1, 1.0); gene = gene + dt if pl < 1.0 else 0.0 # un poteau ou une branche qui passe à toute vitesse ne compte pas
 	if coupe or pl < part and (s < 8.0 or v.genre in Engin.VOLE): part = pl
@@ -57,8 +63,8 @@ func _vehicule(dt: float, r: Vector2, v: Vehicule) -> void:
 	if not World.en_tunnel(c): c.y = maxf(c.y, World.height(c.x, c.z) + 0.35)
 	var we := World.water_y(c.x, c.z); if v.genre != "sousmarin" and World.height(c.x, c.z) < we: c.y = maxf(c.y, World.vague(c.x, c.z) + 0.45)
 	var av := piv + f * (2.0 + s * 0.05) * (0.0 if absf(yaw) > 0.3 or arriere else 1.0); global_position = c; var ro := clampf(X.basis.x.y * (0.30 if fl else 0.10), -0.3, 0.3); if v.genre == "avion": roc = lerpf(roc, X.basis.x.y * 0.46, 1.0 if coupe else 1.0 - exp(-dt * 3.0)); ro = roc
-	look_at(av if absf((av - c).normalized().y) < 0.98 else piv, Vector3.UP); global_basis = global_basis * Basis(Vector3.BACK, ro) * Basis.from_euler(_bruit(8.0) * sh); global_position += _bruit(7.0) * sh * 0.5
-	fovc = lerpf(fovc, Conduite.CAM_CHAMP + Conduite.CAM_VITESSE * pow(minf(k, 1.1), 0.8) + (Conduite.CAM_TURBO if v.pousse else 0.0), 1.0 if coupe else 1.0 - exp(-dt * 3.5)); fov = fovc
+	look_at(av if absf((av - c).normalized().y) < 0.98 else piv, Vector3.UP); global_basis = global_basis * Basis(Vector3.BACK, ro + pen) * Basis.from_euler(_bruit(8.0) * sh); global_position += _bruit(7.0) * sh * 0.5
+	fovc = lerpf(fovc, Conduite.CAM_CHAMP + Conduite.CAM_VITESSE * pow(minf(k, 1.1), 0.8) + (Conduite.CAM_TURBO if v.pousse else 0.0), 1.0 if coupe else 1.0 - exp(-dt * 3.5)); fov = fovc + Conduite.CAM_COUP * coup_l * ks
 var pied_y := 0.0; var pied_d := 3.1; var pied_p := 1.0; var bille := PhysicsShapeQueryParameters3D.new(); var sph: SphereShape3D = _sphere() # à pied : hauteur lissée, recul, part laissée par les murs
 func _sphere() -> SphereShape3D: var s := SphereShape3D.new(); s.radius = 0.20; return s
 func _corps(o: bool) -> void: ## Rato disparaît quand la caméra est collée à lui (dos au mur) ou en vue subjective

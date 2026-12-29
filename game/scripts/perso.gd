@@ -13,6 +13,9 @@ var vit := 0.0 # vitesse au sol, m/s
 var R: Array[Quaternion] = []
 var T := Vector3.ZERO
 var param := {} # réglages de la pose (vol, char)
+var prises := {} # mainG, mainD : [axe de la commande vers le pouce, rayon, force de 0 à 1] ; la cible est alors le milieu de la commande
+func tenir(k: String, q: Array, B := Basis.IDENTITY, O := Vector3.ZERO) -> void: ## q : [x, y, z, axe x, y, z, rayon] dans le repère du véhicule ; B et O : rotation de la commande autour d'un point
+	cibles[k] = (O + B * (Vector3(q[0], q[1], q[2]) - O) - position) / scale.x; prises[k] = [(B * Vector3(q[3], q[4], q[5])).normalized(), float(q[6]) / scale.x, 1.0]
 var cibles := {} # mainG, mainD, piedG, piedD : positions dans le repère du personnage
 var regard := 0.0
 var nom := ""
@@ -70,21 +73,36 @@ func maj(dt: float) -> void: ## une image d'animation
 	for k: String in cibles:
 		var o: int = {"mainG": 5, "mainD": 8, "piedG": 11, "piedD": 14}[k]; var gauche := k.ends_with("G"); var ci: Vector3 = cibles[k]
 		if os and o < 11: ci = _paume(ci, _epaule(Q, t, o), gauche); Q[o + 2] = Quaternion(Vector3.UP, (-1.0 if gauche else 1.0) * (1.30 if anim == "moto" else (0.8 if anim == "char" else 0.25))) # c'est la paume qui tient, pas le poignet
-		Pose.ik(J, par, Q, t, o, ci, Vector3(-0.55 if gauche else 0.55, -0.8, 0.25) if o < 11 else Vector3((-0.12 if gauche else 0.12) + float(param.get("genou", 0.0)) * (0.75 if (float(param.get("genou", 0.0)) > 0.0) != gauche else 0.10), 0.6, -1.0), null)
+		Pose.ik(J, par, Q, t, o, ci, _pole(gauche) if o < 11 else Vector3((-0.12 if gauche else 0.12) + float(param.get("genou", 0.0)) * (0.75 if (float(param.get("genou", 0.0)) > 0.0) != gauche else 0.10), 0.6, -1.0), null)
+		if os and o < 11:
+			var pr: Array = prises.get(k, []); var g := 0 if gauche else 1; var pw: float = pr[2] if pr.size() > 2 else 0.0; os.tient[g] = [pr[1], pw] if pw > 0.0 else [0.02, 0.0]
+			if pw > 0.0: # la main s'aligne sur ce qu'elle tient
+				var m := _tenue(_epaule(Q, t, o), o, cibles[k], pr, gauche); var lib := Q[o + 2]; Pose.ik(J, par, Q, t, o, ci.lerp(m[0], pw), _pole(gauche), null); Q[o + 2] = lib.slerp(((Q[0] * Q[1] * Q[2] * Q[o] * Q[o + 1]).inverse() * (m[1] as Quaternion)).normalized(), pw)
 	for i in J.size(): R[i] = R[i].slerp(Q[i], w); sk.set_bone_pose_rotation(i, R[i])
 	T = T.lerp(t, w); sk.set_bone_pose_position(0, J[0] + T)
 	if os: os.maj(dt)
+var coudes := 0.55 # écartement des coudes : plus petit dans un baquet étroit
+func _pole(gauche: bool) -> Vector3: return Vector3(-coudes if gauche else coudes, -0.8, 0.25)
+var av_: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO] # sens de chaque avant-bras à l'image d'avant : le calcul repart de là et reste court
+func _tenue(ep: Vector3, o: int, p: Vector3, pr: Array, gauche: bool, tours := 2) -> Array: ## place du poignet et orientation de la main pour que la paume touche la commande et que les doigts l'entourent
+	var s := -1.0 if gauche else 1.0; var l1 := J[o].distance_to(J[o + 1]); var l2 := J[o + 1].distance_to(J[o + 2]); var g := 0 if gauche else 1; var u := av_[g]; var W := p; var B := Basis.IDENTITY; var po := _pole(gauche)
+	if u == Vector3.ZERO: u = (p - ep).normalized(); tours = 4
+	for n in tours: # la main prolonge l'avant-bras, qui dépend lui-même de la main
+		var a: Vector3 = pr[0]; var k := a.dot(u); if absf(k) > 0.55: a = (a - u * (k - signf(k) * 0.55)).normalized() # un poignet ne se casse pas plus
+		var h: Vector3 = u if pr.size() < 4 else u + pr[3]; var f := (h - a * h.dot(a)).normalized(); var x := a.cross(f) * -1.0; B = Basis(x, -f, -a); W = p - B * Vector3(-s * (0.016 + float(pr[1])), -0.070, 0.0)
+		var d := W - ep; var L := clampf(d.length(), 0.08, l1 + l2 - 0.002); d = d.normalized(); var c := (L * L + l1 * l1 - l2 * l2) / (2.0 * L); u = (ep + d * L - (ep + d * c + (po - d * po.dot(d)).normalized() * sqrt(maxf(l1 * l1 - c * c, 0.0)))).normalized()
+	av_[g] = u; return [W, B.get_rotation_quaternion()]
 func _epaule(Q: Array[Quaternion], t: Vector3, o: int) -> Vector3: return J[0] + t + Q[0] * (J[1] - J[0] + Q[1] * (J[2] - J[1] + Q[2] * (J[o] - J[2])))
 func _paume(c: Vector3, ep: Vector3, gauche: bool) -> Vector3: return c - (c - ep).normalized() * 0.058 + (Vector3((-0.030 if gauche else 0.030), 0.0, 0.0) if anim == "volant" else Vector3.ZERO)
 func _atteindre(Q: Array[Quaternion], t: Vector3) -> void: ## commandes trop loin : le dos se penche jusqu'à ce que les mains y arrivent
 	var lb := J[5].distance_to(J[6]) + J[6].distance_to(J[7]) - 0.022; var pl := 0.0
-	for n in 3:
+	for n in 5:
 		var m := 0.0
 		for o in [5, 8]:
 			var k := "mainG" if o == 5 else "mainD"
-			if cibles.has(k): var ep := _epaule(Q, t, o); m = maxf(m, _paume(cibles[k], ep, o == 5).distance_to(ep) - lb - float(lache[k]) * 0.8)
-		if m <= 0.001 or pl > 0.6: break
-		var a := minf(m * 2.6, 0.6 - pl); pl += a; Q[1] = Q[1] * Quaternion(Vector3.RIGHT, -a * 0.6); Q[2] = Q[2] * Quaternion(Vector3.RIGHT, -a * 0.4)
+			if cibles.has(k): var ep := _epaule(Q, t, o); var tn: bool = prises.has(k) and prises[k][2] > 0.5; m = maxf(m, (_tenue(ep, o, cibles[k], prises[k], o == 5, 1)[0] as Vector3).distance_to(ep) - lb + 0.012 if tn else _paume(cibles[k], ep, o == 5).distance_to(ep) - lb - float(lache[k]) * 0.8)
+		if m <= 0.001 or pl > 0.88: break
+		var a := minf(m * 2.6, 0.9 - pl); pl += a; Q[1] = Q[1] * Quaternion(Vector3.RIGHT, -a * 0.6); Q[2] = Q[2] * Quaternion(Vector3.RIGHT, -a * 0.4)
 	Q[3] = Q[3] * Quaternion(Vector3.RIGHT, pl * 0.45); Q[4] = Q[4] * Quaternion(Vector3.RIGHT, pl * 0.5)
 var queue := "" # position imposée de la queue ; "" : selon l'animation
 const QUEUE := { # direction de chaque segment, dans le repère du personnage : rien ne traverse le siège ni la machine

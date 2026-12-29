@@ -11,7 +11,7 @@ func phys(dt: float) -> void:
 	v.derive = atan2(vel.dot(B.x), maxf(av, 3.0)) if s > 3.0 else 0.0
 	var gz := v.gaz * float(on); var fr := v.frein; v.spool = move_toward(v.spool, gz, dt * (0.85 if gz > v.spool else 0.6)); v.regime = 0.22 + 0.78 * maxf(v.spool, fr * 0.45 * float(on)) if v.moteur_on and v.joueur else 0.0 # l'hélice a de l'inertie : la poussée arrive et repart en douceur
 	var kk := m * g / (3.0 * v.det); var zz := 1.1 * sqrt(kk * m / 3.0); v.au_sol = 0; var N: Array[float] = []; for i in 3: N.append(v._susp(dt, i, kk, zz))
-	var rd := World.route(gp.x, gp.z); var bio := World.biome(gp.x, gp.z); var neige := bio == 3 and gp.y > 300.0; v.surface = 0 if rd < 0.3 or v.dur else (2 if bio in [2, 6] else (3 if neige else 1)); var S: Array = SURF[v.surface]; if v.surface == 0 and neige: S = [0.055, 0.46] # route enneigée
+	var neige := World.biome(gp.x, gp.z) == 3 and gp.y > 300.0; v._sous(v.sty[0]); var S: Array = SURF[v.surface]; if v.surface == 0 and neige: S = [0.055, 0.46] # route enneigée
 	var we := eau(gp.x, gp.z); var nage := 0.0; if we > gp.y - 0.5: nage = v._flotte(2.2, 0.32)
 	v.immerge = nage; var P: float = v.c.kw * 1000.0 * 1.10 * v.facteur; var F := v.spool * v.spool * minf(P / maxf(av, 6.0), m * 8.6) - fr * float(on) * minf(P * 0.4 / maxf(av, 6.0), m * 2.6) * float(v.vit > -5.0); if v.vit > v.vtop: F = minf(F, 0.0)
 	var souffle := v.spool * 0.9 + fr * 0.2 + clampf(av / 22.0, 0.0, 1.0) * 0.8; var cible := v.dir * lerpf(0.62, 0.20, clampf(av / 34.0, 0.0, 1.0)); v.braq = lerpf(v.braq, cible, 1.0 - exp(-dt * 7.0)); v.glisse = 0.0

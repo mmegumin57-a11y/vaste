@@ -1,0 +1,4 @@
+flammes.png : planche "SmallFlame01" (16 x 4 images), Unity Labs Paris.
+Licence : CC0 (domaine public), annoncée par l'auteur sur sa page.
+Source : https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks
+Changement : canal de transparence retiré, enregistrée en PNG.

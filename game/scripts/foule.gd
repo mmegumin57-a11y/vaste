@@ -9,6 +9,7 @@ enum { MARCHE, ATTEND, SAUTE, COURT, TRAVERSE, FLANE, STATIQUE, RONDE, PROMENE }
 class Gens:
 	var m := 0; var s := 0.0; var p := Vector3.ZERO; var cap := 0.0; var v := 1.35; var ph := 0.0; var et := 0; var a := -1; var b := -1; var o := Vector3.ZERO; var t := 0.0; var an := "marche"; var f := Vector3.ZERO; var h := 0.0; var cle := Vector2i.MAX; var z := -1; var lien: Array = []; var vis := 0.0
 	var ch: Faune.Bete = null; var pl := 0.0 # promeneur : son chien, son écart au milieu du chemin
+var mats: Array[ShaderMaterial] = [] # pour leur dire où sont les phares du joueur
 var jeu: Node
 var gens: Array[Gens] = []
 var C := PackedVector3Array(); var L: Array = [] # coins de trottoir et liens [coin, passage piéton, direction, largeur, feu]
@@ -27,7 +28,7 @@ func _ready() -> void:
 		var tx := _cuire(MOD[i], k, AN); var M: Array = []
 		for l in (3 if World.hq else 2):
 			var q: Dictionary = Perso.lire("%s_%d" % [MOD[i], (1 if l == 0 else 2) if World.hq else 2 + l]).surf[0]; var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = Perso.maille(q, false); m.instance_count = 170 if World.hq else 90; m.visible_instance_count = 0; m.custom_aabb = AABB(Vector3(-6600, -300, -6600), Vector3(13200, 4600, 13200)); var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.layers = 1 | (1 << 9)
-			var s := ShaderMaterial.new(); s.shader = load("res://shaders/foule.gdshader"); s.set_shader_parameter("poses", tx); s.set_shader_parameter("tete", Perso.lire(MOD[i] + "_2").J[4] + Vector3(0, 0.098, -0.004)); var v := PackedVector3Array(); for c in 16: var x: Color = Perso.BASE[c]; v.append(Vector3(x.r, x.g, x.b))
+			var s := ShaderMaterial.new(); s.shader = load("res://shaders/foule.gdshader"); mats.append(s); s.set_shader_parameter("poses", tx); s.set_shader_parameter("tete", Perso.lire(MOD[i] + "_2").J[4] + Vector3(0, 0.098, -0.004)); var v := PackedVector3Array(); for c in 16: var x: Color = Perso.BASE[c]; v.append(Vector3(x.r, x.g, x.b))
 			s.set_shader_parameter("teintes", v); mi.material_override = s; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if l == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visible = false; add_child(mi); M.append(m); m.set_meta("n", mi)
 		mm.append(M)
 	_graphe(); _chemins()

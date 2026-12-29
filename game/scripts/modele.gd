@@ -16,6 +16,14 @@ static func atelier(vid: String) -> Dictionary: ## pièces d'atelier et zones d�
 	if _at.is_empty(): _at = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/atelier.json"))
 	return _at.get(vid, {})
 
+static var lam := {} # place des feux, écrite par tools/vehicles/feux.py
+static var pri := {} # commandes tenues par Rato, écrites par tools/vehicles/prises.py
+static func prise(vid: String) -> Dictionary: ## {"G", "D": [centre, axe vers le pouce, rayon]}, ou vide
+	if pri.is_empty(): pri = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/prises.json"))
+	return pri.get(vid, {})
+static func lampes(vid: String) -> Array:
+	if lam.is_empty(): lam = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/feux.json"))
+	return lam.get(vid, [])
 static func data() -> Dictionary:
 	if base.is_empty(): base = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/vehicules.json"))
 	return base
@@ -47,6 +55,7 @@ func _bati() -> void:
 	mat.set_shader_parameter("plaque", absi(hash(id)) % 16); vitre = ShaderMaterial.new(); vitre.shader = load("res://shaders/verre.gdshader"); if d.get("genre", "") == "sousmarin": vitre.set_shader_parameter("opaque", 0.10)
 	if id == "orbe": mat.set_shader_parameter("neon", Color("38d8ff")) # lumières de la soucoupe
 	if id == "police": mat.set_shader_parameter("neon", Color("2f6bff")) # rampe bleue de la patrouille
+	var F := lampes(id); if not F.is_empty(): mat.set_shader_parameter("lampes", Vector4(F[0], F[1], F[2], F[3])); mat.set_shader_parameter("ambre", Vector2(F[4], F[5]))
 	corps = Node3D.new(); add_child(corps); _mesh("v_" + id, corps)
 	var A := atelier(id); demi = float(d.get("l", 4.4)) * 0.5; if not A.is_empty(): for q: ShaderMaterial in [mat, vitre]: _zones(q, A)
 	mat.set_shader_parameter("demi", demi); vitre.set_shader_parameter("demi", demi)
@@ -58,6 +67,13 @@ func _bati() -> void:
 		var n := Node3D.new(); n.position = Vector3(p.p[0], p.p[1], p.p[2]); corps.add_child(n); _mesh(p.m, n); pieces[p.n] = n; if p.has("de"): n.reparent(pieces[p.de], false) # pièce portée par une autre
 	repos()
 
+func assiette() -> void: ## avion à roulette de queue posé dans une vitrine : le nez se lève, comme au sol dans le jeu
+	if not d.has("assiette"): return
+	var a: Array = d.assiette; var p := Vector3(0, 0, a[1]); corps.transform = Transform3D(Basis.IDENTITY, p) * Transform3D(Basis(Vector3.RIGHT, a[0]), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -p)
+func train(k: float) -> void: ## train d'atterrissage : 0 sorti, 1 rentré. Les jambes se replient, puis les trappes se ferment
+	for p: Dictionary in d.get("pieces", []):
+		if not p.has("tr"): continue
+		var n: Node3D = pieces[p.n]; var t: Array = p.tr; var j := smoothstep(0.0, 0.72, k) if p.has("cache") else smoothstep(0.62, 1.0, k); n.basis = Basis(Vector3(t[0], t[1], t[2]), float(t[3]) * j); n.visible = not (p.has("cache") and k >= 0.90); if p.has("gl"): n.position = Vector3(p.p[0] + p.gl[0] * j, p.p[1] + p.gl[1] * j, p.p[2] + p.gl[2] * j)
 func repos(bas := 0.0) -> void: ## engins articulés : pose à l'arrêt (garage, menus, photos)
 	match String(d.get("genre", "")):
 		"marcheur": Marcheur.debout(self, d, bas)
@@ -65,6 +81,8 @@ func repos(bas := 0.0) -> void: ## engins articulés : pose à l'arrêt (garage,
 		"jetpack": if pieces.has("harnais"): (pieces.harnais as Node3D).visible = false
 func regle(k: String, v: Variant) -> void: ## change un réglage de la carrosserie, y compris sur les pièces ouvertes ou ajoutées
 	mat.set_shader_parameter(k, v); if mats_.size() > 0: for q: ShaderMaterial in mats_: q.set_shader_parameter(k, v)
+func noircir(o: Vector3, k: float) -> void: ## tôle brûlée autour du moteur
+	regle("foyer", Vector4(o.x, o.y, o.z, k)); if matr: matr.set_shader_parameter("foyer", Vector4.ZERO)
 func teinte(c1: Color, c2 := Color(0.02, 0.02, 0.025), metal := 0.6, matte := 0.0, nacre := 0.0) -> void:
 	regle("peinture", c1); regle("peinture2", c2); regle("metal", metal); regle("mat_", matte); regle("nacre", nacre)
 
@@ -118,8 +136,12 @@ func cabosser(p: Vector3, dirv: Vector3, f: float, force := 0.0, large := 0.0) -
 	for n: Node3D in pieces.values(): _rhabille(n, matr)
 	_bosseler(); _abime(p, force)
 	for i in roues.size(): # roue poussée et mise de travers par la tôle
-		var w: Array = d.roues[i].p; var o := Vector3(w[0], w[1], w[2]); var e := ((enfonce(o) - o) * 0.9).limit_length(0.24); roues[i].position.x = o.x + e.x; roues[i].position.z = o.z + e.z; if id_auto(): roues[i].rotation.z = clampf(e.x * 1.6 + signf(o.x) * absf(e.z) * 0.9, -0.22, 0.22)
+		var w: Array = d.roues[i].p; var o := Vector3(w[0], w[1], w[2]); var e := ((enfonce(o) - o) * 0.9).limit_length(0.24); roues[i].position.x = o.x + e.x; roues[i].position.z = o.z + e.z; if id_auto(): carr[i] = clampf(e.x * 1.6 + signf(o.x) * absf(e.z) * 0.9, -0.22, 0.22); roues[i].rotation.z = carr[i]
 	_reculer()
+var carr := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] # inclinaison de chaque roue poussée par la tôle
+func perdre_roue(i: int) -> Node3D: ## cache la roue et en rend une copie à jeter dans le décor
+	var w := roues[i]; if not w.visible: return null
+	var n: Node3D = w.duplicate(); w.visible = false; n.transform = Transform3D.IDENTITY; return n
 func _reculer() -> void: ## le moteur recule avec l'avant (ou l'arrière) de la voiture au lieu de traverser la tôle
 	if baie == null or bloc == null: return
 	var M: Array = atelier(id).mo; var o := Vector3(0, M[2], -M[1]); var f := o + Vector3(0, 0.35, 0.42 if M[6] else -0.42); bloc.position = o + (enfonce(f) - f)
@@ -137,7 +159,9 @@ func _rhabille(n: Node, q: ShaderMaterial) -> void:
 	for e in n.get_children(): _rhabille(e, q)
 func _abime(p: Vector3, force: float) -> void: ## phares cassés, capot qui saute, pare-chocs et ailerons arrachés
 	if not id_auto() or force < 5.0: return
-	var av := p.z < -demi * 0.45; var ar := p.z > demi * 0.45; if not av and not ar: return
+	var av := p.z < -demi * 0.45; var ar := p.z > demi * 0.45; var cp := 1 if p.x >= 0.0 else -1
+	if absf(p.x) > float(d.la) * 0.28 and not ar: _flanc(cp, force * (0.45 if av else 1.0))
+	if not av and not ar: return
 	if force > 7.0: for i in 2: var x := -1.0 if i == 0 else 1.0; if p.x * x > -0.18 or force > 17.0: casse[i + (0 if av else 2)] = 1.0
 	regle("casse", casse); var j := 0 if av else 1; coups[j] += force; var t: float = coups[j]; var A := atelier(id); if A.is_empty(): return
 	var zp := 2 if av else 4; var sg := 1.0 if p.x >= 0.0 else -1.0
@@ -147,6 +171,23 @@ func _abime(p: Vector3, force: float) -> void: ## phares cassés, capot qui saut
 		if t > Conduite.CHOC_CAPOT * 2.2 and int(zones.get(1, {}).get("e", 0)) == 2: _partir(1)
 		elif t > Conduite.CHOC_CAPOT: _pend(1, sg)
 	for n: String in (["lame"] if av else ["ail", "diff"]): if eq.has(n) and t > Conduite.CHOC_PARECHOC * (0.7 if av else 1.2): var m_: Node3D = eq[n]; eq.erase(n); if is_instance_valid(m_): _jeter(m_, _centre(m_))
+var flanc := {-1: 0.0, 1: 0.0} # force reçue par chaque côté
+func _flanc(sg: int, force: float) -> void: ## choc de côté : la serrure lâche, la portière bat, puis s'arrache
+	var P := portes(id); if P.is_empty() or P.o in ["v", "s"]: return
+	flanc[sg] += force; var t: float = flanc[sg]; if t <= Conduite.CHOC_PORTE: return
+	var z := 8 if sg < 0 else 16; if not zones.has(z): porte(sg, 0.08)
+	var Z: Dictionary = zones[z]; if int(Z.e) == 3: return
+	if t > Conduite.CHOC_PORTE * 2.2 and int(Z.e) == 2:
+		Z.e = 3; var lo := Vector2(9, 9); var hi := -lo; for a: Array in P.c: var c := Vector2(a[0], a[1]); lo = lo.min(c); hi = hi.max(c)
+		arrache.emit(Z.n, sur_porte(sg, float(Z.a), enfonce(Vector3(sg * (float(d.la) * 0.5 - 0.10), (lo.y + hi.y) * 0.5, (lo.x + hi.x) * 0.5))), Vector3(0.16, hi.y - lo.y, hi.x - lo.x)); if is_instance_valid(Z.n) and is_ancestor_of(Z.n): Z.n.queue_free()
+	elif int(Z.e) != 2: Z.e = 2; Z.a = 0.08; Z["va"] = 1.2; Z["sg"] = sg
+var va0 := Vector3.ZERO; var acc := Vector3.ZERO
+func _battant(Z: Dictionary, v: Vehicule, dt: float) -> void: ## portière sans serrure : freiner ou tourner l'ouvre, l'air et l'accélération la referment
+	var sg: int = Z.sg; var k: float = Z.a; var s := v.vit; var f := acc.z * 0.30 * (k + 0.25) - acc.x * sg * 0.22 - 0.0030 * s * absf(s) * k - 1.2 * float(Z.va) - 0.25 * k
+	Z.va = clampf(float(Z.va) + f * dt, -5.0, 5.0); k += float(Z.va) * dt
+	if k < 0.035: k = 0.035; Z.va = absf(Z.va) * 0.30
+	elif k > 0.95: k = 0.95; Z.va = -absf(Z.va) * 0.25
+	Z.a = k; angle_p[sg] = k; Z.n.transform = Transform3D(pivot(portes(id), sg, k), charniere(portes(id), sg) + glisse(portes(id), sg, k))
 func _centre(n: Node3D) -> AABB:
 	var r := AABB(); var u := false
 	var L: Array = n.find_children("*", "MeshInstance3D", true, false); L.append(n)
@@ -199,6 +240,11 @@ var angle_p := {} # ouverture de chaque portière : {-1 (gauche) ou 1 (droite): 
 func porte(sg: int, k: float) -> void: ## ouvre une portière, de 0 (fermée) à 1 ; sg : -1 gauche, 1 droite
 	var P := portes(id); if P.is_empty(): return
 	var z := 8 if sg < 0 or (P.o == "v" and P.zi[2] > 0.5) else 16; angle_p[sg] = k # une verrière entière compte comme la porte gauche
+	if zones.has(z) and int(zones[z].e) >= 2: # accidentée : elle ne ferme plus, ou elle est partie
+		if int(zones[z].e) == 3: 
+			if k < 0.002: angle_p.erase(sg)
+			return
+		zones[z].a = maxf(k, 0.035); zones[z].va = 0.0; k = zones[z].a
 	if k < 0.002: angle_p.erase(sg); _refermer(z); return
 	if not zones.has(z):
 		var c := PackedVector2Array(); for a: Array in P.c: c.append(Vector2(a[0], a[1]))
@@ -236,10 +282,11 @@ func _partir(z: int) -> void:
 	for n: String in ["prise", "lame", "diff"]: if eq.has(n) and is_instance_valid(eq[n]) and Z.n.is_ancestor_of(eq[n]): eq.erase(n)
 	arrache.emit(Z.n, enfonce(c), t); if is_instance_valid(Z.n) and is_ancestor_of(Z.n): Z.n.queue_free()
 func neuf_etat() -> void: ## réparée : tôles lisses, pièces remises
-	if nb == 0 and zones.is_empty() and casse == Vector4.ZERO: return
+	if nb == 0 and zones.is_empty() and casse == Vector4.ZERO and roues.all(func(w: Node3D) -> bool: return w.visible): return
+	angle_p.clear(); flanc = {-1: 0.0, 1: 0.0}
 	nb = 0; fend = 0.0; B.clear(); C.clear(); coups = [0.0, 0.0]; casse = Vector4.ZERO; regle("casse", casse); for z: int in zones.keys(): _refermer(z)
 	_bosseler(); vitre.set_shader_parameter("fissure", 0.0)
-	for i in roues.size(): var w: Array = d.roues[i].p; roues[i].position.x = w[0]; roues[i].position.z = w[2]; roues[i].rotation.z = 0.0
+	for i in roues.size(): var w: Array = d.roues[i].p; roues[i].position.x = w[0]; roues[i].position.z = w[2]; roues[i].rotation.z = 0.0; carr[i] = 0.0; roues[i].visible = true
 	equiper(perso)
 # --- pièces de l'atelier ---
 const PIECES := {"ail": 3, "lame": 2, "jupe": 2, "ailes": 1, "diff": 1, "echap": 2, "prise": 2, "toit": 1}
@@ -282,9 +329,11 @@ func maj(v: Vehicule, dt: float) -> void: ## feux, tableau de bord, roues repli�
 	if plie > 0.0: for i in roues.size(): var w := roues[i]; w.rotation.z = -signf(v.wp[i].x) * plie * 1.45; w.position.y = v.wp[i].y - plie * 0.10
 func _bat(v: Vehicule, dt: float) -> void: ## capot mal fermé qui bat avec la vitesse, pare-chocs qui pend et tremble
 	for q: String in ["phares", "feux", "frein"]: var x: Variant = mat.get_shader_parameter(q); for z: Dictionary in zones.values(): z.q.set_shader_parameter(q, x)
+	if dt > 0.0: acc = acc.lerp(((v.global_basis.transposed() * (v.linear_velocity - va0)) / dt).limit_length(60.0), 1.0 - exp(-dt * 14.0)); va0 = v.linear_velocity
 	for z: int in zones:
 		var Z: Dictionary = zones[z]; if int(Z.e) != 2 or not is_instance_valid(Z.n): continue
 		tb += dt; var s := clampf(absf(v.vit) / 40.0, 0.0, 1.0)
+		if z >= 8: _battant(Z, v, minf(dt, 0.04)); continue
 		if z == 1: Z.n.rotation.x = float(atelier(id).cs) * (Z.a + 0.05 * s + 0.035 * s * sin(tb * 31.0) + 0.02 * s * sin(tb * 47.0)); Z.n.rotation.z = float(Z.sg) * 0.03
 		else: Z.n.rotation.z = -float(Z.sg) * (0.075 + 0.012 * s * sin(tb * 39.0 + z))
 var tb := 0.0

@@ -40,7 +40,7 @@ func hall() -> Garage: ## construit au premier passage
 var traversent: Array = [] # piétons sur la chaussée : [position, vitesse]
 func _ready() -> void:
 	Engin.jeu = self
-	Cmd.init(); Reseau.init(); Sauve.init(); cam = main.cam; cam.fixe = false; Cmd.tactile = "--tel" in OS.get_cmdline_user_args() or DisplayServer.is_touchscreen_available() and (OS.has_feature("web") or OS.has_feature("mobile")); if Cmd.tactile: get_window().content_scale_size = Vector2i(960, 540)
+	Cmd.init(); Reseau.init(); Sols.init(); Sauve.init(); cam = main.cam; cam.fixe = false; Cmd.tactile = "--tel" in OS.get_cmdline_user_args() or DisplayServer.is_touchscreen_available() and (OS.has_feature("web") or OS.has_feature("mobile")); if Cmd.tactile: get_window().content_scale_size = Vector2i(960, 540)
 	Cmd.inverse = Sauve.d.reglages.inverse; main.atmos.tod = Sauve.d.heure; main.meteo.fixe = false
 	Mes.etape("jeu : début")
 	effets = Effets.new(); effets.jeu = self; main.add_child(effets); echelles = Echelles.new(); echelles.jeu = self; main.add_child(echelles); joueur = Joueur.new(); joueur.jeu = self; main.add_child(joueur); main.sol.foyers.append(joueur); habiller_rato(joueur.p); emb = Embarque.new(self); hud = Hud.new(); hud.jeu = self; add_child(hud); var J := Lieux.mon()
@@ -58,7 +58,7 @@ func appliquer_reglages() -> void: ## réglages choisis par le joueur
 	_saison()
 	var r: Dictionary = Sauve.d.reglages; Cmd.inverse = r.inverse; var q: Qualite = main.qualite
 	if int(r.qualite) != (q.niv if not q.auto else -1): q.appliquer(int(r.qualite))
-	q.ips = bool(r.get("ips", false)); cam.k_sec = float(r.secousses); trafic.cible_n = int(q.trafic() * float(r.trafic)); if veh: veh.aide = float(r.aide)
+	q.ips = bool(r.get("ips", false)); cam.k_sec = float(r.secousses); trafic.cible_n = int(q.trafic() * float(r.trafic)); Conduite.pilotage = int(r.get("pilotage", 2 if float(r.aide) < 0.25 else 1)); if veh: veh.aide = Conduite.AIDE_CONTRE[Conduite.pilotage]
 	Conduite.actives = bool(r.get("vibrations", true))
 	AudioServer.set_bus_volume_linear(0, maxf(float(r.volume), 0.0001)); var mu := AudioServer.get_bus_index("Musique"); if mu > 0: AudioServer.set_bus_volume_linear(mu, maxf(float(r.musique) * 1.1, 0.0001))
 func pos() -> Vector3: return veh.global_position if is_instance_valid(veh) else joueur.global_position
@@ -124,25 +124,32 @@ func monter(v: Vehicule, doux := false) -> void: ## doux : après l'animation, l
 	if emb and emb.actif(): emb.oublier()
 	if doux and cam.mode != 2: cam.enchainer(0.70); cam.yaw = 0.0; cam.pit = 0.0
 	if is_instance_valid(veh): veh.joueur = false
-	if not v.has_meta("senti"): v.set_meta("senti", true); v.choc.connect(_senti.bind(v)); v.atterri.connect(func(q: float) -> void: _choc_ressenti(v, q * 0.8))
+	if not v.has_meta("senti"): v.set_meta("senti", true); v.choc.connect(_senti.bind(v)); v.en_feu.connect(func() -> void: if v == veh: hud.annonce("Moteur en feu", "Descends, ou bouton ↻ pour réparer" if Cmd.tactile else "E pour descendre · R pour réparer", "info", UI.ORANGE, 5.0)); v.culbute.connect(func() -> void: if v == veh: cam.secouer(0.5); ralentir()); v.roue_perdue.connect(func() -> void: if v == veh: hud.annonce("Roue arrachée", "Bouton ↻ pour réparer" if Cmd.tactile else "R pour réparer", "info", UI.ORANGE)); v.atterri.connect(func(q: float) -> void: _choc_ressenti(v, q * 0.8)); v.chute_moto.connect(func(s: String) -> void: if v == veh: ejecte(v, s)); v.figure.connect(func(n: String, q: String) -> void: if v == veh and courses.etat == "": hud.annonce(n, q, "moto", UI.BLEU, 2.2))
 	if joueur.visible: mode_pied = cam.mode
 	if v.has_meta("auto"): trafic.prendre(v)
 	veh = v; v.joueur = true; v.figer = false; v.freeze = false; v.moteur_on = true; joueur.visible = false; joueur.process_mode = Node.PROCESS_MODE_DISABLED; joueur.collision_layer = 0; main.sol.foyers.erase(joueur)
 	if not v in main.sol.foyers: main.sol.foyers.append(v)
-	effets.suivre(v); _asseoir(v); cond.visible = true; cam.suivre(v); v.aide = Sauve.d.reglages.aide; var f := v.c; hud.annonce(f.nom, f.marque, ICO.get(v.genre, "voiture"), UI.RARE[int(f.etoiles)] if f.etoiles > 3 else Color(0.30, 0.34, 0.40), 2.2)
+	effets.suivre(v); _asseoir(v); cond.visible = true; cam.suivre(v); v.aide = Conduite.AIDE_CONTRE[Conduite.pilotage]; var f := v.c; hud.annonce(f.nom, f.marque, ICO.get(v.genre, "voiture"), UI.RARE[int(f.etoiles)] if f.etoiles > 3 else Color(0.30, 0.34, 0.40), 2.2)
 	if Sons.I and not doux: Sons.I.jouer("porte")
 func _senti(q: float, _p: Vector3, v: Vehicule) -> void:
 	_choc_ressenti(v, q * Conduite.CAM_CHOC); if v == veh: auv.choc(q)
-	if v == veh and courses.etat == "" and q > float(EJECTE.get(v.genre, 1e9)): ejecte(v)
+	if v == veh and q > Conduite.RALENTI: ralentir()
+	if v == veh and courses.etat == "" and q > (v.dr.seuil(EJECTE.moto) if v.dr else float(EJECTE.get(v.genre, 1e9))): ejecte(v)
 func _choc_ressenti(v: Vehicule, q: float) -> void: ## un choc ou un atterrissage secoue la caméra et fait vibrer, seulement pour le véhicule conduit
 	if v == veh: cam.secouer(clampf(q, 0.0, 0.75)); Conduite.choc(clampf(q * 1.4, 0.0, 1.0))
+var _ral: Tween; var _ral_t := -99999 # ralenti en cours, heure du dernier
+func ralentir() -> void: ## une demi-seconde au ralenti sur les plus gros chocs, jamais en course
+	if courses.etat != "" or courses.auto or not bool(Sauve.d.reglages.get("ralenti", true)) or Time.get_ticks_msec() - _ral_t < 12000: return
+	_ral_t = Time.get_ticks_msec(); if _ral: _ral.kill()
+	Engine.time_scale = 0.25; _ral = create_tween().set_ignore_time_scale(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS); _ral.tween_interval(0.5); _ral.tween_property(Engine, "time_scale", 1.0, 0.35)
 const EJECTE := {"moto": 6.5, "quad": 9.0} # force du choc qui fait tomber Rato
 var vites: Array[Vector3] = [] # vitesses des derniers instants : un choc arrête le véhicule avant qu'on le sache
-func ejecte(v: Vehicule) -> void: ## Rato passe par-dessus le guidon, le véhicule continue sans lui
+func ejecte(v: Vehicule, sorte := "choc") -> void: ## Rato passe par-dessus le guidon, le véhicule continue sans lui
 	var e := v.linear_velocity; for x in vites: if x.length() > e.length(): e = x
 	var c := cond; if not c.is_inside_tree(): return
 	var X := c.global_transform; var y := cap_de(v); var sv := v.linear_velocity; _quitter(v, X.origin, y); v.linear_velocity = sv; v.main = 0.0; joueur.p.global_transform = X; joueur.p.R = c.R.duplicate(); joueur.p.T = c.T
-	joueur.renverser(e * 0.72 + Vector3.UP * clampf(1.2 + e.length() * 0.10, 1.5, 4.5)); joueur.p.position = Vector3.ZERO; joueur.p.rotation = Vector3(0, y, 0); cam.secouer(0.6)
+	if v.dr: v.dr.tomber(-signf(v.global_basis.x.y + 0.001), sorte)
+	joueur.renverser(e * 0.90 + Vector3.UP * 0.35 if sorte == "glissade" else e * 0.72 + Vector3.UP * clampf(1.2 + e.length() * 0.10, 1.5, 4.5) * (0.6 if sorte == "arriere" else 1.0)); joueur.p.position = Vector3.ZERO; joueur.p.rotation = Vector3(0, y, 0); cam.secouer(0.6)
 func mettre_au_volant(id: String, p: Vector3, yaw: float) -> Vehicule: ## remplace le véhicule du joueur (course, essai) sans changer le véhicule favori
 	if is_instance_valid(veh): var a := veh; veh = null; if a != mien and a.has_meta("auto"): a.joueur = false; if cond.get_parent(): cond.get_parent().remove_child(cond)
 	if is_instance_valid(mien): retirer(mien)
@@ -157,7 +164,8 @@ func _asseoir(v: Vehicule, cond_: Perso = null) -> void:
 	var cond := cond_
 	if cond.get_parent(): cond.get_parent().remove_child(cond)
 	cond.queue = ""; v.m.corps.add_child(cond); if v.eng: v.eng.rato = cond; v.eng.asseoir(cond); cond.maj(9.0); return
-	var g := v.genre; var mo: bool = g in ["moto", "quad", "motovolante"] or v.c.son == "jetski"; cond.anim = "moto" if mo else "volant"; var s := v3(v.d.siege); cond.scale = Vector3.ONE * (1.0 if mo or g in ["helico", "bateau"] else 0.92); cond.position = s - Vector3(0, cond.J[0].y * cond.scale.y - (0.10 if mo else 0.06), 0); cond.rotation = Vector3.ZERO; cond.vit = 0.0; cond.cibles = {}; _mains(v, cond); cond.maj(9.0)
+	var g := v.genre; var mo: bool = g in ["moto", "quad", "motovolante"] or v.c.son == "jetski"; cond.anim = "moto" if mo else "volant"; cond.prises = {}; cond.coudes = 0.0 if v.id == "monoplace" else 0.55; if cond.os: cond.os.plie = {"tempest": 1.5, "aero": 0.5, "foudre": 0.3}.get(v.id, 0.0)
+	var s := v3(v.d.siege); cond.scale = Vector3.ONE * (1.0 if mo or g == "helico" or (g == "bateau" and v.id != "lame") else 0.86 if v.id == "tempest" else 0.92); cond.position = s - Vector3(-0.02 if v.id == "tempest" else 0.0, cond.J[0].y * cond.scale.y - (0.10 if mo else 0.06) + (0.025 if v.id == "tempest" else 0.0), 0); cond.rotation = Vector3.ZERO; cond.vit = 0.0; cond.cibles = {}; _mains(v, cond); cond.maj(9.0)
 func _yeux(dt: float) -> void: ## deux-roues, quad, jet-ski : la vue part des yeux de Rato, penché sur son guidon
 	if not dedans or not (cond.anim == "moto" or veh.id == "monoplace") or not is_instance_valid(cam.hab) or veh.eng: return
 	if veh.id == "monoplace": cam.hab.oeil = cond.transform * (cond.sk.get_bone_global_pose(4).origin + Vector3(0, 0.10, -0.10)); return
@@ -175,14 +183,19 @@ func _mains(v: Vehicule, cond_: Perso = null) -> void: ## mains sur le guidon ou
 	var cond: Perso = cond_ if cond_ else self.cond; var d := v.d; var o := cond.position; var k := cond.scale.x; var guidon: bool = v.genre in ["moto", "quad", "motovolante"]
 	for s: float in [-1.0, 1.0]:
 		var n := "mainD" if s > 0.0 else "mainG"
-		if d.has("volant"): var B := Basis(Vector3.RIGHT, -float(d.volant.t)) * Basis(Vector3.BACK, (cam.hab.ang if cond == self.cond and cam.mode == 2 and is_instance_valid(cam.hab) and cam.hab.vol else clampf(-v.braq * 3.2, -1.2, 1.2)) * (0.8 if d.volant.y else 1.0)); var a := deg_to_rad(d.volant.a); var r: float = d.volant.r; cond.cibles[n] = (v3(d.volant.p) + B * Vector3(s * cos(a) * r, sin(a) * r, 0.03) - o) / k
+		if d.has("volant"):
+			var B := Basis(Vector3.RIGHT, -float(d.volant.t)) * Basis(Vector3.BACK, (cam.hab.ang if cond == self.cond and cam.mode == 2 and is_instance_valid(cam.hab) and cam.hab.vol else clampf(-v.braq * 3.2, -1.2, 1.2)) * (0.8 if d.volant.y else 1.0)); var a := AuVolant.place(d.volant); var r: float = d.volant.r
+			if cond.os: cond.tenir(n, AuVolant.jante(d.volant, s, a), B, v3(d.volant.p))
+			else: cond.cibles[n] = (v3(d.volant.p) + B * Vector3(s * cos(a) * r, sin(a) * r, 0.03) - o) / k
 		elif d.has("main"):
 			var m := v3(d.main) if v.id != "ecume" or dedans else Vector3(0.165, 1.03, -0.01); var q := Vector3((0.0 if guidon else o.x) + s * m.x, m.y + 0.03, m.z + 0.03)
+			var pr: Array = Modele.prise("ecume_ext" if v.id == "ecume" and not dedans else v.id).get("D" if s > 0.0 else "G", [])
+			if cond.os and pr.size() > 0: cond.tenir(n, pr, Basis(Vector3(0, 0.92, 0.40).normalized(), -v.braq * 1.1) if d.has("pivot") else Basis.IDENTITY, v3(d.pivot) if d.has("pivot") else Vector3.ZERO); m = Vector3.INF
 			if d.has("pivot"): var pv := v3(d.pivot); q = pv + Basis(Vector3(0, 0.92, 0.40).normalized(), -v.braq * 1.1) * (q - pv)
-			cond.cibles[n] = (q - o) / k
+			if m != Vector3.INF: cond.cibles[n] = (q - o) / k
 		if d.has("volant") and v.id != "monoplace" and v.id != "puce": # pieds sur les pédales : le droit passe de l'accélérateur au frein
 			var S := v3(d.siege); var fr := smoothstep(0.05, 0.4, v.frein) if s > 0.0 else 0.0; var q := Vector3(S.x + (lerpf(0.125, 0.015, fr) if s > 0.0 else -0.115), S.y - (0.09 if v.id == "scarabee" else 0.15) + 0.03 * sin(fr * PI), S.z - 0.62 - (0.035 * maxf(clampf(v.gaz, 0.0, 1.0) * (1.0 - fr), fr * v.frein) if s > 0.0 else 0.0)); cond.cibles["piedD" if s > 0.0 else "piedG"] = (q - o) / k
-		if d.has("pied"): var p := v3(d.pied); cond.cibles["piedD" if s > 0.0 else "piedG"] = (Vector3((0.0 if guidon else o.x) + s * p.x, p.y + 0.07, p.z) - o) / k
+		if d.has("pied"): var p := v3(d.pied) if v.dr == null else v.dr.repose(v3(d.pied), s, k); cond.cibles["piedD" if s > 0.0 else "piedG"] = (Vector3((0.0 if guidon else o.x) + s * p.x, p.y + 0.07, p.z) - o) / k
 	if v.eng == null: _vivre(v, cond)
 func _vivre(v: Vehicule, c: Perso) -> void: ## le corps répond à la machine : virage, freinage, vitesse, pente, bosses
 	var dt := minf(get_process_delta_time(), 0.05); var P: Dictionary = c.param; var B := v.global_basis; var mo := c.anim == "moto"; var s := absf(v.vit); var la := v.dir * minf(s / 9.0, 1.0)
@@ -193,7 +206,7 @@ func _vivre(v: Vehicule, c: Perso) -> void: ## le corps répond à la machine : 
 	var air := v.genre == "moto" and v.air > 0.08; var tape := 0.0; for i in v.comp.size(): tape = maxf(tape, absf(v.comp[i] - float(v.get_meta("cp%d" % i, v.comp[i])))); v.set_meta("cp%d" % i, v.comp[i])
 	var le := 1.0 if air else clampf(tape * 9.0 + (0.45 if v.surface > 0 and s > 6.0 else 0.0), 0.0, 1.0)
 	for q: Array in [["genou", P.lat, 9.0], ["tuck", smoothstep(16.0, 50.0, s) * (0.35 + 0.65 * v.gaz) * (1.0 - v.frein) * (1.0 - 0.5 * absf(float(P.lat))), 3.0], ["frein", v.frein * minf(s / 6.0, 1.0) * float(v.vit > 0.0), 8.0], ["leve", le, 10.0 if le > float(P.get("leve", 0.0)) else 3.5], ["pente", asin(clampf(-B.z.y, -1.0, 1.0)), 5.0]]: P[q[0]] = lerpf(P.get(q[0], 0.0), q[1], 1.0 - exp(-dt * q[2]))
-	c.param = P
+	P["plane"] = v.dr.plane if v.dr else 0.0; c.param = P
 func _pilotes(dt: float) -> void: ## les adversaires à moto bougent aussi, quand ils sont assez près pour qu'on les voie
 	for i in range(pil.size() - 1, -1, -1):
 		var v: Variant = pil[i]
@@ -262,10 +275,11 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: Cmd.regard += e.relative * 0.0021 * float(Sauve.d.reglages.sensi)
 	elif e is InputEventMouseButton and e.pressed and libre and not Cmd.tactile and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: souris(true)
 func _physics_process(_dt: float) -> void:
+	Vehicule.solide = courses.etat != ""; if Vehicule.solide and _ral and _ral.is_running(): _ral.kill(); Engine.time_scale = 1.0
 	if not is_instance_valid(veh): return
 	if libre and not emb.geste(): Cmd.vehicule(veh)
 	vites.append(veh.linear_velocity); if vites.size() > 10: vites.pop_front()
-	veh.mouille = main.atmos.rain
+	veh.mouille = main.atmos.rain; Sols.hum = main.atmos.hum
 func _process(dt: float) -> void:
 	if veh and not is_instance_valid(veh): veh = null
 	if veh:
@@ -318,6 +332,7 @@ func _touches() -> void:
 		elif veh: descendre()
 		elif c:
 			if joueur.basse > 0: joueur.baisser(0)
+			if c.dr and c.dr.couche != 0.0: c.dr.relever(); await get_tree().create_timer(0.95).timeout; if veh or emb.actif() or not is_instance_valid(c): return
 			emb.monter(c)
 		elif le: joueur.esc.echelle(le.e, le.haut)
 	if Input.is_action_just_pressed("camera"): cam.mode = (cam.mode + 1) % 3; cam.coupe = true

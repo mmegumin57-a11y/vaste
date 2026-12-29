@@ -2,6 +2,118 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 29/12/2026 : des motos avec du risque et des figures (Livio, B5)
+
+- **Roue arrière** : gaz + flèche du bas (ou joystick vers soi). Elle se dose avec les gaz, l'espace la repose. Trop longtemps à fond, la moto se retourne.
+- **Roue avant** : frein + flèche du haut.
+- **Chute** : frein à fond en plein virage, les pneus crient puis lâchent. La moto se couche et glisse avec des étincelles, Rato roule à côté.
+- **Repartir** : Rato se relève, E relève la moto et il remonte.
+- **En l'air** : salto (flèches), moto couchée (gauche, droite), plané (espace). Mal reçu, il tombe.
+- **À l'arrêt** : le pied gauche se pose par terre.
+- **Déjà là** : frein arrière seul sur la barre d'espace, l'arrière glisse un peu (dérive de 5 à 8° à l'essai).
+- **Conduite simple et courses** : ces chutes sont coupées. Rato ne tombe que sur un gros choc, et jamais en course.
+- **Fait** : `deuxroues.gd` (nouveau), réglages « motos » dans `conduite.gd`, essai `bash tools/essai.sh moto:faucon`.
+- **Vérifié** : les six motos à l'essai, trois en photo sur PC et une en rendu téléphone, 21 courses, plus de 110 images/s sur les deux rendus.
+- **Pas vérifié** : les gestes au doigt sur l'écran (glisser le pouce vers le bas ou le haut), la difficulté ressentie en jouant.
+
+## 29/12/2026 : une caméra qui donne la vitesse (Livio)
+
+Idées prises dans trois vidéos choisies par Livio (liste et liens dans l'artefact « La route de Vaste », partie « Solutions à retenir »).
+
+- **Turbo** : la vue s'ouvre d'un coup et la voiture prend de l'avance sur la caméra, puis tout revient en deux secondes.
+- **Vitesse** : la caméra descend un peu vers la route.
+- **Virages** : l'horizon penche, deux fois plus à moto.
+- **Réglage** : « tremblements » à zéro coupe le coup de champ et l'horizon penché.
+- **Fait** : `CAM_COUP`, `CAM_ECHAPPE`, `CAM_PENCHE`, `CAM_BASSE` (`conduite.gd`), `camjeu.gd`.
+- **Vérifié** : images avant et après sur PC, virage et vitesse en rendu téléphone, 21 courses.
+- **Pas vérifié** : turbo en image sur le rendu téléphone, horizon penché à moto, confort sur une longue partie.
+- **À essayer** (zone Monde) : ne pas dessiner ce qui est caché derrière les immeubles de Port-Solane.
+
+## 29/12/2026 : des moteurs qu'on reconnaît (Livio, B2)
+
+- **Vrais moteurs** : neuf familles viennent d'enregistrements CC0 (BigSoundBank) : V8 d'AC Cobra, Aston Martin pour le V12, Ducati, quad, 75 cm3, camion Iveco, voiture au pot percé, pelleteuse pour l'Échassier, avion à hélice. Les montées de régime servent à l'accélération, les descentes au lâcher de gaz. Quand l'enregistrement ne monte pas assez haut, le moteur calculé prend le relais avec le timbre du vrai : V8 (moitié-moitié dès 2 400 tr/min, presque tout calculé à 4 600), quatre cylindres (à 4 500), V12 (à 8 400), quad (à 9 200).
+- **Une voix par véhicule** : hauteur, graves et aigus propres à 36 véhicules (`TIMBRE` dans `sons.gd`). La Néon 86 passe en quatre cylindres turbo. Le téléphone n'a que la hauteur, pas les graves ni les aigus.
+- **Démarreurs** enregistrés : voiture, V8, diesel, moto.
+- **Chocs** à trois forces : heurt, choc, grave (`fort1`, `fort2`). Crissement de pneus et pluie sur le toit enregistrés.
+- **Déjà là, gardé** : passages de vitesse, retours d'échappement, pneus selon le sol, son étouffé à l'intérieur et écho dans les tunnels (PC).
+- **Fait** : `tools/son/reels.py` (suit le régime, découpe des cycles, les recolle en boucles), `tools/son/libres.py`. Après `moteurs.py`, relancer `reels.py`, sinon les moteurs calculés reviennent.
+- **Vérifié** : 18 véhicules enregistrés dans le jeu et regardés en spectre, pas de saturation dans la vidéo, 21 courses, `chocs:mistral`, `accident:mistral`, `route bosse`, rendu PC et téléphone sans erreur ; les sons coûtent 0,4 ms par image, comme avant.
+- **Pas vérifié** : l'écoute. Personne n'a encore jugé ces sons à l'oreille. Un à-coup d'environ 250 ms existe au premier départ sur le rendu téléphone, avec ou sans ce changement.
+
+## 29/12/2026 : passe sur les détails du feu et de l'huile (Livio, fin de B4)
+
+- **Feu** : vraies volutes de flammes (planche de Unity, licence CC0) au lieu du rideau blanc. Elles sortent de six endroits, joints du capot, passages de roues et calandre, chacun à son rythme et de plus en plus nombreux. La fumée est éclairée en orange par en dessous. La nuit, elles ne sont plus brûlées de blanc.
+- **Huile** : film noir au bord net qui renvoie le ciel, les nuages et le soleil. Un pneu qui passe dedans laisse deux traces grasses sur une quinzaine de mètres. Sur une pente, la flaque s'allonge vers le bas.
+- **Téléphone** : quand la voiture est abîmée, un bouton ↻ apparaît pour réparer, et les messages le disent.
+- **Passants** : près des phares la nuit, ils ne deviennent plus des silhouettes blanches.
+- **Fait** : type 8 (flammes) et type 9 (fumée éclairée) de `bouffee.gdshader`, `BOUCHES` (`feu.gd`), `huile.gdshader`, `gras` (`vehicule.gd`), bouton `repare` (`tactile.gd`), `ph_*` (`foule.gdshader`), `flammes.png` et sa licence.
+- **Vérifié** : images PC et rendu téléphone, de jour et de nuit ; bouton touché au doigt ; dix chocs, feu, tonneaux, `accident:mistral`, `route route2 bosse`, les 21 courses.
+- **Fluidité** : en feu 102 images/s sur PC contre 116 réparée, comme avec l'ancien feu ; rendu téléphone sur PC, 222 contre 234.
+- **Pas vérifié** : flaque sur une pente en image, passants de nuit sur le rendu téléphone, volumes des sons à l'oreille, vrai iPhone.
+
+## 29/12/2026 : tonneaux, éclats au sol et ralenti (Livio, B4 partie 3)
+
+- **Pour le joueur, tonneaux** : une voiture qui part de côté et bute sur une bordure, une glissière ou un talus passe par-dessus et roule sur elle-même. Pareil avec deux roues sur un tremplin, ou en travers dans la terre à grande vitesse. Avant, aucune voiture ne se retournait. Les lourds, comme le Titan, restent debout.
+- **Pour le joueur, toit** : il s'enfonce à chaque appui, jusqu'à 24 cm, avec le plafond et les montants de l'habitacle. Les vitres se fendent. Ensuite la voiture se remet sur ses roues en roulant, sans saut d'image.
+- **Pour le joueur, éclats** : verre, plastique et peinture de la bonne couleur restent plus d'une minute sur la route. La tôle qui racle fait des étincelles.
+- **Pour le joueur, ralenti** : une demi-seconde, seulement sur les plus gros chocs, 12 s au moins entre deux. Il se coupe dans Réglages, Conduite.
+- **En course** : ni tonneau, ni ralenti, pour pouvoir toujours finir.
+- **Fait** : section « tonneaux » de `vehicule.gd`, seuils `TONNEAU`, `TOIT_MAX`, `RALENTI` (`conduite.gd`), `ralentir` (`jeu.gd`), `eclats` (`effets.gd`), `eclat.gdshader`, `Habitacle.toit` (aussi utilisé par `auvolant.gd`).
+- **Vérifié** : bordure prise à 125 km/h, quatre passages sur Mistral, Sélène, Nomade et Vesta, 0,8 à 4,1 tours, toutes debout à la fin ; à 80 km/h, cela dépend de la voiture ; petite bosse, jamais de tonneau (`essai.sh chocston:mistral`). Dix chocs, feu, `accident:mistral`, `route route2 bosse`, les 21 courses. Images PC et rendu téléphone (`tonneau`). Réglage du ralenti cliqué.
+- **Fluidité** : sur PC, 100 images/s pendant le tonneau contre 104 et 114 juste avant ; rendu téléphone sur PC, 138 contre 144. Mesures prises pendant qu'un autre jeu tournait, donc variables : à reprendre au calme.
+- **Pas vérifié** : sons à l'oreille ; tonneau en pleine circulation ; motos (elles gardent leur propre chute) ; vrai iPhone et manette (mis de côté).
+- **Suite** : passe sur les détails (feu, huile, message « Roue arrachée » du téléphone, passants trop clairs près des phares la nuit).
+
+## 29/12/2026 : feu, huile et fumée, vrais sons de casse (Livio, B4 partie 2)
+
+- **Pour le joueur, huile** : un gros choc à l'avant perce le moteur. Il goutte, laisse une traînée, puis une flaque qui s'étale à l'arrêt. Une flaque fait vraiment glisser. Les voitures électriques n'ont pas de fuite (Kryos).
+- **Pour le joueur, feu** : au-delà de 72 % de dégâts, le moteur chauffe : vapeur, fumée grise, fumée noire, puis flammes. Comptez 8 s à fond, 22 s au ralenti. Un message dit de descendre ou de réparer. Le feu éclaire autour de lui, noircit la tôle, coupe le moteur et s'éteint seul en 50 s environ. L'eau et la forte pluie l'éteignent ou l'empêchent. Rato ne se blesse pas.
+- **En course** : jamais de feu, pour pouvoir toujours finir.
+- **Sons** : feu, verre et tôle viennent de vrais enregistrements libres de droits (CC0), choisis par Livio. Les pièces arrachées s'entendent quand elles tombent.
+- **Fait** : `feu.gd`, `huile.gdshader`, langues de feu (type 8 de `bouffee.gdshader`), `foyer` dans `vehicule.gdshader`, `_suites` (`vehicule.gd`), `Sols.huile`, seuils `FUITE`, `FEU_DEGATS`, `HUILE` (`conduite.gd`), `tools/son/libres.py` et `game/assets/audio/LICENSE_CC0.txt`. `verre.wav` est remplacé par trois prises.
+- **Vérifié** : délais du feu, pluie, course et réparation (`essai.sh chocsfeu:mistral`, aussi Titan) ; dix chocs sur Mistral et Nomade ; les 21 courses ; physique `route route2 bosse`, `accident:mistral`, `accident:titan` ; images PC de jour et de nuit, rendu téléphone de jour (`choc_feu`).
+- **Huile, virage à 72 km/h** : la Mistral s'écarte de 7,2 m au lieu de 11,8 m au sec, le Titan de 5,5 m au lieu de 10,2 m.
+- **Fluidité** : voiture en feu 102 images/s sur PC contre 116 réparée ; rendu téléphone sur PC, 217 en feu.
+- **Pas vérifié** : aucun son à l'oreille ; feu de nuit sur le rendu téléphone ; vrai iPhone et manette (mis de côté).
+- **Reste de B4** : tonneaux et débris ; ralenti, à décider.
+
+## 29/12/2026 : roues et portières abîmées, crédits illimités (Livio, B4 partie 1)
+
+- **Pour le joueur, roues** : un choc près d'une roue la tord : elle penche, tourne en huit, freine un peu et la voiture tire de ce côté. Un très gros choc l'arrache : elle part en roulant, le moyeu racle la route avec des étincelles, la voiture avance encore, mais lentement et de travers. Touche R pour réparer.
+- **Pour le joueur, portières** : après un choc de côté, la portière ne ferme plus. Elle s'ouvre au freinage et dans les virages, puis s'arrache au choc suivant et reste au sol. Rato peut monter et descendre avec une portière cassée ou partie.
+- **En course** : les roues se tordent à moitié au plus et ne partent jamais, pour pouvoir toujours finir.
+- **Crédits et éclats illimités** : interrupteur dans Réglages, Partie, sous le mode admin. Rien n'est retiré à l'achat, et le vrai solde revient quand on le coupe.
+- **Fait** : `_heurte_roue`, `perdre_roue`, `_roues_abimees` (`vehicule.gd`), `_flanc`, `_battant` (`modele.gd`), `Debris.rouler` (`debris.gd`), seuils `CHOC_ROUE`, `CHOC_ROUE_PART`, `CHOC_PORTE` (`conduite.gd`), `infini` (`sauve.gd`). Essais : `essai.sh chocs:mistral`, parties `choc_roue` et `choc_porte`.
+- **Vérifié** : dix chocs différents sur Mistral, Nomade, Sélène et Titan, les 21 courses, physique `route route2 bosse accident`, choc en ville, images PC et rendu téléphone, interrupteur cliqué.
+- **Fluidité** : voiture cassée 112 images/s sur PC contre 120 réparée ; rendu téléphone sur PC, environ 255 dans les deux cas.
+- **Pas vérifié** : son du moyeu qui racle à l'oreille, vrai iPhone et manette (mis de côté).
+- **À savoir** : portes coulissantes et verrières ne s'abîment pas. Sur téléphone, le message « Roue arrachée » ne dit pas encore comment réparer.
+- **Reste de B4** : feu, huile et fumée ; tonneaux et débris ; ralenti, à décider.
+
+## 29/12/2026 : la conduite change avec le sol et la météo (Livio, B3)
+
+- **Pour le joueur** : chaque sol se conduit différemment : route sèche ou mouillée, flaques, pavés, piste, boue, herbe, sable, neige, verglas. Les pistes de terre et les routes enneigées avaient jusqu'ici l'adhérence du goudron. La caisse penche et plonge un peu plus, les réceptions de saut écrasent la suspension. Boue, gravier et eau giclent sous les roues, avec un son pour la neige tassée et les flaques.
+- **Nouveau réglage** « Conduite » : Simple, Normale, Réaliste. En Réaliste, un freinage à fond bloque les roues et l'aide au contre-braquage est faible.
+- **Repères, Mistral, freinage depuis 100 km/h** : sec 29 m, mouillé 42, piste 35, boue 49, herbe 40, sable 47, neige 55. Le Nomade et le Criquet perdent beaucoup moins.
+- **Adversaires** : ils ralentissent sous la pluie, sur la neige et sur les sols mous.
+- **Fait** : `sols.gd` (nature du sol, adhérence, bosses) sert aux voitures, à l'attelage, au traîneau, aux effets et aux sons. Essais : `essai_sols.gd` (`sols:`, `pente:`, `saut:`, `modes:`, `nature`) et `tools/jeux/sol_*.json`.
+- **Vérifié** : les 21 courses se terminent. Physique `route route2 route3 air eau bosse glisse`. Images PC sur piste, boue, pluie, neige et sable ; rendu téléphone sur piste, boue, pluie et neige. Réglage cliqué sur les deux rendus.
+- **Fluidité** : pas de baisse mesurée sous la pluie et dans la boue. PC : 74 à 77 images/s. Rendu téléphone sur PC : 107 à 112. Au premier passage, des gels d'une demi-seconde apparaissent, avec ou sans ce changement.
+- **Nomade à 32°** : ce n'était pas un défaut. Il monte 38° sur un plan et 43° sur la vraie colline ; l'ancien essai l'envoyait contre une paroi de 55°.
+- **Pas fait** : remorques et charges lourdes, car aucun véhicule ne tracte de remorque aujourd'hui.
+- **Pas vérifié** : sons à l'oreille, vrai iPhone et manette (mis de côté).
+- **À savoir** : la Descente de la Couronne est plus difficile : environ 12 s de plus pour les premiers, et une voiture s'y accroche encore dans un virage. Le verglas vient de `World.verglas` (zone Monde) : le déplacer change la conduite.
+
+## 29/12/2026 : revue des 48 véhicules, et des mains qui tiennent vraiment (Livio, B1)
+
+- **Pour le joueur** : Rato serre le volant, le guidon, le manche ou les rênes. Ses doigts se ferment jusqu'au contact, volant tourné compris. Il prend vraiment le levier de vitesses et le frein à main. Sa tête ne traverse plus le toit de la Lame 40, de la Tempest ni de l'Aéro 6. Feux de recul et clignotants marchent. Le train de la Foudre se replie. La nuit, les cadrans se lisent et les boutons n'éblouissent plus.
+- **Les fiches** : [VEHICULES.md](VEHICULES.md), une ligne par véhicule.
+- **Fait** : `prises.py` relève la commande tenue par chaque main (`prises.json`), `perso.gd` aligne la main (`_tenue`), `os_rato.gd` ferme les doigts (`_contact`), `auvolant.gd` suit la forme de la jante (`bord`). `feux.py` relève la place des feux (`feux.json`).
+- **Vérifié** : 48 véhicules mesurés, sur PC et en rendu téléphone : la main est à moins de 1 cm de sa commande. Tête mesurée droite, à gauche et à droite. Volant tourné en images sur 8 véhicules, vitesses et frein à main sur 4 voitures. Montée et descente sur 2 véhicules. Physique `route route2 route3 air eau bosse`.
+- **Fluidité** : pareille sur PC (environ 125 images/s dehors, 110 au volant). En rendu téléphone sur PC, environ 181 images/s contre 187 avant, soit 0,2 ms de plus par image.
+- **Pas vérifié** : vrai iPhone et manette, mis de côté pour l'instant.
+- **À savoir** : à relancer après un changement de volant, de guidon ou de manche : `prises.py`. La nuit, les passants tout près des phares paraissent trop clairs : vu, pas traité.
+
 ## 28/12/2026 : Rato vit au volant (D4)
 
 - **Pour le joueur** : Rato regarde dans le virage, vers ses voisins et ses rétroviseurs, et par-dessus l'épaule en marche arrière. Ses mains suivent le volant et le reprennent, sa main droite passe les vitesses au levier, ses pieds sont sur les pédales. Son corps encaisse freinages, virages et bosses. Il se crispe environ une demi-seconde avant un choc, puis il est sonné. Il réagit au froid, à la pluie, à la musique, à la victoire, à la défaite et à un accrochage. À l'arrêt, il s'occupe. À moto, il pose un pied.

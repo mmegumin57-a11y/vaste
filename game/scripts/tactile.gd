@@ -17,7 +17,7 @@ func _ready() -> void:
 	layer = 6; R = UI.plein(Control.new()); R.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(R)
 	socle = _panneau(Color(0.05, 0.06, 0.08, 0.30), 40.0, 1.5, Color(1, 1, 1, 0.30)); rail = socle.get_theme_stylebox("panel"); manche = _panneau(Color(1, 1, 1, 0.82), 34.0, 0.0, Color.WHITE); manche.size = Vector2(68, 68)
 	# nom : [icône, commande tactile, action, largeur, hauteur, x depuis la droite, y depuis le bas]
-	for e: Array in [["gaz", "haut", "gaz", "", 108, 158, 78, 112], ["frein", "frein", "frein", "", 96, 104, 192, 85], ["main", "fmain", "main", "", 70, 70, 192, 190], ["turbo", "eclair", "turbo", "", 84, 84, 78, 250], ["monter", "haut", "monte+", "", 104, 104, 78, 200], ["baisser", "bas", "monte-", "", 104, 104, 78, 84], ["sortir", "sortir", "", "action", 58, 58, 286, 62], ["reset", "reset", "", "reset", 58, 58, 286, 62], ["camera", "camera", "", "camera", 54, 54, 40, 424], ["klaxon", "klaxon", "", "klaxon", 54, 54, 106, 424], ["phares", "phares", "", "phares", 54, 54, 172, 424], ["voler", "helico", "", "voler", 70, 70, 286, 140], ["saut", "sauter", "monte+", "saut", 98, 98, 82, 92], ["courir", "courir", "", "", 74, 74, 184, 74], ["plonger", "bas", "monte-", "", 74, 74, 184, 166], ["pause", "pause", "", "menu", 54, 54, 40, 498]]:
+	for e: Array in [["gaz", "haut", "gaz", "", 108, 158, 78, 112], ["frein", "frein", "frein", "", 96, 104, 192, 85], ["main", "fmain", "main", "", 70, 70, 192, 190], ["turbo", "eclair", "turbo", "", 84, 84, 78, 250], ["monter", "haut", "monte+", "", 104, 104, 78, 200], ["baisser", "bas", "monte-", "", 104, 104, 78, 84], ["sortir", "sortir", "", "action", 58, 58, 286, 62], ["reset", "reset", "", "reset", 58, 58, 286, 62], ["camera", "camera", "", "camera", 54, 54, 40, 424], ["klaxon", "klaxon", "", "klaxon", 54, 54, 106, 424], ["phares", "phares", "", "phares", 54, 54, 172, 424], ["repare", "reset", "", "reset", 62, 62, 286, 142], ["voler", "helico", "", "voler", 70, 70, 286, 140], ["saut", "sauter", "monte+", "saut", 98, 98, 82, 92], ["courir", "courir", "", "", 74, 74, 184, 74], ["plonger", "bas", "monte-", "", 74, 74, 184, 166], ["pause", "pause", "", "menu", 54, 54, 40, 498]]:
 		var p := _panneau(Color(0.05, 0.06, 0.08, 0.34), minf(e[4], e[5]) * 0.5, 1.5, Color(1, 1, 1, 0.26)); p.size = Vector2(e[4], e[5]); p.pivot_offset = p.size * 0.5; var t := minf(e[4], e[5]) * 0.48; var i := UI.icone(e[1], t); i.position = (p.size - Vector2(t, t)) * 0.5; i.size = Vector2(t, t); p.add_child(i)
 		B[e[0]] = {n = p, tact = e[2], act = e[3], d = Vector2(e[6], e[7]), s = p.get_theme_stylebox("panel"), i = i, on = false}
 	R.resized.connect(_placer); _placer(); visible = false
@@ -43,7 +43,9 @@ func _vues() -> Array: ## boutons utiles maintenant
 	if mode == "route" and v.genre in ["voiture", "quad", "moto", "traineau"]: L.append("main")
 	if v.a_nitro and v.genre != "sousmarin" and (mode != "vol" or v.genre in Engin.VOLE): L.append("turbo")
 	if v.c.vol and v.genre != "motovolante" and jeu.courses.etat == "": L.append("voler")
+	if jeu.courses.etat == "" and _abimee(v): L.append("repare")
 	return L
+func _abimee(v: Vehicule) -> bool: return v.abime or v.feu > 0.0 or v.degats > 0.45 ## le bouton pour réparer apparaît
 func maj() -> void:
 	var o: bool = (jeu.libre or jeu.courses.etat == "feux") and not jeu.menu.ouvert and not jeu.hud.t_sobre
 	if o != visible: visible = o; _lacher_tout()
@@ -54,6 +56,8 @@ func maj() -> void:
 	for k: String in B: B[k].n.visible = k in L
 	var tp := Vector2(198, 142) if mode == "vol" else Vector2(78, 250) # en vol, la nitro passe à gauche des flèches
 	if B.turbo.d != tp: B.turbo.d = tp; _placer()
+	var rp := Vector2(286, 222) if B.voler.n.visible else Vector2(286, 142)
+	if B.repare.d != rp: B.repare.d = rp; _placer()
 	_peindre("courir", course_pied); var d := _doigt("dir"); socle.modulate.a = move_toward(socle.modulate.a, 1.0 if d else 0.55, 0.08); manche.modulate.a = move_toward(manche.modulate.a, 1.0 if d else 0.45, 0.08); Cmd.tact.turbo = 1.0 if B.turbo.on or mode == "pied" and course_pied else 0.0
 func _peindre(k: String, o: bool) -> void:
 	var b: Dictionary = B[k]
@@ -106,4 +110,4 @@ func _diriger(v: Vector2) -> void:
 		var q := v.limit_length(62.0) / 62.0; var z := q.normalized() * maxf(q.length() - 0.12, 0.0) / 0.88; Cmd.tact.x = z.x; _socle(ancre, v.limit_length(62.0))
 		if mode == "vol": Cmd.tact.gaz = maxf(-z.y, 0.0); Cmd.tact.frein = maxf(z.y, 0.0)
 		else: Cmd.tact.y = z.y
-	else: var x := clampf(v.x / 80.0, -1.0, 1.0); Cmd.tact.x = signf(x) * maxf(absf(x) - 0.05, 0.0) / 0.95; _socle(ancre, Vector2(x * 80.0, 0.0))
+	else: var x := clampf(v.x / 80.0, -1.0, 1.0); Cmd.tact.x = signf(x) * maxf(absf(x) - 0.05, 0.0) / 0.95; var mo: bool = jeu.veh != null and jeu.veh.genre == "moto"; Cmd.tact.y = signf(v.y) * clampf((absf(v.y) - 50.0) / 40.0, 0.0, 1.0) if mo else 0.0; _socle(ancre, Vector2(x * 80.0, clampf(v.y, -26.0, 26.0) * float(mo and absf(v.y) > 50.0)))
