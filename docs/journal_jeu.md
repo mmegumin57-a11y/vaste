@@ -2,6 +2,20 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 30/12/2026 : chaque niveau d'amélioration se voit et se sent (Livio, C1, suite)
+
+- **Moteur, freins, pneus, nitro** : trois niveaux vraiment différents à l'œil. Moteur : caches rouges, puis bleus avec turbo, puis carbone et or. Freins : disque rainuré et étrier rouge, disque percé et étrier bleu, carbone-céramique et étrier jaune. Pneus : liseré blanc, jaune, rouge. Nitro : petite bouteille, grande, deux grandes. Dans l'atelier, la roue est démontée pour montrer les freins.
+- **Les freins freinent vraiment mieux** : le menu annonçait +21 % au niveau 3, la voiture ne gagnait que 6 % (l'adhérence bloquait tout). Mistral, arrêt depuis 100 km/h : 29 m d'origine, 23 m au niveau 3.
+- **Gain mesuré dans l'atelier** : « 0 à 100 km/h : 7,4 → 6,8 s », « Arrêt depuis 100 km/h : 29 → 27 m ». Les chiffres viennent du banc d'essai (`mesures.py`).
+- **Bouton d'achat toujours là** : après un achat, il propose tout de suite le niveau suivant.
+- **Pièces d'origine remplacées** : un gros pare-chocs ou un aileron prend la place de celui d'origine au lieu de s'y ajouter. Nouvelles pièces pour les 4x4 (acier avec treuil, marchepieds, galerie) et ailerons pour Aurion, Selene, Vulcan, Tempest, Neon 86 et Kairos. Les bandes passent sur le capot carbone (Ambre 61, Brutus).
+- **Les voitures ne flottent plus** : ombre sous la caisse et au pied des pneus. Un bloc sombre, le bas de la cabine détaillée, dépassait sous toutes les voitures : retiré. Les chromes des phares ne tirent plus vers le cuivre.
+- **Fait** : `freins.py`, `mesures.py`, `contact.gdshader`, `Modele._freins`, `Modele._ombre`, `EssaiSols` (`niveaux:mistral`).
+- **À savoir** : `atelier.py` écrit aussi des repères dans `v_<voiture>.vmsh`. Le relancer après un changement de carrosserie, puis `freins.py`.
+- **Vérifié** : moteur, freins et nitro photographiés sur les 20 voitures, voitures tout équipées dehors (20 sur PC, 6 en rendu téléphone), achats joués sur PC et en rendu téléphone, 21 courses finies, `route`, `air`, `eau`, `bosse`, chocs (Mistral, Titan, Kryos) et tonneaux (Nomade).
+- **Corrigé pendant la revue** : bouteilles de nitro qui traversaient la carrosserie du Livreur, barre de moteur en zigzag (Selene, Tempest), bouteilles invisibles (Brutus, Céleste).
+- **Fluidité**, Mistral d'origine puis tout équipée : PC 90 et 94 images/s dehors, 91 et 104 dedans ; rendu téléphone sur ce PC 247 et 258, 254 et 261.
+
 ## 29/12/2026 : beaucoup plus de pièces, dehors et dedans (Livio, C1, voitures seulement)
 
 - **Carrosserie refaite** : chaque pièce est dessinée sur la vraie forme de chaque voiture. Jusqu'à 5 lames avant, 5 ailerons, 5 capots, 4 échappements, 3 bas de caisse, 3 diffuseurs, 2 élargisseurs d'ailes, et selon la voiture un toit carbone, une prise d'air, un coffre ou une rampe. Une pièce qui allait mal sur un modèle n'y est pas proposée.

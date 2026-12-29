@@ -215,10 +215,10 @@ func _regle(k: String, v: Variant) -> void:
 	else: p[k] = v
 	Sauve.note(); G.montrer(sel); _rafraichir()
 # --- atelier ---
-const RAYONS := [["ail", "Aileron", "Appui à haute vitesse", ["Becquet", "GT", "Course", "Queue de canard", "Arche"], [1800, 3600, 6500, 2600, 3200]], ["lame", "Avant", "Pare-chocs avant", ["Lèvre sport", "Lame de course", "Lèvre discrète", "Bavette", "Angles carbone"], [2200, 4200, 1400, 1900, 2800]], ["prise", "Capot", "Nourrit et refroidit le moteur", ["Prise d’air", "Capot aéré", "Deux naseaux", "Capot carbone", "Capot bossé"], [2400, 4800, 2800, 5200, 3000]], ["jupe", "Bas de caisse", "", ["Sport", "Course", "Élargi"], [1600, 3200, 2600]], ["ailes", "Ailes", "Voie plus large", ["À rivets", "Moulées"], [5200, 6400]], ["diff", "Diffuseur", "Plaque l’arrière au sol", ["Sport", "Course", "Angles"], [3400, 4600, 2200]], ["echap", "Échappement", "", ["Chrome", "Titane", "Carbone ovale", "Carré"], [1500, 3800, 3400, 2600]], ["toit", "Toit", "", ["Rampe de phares", "Coffre de toit", "Toit carbone", "Prise d’air"], [1800, 1600, 4400, 2200]]]
+const RAYONS := [["ail", "Aileron", "Appui à haute vitesse", ["Becquet", "GT", "Course", "Queue de canard", "Arche"], [1800, 3600, 6500, 2600, 3200]], ["lame", "Avant", "Pare-chocs avant", ["Lèvre sport", "Lame de course", "Lèvre discrète", "Bavette", "Angles carbone"], [2200, 4200, 1400, 1900, 2800]], ["prise", "Capot", "Nourrit et refroidit le moteur", ["Prise d’air", "Capot aéré", "Deux naseaux", "Capot carbone", "Capot bossé"], [2400, 4800, 2800, 5200, 3000]], ["jupe", "Bas de caisse", "", ["Sport", "Course", "Élargi"], [1600, 3200, 2600]], ["ailes", "Ailes", "Voie plus large", ["À rivets", "Moulées"], [5200, 6400]], ["diff", "Diffuseur", "Plaque l’arrière au sol", ["Sport", "Course", "Angles"], [3400, 4600, 2200]], ["echap", "Échappement", "", ["Chrome", "Titane", "Carbone ovale", "Carré"], [1500, 3800, 3400, 2600]], ["toit", "Toit", "", ["Rampe de phares", "Coffre de toit", "Toit carbone", "Prise d’air", "Galerie"], [1800, 1600, 4400, 2200, 2600]]]
 const RAYONS_INT := [["siege", "Sièges", "Conducteur et passager", ["Baquet sport", "Baquet de course", "Grand confort", "Rétro"], [2600, 4800, 3800, 2200]], ["volant", "Volant", "Rato le prend en main", ["Suédine", "Tulipe", "Bois", "Méplat carbone", "Course"], [1400, 1200, 1800, 3400, 4600]], ["cpt", "Compteurs", "", ["Trois manomètres", "Écran de course", "Gros compte-tours", "Cadrans ronds"], [1300, 3600, 1900, 2400]], ["arceau", "Arceau", "Protège en cas de tonneau", ["Demi-arceau", "Cage complète", "Cage peinte"], [2800, 5600, 6200]]] # pièces de l'intérieur
 const SELLERIES := ["0b0b0c", "3a3a3c", "d8cdb8", "a86a34", "5a3018", "7a1518", "1c2f55", "2c4a30"]
-const NOMS_TT := {"lame": ["Pare-buffle", "Treuil", "Plaque de protection"]}
+const NOMS_TT := {"lame": ["Pare-buffle", "Acier avec treuil", "Plaque de protection"], "jupe": ["Marchepied tubulaire", "Marchepied large", "Protège-bas de caisse"]}
 const JANTES := [["etoile", "Étoile"], ["forgee", "Forgée"], ["treillis", "Treillis"], ["turbine", "Turbine"], ["monobloc", "Monobloc"]]
 const JANTES_TT := [["acier", "Acier"], ["cercle", "Cerclée"], ["monobloc", "Monobloc"]]
 const TEINTES_J := ["9ea1a6", "e8e6de", "2c3036", "101114", "8a5a24", "b08a3a", "b3121a", "1f6fd8"]
@@ -229,6 +229,15 @@ var champ := "" # ligne choisie : amélioration, couleur, finition…
 var carte_ouverte := -1 # fiche du véhicule dépliée : -1 au choix du jeu, 0 non, 1 oui
 const ICONES := {"Moteur": "vitesse", "Carrosserie": "voiture", "Intérieur": "volant", "Roues": "pneu", "Peinture": "peinture", "Néon": "neon"}
 const NIVEAU_VU := {"moteur": ["admission directe, caches rouges", "turbo et collecteurs, caches bleus", "préparation course, carbone et or"], "pneus": ["gomme sport, liseré blanc", "semi-lisses, liseré jaune", "pneus de course, liseré rouge"], "freins": ["disques rainurés, étriers rouges", "disques percés, grands étriers bleus", "carbone-céramique, étriers jaunes"], "turbo": ["une petite bouteille", "une grande bouteille", "deux grandes bouteilles"]} # ce que chaque niveau change à l'œil
+const NIVEAU_ELEC := ["bobines renforcées, caches rouges", "gros onduleur, caches bleus", "batterie de course, carbone et or"]
+const MESURE := {"moteur": ["0 à 100 km/h", "s", 1], "freins": ["Arrêt depuis 100 km/h", "m", 0]} # l’adhérence des pneus se lit déjà dans la fiche
+static var _mes := {}
+func _dit_niveau(k: String, n: int, d: String) -> String: ## ce que le niveau suivant change : à l'œil, puis mesuré sur piste (tools/vehicles/mesures.py)
+	if _mes.is_empty(): _mes = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/mesures.json"))
+	var elec: bool = k == "moteur" and Modele.atelier(sel).get("mo", [""])[0] == "elec"; var t := "Niveau maximum" if n >= 3 else ("Niveau %d : %s" % [n + 1, (NIVEAU_ELEC if elec else NIVEAU_VU[k])[n]] if not Modele.atelier(sel).is_empty() else d)
+	var M: Array = _mes.get(sel, {}).get(k, []); if M.is_empty() or not MESURE.has(k): return t
+	var q: Array = MESURE[k]; var f := func(x: float) -> String: return String.num(x, q[2]).pad_decimals(q[2]).replace(".", ",")
+	return t + "\n" + ("%s : %s %s" % [q[0], f.call(M[3]), q[1]] if n >= 3 else "%s : %s → %s %s" % [q[0], f.call(M[n]), f.call(M[n + 1]), q[1]])
 func _perfs() -> Array: ## améliorations possibles sur ce véhicule
 	var g: String = Catalogue.fiche(sel).genre; return PERF.filter(func(q: Array) -> bool: return not ((g in Engin.MANCHE or g == "vis") and q[0] in ["pneus", "freins"]) and not (q[0] == "turbo" and Catalogue.nitro(sel) == 0 and int(Sauve.perso(sel).get("turbo", 0)) == 0))
 func _a_ameliorer(p: Dictionary) -> String: ## première amélioration qui n'est pas au maximum
@@ -294,7 +303,7 @@ func _p_atelier(neuf := true) -> void: ## à gauche : onglets, une liste courte,
 				var n := int(p.get(q[0], 0)); var on: bool = champ == q[0]
 				if q[0] == "turbo" and Catalogue.nitro(sel) == 0 and n == 0: L.add_child(_rang("Nitro", false, func() -> void: pass, ["Sportives seulement"], false)); continue
 				L.add_child(_rang(q[1], on, func() -> void: champ = q[0]; essai = _suivant(q[0], p); _rafraichir(), [_points(n, on)]))
-				if on: note = "Niveau maximum" if n >= 3 else ("Niveau %d : %s" % [n + 1, NIVEAU_VU[q[0]][n]] if complet else q[3])
+				if on: note = _dit_niveau(q[0], n, q[3])
 		"Carrosserie", "Intérieur":
 			for q: Array in (_rayons() if o == "Carrosserie" else _dedans()):
 				var nom := "Origine"; for z: Array in q[3]: if _pose(p, q[0], z[0]): nom = z[1]
@@ -313,7 +322,7 @@ func _p_atelier(neuf := true) -> void: ## à gauche : onglets, une liste courte,
 	if note != "": var t := UI.long(note, 16, 500, UI.GRIS); t.custom_minimum_size.x = l - 40.0; L.add_child(UI.ligne(0, [UI.vide(13), t]))
 	var achat := o == "Moteur" or rayon != ""; var P := UI.verre(24, 8, 8); var dispo := R.size.y - y - (54.0 if bas() else 64.0) - 12.0 - 10.0 - 16.0 - 24.0 - (70.0 if achat else 0.0); var S := UI.defile(L); P.add_child(S); C.add_child(P); R.add_child(C); S.custom_minimum_size = Vector2(l - 16.0, minf(L.get_combined_minimum_size().y, dispo))
 	if achat: # le bouton d'achat reste toujours à la même place
-		var pris := essai.is_empty(); var b := UI.bouton(("Niveau maximum" if o == "Moteur" and rayon == "" else "Installé") if pris else ("Niveau %d   %s" % [essai.v, UI.nombre(essai.prix)] if essai.code == "" else "Installer   %s" % UI.nombre(essai.prix)), "coche" if pris else "credit", _installer, "verre" if pris else "plein", 58); b.name = "achat"; b.custom_minimum_size.x = l; b.disabled = pris; if pris: b.modulate.a = 0.6
+		var pris := essai.is_empty(); var b := UI.bouton(("Niveau maximum" if o == "Moteur" and rayon == "" else "Installé") if pris else ("Niveau %d   %s" % [essai.v, UI.nombre(essai.prix)] if essai.code == "" else "Installer   %s" % UI.nombre(essai.prix)), "coche" if pris else "credit", _installer, "verre" if pris else "plein", 58); b.name = "achat"; b.custom_minimum_size.x = l; b.disabled = pris; if pris: b.add_theme_stylebox_override("disabled", UI.marges(UI.boite(Color(0.10, 0.11, 0.14, 0.88), 29), 18, 10)); b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.72)); b.add_theme_color_override("icon_disabled_color", UI.VERT)
 		C.add_child(b)
 	if champ != "" and o != "Moteur": _bande(p, f, l)
 	_carte_auto(p, q2); if neuf: UI.apparait(C, 0.0)
