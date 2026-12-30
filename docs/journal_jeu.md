@@ -628,3 +628,14 @@ Réglages, Partie, « Mode admin » : prête les 43 véhicules. Le couper ne ret
 - **Fichiers communs touchés** : `foule.gd`, `stade.gd`, `jeu.gd`, `sons.gd`, `foule.gdshader`, `gens.gdshader`. Pas de musique, choix de Livio. Le monde n'a pas été régénéré.
 - **Vérifié** : 21 courses sur 21 ; route, air, eau, bosses, chocs ; contrôle de la carte, 486 km de routes sans défaut ; rue, casino, stade et campagne en photo sur PC et en rendu téléphone ; version PC exportée et lancée. PC : 70 à 138 images par seconde selon le lieu (jungle : 53 à 59 à l'arrivée, puis 70 quand la qualité s'ajuste).
 - **Reste, pour la zone Monde** : 11 bannières de la citadelle semblent flotter (`docs/DEFAUTS_CARTE.md`). `vues.py` marche maintenant aussi quand Windows a son propre `bash`.
+
+## 30/12/2026 : mini-carte en relief, jour et nuit (demande de Livio)
+
+- **Pour le joueur** : la petite carte est en vraie 3D, inclinée, sans bord : immeubles en volume, mer, lac, routes, itinéraire violet avec des flèches qui avancent. Elle suit l'heure du jeu : la nuit, les rues sont dorées et les fenêtres allumées.
+- **Zoom** : à la molette. En dézoomant assez, la carte grandit, puis s'ouvre en plein écran. Touche M : agrandie, plein écran, fermer. Sur téléphone, toucher la carte ouvre le plein écran. Zoom automatique : large en ligne droite, serré avant un virage du trajet.
+- **Plein écran** : même carte ; vue de dessus de loin, immeubles en relief quand on s'approche. Noms des lieux, puis des rues.
+- **En course** : plus près, sans les autres repères, adversaires en points rouges.
+- **Corrigé au passage** : le lac des Brumes était dessiné en herbe sur l'ancienne carte.
+- **Technique** : `carte_vue.gd` (petite scène 3D à part, `SubViewport`), `carte_*.gdshader`, `assets/world/plan.json` (3 635 volumes) fait par `tools/world/plan_ville.py` à partir de la carte livrée, sans la changer. **À relancer après chaque nouvelle carte.** Un dessin demandé une seule fois (`UPDATE_ONCE`) après une pause peut être sauté : le plein écran redessine en continu.
+- **Mesuré** : 0 à 6 images par seconde de moins sur 86 en ville (dans la marge de mesure).
+- **Vérifié** : 21 courses sur 21, conduite sur route, en l'air, sur l'eau, bosses et chocs, photos sur PC et en rendu téléphone (jamais sur un vrai téléphone).

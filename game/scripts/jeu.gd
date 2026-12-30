@@ -343,7 +343,7 @@ func _touches() -> void:
 	else: ent.geste = ""
 	if Engine.get_process_frames() - menu.ferme_f < 3: return # la touche qui vient de fermer un menu ne doit pas en rouvrir un
 	if Input.is_action_just_pressed("garage"): menu.entrer_garage(); return
-	if Input.is_action_just_pressed("carte"): menu.ouvrir("carte"); return
+	if Input.is_action_just_pressed("carte"): hud.carte(); return
 	if Input.is_action_just_pressed("menu"): menu.ouvrir("pause"); return
 	if Input.is_action_just_pressed("action"):
 		if lieu != "": _entrer(lieu)

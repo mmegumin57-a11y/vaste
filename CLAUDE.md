@@ -92,6 +92,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Place des feux et commandes tenues par Rato (après un changement de carrosserie, de volant, de guidon ou de manche) | `cd tools/vehicles && PYTHONUTF8=1 python feux.py && PYTHONUTF8=1 python prises.py` |
 | Salamandre (engin à vis) | `blender -b --python tools/vehicles/salamandre.py -- salamandre v 1`, puis `prises.py`, `portes.py salamandre` (dans `tools/vehicles`), `python tools/alleger.py geo` et `bash tools/ui/vignettes.sh salamandre` |
 | Forme de la lave (après un changement des monuments) | `python tools/lave/lave.py` |
+| Immeubles de la mini-carte en relief (après chaque nouvelle carte) | `PYTHONUTF8=1 python tools/world/plan_ville.py` (1 min) : écrit `game/assets/world/plan.json`, ne touche pas au monde |
 | Hitbox du mobilier et bancs où s’asseoir (après chaque nouvelle carte) | `PYTHONUTF8=1 python tools/world/mobilier.py` (1 min), puis `python tools/alleger.py geo` |
 | Coque des voitures (après un changement de carrosserie) | `MOTEUR=--headless bash tools/jeu.sh tools/jeux/profils.json` |
 | Garage (pièce, lumière, logo) | `python tools/blender/atelier_images.py`, puis `atelier_decor.py -- cuire` dans Blender |
