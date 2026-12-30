@@ -395,7 +395,7 @@ func equiper(p: Dictionary) -> void: ## pose les pièces choisies ; p : personna
 func _place() -> Vector4: var s: Array = d.siege; return Vector4(absf(s[0]), s[1], s[2], 1.0) ## sièges avant d'origine, cachés quand un autre siège est posé
 static func hauteur(vid: String, p: Dictionary) -> float: ## réglage de la caisse, en mètres : 0 origine, 1 sport, 2 piste ; un tout-terrain monte au lieu de descendre
 	var A := atelier(vid); if A.is_empty(): return 0.0
-	return [0.0, 0.035, 0.07][clampi(int(p.get("garde", 0)), 0, 2)] if A.has("tt") else [0.0, -0.022, -0.042][clampi(int(p.get("garde", 0)), 0, 2)]
+	return Reglages.garde(p, A.has("tt"), [0.0, 0.035, 0.07][clampi(int(p.get("garde", 0)), 0, 2)] if A.has("tt") else [0.0, -0.022, -0.042][clampi(int(p.get("garde", 0)), 0, 2)])
 var jante_ := ""
 func _jantes(j: String) -> void:
 	jante_ = j

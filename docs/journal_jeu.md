@@ -2,6 +2,18 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 30/12/2026 : réglages fins des voitures (Livio, C2)
+
+- **Où** : atelier, onglet Moteur, « Réglages fins ». Gratuit, sur les 20 voitures.
+- **Quatre réglages tout prêts** : Route (d'origine), Drift, Piste, Terre.
+- **Six curseurs** : suspension, hauteur, pression des pneus, répartition des freins, boîte, différentiel. Une phrase courte dit ce qu'on gagne et ce qu'on perd. La hauteur se voit tout de suite sur la voiture.
+- **Trois réglages gardés par voiture**, enregistrés tout seuls. Au départ : Route, Drift, Terre.
+- **Mesuré au premier virage** (freiner en tournant, puis plein gaz), de Route à Drift : Mistral 8° puis 38° de glisse, Sélène 4° puis 35°. Tempest, très collée, ne glisse en Drift qu'avec un freinage plus long (32°). Brutus glisse déjà d'origine : 41° puis 43°.
+- **Corrigé** : dans l'onglet Moteur, Retour ne faisait plus sortir de l'atelier.
+- **Fait** : `reglages.gd`, `Vehicule.regler`, `Conduite.pour`, `Menu._fins`, essais `fins:` et `fins4:`, partie `at_fins.json`.
+- **Vérifié** : les quatre réglages mesurés sur les 20 voitures, chaque curseur à fond sur trois ; voitures au plus bas et au plus haut en photo, sur PC ; clics joués sur PC et en rendu téléphone ; `route`, `bosse`, `chocs`, `glisse`.
+- **À savoir** : les adversaires et la circulation ne sont pas concernés. L'indice de la voiture ne change pas avec ces réglages.
+
 ## 30/12/2026 : chaque niveau d'amélioration se voit et se sent (Livio, C1, suite)
 
 - **Moteur, freins, pneus, nitro** : trois niveaux vraiment différents à l'œil. Moteur : caches rouges, puis bleus avec turbo, puis carbone et or. Freins : disque rainuré et étrier rouge, disque percé et étrier bleu, carbone-céramique et étrier jaune. Pneus : liseré blanc, jaune, rouge. Nitro : petite bouteille, grande, deux grandes. Dans l'atelier, la roue est démontée pour montrer les freins.
