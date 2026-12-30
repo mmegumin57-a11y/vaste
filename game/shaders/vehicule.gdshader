@@ -6,6 +6,7 @@ render_mode cull_back, diffuse_burley;
 uniform vec3 peinture : source_color = vec3(0.45, 0.03, 0.04);
 uniform vec3 peinture2 : source_color = vec3(0.02, 0.02, 0.025);
 uniform vec3 cuir : source_color = vec3(0.045, 0.042, 0.04);
+uniform vec3 fonte : source_color = vec3(0.42); // bloc moteur peint, propre à chaque voiture
 uniform vec3 accent : source_color = vec3(0.35, 0.05, 0.04);
 uniform vec3 jante : source_color = vec3(0.62, 0.63, 0.65);
 uniform vec3 neon : source_color = vec3(0.85, 0.93, 1.0);
@@ -110,6 +111,7 @@ void fragment() {
 	} else if (m == 2) { al = vec3(0.010, 0.010, 0.012); ro = 0.10; sp = 0.55; cc = 0.6; }
 	else if (m == 3) { al = vec3(0.018) * (0.8 + 0.4 * n2); ro = 0.82; sp = 0.35; }
 	else if (m == 4) { al = clin(jante); me = 1.0; ro = 0.10; }
+	else if (m == 5 && abs(COLOR.b - 0.55) < 0.03) { al = clin(fonte) * (0.80 + 0.30 * n2); me = 0.25; ro = 0.42; sp = 0.5; }
 	else if (m == 5) { al = clin(jante) * 0.72 * (0.86 + 0.22 * n2); me = 0.92; ro = 0.30; }
 	if (m == 4 || m == 5) { if (abs(COLOR.b - 0.4) < 0.03) al = vec3(0.60, 0.235, 0.115) * (0.85 + 0.25 * n2); else if (abs(COLOR.b - 0.2196) < 0.02) { al = vec3(0.50, 0.325, 0.125) * (0.82 + 0.26 * n2); ro = 0.36; } } // cuivre (102), laiton (56) ; 255 : caché en vue conducteur, reste chromé
 	else if (m == 6) { al = vec3(0.012, 0.015, 0.017); ro = 0.03; sp = 0.72; cc = 0.5; }
