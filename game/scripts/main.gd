@@ -11,6 +11,7 @@ var sol: Sol
 var meteo: Meteo
 var cam: CamJeu
 var jeu: Jeu
+var charg: Chargement # écran de chargement, sur PC
 var cinema: Cinema
 var qualite: Qualite
 var fond: Fond
@@ -20,6 +21,9 @@ var route_k := 0.0
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--vignettes="): var q := Vignettes.new(); q.dossier = a.substr(12); add_child(q); set_process(false); return
+	var banc := false; var titre := "--titre" in OS.get_cmdline_user_args()
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--shots=") or a.begins_with("--film=") or a.begins_with("--essai=") or a.begins_with("--course=") or a.begins_with("--jeu=") and not titre: banc = true
+	if not web and not banc: charg = Chargement.new(); add_child(charg); set_process(false); await get_tree().process_frame; await get_tree().process_frame
 	if web: set_process(false); get_tree().paused = true
 	await _souffle("monde lu", 0.04)
 	terrain = Terrain.new(); add_child(terrain)
@@ -51,7 +55,7 @@ func _ready() -> void:
 	await _souffle("cinema", 0.28)
 	qualite = Qualite.new(); qualite.main = self; add_child(qualite)
 	await _souffle("qualite", 0.30)
-	var banc := false
+	banc = false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots=") or a.begins_with("--film=") or a.begins_with("--essai="): banc = true
 	if not banc: jeu = Jeu.new(); jeu.main = self; add_child(jeu)
@@ -62,6 +66,7 @@ func _ready() -> void:
 		elif a.begins_with("--course="): var q := a.substr(9).split(","); _banc(q)
 		elif a.begins_with("--jeu="): var s := Scenario.new(); s.file = a.substr(6); s.main = self; s.jeu = jeu; add_child(s)
 		elif a.begins_with("--essai="): var s := Essai.new(); s.quoi = a.substr(8); s.main = self; add_child(s)
+	if charg: set_process(true)
 	if web: set_process(true); await _chauffe(); await _chauffe_garage(); get_tree().paused = false; JavaScriptBridge.eval("window.vasteFini&&vasteFini()")
 
 # --- version web : démarrage par étapes ---
@@ -69,6 +74,7 @@ var web := OS.has_feature("web")
 func _souffle(n: String, k: float) -> void: ## la page respire entre deux étapes et sa jauge avance
 	Mes.etape(n)
 	if web: JavaScriptBridge.eval("window.vasteProgres&&vasteProgres(%.3f)" % k); await get_tree().process_frame
+	elif is_instance_valid(charg): charg.avance(k * 1.9); await get_tree().process_frame
 func _chauffe() -> void: ## prépare tous les effets visuels derrière l'écran de chargement, pour qu'aucun ne fasse saccader la partie
 	var L: Array[Node3D] = []
 	for n: Node in get_children(): if n is Node3D and n != cam and n != atmos and (n as Node3D).visible: L.append(n); (n as Node3D).visible = false

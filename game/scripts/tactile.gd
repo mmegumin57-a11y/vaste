@@ -22,7 +22,7 @@ func _ready() -> void:
 		B[e[0]] = {n = p, tact = e[2], act = e[3], d = Vector2(e[6], e[7]), s = p.get_theme_stylebox("panel"), i = i, on = false}
 	R.resized.connect(_placer); _placer(); visible = false
 func _panneau(c: Color, r: float, b: float, cb: Color) -> Panel:
-	var p := Panel.new(); var s := UI.boite(c, r, 0.0, cb)
+	var p := Panel.new(); var s := UI.boite(c, 99.0, 0.0, cb); s.set_corner_radius_all(int(r)); s.corner_detail = 14 # sous le pouce, les boutons restent ronds
 	if b > 0.0: s.set_border_width_all(int(ceilf(b))); s.border_color = cb
 	p.add_theme_stylebox_override("panel", s); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; R.add_child(p); return p
 func _placer() -> void:

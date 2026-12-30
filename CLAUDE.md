@@ -19,7 +19,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 - **Des gestes humains, jamais robotiques.** Tout personnage bouge comme une vraie personne : poids, élan, buste vivant, rythme irrégulier. Ses membres ne partent pas dans tous les sens, ses articulations restent dans des angles possibles, et rien (mains, pieds, genoux, tête, queue) ne traverse les murs, le sol ou les véhicules. À contrôler image par image avant de proposer.
 - **Fluide partout** : 60 images par seconde ou plus. Toute nouveauté se mesure avant d'être gardée.
 - **Le monde ne doit jamais paraître vide.** Du mouvement et de la vie dans chaque région.
-- **Interface sobre, façon iOS.** Gros boutons, peu de texte, verre dépoli (`ui.gd`).
+- **Interface « Grand prix »** (choix de Livio, 30/12/2026) : plaques penchées blanches, noires et rouges, grosses lettres italiques, peu de texte (`ui.gd`). Pas de musique dans le jeu.
 - **Aucune vraie marque.** Noms, logos et formes de véhicules sont inventés.
 - **Aucun argent réel.** Les invocations utilisent seulement la monnaie gagnée en jouant.
 - Rato, le rat qui conduit, est le pilote. Le jeu ne tourne pas autour de lui.
@@ -47,11 +47,11 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 
 | Sujet | Scripts |
 | --- | --- |
-| Point d'entrée, chef d'orchestre | `main.gd`, `jeu.gd`, `world.gd` (altitude, routes, constantes) |
+| Point d'entrée, chef d'orchestre | `main.gd`, `chargement.gd` (écran de chargement animé, PC), `jeu.gd`, `world.gd` (altitude, routes, constantes) |
 | Paysage | `terrain.gd`, `water.gd`, `veg.gd`, `bati.gd` (routes, ville, monuments), `fond.gd` (sous la mer), `vivant.gd` et `vivant_v3.gd` (tout ce qui bouge), `abysse.gd` (grand fond), `faune.gd` (animaux), `evenements.gd` (dauphins, feu d'artifice), `lampes.gd` |
 | Ciel, temps, image | `atmos.gd`, `voute.gd`, `meteo.gd`, `cinema.gd`, `occlusion.gd`, `purge.gd`, `qualite.gd` |
 | Véhicules | `vehicule.gd` (physique), `deuxroues.gd` (motos : roues levées, chute, figures), `avaries.gd` (bateaux, avions, hélicoptères : vent, pannes, amarrage), `entretien.gd` (essence, saleté, lavage, crevaison, stations), `sols.gd` (adhérence, bosses et nature du sol), `conduite.gd` (réglages de conduite), `reglages.gd` (réglages fins de l'atelier : curseurs et tout prêts), `modele.gd` (apparence), `habitacle.gd` (vue conducteur), `effets.gd`, `feu.gd` (huile, fumée et feu du moteur), `debris.gd` (pièces arrachées), `vis.gd` (engin à vis), `lave.gd` (où est la lave, ce qu'elle fait aux véhicules), `catalogue.gd` (fiches) |
-| Circulation, piétons, public | `trafic.gd`, `foule.gd`, `humains.gd` (réactions des passants et des conducteurs), `public.gd`, `pilote.gd` |
+| Circulation, piétons, public | `trafic.gd`, `foule.gd`, `humains.gd` (réactions des passants et des conducteurs), `rue.gd` (bancs, vitrines, rencontres, jongleur), `public.gd`, `pilote.gd` |
 | Courses | `courses.gd`, `course_hud.gd`, `decor.gd`, `balises.gd` |
 | Menus et progression | `menu.gd`, `garage.gd`, `gacha.gd`, `sauve.gd`, `ui.gd`, `hud.gd`, `carte_vue.gd` |
 | Commandes, caméra, personnage | `cmd.gd`, `tactile.gd`, `camjeu.gd`, `joueur.gd`, `escalade.gd` (franchir, se hisser, échelles), `echelles.gd` (échelles des immeubles, murets des toits), `allure.gd` (marche, nage, reptation, glissade), `gestes.gd` (gestes relevés sur de vraies personnes, voir `docs/GESTES.md`), `culbute.gd` (corps qui tombe), `embarque.gd` (monter, descendre, sauter d'un véhicule), `auvolant.gd` (Rato aux commandes : regard, mains, corps, réactions), `perso.gd`, `os_rato.gd` (doigts, visage, épaules de Rato), `pose.gd` |
@@ -87,6 +87,8 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Place des feux et commandes tenues par Rato (après un changement de carrosserie, de volant, de guidon ou de manche) | `cd tools/vehicles && PYTHONUTF8=1 python feux.py && PYTHONUTF8=1 python prises.py` |
 | Salamandre (engin à vis) | `blender -b --python tools/vehicles/salamandre.py -- salamandre v 1`, puis `prises.py`, `portes.py salamandre` (dans `tools/vehicles`), `python tools/alleger.py geo` et `bash tools/ui/vignettes.sh salamandre` |
 | Forme de la lave (après un changement des monuments) | `python tools/lave/lave.py` |
+| Hitbox du mobilier et bancs où s’asseoir (après chaque nouvelle carte) | `PYTHONUTF8=1 python tools/world/mobilier.py` (1 min), puis `python tools/alleger.py geo` |
+| Coque des voitures (après un changement de carrosserie) | `MOTEUR=--headless bash tools/jeu.sh tools/jeux/profils.json` |
 | Garage (pièce, lumière, logo) | `python tools/blender/atelier_images.py`, puis `atelier_decor.py -- cuire` dans Blender |
 | Voitures de circulation | `tools/vehicles/peaux.py`, puis `lointain.py` |
 | Passants (modèles Microsoft Rocketbox, MIT, à télécharger dans `build/rb/src` ; liste : `gens_reels.json`) | `blender -b --python tools/persos/gens_reels.py -- build/rb/src [noms]`, `PYTHONUTF8=1 python tools/persos/gens_images.py build/rb/src [noms]`, puis `PYTHONUTF8=1 python tools/alleger.py geo` |
@@ -94,7 +96,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Rato, ses vêtements et ses accessoires | `bash tools/persos/rato.sh` (Blender 5.x, environ 1 min 20), puis `python tools/alleger.py geo` |
 | Gestes de Rato à pied (relevés dans `build/mocap/`) | `python tools/persos/gestes.py build/mocap/g.png` (voir `docs/GESTES.md`) |
 | Échelles vers les toits (après un changement des immeubles) | `tools/echelles.py` (mode d’emploi en tête) |
-| Sons | `cd tools/son && python moteurs.py && python effets.py && python musique.py`, puis les sons enregistrés, toujours en dernier : `python reels.py && python libres.py` (`pip install soundfile`) |
+| Sons | `cd tools/son && python moteurs.py && python effets.py` (pas de musique dans le jeu, choix de Livio : ne pas relancer `musique.py`), puis les sons enregistrés, toujours en dernier : `python reels.py && python libres.py` (`pip install soundfile`) |
 | Données légères et versions à distribuer | `bash tools/exporter.sh pc` ou `iphone` |
 
 Repère du monde : x vers l'est, z vers le sud, de −4096 à 4096. Altitudes codées de −310 à 1290 m. Mer à y = 0, lac à 26, ville à 6, garage en (100, 112, 380).

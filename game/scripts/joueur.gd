@@ -23,7 +23,7 @@ var t_gl := 0.0; var np := Vector3.UP; var freine := 0.0; var gros := 0.0; var q
 var esc: Escalade; var basse := 0; var t_bas := -1.0; var t_rep_g := 0.0; var t_raide := 0.0; var t_veut := 0.0; var assis := false; var attend := false # franchissement ; 0 debout, 1 accroupi, 2 à quatre pattes ; touche tenue depuis, délai avant de s'accrocher, temps passé sur une pente trop raide
 var surf := 0.0; var t_eau_ := 0.0; var brasse_ := 0; var plaf := 0.0 # hauteur de l'eau ; reste d'eau autour de lui ; brasse en cours ; plafond bas (0 à 1)
 func _ready() -> void:
-	collision_layer = 4; collision_mask = 1 | 2; floor_max_angle = 0.98; floor_snap_length = 0.42; safe_margin = 0.02; max_slides = 5
+	collision_layer = 4; collision_mask = 1 | 2 | 64; floor_max_angle = 0.98; floor_snap_length = 0.42; safe_margin = 0.02; max_slides = 5
 	var c := CapsuleShape3D.new(); c.radius = 0.27; c.height = 1.56; forme = CollisionShape3D.new(); forme.shape = c; forme.position.y = 0.80; add_child(forme); rq.exclude = [get_rid()]
 	p = Perso.neuf("rato", 0 if World.hq else 1, 14 if World.hq else 0); add_child(p); al = Allure.new(self); esc = Escalade.new(self)
 func placer(q: Vector3, yaw: float) -> void: velocity = Vector3.ZERO; cap = yaw; global_position = q; p.rotation.y = yaw; p.position = Vector3.ZERO; reset_physics_interpolation(); p.reset_physics_interpolation(); chute = 0.0; t_air = 0.0; t_roule = 0.0; t_bute = 0.0; freine = 0.0; np = Vector3.UP; nage = false; esc.rompre(); _taille(0); al.poser()
@@ -84,13 +84,14 @@ func _franchir(d: Vector3, vite: bool, sol: bool, dt: float) -> bool: ## un rebo
 	nage = false; floor_snap_length = 0.0; return true
 func echelle_pres() -> Dictionary: return jeu.echelles.proche(global_position) if libre and visible and not nage and not esc.actif() and al.etat == "sol" and basse == 0 else {}
 func _physics_process(dt: float) -> void: Mes.deb(); _m_physics_process(dt); Mes.fin("joueur phys")
+var vouloir := Vector3.ZERO # où le joueur veut aller, même bloqué
 func _m_physics_process(dt: float) -> void:
 	if not visible: return
 	t_rep = maxf(t_rep - dt, 0.0); var B := Basis(Vector3.UP, jeu.cam.yaw)
 	if al.etat == "chute": _chute(dt, B); return
 	if al.etat == "leve": velocity = al.v_leve + Vector3(0, -2.0, 0); floor_snap_length = 0.42; move_and_slide(); vue = lerpf(vue, 1.62, 1.0 - exp(-dt * 3.0)); return
 	vue = lerpf(vue, 1.05 if t_roule > 0.0 else [1.62, 1.18, 0.66][basse], 1.0 - exp(-dt * 7.0))
-	var m := Cmd.mouvement() if libre else Vector2.ZERO; var d := B * Vector3(m.x, 0, -m.y); var q := global_position
+	var m := Cmd.mouvement() if libre else Vector2.ZERO; var d := B * Vector3(m.x, 0, -m.y); vouloir = d; var q := global_position
 	if guide.is_finite(): d = Vector3(guide.x - q.x, 0, guide.z - q.z); var lg := d.length(); m = Vector2(0, clampf(lg * 0.75, 0.22, 0.95) if guide_pres else 0.95); d = d / maxf(lg, 0.01) * m.y
 	if esc.actif(): esc.pas(dt, m, d); p.rotation.y = cap; p.position.y = 0.0; _vehicules(); return
 	var we := World.water_y(q.x, q.z); var eau := World.height(q.x, q.z) < we - 0.3; var sf := World.vague(q.x, q.z) if eau else -999.0; var pr := sf - q.y

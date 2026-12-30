@@ -3,7 +3,8 @@ class_name Humains extends RefCounted
 const REAGIT := 20 # état d'un passant pris en charge ici (à la suite des états de foule.gd)
 enum { FIXE, RECULE, ECART, TEMOIN, CONDUC }
 ## Gestes ajoutés à ceux de foule.gd : images, tours, durée d'un tour complet en secondes
-const GESTES := {"recule": [20, 1.0, 1.0], "pietine": [16, 1.0, 0.9], "appelle": [40, 2.0, 7.0], "filme": [32, 2.0, 7.0], "croise": [32, 2.0, 7.0], "montre": [24, 1.0, 2.6], "proteste": [32, 2.0, 2.6], "souffle": [24, 1.0, 2.4], "bouche": [32, 2.0, 7.0], "examine": [32, 2.0, 6.0], "salue": [24, 1.0, 1.0], "salueg": [24, 1.0, 1.0]}
+const GESTES := {"recule": [20, 1.0, 1.0], "pietine": [16, 1.0, 0.9], "appelle": [40, 2.0, 7.0], "filme": [32, 2.0, 7.0], "croise": [32, 2.0, 7.0], "montre": [24, 1.0, 2.6], "proteste": [32, 2.0, 2.6], "souffle": [24, 1.0, 2.4], "bouche": [32, 2.0, 7.0], "examine": [32, 2.0, 6.0], "salue": [24, 1.0, 1.0], "salueg": [24, 1.0, 1.0],
+	"coucou": [24, 1.0, 1.1], "regarde": [32, 2.0, 7.0], "rit": [32, 2.0, 2.4], "adosse": [32, 2.0, 7.0], "jongle": [24, 1.0, 0.66], "assoit": [24, 1.0, 1.0], "banctel": [32, 2.0, 7.0], "bancparle": [40, 2.0, 5.0], "banclas": [32, 2.0, 8.0]}
 class Etat:
 	var k := 0; var t := 0.0; var w := Vector3.ZERO; var reg := Vector3.ZERO; var an := "attente"; var et := 0; var an0 := ""; var p0 := Vector3.ZERO; var cap0 := 0.0; var t0 := 0.0; var a: Trafic.Auto; var inc: Inc; var ph := 0; var suite := ""; var retard := 0.0; var v := 1.4
 class Inc:
@@ -20,9 +21,11 @@ static func pose(J: PackedVector3Array, par: PackedInt32Array, a: String, p: flo
 		"recule": q = Pose.calc(J, "marche", -p); for i in range(Pose.CG, Pose.PD + 1): q[0][i] = Quaternion.IDENTITY.slerp(q[0][i], 0.72)
 		"pietine": q = Pose.calc(J, "marche", p); for i in range(Pose.CG, Pose.PD + 1): q[0][i] = Quaternion.IDENTITY.slerp(q[0][i], 0.34); for b: int in [Pose.BG, Pose.BD]: q[0][b] = Quaternion.IDENTITY.slerp(q[0][b], 0.3)
 		"salue", "salueg": q = Pose.calc(J, "marche", p)
+		"banctel", "bancparle", "banclas": q = Pose.calc(J, "banc", p)
 		_: q = Pose.calc(J, "attente", p)
 	var R: Array[Quaternion] = q[0]; var T: Vector3 = q[1]; var y := J[Pose.TET].y; var e := J[Pose.BD].y; var x := absf(J[Pose.BD].x); var bas := Vector3(0, -1, 0)
 	var main := func(g: int, c: Vector3, pole: Vector3) -> void: Pose.ik(J, par, R, T, Pose.BD if g > 0 else Pose.BG, c + T, pole)
+	var cuisse := func(g: int) -> void: main.call(g, Vector3(g * 0.12, J[Pose.CG].y + 0.085, -0.29), Vector3(g * 0.8, -0.6, 0.6)) # main posée sur la cuisse, assis
 	match a:
 		"recule": R[Pose.DOS] = Pose.e(0.07); R[Pose.TET] = Pose.e(-0.05); for g: int in [-1, 1]: main.call(g, Vector3(g * (x + 0.05), e - 0.20 + 0.02 * s, -0.27), Vector3(g * 0.6, -1, 0.2))
 		"appelle": main.call(1, Vector3(0.12, y - 0.02, -0.075), Vector3(0.30, -1, -0.45)); R[Pose.TET] = Pose.e(-0.05 + 0.03 * s, 0.22 * sin(p * 0.5), -0.07)
@@ -38,6 +41,20 @@ static func pose(J: PackedVector3Array, par: PackedInt32Array, a: String, p: flo
 			T.y = 0.0; T.y = Pose.sol(J, R); var G := Pose.globales(J, par, R, T); for g: int in [-1, 1]: var c: Vector3 = G[Pose.TD if g > 0 else Pose.TG].origin + Vector3(g * 0.02, 0.10, -0.075); Pose.ik(J, par, R, T, Pose.BD if g > 0 else Pose.BG, c, Vector3(g, 0.3, 0.4))
 		"salue", "salueg": # main levée du côté de la voiture, regard vers le conducteur
 			var c := 1 if a == "salue" else -1; main.call(c, Vector3(c * (x + 0.12 + 0.05 * sin(p * 2.0)), y - 0.01, -0.20), Vector3(c * 0.35, -1, -0.2)); R[Pose.TET] = Pose.e(0.02, c * -0.6); R[Pose.TOR] = Pose.e(0.0, c * -0.15)
+		"coucou": main.call(1, Vector3(x + 0.10 + 0.06 * sin(p * 2.0), y + 0.02, -0.22), Vector3(0.5, -1, -0.1)); R[Pose.TET] = Pose.e(0.03, 0.0, -0.05); R[Pose.TOR] = Pose.e(0.0, 0.0, 0.03)
+		"regarde": R[Pose.DOS] = Pose.e(-0.05 + 0.012 * s); R[Pose.COU] = Pose.e(-0.06); R[Pose.TET] = Pose.e(-0.05 + 0.04 * sin(p * 0.5), 0.24 * sin(p * 0.5), 0.04 * s); for g: int in [-1, 1]: main.call(g, Vector3(g * 0.055, e - 0.50, 0.155), Vector3(g * 1.0, -0.2, 0.6)) # mains dans le dos
+		"rit": var o := absf(sin(p * 2.0)); R[Pose.DOS] = Pose.e(0.05 - 0.07 * o); R[Pose.COU] = Pose.e(0.05); R[Pose.TET] = Pose.e(0.12 - 0.05 * o, 0.06 * s); main.call(1, Vector3(0.05, e - 0.33 + 0.01 * o, -0.17), Vector3(1, -0.8, 0.1))
+		"adosse": # le dos au mur, un pied en appui derrière, le téléphone en main
+			T = Vector3(0, -0.02, 0.06); R[Pose.H] = Pose.e(0.09); R[Pose.CG] = Pose.e(0.03, 0.0, -0.03); R[Pose.TG] = Pose.e(-0.06); R[Pose.PG] = Pose.e(-0.05); R[Pose.CD] = Pose.e(0.62, 0.0, 0.05); R[Pose.TD] = Pose.e(-1.22); R[Pose.PD] = Pose.e(0.15); R[Pose.COU] = Pose.e(-0.18); R[Pose.TET] = Pose.e(-0.24 + 0.02 * s, 0.05)
+			main.call(1, Vector3(0.05, e - 0.20 + 0.004 * s, -0.27), Vector3(0.7, -1, 0.1)); main.call(-1, Vector3(0.03, e - 0.30, -0.19), Vector3(-0.9, -0.8, 0.1)); T.y += Pose.sol(J, R)
+		"jongle": var u := p / TAU; R[Pose.TET] = Pose.e(0.05, 0.05 * sin(p + 0.8)); R[Pose.DOS] = Pose.e(-0.02, 0.03 * s); main.call(1, Rue.main_jongle(1, u) - T, Vector3(0.5, -1, 0.5)); main.call(-1, Rue.main_jongle(-1, u + 0.5) - T, Vector3(-0.5, -1, 0.5))
+		"assoit": # p : 0 debout, presque un tour = assis
+			var u := clampf(p / TAU / 0.96, 0.0, 1.0); var b := Pose.calc(J, "banc", 0.0); for i in R.size(): R[i] = R[i].slerp(b[0][i], u)
+			var pl := sin(PI * minf(u * 1.05, 1.0)); R[Pose.H] = Pose.e(-0.42 * pl) * R[Pose.H]; R[Pose.TET] = Pose.e(0.22 * pl) * R[Pose.TET]; for g in 2: R[Pose.CG + 3 * g] = Pose.e(0.42 * pl) * R[Pose.CG + 3 * g]
+			T.y = (0.565 - J[Pose.CG].y) * u
+		"banctel": R[Pose.DOS] = Pose.e(-0.10); R[Pose.COU] = Pose.e(-0.20); R[Pose.TET] = Pose.e(-0.26 + 0.02 * s, 0.05); main.call(1, Vector3(0.05, e - 0.24 + 0.004 * s, -0.30), Vector3(0.7, -1, 0.0)); main.call(-1, Vector3(-0.03, e - 0.29, -0.28), Vector3(-0.7, -1, 0.0))
+		"bancparle": R[Pose.TOR] = Pose.e(0.0, 0.10 * sin(p * 0.5)); R[Pose.TET] = Pose.e(0.03 * sin(p * 2.0), 0.35 * sin(p * 0.5)); main.call(1, Vector3(0.12 + 0.04 * s, e - 0.27 + 0.05 * sin(p * 2.0), -0.27), Vector3(0.8, -1, 0.2)); cuisse.call(-1)
+		"banclas": R[Pose.DOS] = Pose.e(0.07 + 0.012 * s); R[Pose.TET] = Pose.e(0.02, 0.45 * sin(p * 0.5)); R[Pose.TG] = Pose.e(-1.25); R[Pose.CD] = R[Pose.CD] * Pose.e(0.03); cuisse.call(1); cuisse.call(-1)
 	return [R, T]
 
 # --- entrer dans une réaction, en sortir ---
@@ -61,10 +78,11 @@ func _geste(g: Foule.Gens, a: String, dt: float) -> void: ## joue un geste, depu
 	else: g.ph = fposmod(g.ph + dt / (float(GESTES[a][2]) if GESTES.has(a) else 8.0), 1.0)
 func _marche(g: Foule.Gens, vers: Vector3, v: float, dt: float) -> bool: ## va vers un point ; vrai à l'arrivée
 	var w := vers - g.p; w.y = 0.0; var l := w.length(); if l < 0.25: return true
-	var c := atan2(-w.x, -w.z); g.cap = rotate_toward(g.cap, c, 5.0 * dt); v *= clampf(cos(g.cap - c), 0.12, 1.0) * clampf(l / 0.7, 0.45, 1.0); g.p += Vector3(-sin(g.cap), 0, -cos(g.cap)) * minf(v * dt, l); g.an = "course" if v > 2.5 else "marche"; g.ph = fposmod(g.ph + v * dt / (1.45 if v <= 2.5 else 2.7), 1.0); _pied(g, dt); return false
+	var c := F.voie(g, atan2(-w.x, -w.z), minf(l, 1.7), dt); g.cap = rotate_toward(g.cap, c, 5.0 * dt); v *= clampf(cos(g.cap - c), 0.12, 1.0) * clampf(l / 0.7, 0.45, 1.0) * F.frein(g); g.p += Vector3(-sin(g.cap), 0, -cos(g.cap)) * minf(v * dt, l); g.an = "course" if v > 2.5 else "marche"; g.ph = fposmod(g.ph + v * dt / (1.45 if v <= 2.5 else 2.7), 1.0); _pied(g, dt); return false
 func _pied(g: Foule.Gens, dt: float) -> void: ## garde les pieds sur le sol réel
 	g.vis -= dt; if g.vis < 0.0: g.vis = 0.12; var s := F._sol(g.p); g.sy = s.y if s != Vector3.INF and absf(s.y - g.p.y) < 0.8 else g.p.y
 	g.p.y = lerpf(g.p.y, g.sy, 1.0 - exp(-dt * 14.0))
+func entre(a: Vector3, b: Vector3) -> bool: return F.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a + Vector3.UP, b + Vector3.UP, 1)).is_empty() # rien entre eux
 func _libre(p: Vector3, d: Vector3, l: float) -> bool: return F.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP, p + Vector3.UP + d * l, 1)).is_empty()
 
 # --- une voiture arrive ---
@@ -83,7 +101,7 @@ func accident(p: Vector3, f: float, a: Trafic.Auto) -> void:
 	for i in inc: if i.p.distance_to(p) < 16.0 and i.t < 50.0: i.f = maxf(i.f, f); i.a = i.a if i.a else a; if i.a == a: _descend(i); return
 	var i := Inc.new(); i.p = p; i.f = f; i.a = a; inc.append(i); if inc.size() > 3: inc.pop_front()
 	for g in F.gens:
-		var d := g.p.distance_to(p); if d > 42.0 or g.et in [Foule.SAUTE, Foule.TRAVERSE] or (g.re and g.re.k != FIXE) or F.rng.randf() > (1.0 if d < 14.0 else 0.8 if d < 26.0 else 0.4): continue
+		var d := g.p.distance_to(p); if d > 42.0 or g.et in [Foule.SAUTE, Foule.TRAVERSE] or (g.acte and g.acte.k in [Rue.BANC, Rue.JONGLE]) or (g.re and g.re.k != FIXE) or F.rng.randf() > (1.0 if d < 14.0 else 0.8 if d < 26.0 else 0.4): continue
 		var reste := d < 30.0 and i.n < (9 if World.hq else 4) and F.rng.randf() < 0.7 and f > 4.0; var e := _prend(g, TEMOIN if reste else FIXE, F.rng.randf_range(16.0, 38.0) if reste else F.rng.randf_range(2.0, 5.5), p); e.inc = i; e.retard = F.rng.randf_range(0.15, 0.9) + d * 0.012; e.an = "bouche" if F.rng.randf() < 0.3 and f > 6.0 else "attente"
 		if reste:
 			e.ph = -1; i.n += 1; e.v = g.v * F.rng.randf_range(0.95, 1.35)

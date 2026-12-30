@@ -2,6 +2,20 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 30/12/2026 : rue vivante, hitbox, ombres, style « Grand prix » (demande de Livio)
+
+- **Passants** : ils contournent murs, meubles et gens au lieu de marcher droit dessus. Ils s'assoient sur les bancs (1 375 repérés), regardent les vitrines, s'adossent pour téléphoner, se saluent et discutent, se prennent en photo, font un jogging. Un jongleur fait son numéro sur certaines places, avec un public ; des passants s'arrêtent pour regarder.
+- **Hitbox** : bancs, tables, poteaux, jardinières… sont solides (115 000 boîtes). La coque des voitures suit le capot, le toit et le coffre. À pied, Rato ne traverse plus les gens : ils se retournent et s'effacent.
+- **Ombres** : les passants ont une ombre sur téléphone, et au loin sur PC.
+- **Interface** : style « Grand prix » partout, écran de chargement animé, écran-titre où la voiture roule. Plus aucune musique ni radio.
+- **Fait** : `rue.gd`, `chargement.gd`, `ombre_gens.gdshader`, `foule.gd`, `humains.gd`, `sol.gd`, `vehicule.gd`, `ui.gd`, `menu.gd`, `hud.gd`, `tools/world/mobilier.py` et `bancs.py`.
+- **Mesuré** : en centre-ville, personne dans un obstacle ni à travers un mur sur 144 passants (avant, sur trois lieux : 27 et 12 sur 541). Des passants se frôlent encore de trop près : 28 sur 144, contre 169 sur 541.
+- **Vérifié** : 21 courses finies ; `route`, `air`, `eau`, `bosse`, `chocs` ; menus, course et résultats en photo sur PC et en rendu téléphone ; ombres à quatre heures du jour.
+- **Fluidité en ville** : 66 images/s sur PC, 125 en rendu téléphone sur ce PC, avec toujours des arrêts d'une demi-seconde qui viennent du PC. Les passants coûtent 1,1 ms par image au lieu de 0,9.
+- **Reste** : une falaise du domaine skiable (760, −2012) se traverse à sa base ; au loin, les voitures de circulation n'ont pas de collision ; sur téléphone, le nom du lieu touche le titre dans la page Courses.
+- **Zone Monde** : relancer `mobilier.py` après chaque nouvelle carte. `foule.gd` change aussi dans `agrandir-regions` : à réunir à la main.
+- **Nouveaux essais** : `tools/jeux/rue_{vie,banc,jongleur,murs}.json`, `course_clics.json`, `profils.json`.
+
 ## 30/12/2026 : passants réalistes (demande de Livio)
 
 - **Pour le joueur** : 20 personnes différentes (10 en rendu téléphone), avec de vrais visages, cheveux et vêtements, remplacent les 5 anciennes silhouettes. On les voit sur les trottoirs, au volant et au bord des courses. Beaucoup changent de couleur de haut, pour éviter les sosies.

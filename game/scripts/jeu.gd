@@ -56,7 +56,7 @@ func appliquer_reglages() -> void: ## réglages choisis par le joueur
 	if int(r.qualite) != (q.niv if not q.auto else -1): q.appliquer(int(r.qualite))
 	q.ips = bool(r.get("ips", false)); cam.k_sec = float(r.secousses); trafic.cible_n = int(q.trafic() * float(r.trafic)); Conduite.pilotage = int(r.get("pilotage", 2 if float(r.aide) < 0.25 else 1)); if veh: veh.aide = Conduite.AIDE_CONTRE[Conduite.pilotage]
 	Conduite.actives = bool(r.get("vibrations", true))
-	AudioServer.set_bus_volume_linear(0, maxf(float(r.volume), 0.0001)); var mu := AudioServer.get_bus_index("Musique"); if mu > 0: AudioServer.set_bus_volume_linear(mu, maxf(float(r.musique) * 1.1, 0.0001))
+	AudioServer.set_bus_volume_linear(0, maxf(float(r.volume), 0.0001))
 func pos() -> Vector3: return veh.global_position if is_instance_valid(veh) else joueur.global_position
 static func cap_de(v: Node3D) -> float: var f := -v.global_basis.z; return atan2(-f.x, -f.z)
 func cap() -> float: return cap_de(veh) if is_instance_valid(veh) else joueur.cap
@@ -120,7 +120,7 @@ func monter(v: Vehicule, doux := false) -> void: ## doux : après l'animation, l
 	if emb and emb.actif(): emb.oublier()
 	if doux and cam.mode != 2: cam.enchainer(0.70); cam.yaw = 0.0; cam.pit = 0.0
 	if is_instance_valid(veh): veh.joueur = false
-	if not v.has_meta("senti"): v.set_meta("senti", true); v.choc.connect(_senti.bind(v)); v.crevaison.connect(func() -> void: if v == veh: hud.annonce("Pneu crevé", "Arrête-toi pour changer la roue", "pneu", UI.ORANGE, 4.5); Sons.son("petarade2", 0.5)); v.en_feu.connect(func() -> void: if v == veh: hud.annonce("Moteur en feu", "Descends, ou bouton ↻ pour réparer" if Cmd.tactile else "E pour descendre · R pour réparer", "info", UI.ORANGE, 5.0)); v.culbute.connect(func() -> void: if v == veh: cam.secouer(0.5); ralentir()); v.roue_perdue.connect(func() -> void: if v == veh: hud.annonce("Roue arrachée", "Bouton ↻ pour réparer" if Cmd.tactile else "R pour réparer", "info", UI.ORANGE)); v.atterri.connect(func(q: float) -> void: _choc_ressenti(v, q * 0.8)); v.avarie.connect(func(n: String, q: String) -> void: if v == veh: hud.annonce(n, q, ICO.get(v.genre, "info"), UI.BLEU if n == "Amarré" else UI.ORANGE, 4.0)); v.chute_moto.connect(func(s: String) -> void: if v == veh: ejecte(v, s)); v.figure.connect(func(n: String, q: String) -> void: if v == veh and courses.etat == "": hud.annonce(n, q, "moto", UI.BLEU, 2.2))
+	if not v.has_meta("senti"): v.set_meta("senti", true); v.choc.connect(_senti.bind(v)); v.crevaison.connect(func() -> void: if v == veh: hud.annonce("Pneu crevé", "Arrête-toi pour changer la roue", "pneu", UI.ORANGE, 4.5); Sons.son("petarade2", 0.5)); v.en_feu.connect(func() -> void: if v == veh: hud.annonce("Moteur en feu", "Descends, ou bouton ↻ pour réparer" if Cmd.tactile else "E pour descendre · R pour réparer", "info", UI.ORANGE, 5.0)); v.culbute.connect(func() -> void: if v == veh: cam.secouer(0.5); ralentir()); v.roue_perdue.connect(func() -> void: if v == veh: hud.annonce("Roue arrachée", "Bouton ↻ pour réparer" if Cmd.tactile else "R pour réparer", "info", UI.ORANGE)); v.atterri.connect(func(q: float) -> void: _choc_ressenti(v, q * 0.8)); v.avarie.connect(func(n: String, q: String) -> void: if v == veh: hud.annonce(n, q, ICO.get(v.genre, "info"), UI.ACCENT if n == "Amarré" else UI.ORANGE, 4.0)); v.chute_moto.connect(func(s: String) -> void: if v == veh: ejecte(v, s)); v.figure.connect(func(n: String, q: String) -> void: if v == veh and courses.etat == "": hud.annonce(n, q, "moto", UI.ACCENT, 2.2))
 	if joueur.visible: mode_pied = cam.mode
 	Entretien.lire(v)
 	if v.has_meta("auto"): trafic.prendre(v)
@@ -289,7 +289,7 @@ func _process(dt: float) -> void:
 	if veh:
 		Conduite.vibrer(veh, dt); _dedans(cam.mode == 2 and not emb.geste() and (veh.d.has("volant") or veh.d.has("main") or veh.eng != null)); _mains(veh); auv.maj(veh, cond, dt); cond.maj(dt); _yeux(dt); cond.visible = (cam.mode != 2 or dedans) and not emb.geste(); var nu: bool = main.atmos.nightf > 0.25 or main.atmos.rain > 0.45 or (veh.genre == "sousmarin" and veh.global_position.y < -16.0); var on := nu if phares_m < 0 else phares_m == 1; veh.m.feu = move_toward(veh.m.feu, 1.0 if on else 0.0, dt * 5.0); effets.phares(veh, maxf(main.atmos.nightf, smoothstep(-14.0, -60.0, veh.global_position.y)), dt)
 		if not piste.actif: Sauve.d.stats.km += veh.linear_velocity.length() * dt * 0.001; Sauve.d.stats.vmax = maxf(Sauve.d.stats.vmax, absf(veh.vit) * 3.6); Sauve.note()
-		if veh.immerge > 2.6 and veh.genre in ["voiture", "quad", "moto", "attelage"]: veh.immerge = 0.0; hud.annonce("Véhicule repêché", "", "ancre", UI.BLEU); replacer()
+		if veh.immerge > 2.6 and veh.genre in ["voiture", "quad", "moto", "attelage"]: veh.immerge = 0.0; hud.annonce("Véhicule repêché", "", "ancre", UI.ACCENT); replacer()
 	elif joueur.nage or effets.ph.visible: effets.torche(joueur.global_position + Vector3.UP * 0.9, -cam.global_basis.z, joueur.nage and joueur.global_position.y < -14.0, dt)
 	if pil.size() > 0: _pilotes(dt)
 	if sort_t > 0.0: # Rato attend de pouvoir descendre ; accélérer annule
