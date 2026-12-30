@@ -40,7 +40,7 @@ func maj(dt: float) -> void:
 	if v != vu: vu = v; alerte = 0; t_gps = 0.0
 	if tache != "": _travail(v, dt)
 	t_gps = maxf(t_gps - dt, 0.0)
-	if jeu.courses.etat == "":
+	if jeu.courses.etat == "" and not jeu.piste.actif:
 		_consommer(v, dt); _salir(v, dt); t_note -= dt
 		if t_note <= 0.0: t_note = 1.0; _garder(v)
 	else: v.moteur_on = true
@@ -85,7 +85,7 @@ func _ici(v: Vehicule) -> String: ## « pompes », « portique » ou rien
 	if absf(x) < 9.5 and absf(z) < 7.5: return "pompes"
 	return "portique" if absf(x - PORTIQUE) < 3.5 and absf(z - float(st.z)) < 3.0 else ""
 func invite(v: Vehicule) -> String: ## phrase proposée au joueur, et geste prêt pour la touche
-	geste = ""; if not roule(v) or jeu.courses.etat != "": return ""
+	geste = ""; if not roule(v) or jeu.courses.etat != "" or jeu.piste.actif: return ""
 	if tache == "plein": geste = "stop"; return "%d %% · Arrêter" % int(v.ess * 100.0)
 	if tache != "": return ""
 	if v.linear_velocity.length() < 1.2 and v.au_sol > 0:

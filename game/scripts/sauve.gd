@@ -64,8 +64,8 @@ static func podiums() -> int: ## places 1 à 3, une par course et par niveau («
 	return (d.gagne as Dictionary).values().filter(func(p: Variant) -> bool: return int(p) >= 1 and int(p) <= 3).size()
 static func perso(id: String) -> Dictionary: ## personnalisation d'un véhicule : c1, c2, metal, matte, nacre, neon, perf...
 	return d.poss.get(id, {})
-static func habiller(v: Node, id: String) -> void: ## applique les couleurs et améliorations enregistrées ; v : Vehicule ou Modele
-	var c := Catalogue.fiche(id); var p := perso(id); var m: Modele = v.m if v is Vehicule else v
+static func habiller(v: Node, id: String, avec := {}) -> void: ## applique les couleurs et améliorations enregistrées ; v : Vehicule ou Modele ; avec : une autre tenue, pour un essai
+	var c := Catalogue.fiche(id); var p := perso(id) if avec.is_empty() else avec; var m: Modele = v.m if v is Vehicule else v
 	m.teinte(Color(String(p.get("c1", c.c1))), Color(String(p.get("c2", c.c2))), p.get("metal", c.metal), p.get("matte", 0.0), p.get("nacre", 0.0)); if p.has("neon"): var n := Color(String(p.neon)); m.regle("neon", n)
 	m.equiper(p)
 	if v is Vehicule: v.regler(p)

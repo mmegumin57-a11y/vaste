@@ -21,6 +21,8 @@ var c_niv := 1
 var c_vid := ""
 var ban := 0
 var onglet := 0
+var suite := {} # atelier à rouvrir après un essai sur piste
+var dernier := {} # dernier achat de l'atelier, annulable jusqu'à la sortie du garage : id, k, v, avant, code, paye, nom
 var retour_ici := [] # position avant la téléportation au garage
 var occupe := false
 var carte: CarteVue
@@ -66,13 +68,25 @@ func _quitter_titre() -> void:
 func entrer_garage(p := "accueil") -> void: ## depuis le monde : fondu, monde en pause, hall
 	if occupe or ouvert and dans: return
 	occupe = true; jeu.occupe = true; jeu.main_au_joueur(false); jeu.souris(false); await fondu(1.0, 0.28)
-	var v: Vehicule = jeu.veh if is_instance_valid(jeu.veh) else null; retour_ici = [jeu.pos(), jeu.cap(), v != null]; jeu.hud.visible = false; get_tree().paused = true; jeu.main.monde(false); G = jeu.hall(); G.ouvrir(); dans = true; ouvert = true; pile.clear(); flou.visible = false; aller(p, false)
+	var re: bool = jeu.piste.actif
+	if re: jeu.piste.finir()
+	else: var v: Vehicule = jeu.veh if is_instance_valid(jeu.veh) else null; retour_ici = [jeu.pos(), jeu.cap(), v != null]; dernier = {}
+	jeu.hud.visible = false; get_tree().paused = true; jeu.main.monde(false); G = jeu.hall(); G.ouvrir(); dans = true; ouvert = true; pile.clear(); flou.visible = false
+	if re and Sauve.d.poss.has(suite.get("sel", "")): _reprendre()
+	else: aller(p, false)
 	for i in 3: await get_tree().process_frame
 	occupe = false; fondu(0.0, 0.45)
 	if not Sauve.alerte.is_empty(): _bulle(Sauve.alerte[0], Sauve.alerte[1], "info", UI.ORANGE, 7.0); Sauve.alerte = []
+func essayer_piste() -> void: ## emmène la pièce choisie sur le circuit, sans la payer ; entrer_garage() ramène exactement ici
+	if occupe or essai.is_empty(): return
+	occupe = true; Sauve.ecrire(); suite = {"sel": sel, "onglet": onglet, "rayon": rayon, "champ": champ, "pile": pile.duplicate(), "essai": essai.merged({"muet": false, "avant": false}, true)}; await fondu(1.0, 0.18); _vide(); G.fermer(); jeu.main.monde(true); get_tree().paused = false; dans = false; ouvert = false; page = ""; jeu.hud.visible = true
+	jeu.piste.lancer(sel, essai); essai = {}; jeu.cam.make_current(); jeu.cam.fixe = false; jeu.cam.coupe = true; jeu.main_au_joueur(true); for i in 6: await get_tree().process_frame
+	occupe = false; fondu(0.0, 0.3)
+func _reprendre() -> void: ## retour d'essai : même page, même pièce prête à acheter
+	sel = suite.sel; onglet = suite.onglet; rayon = suite.rayon; champ = suite.champ; pile = suite.pile; essai = suite.essai; page = "atelier"; _vide(); _p_atelier()
 func sortir_garage(ici := false) -> void: ## vers le monde, au volant du véhicule choisi
 	if occupe: return
-	occupe = true; await fondu(1.0, 0.25); _vide(); G.fermer(); jeu.main.monde(true); jeu.joueur.visible = jeu.veh == null; get_tree().paused = false; dans = false; ouvert = false; page = ""; jeu.hud.visible = true; jeu.occupe = false
+	occupe = true; dernier = {}; await fondu(1.0, 0.25); _vide(); G.fermer(); jeu.main.monde(true); jeu.joueur.visible = jeu.veh == null; get_tree().paused = false; dans = false; ouvert = false; page = ""; jeu.hud.visible = true; jeu.occupe = false
 	var id: String = Sauve.d.actif; var d := place(id); var p: Vector3 = d[0]; var y: float = d[1]
 	var vol := false; if ici and not retour_ici.is_empty(): d = jeu.endroit(id, retour_ici[0], retour_ici[1]); p = d[0]; y = d[1]; vol = d[2]
 	Entretien.au_garage(id); jeu.main.sol.force(p); var nv: Vehicule = jeu.mettre_au_volant(id, p, y)
@@ -146,14 +160,14 @@ func _valeurs(id: String, p: Dictionary, tout := false) -> Array: ## performance
 	if not tout: M.append(["Tout-terrain", "", maxf(float(f.off), 0.04), 0.0, "", 0]); return M
 	M.append(["Freinage", "+%d %%" % roundi((v.frein - 1.0) * 100.0), (v.frein - 1.0) / 0.21, v.frein * 100.0, "%", 0])
 	if not Modele.atelier(id).is_empty(): var a := Vehicule.appui_pieces(p, float(f.off)); M.append(["Appui", "+%d %%" % roundi(a * 100.0), a / 0.18, a * 100.0, "%", 0])
-	if Catalogue.nitro(id) > 0 or int(p.get("turbo", 0)) > 0: M.append(["Recharge de la nitro", "+%d %%" % roundi((v.turbo - 1.0) * 100.0), (v.turbo - 1.0) / 0.66, v.turbo * 100.0, "%", 0])
+	if Catalogue.nitro(id) > 0 or int(p.get("turbo", 0)) > 0: M.append(["Recharge nitro", "+%d %%" % roundi((v.turbo - 1.0) * 100.0), (v.turbo - 1.0) / 0.66, v.turbo * 100.0, "%", 0])
 	return M
 func _mesures(id: String, tout := false, avec := {}) -> Control: ## barres de performances ; avec : réglages essayés, la différence s'affiche en vert ou en rouge
 	var L := UI.colonne(9 if not bas() else 5); var A := _valeurs(id, Sauve.perso(id), tout); var B := A if avec.is_empty() else _valeurs(id, avec, tout)
 	for i in B.size():
 		var q: Array = B[i]; var o: Array = A[i] if i < A.size() and A[i][0] == q[0] else [q[0], "", 0.0, 100.0, q[4], q[5]]; var e: float = q[3] - o[3]; var c := UI.VERT if e > 0.0 else UI.ROUGE; var t := UI.ligne(8, [UI.texte(q[0], 17, 600), UI.pousse()])
-		if absf(e) > 0.004: t.add_child(UI.texte("%s%s" % ["+" if e > 0.0 else "−", String.num(absf(e), q[5])], 17, 700, c))
-		t.add_child(UI.texte(q[1], 17, 500, UI.GRIS)); var g := UI.jauge(minf(q[2], o[2]), UI.BLANC, 268, 6); if q[2] <= 0.0 or o[2] <= 0.0: g.get_child(0).visible = minf(q[2], o[2]) > 0.0
+		var bouge := absf(e) > 0.004; if bouge and o[1] != "": t.add_child(UI.texte(String(o[1]).trim_suffix(" " + String(q[4])) + " →", 17, 500, UI.GRIS)) # avant → après
+		t.add_child(UI.texte(q[1], 17, 700 if bouge else 500, c if bouge else UI.GRIS)); var g := UI.jauge(minf(q[2], o[2]), UI.BLANC, 268, 6); if q[2] <= 0.0 or o[2] <= 0.0: g.get_child(0).visible = minf(q[2], o[2]) > 0.0
 		if absf(e) > 0.004: var d := Panel.new(); d.add_theme_stylebox_override("panel", UI.boite(c, 3)); d.mouse_filter = Control.MOUSE_FILTER_IGNORE; d.anchor_left = clampf(minf(q[2], o[2]), 0.0, 1.0); d.anchor_right = clampf(maxf(q[2], o[2]), 0.0, 1.0); d.anchor_bottom = 1.0; g.add_child(d)
 		L.add_child(UI.colonne(5, [t, g]))
 	return L
@@ -291,7 +305,7 @@ func _p_atelier(neuf := true) -> void: ## à gauche : onglets, une liste courte,
 	if o == "Moteur" and essai.is_empty(): essai = _suivant(champ, p, true)
 	G.montrer(sel); var q2 := {}
 	if rayon == "fins": essai = {}
-	if not essai.is_empty(): q2 = p.duplicate(); q2[essai.k] = essai.v; if not essai.get("muet", false): G.essayer(q2)
+	if not essai.is_empty(): q2 = p.duplicate(); q2[essai.k] = essai.v; if _montree(): G.essayer(q2)
 	var vue_p: String = rayon if rayon != "" else champ; if vue_p == "fins": vue_p = "caisse"
 	if vue_p in ["", "c1", "c2", "finition"]: vue_p = {"Moteur": "moteur", "Roues": "roues", "Carrosserie": "caisse", "Intérieur": "interieur"}.get(o, "atelier")
 	if G.plan.get("n", "") != vue_p: G.cadrer(vue_p); G._sol()
@@ -329,6 +343,7 @@ func _p_atelier(neuf := true) -> void: ## à gauche : onglets, une liste courte,
 		var pris := essai.is_empty(); var b := UI.bouton(("Niveau maximum" if o == "Moteur" and rayon == "" else "Installé") if pris else ("Niveau %d   %s" % [essai.v, UI.nombre(essai.prix)] if essai.code == "" else "Installer   %s" % UI.nombre(essai.prix)), "coche" if pris else "credit", _installer, "verre" if pris else "plein", 58); b.name = "achat"; b.custom_minimum_size.x = l; b.disabled = pris; if pris: b.add_theme_stylebox_override("disabled", UI.marges(UI.boite(Color(0.10, 0.11, 0.14, 0.88), 29), 18, 10)); b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.72)); b.add_theme_color_override("icon_disabled_color", UI.VERT)
 		C.add_child(b)
 	if champ != "" and o != "Moteur": _bande(p, f, l)
+	elif rayon != "fins": _actions(l)
 	_carte_auto(p, q2); if neuf: UI.apparait(C, 0.0)
 func _fins(L: VBoxContainer, l: float) -> void: ## réglages fins : numéro gardé, départ tout prêt, puis un curseur par réglage ; tout s'enregistre en bougeant
 	var p: Dictionary = Sauve.d.poss[sel]; var f: Dictionary = (p.get("fin", {}) as Dictionary).duplicate(); var pt := bas(); var t := _rang("Réglages fins", false, retour); t.icon = UI.region("retour"); t.expand_icon = true; t.add_theme_constant_override("icon_max_width", 22); t.add_theme_constant_override("h_separation", 10); t.add_theme_font_override("font", UI.police(800)); t.set_meta("n", "retour_liste"); L.add_child(t)
@@ -369,10 +384,24 @@ func _liste_pieces(L: VBoxContainer, q: Array, p: Dictionary) -> String: ## une 
 			if acquis: essai = {}; _regle(k, N[i - 1][0] if i > 0 else null); return
 			essai = {"k": k, "v": N[i - 1][0], "nom": "%s %s" % [q[1], nom if nom.length() < 3 else nom.to_lower()], "prix": prix, "code": code}; _rafraichir(), ["@coche"] if i == act else (["Acquis"] if acquis else [UI.nombre(prix), "@credit"])))
 	return q[2]
+func _montree() -> bool: return not essai.get("muet", false) and not essai.get("avant", false) ## la voiture porte la pièce essayée
+func _actions(l: float) -> void: ## en bas : comparer avant et après, essayer sur piste, annuler le dernier achat
+	var L := UI.ligne(8); var h := 46.0 if bas() else 54.0
+	if not essai.is_empty():
+		L.add_child(UI.segments(["Avant", "Après"], int(_montree()), func(i: int) -> void: essai["muet"] = false; essai["avant"] = i == 0; _rafraichir(), h - 8.0))
+		var b := UI.bouton("Essayer sur piste", "drapeau", essayer_piste, "verre", h); b.name = "piste"; L.add_child(b)
+	if dernier.get("id", "") == sel: var b := UI.bouton("Annuler l’achat", "reset", _annuler, "verre", h); b.name = "annuler"; L.add_child(b)
+	if L.get_child_count() == 0: L.free(); return
+	R.add_child(L); UI.ancre(L, Control.PRESET_CENTER_BOTTOM, (l + 30.0 - (0.0 if bas() else 300.0)) * 0.5, -26)
+func _annuler() -> void: ## rend la pièce et les crédits du dernier achat, une seule fois
+	if occupe or dernier.is_empty(): return
+	var q := dernier; dernier = {}; if not Sauve.d.poss.has(q.id): return
+	var p: Dictionary = Sauve.d.poss[q.id]; Sauve.gagner(q.paye); if q.code != "" and p.has("achats"): (p.achats as Array).erase(q.code)
+	essai = {}; Sons.son("credit", 0.6); _bulle("Achat annulé", "%s, %s crédits rendus" % [q.nom, UI.nombre(q.paye)], "reset", UI.BLEU, 2.2); sel = q.id; _regle(q.k, q.avant if _pose(p, q.k, q.v) else p.get(q.k)) # une autre pièce remise entre-temps reste en place
 func _installer() -> void:
 	if essai.is_empty(): return
 	if not Sauve.payer(essai.prix): _bulle("Pas assez de crédits", "Il manque %s" % UI.nombre(essai.prix - int(Sauve.d.credits)), "credit", UI.ORANGE); Sons.son("refus", 0.6); return
-	var p: Dictionary = Sauve.d.poss[sel]
+	var p: Dictionary = Sauve.d.poss[sel]; dernier = {"id": sel, "k": essai.k, "v": essai.v, "avant": p.get(essai.k), "code": essai.code, "paye": 0 if Sauve.d.infini else int(essai.prix), "nom": essai.nom}
 	if essai.code != "": if not p.has("achats"): p["achats"] = []
 	if essai.code != "": p.achats.append(essai.code)
 	var k: String = essai.k; var v: Variant = essai.v; essai = {}; Sons.son("credit", 0.7); _bulle("Installé", "", "coche", UI.VERT, 1.2); _regle(k, v)
@@ -535,7 +564,7 @@ func _trace(c: Control, T: Dictionary) -> void: ## dessin du tracé
 	c.draw_polyline(L, Color(0, 0, 0, 0.35), 9.0, true); c.draw_polyline(L, UI.BLANC, 4.5, true); c.draw_circle(L[0], 8.0, UI.VERT, true, -1.0, true); if not T.b: c.draw_circle(L[-1], 8.0, UI.ROUGE, true, -1.0, true)
 func courir(i: String, n: int, v: String) -> void: ## lance une course depuis n'importe quel menu
 	if occupe: return
-	occupe = true; await fondu(1.0, 0.25); _vide(); if dans: G.fermer(); jeu.main.monde(true); jeu.cam.make_current()
+	occupe = true; dernier = {}; await fondu(1.0, 0.25); _vide(); if dans: G.fermer(); jeu.main.monde(true); jeu.cam.make_current()
 	flou.visible = false; dans = false; ouvert = false; page = ""; jeu.joueur.visible = false; get_tree().paused = false; jeu.hud.visible = true; jeu.courses.hud.visible = true; occupe = false; jeu.hud.voile.color.a = 1.0; jeu.courses.lancer(i, n, v, true); await get_tree().create_timer(0.2).timeout; voile.color.a = 0.0
 
 # --- carte ---
@@ -607,20 +636,22 @@ func _p_reglages() -> void:
 
 var soldes: Array = [] # crédits et éclats affichés en haut
 func _admin(o: bool) -> void:
-	Sauve.admin(o); sel = ""
+	Sauve.admin(o); sel = ""; dernier = {}
 	if dans: G.montrer(String(Sauve.d.actif)); G._collection()
 
 func _effacer() -> void:
-	Sauve.remise_a_zero(); sel = ""; pile.clear()
+	Sauve.remise_a_zero(); sel = ""; dernier = {}; suite = {}; pile.clear()
 	if dans: G.ouvrir(); aller("accueil", false)
 	else: fermer(); entrer_garage()
 
 # --- pause ---
 func _p_pause() -> void:
 	var c := UI.colonne(12); c.custom_minimum_size.x = 340; var course: bool = jeu.courses.etat != ""; c.add_child(UI.ombre(UI.texte("Pause", 52, 800))); c.add_child(UI.ombre(UI.texte(Courses.C[jeu.courses.id].nom if course else " · ".join(Lieux.ou(jeu.pos()).filter(func(q: String) -> bool: return q != "")), 20, 500, Color(1, 1, 1, 0.75)))); c.add_child(UI.vide(0, 10)); var L: Array = [["Reprendre", "lecture", fermer, "plein"]]
-	if course: L.append_array([["Recommencer", "reset", func() -> void: fermer(); jeu.courses.recommencer(), "verre"], ["Abandonner", "sortir", func() -> void: fermer(); jeu.courses.quitter(), "verre"]])
+	if jeu.piste.actif: L.append_array([["Retour au garage", "garage", func() -> void: _vers_garage(), "verre"], ["Revenir au départ", "reset", func() -> void: fermer(); jeu.replacer(), "verre"]])
+	elif course: L.append_array([["Recommencer", "reset", func() -> void: fermer(); jeu.courses.recommencer(), "verre"], ["Abandonner", "sortir", func() -> void: fermer(); jeu.courses.quitter(), "verre"]])
 	else: L.append_array([["Garage", "garage", func() -> void: _vers_garage(), "verre"], ["Courses", "drapeau", func() -> void: aller("courses"), "verre"], ["Carte", "carte", func() -> void: aller("carte"), "verre"]])
-	L.append(["Statistiques", "trophee", func() -> void: aller("stats"), "verre"]); L.append(["Réglages", "reglages", func() -> void: aller("reglages"), "verre"]); if not Cmd.tactile: L.append(["Quitter le jeu", "fermer", func() -> void: Sauve.ecrire(); get_tree().quit(), "verre"])
+	if not jeu.piste.actif: L.append(["Statistiques", "trophee", func() -> void: aller("stats"), "verre"])
+	L.append(["Réglages", "reglages", func() -> void: aller("reglages"), "verre"]); if not Cmd.tactile: L.append(["Quitter le jeu", "fermer", func() -> void: Sauve.ecrire(); get_tree().quit(), "verre"])
 	for q: Array in L: var b := UI.bouton(q[0], q[1], q[2], q[3], 58 if not bas() else 50); c.add_child(b)
 	R.add_child(c); UI.ancre(c, Control.PRESET_CENTER_LEFT, 70, 0); UI.apparait(c, 0.0); _monnaies()
 func _vers_garage() -> void: fermer(); entrer_garage()
