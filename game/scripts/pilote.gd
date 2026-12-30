@@ -28,22 +28,39 @@ var sol: Sol
 var rattrapages := 0
 var elan := 0.0 # temps depuis le départ : chacun garde d'abord son couloir
 var fant := 0.0 # fantôme : traverse les autres voitures juste après une remise en piste
-static func course(ve: Vehicule, T: Dictionary, niv := 0.9) -> Pilote: ## T : tracé préparé (points tous les 4 m, couloir)
-	var p := Pilote.new(); p.v = ve; p.P = T.P; p.W = T.W; p.E = T.E; p.boucle = T.b; p.niveau = niv; p._profil(); ve.add_child(p); return p
+# --- caractère ---
+const STYLES := { # freine : force du freinage ; virage : adhérence utilisée ; marge : place laissée aux autres (m) ; suit : distance derrière (m) ; ose : envie de doubler ; aspi : profite de l'aspiration ; defend : ferme la porte ; bourde : se rate sous la pression ; pluie : à l'aise sur le mouillé
+	"regulier": {nom = "Régulier", freine = 1.0, virage = 1.0, marge = 0.15, suit = 1.2, ose = 1.0, aspi = 0.8, defend = 0.0, bourde = 0.0, pluie = 1.0, depart = 0.20},
+	"fonceur": {nom = "Fonceur", freine = 1.09, virage = 0.995, marge = 0.0, suit = 0.7, ose = 1.7, aspi = 0.9, defend = 0.3, bourde = 1.0, pluie = 0.975, depart = 0.08},
+	"prudent": {nom = "Prudent", freine = 0.90, virage = 1.01, marge = 0.45, suit = 3.0, ose = 0.6, aspi = 0.6, defend = 0.0, bourde = 0.0, pluie = 1.03, depart = 0.34},
+	"malin": {nom = "Malin", freine = 0.98, virage = 1.005, marge = 0.15, suit = 0.9, ose = 1.3, aspi = 1.4, defend = 0.4, bourde = 0.15, pluie = 1.01, depart = 0.16},
+	"coriace": {nom = "Coriace", freine = 1.03, virage = 0.995, marge = 0.05, suit = 1.0, ose = 0.9, aspi = 0.8, defend = 1.0, bourde = 0.3, pluie = 1.0, depart = 0.18},
+}
+const QUI := {"Nova": "malin", "Ilyas": "regulier", "Mei": "prudent", "Koval": "fonceur", "Adèle": "regulier", "Rocco": "fonceur", "Sato": "malin", "Inès": "coriace", "Bram": "coriace", "Lupe": "malin", "Oskar": "prudent", "Yara": "fonceur", "Django": "fonceur", "Freya": "coriace", "Tariq": "regulier", "Colette": "prudent"} # chacun garde son caractère d'une course à l'autre
+var st: Dictionary = STYLES.regulier
+static func course(ve: Vehicule, T: Dictionary, niv := 0.9, qui := "") -> Pilote: ## T : tracé préparé (points tous les 4 m, couloir)
+	var p := Pilote.new(); p.v = ve; p.P = T.P; p.W = T.W; p.E = T.E; p.boucle = T.b; p.niveau = niv; p.st = STYLES[QUI.get(qui, "regulier")]; p._profil(); ve.add_child(p); return p
 static func neuf(ve: Vehicule, pts: PackedVector3Array, b := false, niv := 0.9) -> Pilote:
 	var p := Pilote.new(); p.v = ve; p.P = Reseau.lisse(pts, 4.0, b); p.boucle = b; p.niveau = niv; p._profil(); ve.add_child(p); p.i = Reseau.proche(p.P, ve.global_position) if ve.is_inside_tree() else 0; return p
 var mu_ := 1.0; var hum_ := 0.0 # humidité du sol pour laquelle l'allure a été calculée
 var ray := PackedFloat32Array() # rayon de chaque virage
 func _ready() -> void: if v and "--course" in " ".join(OS.get_cmdline_user_args()): v.choc.connect(func(f: float, q: Vector3) -> void: if f > 4.0: var a := P[_k(i)]; var d := (P[_k(i + 1)] - a).normalized(); var g := q - a; journal.append([_k(i), int(v.vit * 3.6), "choc %.0f" % f, v.id, "av%.1f lat%.1f h%.1f auto%.1f" % [g.dot(d), g.dot(d.cross(Vector3.UP).normalized()) + (E[_k(i)] if not E.is_empty() else 0.0), g.y - d.y * g.dot(d), (v.global_position - a).dot(d.cross(Vector3.UP).normalized()) + (E[_k(i)] if not E.is_empty() else 0.0)]]))
 func _profil() -> void: ## vitesse possible en chaque point : adhérence en virage, puis freinage à l'avance (ellipse d'adhérence)
-	var n := P.size(); prof.resize(n); vir.resize(n); ray.resize(n); hum_ = Sols.hum; var A := PackedFloat32Array(); A.resize(n); var terrestre := v.genre in ["voiture", "quad", "moto"]; var mu: float = v.c.grip * niveau * (0.88 if v.genre == "moto" else 1.0); mu_ = mu; rentre = 0.26 if v.genre == "moto" else clampf((float(v.d.get("la", 1.9)) * 0.5 - 0.85) / 3.4 + 0.05, 0.05, 0.3)
+	var n := P.size(); prof.resize(n); vir.resize(n); ray.resize(n); hum_ = Sols.hum; var A := PackedFloat32Array(); A.resize(n); var terrestre := v.genre in ["voiture", "quad", "moto"]; var mu: float = v.c.grip * niveau * st.virage * lerpf(1.0, st.pluie, clampf(Sols.hum * 1.5, 0.0, 1.0)) * (0.88 if v.genre == "moto" else 1.0); mu_ = mu; rentre = 0.26 if v.genre == "moto" else clampf((float(v.d.get("la", 1.9)) * 0.5 - 0.85) / 3.4 + 0.05, 0.05, 0.3)
 	for k in n:
 		var a := P[_k(k - 3)]; var b := P[k]; var c := P[_k(k + 3)]; var u := Vector2(b.x - a.x, b.z - a.z); var w := Vector2(c.x - b.x, c.z - b.z); var an := absf(u.angle_to(w)); var r := u.length() / maxf(an, 0.0004); A[k] = mu; ray[k] = r
 		if terrestre and not Sols._p.is_empty(): Sols.lire(b, b.y > World.height(b.x, b.z) + 1.2, v.c.off); A[k] = mu * Sols.mu * (1.0 - 0.18 * Sols.flaque) * (1.0 - 0.20 * Sols.mou) # sol mou : la voiture élargit, il faut de la marge
 		vir[k] = sqrt(A[k] * 9.81 * r); prof[k] = minf(vir[k], v.vtop * 1.2)
 	for tours in 2:
 		for k in range(n - 1, -1, -1):
-			var s := prof[_k(k + 1)] if k + 1 < n or boucle else (999.0 if not boucle else 0.0); var q := minf(s / vir[k], 1.0); prof[k] = minf(prof[k], sqrt(s * s + 2.0 * maxf(A[k] * 7.4 - 9.81 * clampf((P[k].y - P[_k(k + 1)].y) * 0.25, 0.0, 0.3) * clampf((mu - A[k]) / mu * 3.0, 0.0, 1.0), 1.2) * 4.0 * sqrt(maxf(1.0 - q * q * q * q, 0.05))))
+			var s := prof[_k(k + 1)] if k + 1 < n or boucle else (999.0 if not boucle else 0.0); var q := minf(s / vir[k], 1.0); prof[k] = minf(prof[k], sqrt(s * s + 2.0 * maxf(A[k] * 7.4 * st.freine - 9.81 * clampf((P[k].y - P[_k(k + 1)].y) * 0.25, 0.0, 0.3) * clampf((mu - A[k]) / mu * 3.0, 0.0, 1.0), 1.2) * 4.0 * sqrt(maxf(1.0 - q * q * q * q, 0.05))))
+	prof_c = PackedFloat32Array(); if W.is_empty() or not terrestre: return
+	prof_c.resize(n); for k in n: # de front, chacun garde sa file : virage pris moins large, donc moins vite
+		var a := _file(k - 3); var b := _file(k); var c := _file(k + 3); var u := Vector2(b.x - a.x, b.z - a.z); var w := Vector2(c.x - b.x, c.z - b.z); prof_c[k] = minf(sqrt(A[k] * 9.81 * maxf(u.length() / maxf(absf(u.angle_to(w)), 0.0004) - W[k] * 0.5, 4.0)), prof[k])
+	for tours in 2: for k in range(n - 1, -1, -1): var s := prof_c[_k(k + 1)]; if boucle or k + 1 < n: prof_c[k] = minf(prof_c[k], sqrt(s * s + 2.0 * maxf(A[k] * 5.6 * st.freine, 1.2) * 4.0))
+var prof_c := PackedFloat32Array()
+var glis := 0.0 # écart entre la file voulue et la position réelle : la voiture vise d'autant plus à l'intérieur
+func _file(k: int) -> Vector3: return pt(k, -E[_k(k)]) # milieu de la route
 func _k(k: int) -> int: return posmod(k, P.size()) if boucle else clampi(k, 0, P.size() - 1)
 func pt(k: int, e := 0.0) -> Vector3:
 	var a := P[_k(k)]; if e == 0.0: return a
@@ -58,7 +75,7 @@ func _physics_process(dt: float) -> void:
 		var a := P[_k(i)]; var b := P[_k(i + 1)]; if (p - b).dot(b - a) > 0.0: i += 1; if boucle and i >= n: i -= n; tour += 1
 		else: break
 	if not boucle and i >= n - 3: fini = true
-	elan += dt; ecart_c = move_toward(ecart_c, ecart, dt * lerpf(0.5, 2.2, smoothstep(3.0, 8.0, elan)))
+	elan += dt; _ecarts(dt)
 	if fant > 0.0: _fantome(dt)
 	var mo := v.genre == "moto"; var rm := 99.0; for j in 5: rm = minf(rm, ray[_k(i + j)])
 	rm = maxf(rm, 1.0); var a0 := P[_k(i)]; var a1 := P[_k(i + 1)]; var t0 := clampf((p - a0).dot(a1 - a0) / maxf((a1 - a0).length_squared(), 0.01), 0.0, 1.0); var dl := minf(maxf(5.0 + absf(v.vit) * (0.42 if not mo else 0.78), 8.0), sqrt(3.4 * rm) + 1.7) # visée raccourcie dans les épingles pour ne pas couper le virage
@@ -67,6 +84,8 @@ func _physics_process(dt: float) -> void:
 	var smax := minf(0.62, atan(v.emp * v.c.grip * 10.8 / maxf(v.vit * v.vit, 1.0)) + 0.125); v.dir = clampf(an * 1.9 / smax, -1.0, 1.0)
 	if mo and v.vit > 3.0: _moto()
 	var vt := minf(prof[_k(i + 1 + int(v.vit * 0.02))] * mult, vmax); var f := 0.0
+	if ten > 0.0: vt = minf(vt, lerpf(vt, prof_c[_k(i + 1 + int(v.vit * 0.02))] * mult * 0.95, ten))
+	if rate > 0.0: vt *= 0.95
 	vt = minf(vt, _voie(dt, i + t0))
 	if fini: v.gaz = 0.0; v.frein = 1.0 if v.vit > 0.5 else 0.0; v.main = 0.0; return
 	if recule > 0.0: recule -= dt; v.gaz = 0.0; v.frein = 1.0; v.dir = -v.dir; v.main = 0.0; return
@@ -90,23 +109,54 @@ func _voie(dt: float, ici: float) -> float: ## huit fois par seconde : prend le 
 			var e := P[_k(i + z)].distance_squared_to(q)
 			if e < bd: bd = e; b = i + z
 		var t := P[_k(b + 1)] - P[_k(b - 1)]; t.y = 0.0; t = t.normalized(); var r := q - P[_k(b)]; V.append(Vector3((b - ici) * 4.0 + r.dot(t), r.dot(t.cross(Vector3.UP)), o.vit))
-	if V.is_empty(): ecart = couloir; return v_voie
-	var L: float = v.d.l; var large: float = float(v.d.la) * 0.5 + 1.25; var k := _k(i + 2); var g := -4.0; var dr := 4.0; var mieux := couloir; var cm := 1e9
+	cote_a_cote = false; if V.is_empty(): ecart = couloir; return v_voie
+	var L: float = v.d.l; var large: float = float(v.d.la) + 0.55 + st.marge; var k := _k(i + 2); var g := -4.0; var dr := 4.0; var mieux := couloir; var cm := 1e9
+	var ax := P[_k(i + 1)] - P[_k(i - 1)]; ax.y = 0.0; var lm := (v.global_position - P[_k(i)]).dot(ax.normalized().cross(Vector3.UP)) # où je suis vraiment
 	if not W.is_empty(): g = -W[k] - E[k]; dr = W[k] - E[k]
+	if not prof_c.is_empty() and couloir == 0.0: # quelqu'un à ma hauteur : je garde ma file et je lui laisse la sienne, jusqu'à la sortie du virage
+		var lo := -W[k]; var hi := W[k]; var mo := lm + E[_k(i)]
+		for n in V:
+			if absf(n.x) > L + 1.0 + maxf((v.vit - n.z) * signf(n.x), 0.0) * 0.5 or absf(n.y - lm) > large + 1.6 or absf(n.y - lm) < 0.7 and absf(n.x) > L: continue
+			cote_a_cote = true; var na := n.y + E[_k(i)]
+			if na > mo: hi = minf(hi, maxf(minf(na, W[k]) - large, (na + mo - large) * 0.5)); hi = minf(hi, W[k] - large)
+			else: lo = maxf(lo, minf(maxf(na, -W[k]) + large, (na + mo + large) * 0.5)); lo = maxf(lo, large - W[k])
+			if n.x > 0.0 and absf(n.y - lm) < large - 0.35 and n.x > L * 0.45: v_voie = minf(v_voie, maxf(n.z - 0.6 - (1.5 if n.x < L + 0.3 else 0.0), 3.0)) # je n'ai que le nez à côté de lui : je ne force pas le passage
+			if W[k] * 2.0 < large and n.x > 0.0: v_voie = minf(v_voie, maxf(n.z - 2.0, 3.0)) # pas la place à deux : celui de derrière cède
+		if cote_a_cote: file = (lo + hi) * 0.5 if lo > hi else clampf(mo, lo, hi); return v_voie
 	for c: float in COULOIRS + [ecart_c, couloir]:
 		if c < g or c > dr: continue
-		var cout := 0.55 * absf(c - couloir) + 0.75 * absf(c - ecart_c)
+		var cout: float = (0.55 * absf(c - couloir) + 0.75 * absf(c - ecart_c)) / st.ose
 		for n in V:
 			var lat := absf(c - n.y); var dv := maxf(v.vit - n.z, 0.0)
 			if lat < large and absf(n.x) < L + 0.8: cout += 40.0 * (1.0 - lat / large) + 8.0 # côte à côte : ne pas se rabattre
 			elif lat < large and n.x > 0.0 and n.x < L + dv * 2.6 + 9.0: cout += 26.0 * (1.0 - lat / (large + 0.6)) / clampf((n.x - L) / maxf(dv, 1.0), 0.35, 3.0) # plus lent devant
+			elif st.defend > 0.0 and lat > 0.5 and lat < 4.0 and n.x < -L - 1.0 and n.x > -L - 9.0 and n.z > v.vit - 1.0: cout += st.defend * 0.5 * lat # il arrive derrière : je ferme la porte tant qu'il n'est pas à ma hauteur
 		if cout < cm: cm = cout; mieux = c
-	ecart = mieux
-	for n in V: # pas la place de doubler : rester derrière sans toucher
-		if n.x > L * 0.7 and n.x < 34.0 and absf(ecart_c - n.y) < large - 0.35: v_voie = minf(v_voie, maxf(n.z + (n.x - L - 1.2 - v.vit * 0.05) * 1.6, 3.0))
+	ecart = mieux; presse = maxf(presse - 0.08, 0.0)
+	for n in V:
+		if n.x < -L * 0.7 and n.x > -L - 6.0 and absf(n.y - lm) < 2.5: presse += 0.12
+		if n.x > L * 0.7 and n.x < 60.0 and (absf(ecart_c - n.y) < large - 0.35 or absf(lm - n.y) < large - 0.35): # pas la place de doubler : rester derrière sans toucher
+			var li: float = n.x - L - st.suit - v.vit * 0.03; v_voie = minf(v_voie, maxf(n.z + (minf(li * 1.6, sqrt(9.0 * li)) if li > 0.0 else li * 1.6), 3.0))
+	if st.bourde > 0.0 and presse > 6.0 and rate <= 0.0 and v.vit > 18.0 and prof[k] < v.vit + 6.0 and prof[k] < v.vtop * 0.7: # talonné, il élargit et perd un peu de temps
+		presse = 0.0; if randf() < st.bourde * 0.35: rate = 1.6
 	return v_voie
+var presse := 0.0 # temps passé avec quelqu'un dans les roues
+var rate := 0.0 # petite faute en cours
+var cote_a_cote := false
+var file := 0.0; var file_c := 0.0; var ten := 0.0 # file tenue de front, mesurée depuis le milieu de la route
+func _ecarts(dt: float) -> void:
+	rate -= dt
+	if ten > 0.0 and v.genre != "moto": var a := P[_k(i)]; var d := P[_k(i + 1)] - P[_k(i - 1)]; d.y = 0.0; glis = lerpf(glis, clampf(((v.global_position - a).dot(d.normalized().cross(Vector3.UP)) + E[_k(i)] - file_c) * 1.3, -3.0, 3.0), 1.0 - exp(-dt * 8.0))
+	else: glis = 0.0
+	if cote_a_cote:
+		if ten <= 0.0: file_c = ecart_c + E[_k(i)]
+		ten = minf(ten + dt * 4.0, 1.0); file_c = move_toward(file_c, file, dt * 3.0); ecart_c = file_c - E[_k(i)]
+	else: ten = maxf(ten - dt * 1.6, 0.0); ecart_c = move_toward(ecart_c, ecart + (signf(-E[_k(i)]) * 1.3 if rate > 0.0 and not E.is_empty() else 0.0), dt * lerpf(0.5, 2.2, smoothstep(3.0, 8.0, elan)))
+	if v.vit > 24.0 and v.au_sol > 0 and W.size() > 0: # aspiration, comme pour le joueur
+		var a := 0.0; for o: Vehicule in autres: if o != v and is_instance_valid(o) and o.global_position.distance_squared_to(v.global_position) < 2100.0: var q := v.global_transform.affine_inverse() * o.global_position; if q.z < -4.0 and absf(q.x) < 1.9 and absf(q.y) < 2.5: a = maxf(a, 1.0 + (q.z + 4.0) / 42.0 * 0.7)
+		if a > 0.0: v.apply_central_force(-v.global_basis.z * v.mass * 1.2 * st.aspi * a * v.gaz)
 var ie := 0.0 # correction intégrale de l'écart latéral (moto)
-func ptm(k: int) -> Vector3: return pt(k, ecart_c - (E[_k(k)] * rentre if not E.is_empty() else 0.0)) # la moto penchée et les véhicules larges gardent de la marge à la corde
+func ptm(k: int) -> Vector3: return pt(k, (ecart_c if ten <= 0.0 else lerpf(ecart_c, file_c - E[_k(k)] - glis, ten)) - (E[_k(k)] * rentre if not E.is_empty() else 0.0)) # la moto penchée et les véhicules larges gardent de la marge à la corde
 var rentre := 0.05
 func _moto() -> void: ## suit la trajectoire en commandant l'accélération latérale (l'inclinaison)
 	var s := maxf(v.vit, 6.0); var a := ptm(i); var b := ptm(i + 1); var t := b - a; t.y = 0.0; t = t.normalized(); var r := t.cross(Vector3.UP); var ey := (v.global_position - a).dot(r); var lv := v.linear_velocity; var tv := atan2(lv.dot(r), maxf(lv.dot(t), 2.0))
