@@ -638,3 +638,4 @@ Réglages, Partie, « Mode admin » : prête les 43 véhicules. Le couper ne ret
 - **Corrigé au passage** : le lac des Brumes était dessiné en herbe sur l'ancienne carte.
 - **Technique** : `carte_vue.gd` (petite scène 3D à part, `SubViewport`), `carte_*.gdshader`, `assets/world/plan.json` (3 635 volumes) fait par `tools/world/plan_ville.py` à partir de la carte livrée, sans la changer. **À relancer après chaque nouvelle carte.** Un dessin demandé une seule fois (`UPDATE_ONCE`) après une pause peut être sauté : le plein écran redessine en continu.
 - **Mesuré** : 0 à 6 images par seconde de moins sur 86 en ville (dans la marge de mesure).
+- **Vérifié** : 21 courses sur 21, conduite sur route, en l'air, sur l'eau, bosses et chocs, photos sur PC et en rendu téléphone (jamais sur un vrai téléphone).
