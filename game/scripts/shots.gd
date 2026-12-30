@@ -15,7 +15,8 @@ func _run() -> void:
 		var c: Camera3D = main.cam; c.make_current(); c.fov = s.get("fov", 62.0); c.look_at_from_position(p, t); at.tod = s.get("tod", 10.5); at.cover = s.get("cover", 0.4); at.rain = s.get("rain", 0.0); at.storm = s.get("rain", 0.0) * 0.8; c.reset_physics_interpolation()
 		var vw := get_viewport(); var aa: String = s.get("aa", ""); if aa != "": vw.use_taa = aa == "taa"; vw.msaa_3d = Viewport.MSAA_4X if aa == "msaa" else Viewport.MSAA_DISABLED; vw.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if aa.begins_with("fsr") else Viewport.SCALING_3D_MODE_BILINEAR; vw.scaling_3d_scale = float(aa.substr(3)) if aa.begins_with("fsr") else 1.0
 		for h: String in s.get("off", []):
-			if h.begins_with("jeu."): var no: Node = main.jeu.get(h.substr(4)); if no is Node3D: no.visible = false
+			if h.begins_with("jeu."):
+				var no: Node = main.jeu.get(h.substr(4)); if no is Node3D: no.visible = false
 			elif h.begins_with("no:"): _cache(main, h.substr(3))
 			elif h in main: main.get(h).visible = false
 			elif h in at.env: at.env.set(h, false)

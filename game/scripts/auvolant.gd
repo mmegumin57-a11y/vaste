@@ -158,7 +158,9 @@ func _volant(a: Array[Vector3], dt: float) -> void: ## chaque main suit la jante
 		var s := 2.0 * g - 1.0; var dep: float = ang - pris[g] # écart entre la main et sa place de repos
 		if rep[g] < 0.0 and rep[1 - g] < 0.0 and absf(dep) > 0.95 and not q.y: rep[g] = 0.0; de[g] = dep
 		var le := 0.0
-		if rep[g] >= 0.0: rep[g] += dt / 0.24; var u: float = minf(rep[g], 1.0); u = u * u * (3.0 - 2.0 * u); dep = lerpf(de[g], 0.0 - signf(de[g]) * 0.30, u); le = sin(u * PI) * 0.055; if rep[g] >= 1.0: rep[g] = -1.0; pris[g] = ang - dep
+		if rep[g] >= 0.0:
+			rep[g] += dt / 0.24; var u: float = minf(rep[g], 1.0); u = u * u * (3.0 - 2.0 * u); dep = lerpf(de[g], 0.0 - signf(de[g]) * 0.30, u); le = sin(u * PI) * 0.055
+			if rep[g] >= 1.0: rep[g] = -1.0; pris[g] = ang - dep
 		elif absf(ang) < 0.10 and absf(dep) > 0.12 and rep[1 - g] < 0.0: pris[g] = lerpf(pris[g], ang, 1.0 - exp(-dt * 5.0)); dep = ang - pris[g]
 		if g == 1 and une_main > 0.0: dep += une_main * 1.05
 		var th := (a0 if g == 1 else PI - a0) + dep - ang; var u := bord(q, th); var R := Basis(Vector3.BACK, ang); a[g] = _loc(Embarque.v3(q.p) + B * (R * Vector3(u[0].x, u[0].y, le))); var n: String = ["mainG", "mainD"][g]; if c.prises.has(n): c.prises[n] = [B * (R * Vector3(s * u[1].x, s * u[1].y, 0)), float(q.b) / c.scale.x, 1.0 - minf(le / 0.03, 1.0)]

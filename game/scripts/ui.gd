@@ -58,6 +58,7 @@ static func bouton(t: String, i := "", f := Callable(), genre := "verre", h := 5
 	if i != "" and t != "": # icône et texte forment un groupe centré
 		var w := police(700).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(h * 0.37)).x + h * 0.50 + 12.0; b.custom_minimum_size.x = w + 52.0; b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.resized.connect(func() -> void: for k: String in ["normal", "hover", "pressed", "disabled"]: b.get_theme_stylebox(k).content_margin_left = maxf((b.size.x - w) * 0.5, 20.0))
+	b.mouse_entered.connect(func() -> void: if not b.disabled: Sons.son("survol", 0.5))
 	b.pressed.connect(func() -> void: Sons.clic()); if f.is_valid(): b.pressed.connect(f)
 	b.button_down.connect(func() -> void: b.pivot_offset = b.size * 0.5; b.create_tween().tween_property(b, "scale", Vector2.ONE * 0.95, 0.07)); b.button_up.connect(func() -> void: b.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(b, "scale", Vector2.ONE, 0.22)); return b
 static func etoiles(n: int, t := 20.0) -> HBoxContainer:

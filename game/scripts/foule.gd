@@ -323,8 +323,10 @@ func _pas(g: Gens, dt: float) -> void:
 			if g.sd != 0.0 and w.length() > 1.5: w = w.normalized() + w.normalized().cross(Vector3.UP) * g.sd
 			var cw := voie(g, atan2(-w.x, -w.z), minf(w.length(), 1.7), dt); if g.blo > 1.5: g.blo = 0.0; g.f = g.p; g.t = rng.randf_range(0.5, 2.0); return
 			g.cap = lerp_angle(g.cap, cw, 1.0 - exp(-dt * 4.0)); g.an = "marche"; g.vv = move_toward(g.vv, minf(g.v, 1.7) * clampf(cos(g.cap - cw), 0.2, 1.0), dt * 2.6) * frein(g); g.p += Vector3(-sin(g.cap), 0, -cos(g.cap)) * g.vv * dt; g.ph = fposmod(g.ph + g.vv * dt / 1.45, 1.0); g.vis -= dt
-			if g.vis < 0.0: g.vis = 0.15; var s := _sol(g.p); if s != Vector3.INF and absf(s.y - g.p.y) < 0.6: g.h = 0.0; g.p.y = s.y
-			else: g.f = g.p
+			if g.vis < 0.0:
+				g.vis = 0.15; var s := _sol(g.p)
+				if s != Vector3.INF and absf(s.y - g.p.y) < 0.6: g.h = 0.0; g.p.y = s.y
+				else: g.f = g.p
 func _merci(g: Gens) -> String: ## le joueur s'est arrêté pour le laisser passer : un signe de la main
 	if jeu.veh == null or absf(jeu.veh.vit) > 1.0: return "marche"
 	var r: Vector3 = g.p - jeu.veh.global_position; var B: Basis = jeu.veh.global_basis; if r.length_squared() > 170.0 or r.dot(-B.z) < 1.5 or absf(r.dot(B.x)) > 1.3: return "marche"

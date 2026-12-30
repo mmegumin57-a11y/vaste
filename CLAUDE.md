@@ -124,7 +124,7 @@ Repère du monde : x vers l'est, z vers le sud, de −4096 à 4096. Altitudes co
 
 ## Pièges connus
 
-- GDScript : dans `if a: x; y; z` sur une ligne, tout dépend du `if`. `:=` échoue sur une valeur sans type. Un nouveau `class_name` demande un import (`verif.sh` s'en charge).
+- GDScript : dans `if a: x; y; z` sur une ligne, tout dépend du `if`. Un `else` ou un `elif` écrit sous `if a: … if b: …` s'accroche au `if b`, pas au premier : passer à la ligne (ce piège avait rendu le klaxon muet). `:=` échoue sur une valeur sans type. Un nouveau `class_name` demande un import (`verif.sh` s'en charge).
 - Shaders Godot : `E`, `PI` et `TAU` existent déjà. Un `//` au milieu d'une ligne coupe la suite. `PROJECTION_MATRIX[3][3] > 0.5` indique la passe d'ombre du soleil.
 - Shaders : une valeur `out` ou une variable jamais remplie donne un pixel au hasard, que le halo change en éclair blanc. Attention aux paires `if (x < a)` / `if (x > a)` : le cas `x == a` est oublié.
 - La rivière n'est ni dans le lac ni dans la mer pour les outils : `tools/world/v3/riviere.py` dit où elle est.

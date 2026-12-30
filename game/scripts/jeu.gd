@@ -56,7 +56,7 @@ func appliquer_reglages() -> void: ## réglages choisis par le joueur
 	if int(r.qualite) != (q.niv if not q.auto else -1): q.appliquer(int(r.qualite))
 	q.ips = bool(r.get("ips", false)); cam.k_sec = float(r.secousses); trafic.cible_n = int(q.trafic() * float(r.trafic)); Conduite.pilotage = int(r.get("pilotage", 2 if float(r.aide) < 0.25 else 1)); if veh: veh.aide = Conduite.AIDE_CONTRE[Conduite.pilotage]
 	Conduite.actives = bool(r.get("vibrations", true))
-	AudioServer.set_bus_volume_linear(0, maxf(float(r.volume), 0.0001))
+	Sons.reglages(r)
 func pos() -> Vector3: return veh.global_position if is_instance_valid(veh) else joueur.global_position
 static func cap_de(v: Node3D) -> float: var f := -v.global_basis.z; return atan2(-f.x, -f.z)
 func cap() -> float: return cap_de(veh) if is_instance_valid(veh) else joueur.cap
