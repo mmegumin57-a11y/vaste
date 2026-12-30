@@ -83,6 +83,10 @@ func regle(k: String, v: Variant) -> void: ## change un réglage de la carrosser
 	mat.set_shader_parameter(k, v); if mats_.size() > 0: for q: ShaderMaterial in mats_: q.set_shader_parameter(k, v)
 func noircir(o: Vector3, k: float) -> void: ## tôle brûlée autour du moteur
 	regle("foyer", Vector4(o.x, o.y, o.z, k)); if matr: matr.set_shader_parameter("foyer", Vector4.ZERO)
+var phare := Color.WHITE # couleur des phares
+var deco: Deco; var deco_cle := ""; var deco_vif := false # décoration : image en cours, ce qu'elle montre, vrai pendant qu'on la modifie
+func garder_roues() -> void: ## donne aux roues leur propre matière
+	if matr == null: _lisse(); for n in roues: _rhabille(n, matr)
 func teinte(c1: Color, c2 := Color(0.02, 0.02, 0.025), metal := 0.6, matte := 0.0, nacre := 0.0) -> void:
 	regle("peinture", c1); regle("peinture2", c2); regle("metal", metal); regle("mat_", matte); regle("nacre", nacre)
 
@@ -357,7 +361,7 @@ func habillage() -> Array[String]: ## maillages de la cabine détaillée : planc
 	var n := int(perso.get("cpt", 0)); if n > 0 and Vmsh.surface("kc_" + id, "cpt%d" % n) != null: r.append("kc_%s#cpt%d" % [id, n])
 	return r
 func mat_dedans() -> ShaderMaterial: ## matière de la cabine détaillée : ni bosses ni découpes
-	var q: ShaderMaterial = mat.duplicate(); for a: Array in [["nbosses", 0], ["ouvert", 0], ["garde", 0], ["dedans", 1.0], ["fp", 0.0], ["planche", 0.0], ["ote", 0], ["baquet", Vector4.ZERO], ["car_", load("res://assets/ui/car.png")]]: q.set_shader_parameter(a[0], a[1])
+	var q: ShaderMaterial = mat.duplicate(); for a: Array in [["nbosses", 0], ["ouvert", 0], ["garde", 0], ["dedans", 1.0], ["fp", 0.0], ["planche", 0.0], ["ote", 0], ["deco_on", 0], ["baquet", Vector4.ZERO], ["car_", load("res://assets/ui/car.png")]]: q.set_shader_parameter(a[0], a[1])
 	return q
 var vitrine: Node3D
 func cabine(o: bool) -> void: ## garage : montre la cabine détaillée, avec le volant et les compteurs choisis
@@ -390,7 +394,7 @@ func equiper(p: Dictionary) -> void: ## pose les pièces choisies ; p : personna
 	if p.has("cjante") or matr != null: # la couleur des jantes reste sur les roues : ni moteur, ni chromes
 		_lisse().set_shader_parameter("jante", Color(String(p.cjante)) if p.has("cjante") else Color(0.62, 0.63, 0.65))
 		for n in roues: _rhabille(n, matr)
-	_freins(); _accents()
+	_freins(); _accents(); Deco.poser(self, p)
 	vitre.set_shader_parameter("opaque", [0.30, 0.72, 0.97][clampi(int(p.get("vitres", 0)), 0, 2)])
 func _place() -> Vector4: var s: Array = d.siege; return Vector4(absf(s[0]), s[1], s[2], 1.0) ## sièges avant d'origine, cachés quand un autre siège est posé
 static func hauteur(vid: String, p: Dictionary) -> float: ## réglage de la caisse, en mètres : 0 origine, 1 sport, 2 piste ; un tout-terrain monte au lieu de descendre

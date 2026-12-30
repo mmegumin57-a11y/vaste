@@ -49,7 +49,7 @@ Les bugs et le tracé des routes passent en premier : agrandir ou décorer une r
 | C1 | Plus de pièces visibles : moteur, carrosserie, ailerons, jantes, échappement, intérieur | G | fait (voitures) |
 | C2 | Réglages fins : suspension, boîte, répartition des freins, pression des pneus | M |  fait (voitures) |
 | C3 | Comparer avant et après, et essayer une pièce sur piste avant de l'acheter | M | fait, à essayer par Livio |
-| C4 | Peinture : matières, motifs, stickers libres, plaques, néons, klaxon, partage | G | |
+| C4 | Peinture : matières, motifs, stickers libres, plaques, néons, klaxon, partage | G | fait, à essayer par Livio |
 | C5 | Plusieurs garages à acheter, où l'on se promène parmi sa collection | G | |
 | C6 | Épaves cachées dans le monde, à ramener puis à restaurer | M | |
 

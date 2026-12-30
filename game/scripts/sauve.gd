@@ -6,7 +6,7 @@ static var d := {}
 static var sale := false
 static var alerte := [] # [titre, détail] à montrer au joueur si sa partie était illisible
 static func _defaut() -> Dictionary:
-	return {"v": 1, "credits": 30000, "eclats": 1600, "poss": {"mistral": {}}, "actif": "mistral", "rato": {}, "gacha": {"p5": 0, "p4": 0, "sur": false, "n": 0, "histo": []}, "records": {}, "gagne": {}, "vu": {}, "reglages": {"volume": 0.8, "musique": 0.5, "qualite": -1, "sensi": 1.0, "inverse": false, "unite": "km/h", "aide": 1.0, "trafic": 1.0, "secousses": 1.0}, "heure": 10.4, "pos": [], "stats": {"km": 0.0, "vmax": 0.0, "courses": 0, "victoires": 0, "saut": 0.0, "derapage": 0.0}, "cadeau": "", "admin": [], "infini": false}
+	return {"v": 1, "credits": 30000, "eclats": 1600, "poss": {"mistral": {}}, "actif": "mistral", "rato": {}, "gacha": {"p5": 0, "p4": 0, "sur": false, "n": 0, "histo": []}, "records": {}, "gagne": {}, "vu": {}, "reglages": {"volume": 0.8, "musique": 0.5, "qualite": -1, "sensi": 1.0, "inverse": false, "unite": "km/h", "aide": 1.0, "trafic": 1.0, "secousses": 1.0}, "heure": 10.4, "pos": [], "stats": {"km": 0.0, "vmax": 0.0, "courses": 0, "victoires": 0, "saut": 0.0, "derapage": 0.0}, "cadeau": "", "admin": [], "infini": false, "creations": []}
 static func init() -> void:
 	if not d.is_empty(): return
 	d = _defaut()
@@ -67,5 +67,6 @@ static func perso(id: String) -> Dictionary: ## personnalisation d'un véhicule 
 static func habiller(v: Node, id: String, avec := {}) -> void: ## applique les couleurs et améliorations enregistrées ; v : Vehicule ou Modele ; avec : une autre tenue, pour un essai
 	var c := Catalogue.fiche(id); var p := perso(id) if avec.is_empty() else avec; var m: Modele = v.m if v is Vehicule else v
 	m.teinte(Color(String(p.get("c1", c.c1))), Color(String(p.get("c2", c.c2))), p.get("metal", c.metal), p.get("matte", 0.0), p.get("nacre", 0.0)); if p.has("neon"): var n := Color(String(p.neon)); m.regle("neon", n)
+	m.regle("usure", float(p.get("usure", 0.0))); m.phare = Color(String(p.get("phare", "ffffff"))); m.regle("phare_c", m.phare)
 	m.equiper(p)
 	if v is Vehicule: v.regler(p)
