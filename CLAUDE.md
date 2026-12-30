@@ -96,7 +96,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Rato, ses vêtements et ses accessoires | `bash tools/persos/rato.sh` (Blender 5.x, environ 1 min 20), puis `python tools/alleger.py geo` |
 | Gestes de Rato à pied (relevés dans `build/mocap/`) | `python tools/persos/gestes.py build/mocap/g.png` (voir `docs/GESTES.md`) |
 | Échelles vers les toits (après un changement des immeubles) | `tools/echelles.py` (mode d’emploi en tête) |
-| Sons | `cd tools/son && python moteurs.py && python effets.py` (pas de musique dans le jeu, choix de Livio : ne pas relancer `musique.py`), puis les sons enregistrés, toujours en dernier : `python reels.py && python libres.py` (`pip install soundfile`) |
+| Sons | `cd tools/son && python moteurs.py && python effets.py` (pas de musique dans le jeu, choix de Livio : ne pas relancer `musique.py`), puis les sons enregistrés, toujours en dernier : `python reels.py && python libres.py && python matiere.py` (`pip install soundfile`). BigSoundBank, OpenGameArt, Kenney et Freesound interdisent le téléchargement par une IA : demander à la personne de prendre les nouveaux sons elle-même, dans `build/sons_libres` |
 | Données légères et versions à distribuer | `bash tools/exporter.sh pc` ou `iphone` |
 
 Repère du monde : x vers l'est, z vers le sud, de −4096 à 4096. Altitudes codées de −310 à 1290 m. Mer à y = 0, lac à 26, ville à 6, garage en (100, 112, 380).

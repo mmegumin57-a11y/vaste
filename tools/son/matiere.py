@@ -1,4 +1,6 @@
 # Matière des sons : roulement et foule enregistrés (CC0, voir LICENSE_CC0.txt) ; mécanique, portières et interface « Grand prix » calculées.
+# foule_unfa.flac vient de Wikimedia Commons, à ranger dans build/sons_libres. BigSoundBank, OpenGameArt, Kenney et Freesound refusent les assistants IA (robots.txt) :
+# une personne doit y télécharger elle-même les nouveaux sons.
 # python tools/son/matiere.py   À lancer APRÈS effets.py et reels.py (demande : pip install soundfile)
 import os; from base import *; from effets import coup, modes, grains, rng_; import soundfile as sf
 ICI=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','build','sons_libres')
