@@ -296,9 +296,17 @@ func _au_sol(p: Vector3) -> Vector3: ## pose un objet au bord : refusé si le te
 	if p.x > -420.0 and p.x < 1240.0 and p.z > 1760.0 and p.z < 3300.0: p.y = 6.28; return p
 	var h := World.height(p.x, p.z); if absf(h - p.y) > 1.3: return Vector3.INF
 	p.y = h; return p
+func _pieds(p: Vector3) -> Vector3: ## sol réellement visible (dalle, trottoir) sous un spectateur proche
+	var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.9, p + Vector3.DOWN * 0.4, 1)); return r.position if not r.is_empty() and r.normal.y > 0.8 else p
+func _reposer(L: Array) -> void: ## les dalles n'existent pour la physique qu'un instant après leur création : on y repose alors le public
+	for i in 3: await get_tree().physics_frame
+	for m: Variant in L:
+		if not is_instance_valid(m): continue
+		var mm: MultiMesh = m.multimesh
+		for j in mm.instance_count: var x := mm.get_instance_transform(j); var q := _pieds(x.origin); if absf(q.y - x.origin.y) > 0.01: x.origin = q; mm.set_instance_transform(j, x)
 func _public(k0: int) -> void: ## spectateurs derrière les panneaux
 	if id.begins_with("nacre"): return # Grand Prix : le public est dans les tribunes, personne entre la piste et le muret
-	var rng := RandomNumberGenerator.new(); rng.seed = k0 + 7; var F: Foule = jeu.foule; var L := {} # par modèle et par tronçon de piste : on ne dessine que ce qui est devant
+	var rng := RandomNumberGenerator.new(); rng.seed = k0 + 7; var F: Foule = jeu.foule; var poses := []; var L := {} # par modèle et par tronçon de piste : on ne dessine que ce qui est devant
 	var nb := 150 if World.hq else 26; var circuit: bool = id in ["cala", "formule"]
 	for i in nb:
 		var k := k0 + rng.randi_range(-16, 20); if not T.b and k < 1: continue
@@ -310,14 +318,15 @@ func _public(k0: int) -> void: ## spectateurs derrière les panneaux
 		for j in L[i].size():
 			var a: Array = F.rg[L[i][j][1]]; m.set_instance_transform(j, L[i][j][0]); m.set_instance_custom_data(j, Color(a[0], -a[1], rng.randf(), L[i][j][2])); m.set_instance_color(j, Color(0, 1, 0, 0)) # pas de geste précédent
 		var n := MultiMeshInstance3D.new()
-		n.multimesh = m; n.material_override = src.material_override; n.extra_cull_margin = 1.0; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if World.hq else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; decor.add_child(n); public_n += L[i].size()
+		n.multimesh = m; n.material_override = src.material_override; n.extra_cull_margin = 1.0; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if World.hq else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; decor.add_child(n); poses.append(n); public_n += L[i].size()
 	var G := {} # rangs suivants : cartes très légères
 	for i in (460 if World.hq else 210):
 		var k := k0 + rng.randi_range(-30, 46); if not T.b and k < 1: continue
 		var s := 1.0 if rng.randf() < 0.5 else -1.0; var e: float = T.W[posmod(k, int(T.n))] + 1.35 + (6.4 if World.hq else 3.6) + rng.randf() * rng.randf() * 7.0 + (1.6 if circuit or id == "nuit" else 0.0); var q := _au_sol(centre(k) + (pt(k + 1) - pt(k)) * rng.randf() + cote(k) * s * e); if q == Vector3.INF or Reseau.pres(q).get("d", 99.0) < 8.0: continue
 		var g := floori((k - k0 + 30) / 12.0) * 2 + int(s > 0.0); if not G.has(g): G[g] = []
 		(G[g] as Array).append([Transform3D(Basis(Vector3.UP, atan2(-cote(k).x * s, -cote(k).z * s) + PI + rng.randf_range(-0.4, 0.4)).scaled(Vector3.ONE * rng.randf_range(0.93, 1.05)), q), -1])
-	for g: int in G: decor.add_child(Cartes.neuf(G[g], k0 + g, 0.0, 420.0)); public_n += (G[g] as Array).size()
+	for g: int in G: var cg: MultiMeshInstance3D = Cartes.neuf(G[g], k0 + g, 0.0, 420.0); decor.add_child(cg); poses.append(cg); public_n += (G[g] as Array).size()
+	_reposer(poses)
 func _init_fleches() -> void:
 	var q := PlaneMesh.new(); q.size = Vector2(1.7, 2.9); fleches = MultiMesh.new(); fleches.transform_format = MultiMesh.TRANSFORM_3D; fleches.use_custom_data = true; fleches.mesh = q; fleches.instance_count = 34; fleches.visible_instance_count = 0; var n := MultiMeshInstance3D.new(); n.multimesh = fleches; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.layers = 1 << 5; n.custom_aabb = AABB(Vector3(-4500, -200, -4500), Vector3(9000, 1500, 9000)); var m := ShaderMaterial.new(); m.shader = load("res://shaders/trajectoire.gdshader"); m.render_priority = 2; n.material_override = m; decor.add_child(n)
 func _fleches() -> void: ## trajectoire conseillée devant le joueur

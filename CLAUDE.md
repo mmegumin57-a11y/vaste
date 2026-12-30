@@ -89,7 +89,8 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Forme de la lave (après un changement des monuments) | `python tools/lave/lave.py` |
 | Garage (pièce, lumière, logo) | `python tools/blender/atelier_images.py`, puis `atelier_decor.py -- cuire` dans Blender |
 | Voitures de circulation | `tools/vehicles/peaux.py`, puis `lointain.py` |
-| Passants | `tools/persos/perso.py` |
+| Passants (modèles Microsoft Rocketbox, MIT, à télécharger dans `build/rb/src` ; liste : `gens_reels.json`) | `blender -b --python tools/persos/gens_reels.py -- build/rb/src [noms]`, `PYTHONUTF8=1 python tools/persos/gens_images.py build/rb/src [noms]`, puis `PYTHONUTF8=1 python tools/alleger.py geo` |
+| Public lointain des courses (après un changement des passants) | `bash tools/jeu.sh tools/jeux/gens.json`, `python tools/persos/gens_atlas.py`, puis `PYTHONUTF8=1 python tools/alleger.py tex` |
 | Rato, ses vêtements et ses accessoires | `bash tools/persos/rato.sh` (Blender 5.x, environ 1 min 20), puis `python tools/alleger.py geo` |
 | Gestes de Rato à pied (relevés dans `build/mocap/`) | `python tools/persos/gestes.py build/mocap/g.png` (voir `docs/GESTES.md`) |
 | Échelles vers les toits (après un changement des immeubles) | `tools/echelles.py` (mode d’emploi en tête) |

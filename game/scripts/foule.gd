@@ -2,7 +2,7 @@ class_name Foule extends Node3D
 ## Passants : marchent sur les trottoirs, traversent aux feux, discutent en groupe, s'écartent devant les voitures (jamais touchés).
 static var MOD: Array[String] = _modeles()
 static func _modeles() -> Array[String]: ## personnes réalistes (tools/persos/gens_reels.py) ; une sur deux au téléphone
-	var L: Array[String] = ["gf01", "gm12", "gf07", "gm01", "gf21", "gm08", "gf14", "gm04", "gf06", "gm03"]; if World.hq: L.append_array(["gf03", "gm17", "gf09", "gm06", "gf17", "gm14", "gf13", "gm22", "gf05", "gm16"])
+	var L: Array[String] = ["gf01", "gm12", "gf07", "gm01", "gf21", "gm08", "gf14", "gm04", "gf06", "gm03"]; if RenderingServer.get_current_rendering_method() != "gl_compatibility": L.append_array(["gf03", "gm17", "gf09", "gm06", "gf17", "gm14", "gf13", "gm22", "gf05", "gm16"])
 	return L
 const AN := {"marche": [24, 1.0], "course": [20, 1.0], "attente": [40, 2.0], "parle": [40, 2.0], "telephone": [40, 2.0], "acclame": [24, 1.0], "applaudit": [16, 1.0], "banc": [8, 1.0], "saut": [4, 1.0]}
 static var ZONES: Array = [[100, 112.05, 436, 24, 16], [2590, 7.2, 2192, 22, 14], [812, 38.05, 1268, 26, 8], [955, 5.2, 3540, 12, 5], [2262, 98.5, 1206, 26, 9], [-2703, 104, -236, 16, 8], [760, 486, -2012, 22, 14], [2800, 677.4, -2822, 16, 6], [2450, 6.2, 2578, 9, 8], [2460, 7.0, 2320, 16, 9]]

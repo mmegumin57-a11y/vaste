@@ -19,9 +19,21 @@ def masque(nom, corps, tete): # haut du corps, sans la peau ni le pantalon
     dist = lambda S: np.min([np.linalg.norm(L - np.percentile(S, q, axis=0), axis=-1) for q in (25, 50, 75)], 0)
     m = (H > .80) & ~pe & ((H > 1.10) | (dist(h) < dist(b))); return flou(flou(m, 2.2) > .5, 1.0)
 A_ = np.array
+LOGOS = {'gm17': [(533, 509, 574, 531)], 'gm06': [(611, 825, 635, 851)], 'gm16': [(438, 538, 586, 756), (503, 431, 523, 451), (331, 921, 354, 958), (670, 921, 693, 958), (250, 792, 302, 828), (720, 792, 774, 828)]} # aucune marque dans le jeu : le tissu voisin recouvre ces endroits
+def sans_logo(corps, L):
+    a = np.asarray(corps).astype(np.float32).copy()
+    for x0, y0, x1, y1 in L:
+        if L == LOGOS['gm17']: z = a[y0:y1, x0:x1]; e = z.max(-1) - z.min(-1); z[(z.max(-1) > 34) & (e < 45 + z.max(-1) * .12)] = (23, 24, 23); continue # texte blanc sur bande noire : on noircit seulement le texte
+        m = 6; z = a[y0 - m:y1 + m, x0 - m:x1 + m].copy(); t = np.zeros(z.shape[:2], bool); t[m:-m, m:-m] = True; h, w = t.shape; Y, X = np.mgrid[0:h, 0:w].astype(np.float32)
+        g, d, u, b = z[:, :m].mean(1), z[:, -m:].mean(1), z[:m].mean(0), z[-m:].mean(0); fx, fy = (X / (w - 1))[..., None], (Y / (h - 1))[..., None]
+        wx = 1 / (np.minimum(fx, 1 - fx) * w + 1); wy = 1 / (np.minimum(fy, 1 - fy) * h + 1); f = ((g[:, None] * (1 - fx) + d[:, None] * fx) * wx + (u[None] * (1 - fy) + b[None] * fy) * wy) / (wx + wy)
+        if y1 - y0 > 100: s = a[150:150 + h, x0 - m:x1 + m]; f = f + s - np.asarray(Image.fromarray(s.astype(np.uint8)).filter(ImageFilter.GaussianBlur(9)), np.float32) # grande surface : on y remet les plis et la trame du dos
+        z[t] = f[t]; a[y0 - m:y1 + m, x0 - m:x1 + m] = z
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 def un(q):
     av, nom = q; f = lambda k: glob.glob(os.path.join(SRC, av, '*' + k + '.tga')); im = lambda k, m, n: Image.open(f(k)[0]).convert(m).resize((n, n), Image.LANCZOS) if f(k) else Image.new(m, (n, n))
     corps, tete, op = im('body_color', 'RGB', 1024), im('head_color', 'RGB', 512), im('opacity_color', 'RGBA', 512)
+    if nom in LOGOS: corps = sans_logo(corps, LOGOS[nom])
     c = np.asarray(op).astype(np.float32); a = c[..., 3:] / 255; rgb = c[..., :3] * a; k = a.copy() # couleur des cheveux étalée dans le vide, pour des bords sans liseré
     for r in (4, 16, 64, 256): fl = lambda z: np.stack([np.asarray(Image.fromarray(z[..., i]).resize((512 // r,) * 2, Image.BOX).resize((512, 512), Image.BILINEAR)) for i in range(z.shape[-1])], -1); g, w = fl(rgb), fl(k); m = np.clip(1 - k, 0, 1) * (w > .002); rgb = rgb + m * g / np.maximum(w, .002); k = k + m
     op = np.concatenate([np.clip(rgb / np.maximum(k, .01), 0, 255), a * 255], -1).astype(np.uint8)

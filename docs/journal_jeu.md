@@ -2,6 +2,18 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 30/12/2026 : passants réalistes (demande de Livio)
+
+- **Pour le joueur** : 20 personnes différentes (10 en rendu téléphone), avec de vrais visages, cheveux et vêtements, remplacent les 5 anciennes silhouettes. On les voit sur les trottoirs, au volant et au bord des courses. Beaucoup changent de couleur de haut, pour éviter les sosies.
+- **Source** : Microsoft Rocketbox, licence MIT, rangée dans `game/assets/gens/LICENCE.txt`. Les petits logos des vêtements ont été effacés.
+- **Public des courses** : les spectateurs des premiers rangs risquaient d'être figés depuis la fusion précédente (« plus humains ») ; ils bougent. Au paddock de Cala, leurs pieds s'enfonçaient de 18 cm dans le sol ; ils sont posés dessus.
+- **Fait** : `tools/persos/gens_reels.py` (corps, dans Blender) et `gens_images.py` (images), `gens_reels.gdshaderinc`, `gens_assis.gdshader` (conducteurs), `foule.gdshader`, `gens.gdshader` (public lointain, 10 personnes), `perso.gd`, `foule.gd`, `courses.gd` (`_reposer`), `public.gd`.
+- **Refaire** : voir la ligne « Passants » de `CLAUDE.md`. Les modèles d'origine (1,25 Go) ne sont pas dans git.
+- **Vérifié** : photos sur PC et en rendu téléphone (groupe, rue, accident, conducteurs, public), 21 courses finies, `route`, `air`, `eau`, `bosse`, `chocs`, scènes `pnj_*`.
+- **Fluidité en ville** : comme avant (62 à 78 images/s sur PC, 70 et 71 avec l'ancienne version), 145 en rendu téléphone sur ce PC. Pendant ces mesures le PC se figeait une demi-seconde toutes les 1 à 2 s, même avec un projet Godot vide, donc à remesurer au calme.
+- **Zone Monde** : `foule.gd` est à Megumin et sa branche `agrandir-regions` le change aussi (`MOD`, `_cuire`) : à réunir à la main. Les anciens modèles `p_homme*` et `p_femme*` ne servent plus ici, mais restent en place tant que sa branche les utilise.
+- **Nouveaux essais** : `tools/jeux/gens_{reels,rue,public,conducteurs}.json`.
+
 ## 30/12/2026 : passants et conducteurs plus humains (demande de Livio)
 
 - **Une voiture frôle le trottoir** : les gens reculent d'un pas ou s'écartent en trottinant, s'arrêtent, se retournent, râlent ou soufflent, puis repartent. Ils ne se jettent de côté que s'il est trop tard pour marcher. Avant, tout le monde sautait puis courait.
