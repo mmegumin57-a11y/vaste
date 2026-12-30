@@ -49,7 +49,7 @@ func _init() -> void:
 '''
 def prep(p):
     b = open(p, 'rb').read(); e = p.rsplit('.', 1)[1]; r = vmsh(b) if e == 'vmsh' else vprs(b) if e == 'vprs' else vpak(b) if e == 'vpak' else b; assert len(r) == len(b), p
-    d = T + os.path.basename(p); open(d, 'wb').write(r); z = p[:-5] + '.vpz' if e == 'vpak' and len(b) > 5e6 and '/world/' in p else p + '.z'; return d, z, len(b)
+    d = T + os.path.relpath(p, A).replace(os.sep, '-').replace('/', '-'); open(d, 'wb').write(r); z = p[:-5] + '.vpz' if e == 'vpak' and len(b) > 5e6 and '/world/' in p else p + '.z'; return d, z, len(b)
 def geo():
     t = time.time(); shutil.rmtree(T, ignore_errors=True); os.makedirs(T); open(T + 'project.godot', 'w').write('config_version=5\n[application]\nconfig/name="leger"\n[compression]\nformats/zstd/compression_level=17\nformats/zstd/long_distance_matching=false\n'); open(T + 'z.gd', 'w', encoding='utf8').write(GD)
     F = [os.path.join(r, f).replace('\\', '/') for r, _, fs in os.walk(A) for f in fs if f.endswith(('.vmsh', '.vprs', '.vpak', '.bin', '.lum')) and not (f == 'height_hi.bin' and False)]
@@ -59,7 +59,7 @@ def geo():
     ps = []
     for i, l in enumerate(lots): open(T + f'l{i}.txt', 'w').write('\n'.join('%s|%s' % (os.path.abspath(a), os.path.abspath(b)) for a, b, _ in l)); ps.append(subprocess.Popen([GODOT, '--headless', '--path', os.path.abspath(T), '-s', 'z.gd', '--', os.path.abspath(T + f'l{i}.txt')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
     assert all(p.wait(timeout=400) == 0 for p in ps), 'compression en échec'; S = {}
-    for a, b, s in R: e = a.rsplit('.', 1)[1] if s < 5e6 or not a.endswith('.vpak') else os.path.basename(a); q = S.setdefault(e, [0, 0]); q[0] += s; q[1] += os.path.getsize(b)
+    for a, b, s in R: e = a.rsplit('.', 1)[1] if s < 5e6 or not a.endswith('.vpak') else a.rsplit('-', 1)[-1]; q = S.setdefault(e, [0, 0]); q[0] += s; q[1] += os.path.getsize(b)
     for e, (a, b) in sorted(S.items(), key=lambda q: -q[1][1]): print('  %-16s %7.1f Mo → %6.1f Mo' % (e, a / 1e6, b / 1e6))
     print('  total %.1f → %.1f Mo, %.0f s' % (sum(q[0] for q in S.values()) / 1e6, sum(q[1] for q in S.values()) / 1e6, time.time() - t)); shutil.rmtree(T, ignore_errors=True)
 DEMI = ['textures/ground_albedo', 'textures/ground_normal', 'textures/impostor_a', 'textures/impostor_n', 'textures/route_a', 'textures/route_n', 'world/normal', 'world/splat0', 'world/splat1', 'world/soil', 'world/macro', 'models/gens_p', 'models/gens_n', 'decor/images', 'decor/plateau']
