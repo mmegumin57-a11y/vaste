@@ -718,7 +718,7 @@ func courir(i: String, n: int, v: String) -> void: ## lance une course depuis n'
 # --- carte ---
 func _p_carte() -> void:
 	if dans: _zone()
-	carte = CarteVue.new(); carte.jeu = jeu; carte.ronde = false; UI.plein(carte); R.add_child(carte); carte.mouse_filter = Control.MOUSE_FILTER_STOP; var p: Vector3 = jeu.pos() if not dans else (retour_ici[0] if retour_ici.size() > 0 else Vector3.ZERO); carte.centre = Vector2(p.x, p.z); carte.ech = 3400.0; var bouge := [0.0]
+	carte = CarteVue.new(); carte.jeu = jeu; carte.ronde = false; UI.plein(carte); R.add_child(carte); carte.mouse_filter = Control.MOUSE_FILTER_STOP; var p: Vector3 = jeu.pos() if not dans else (retour_ici[0] if retour_ici.size() > 0 else Vector3.ZERO); carte.centre = Vector2(p.x, p.z); carte.ech = clampf(jeu.hud.mini.ech, 420.0, 3000.0); _pente_carte(); tw_carte = create_tween(); tw_carte.tween_method(func(x: float) -> void: if is_instance_valid(carte): carte.ech = x; _pente_carte(); carte.rafraichir(), carte.ech, 3400.0, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT); var bouge := [0.0]
 	carte.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT: carte.centre -= e.relative / carte.size.y * carte.ech; bouge[0] += e.relative.length()
 		elif e is InputEventMagnifyGesture: _zoom_carte(1.0 / e.factor, e.position)
@@ -733,7 +733,11 @@ func _p_carte() -> void:
 	if dans: return
 	var L := UI.ligne(10); for q: Array in LIEUX: L.add_child(UI.bouton(q[0], q[1], func() -> void: _question("%s" % q[0], "Voyage immédiat, avec ton véhicule." if q.size() < 5 else "Plongée immédiate, à bord du Nautile.", "Y aller", func() -> void: voyager(q)), "nuit", 50))
 	var d := UI.defile(L, true); d.custom_minimum_size.y = 56; R.add_child(d); d.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); d.offset_left = 30; d.offset_right = -30; d.offset_top = -80; d.offset_bottom = -24
-func _zoom_carte(k: float, e: Vector2) -> void: var a := carte.monde(e); carte.ech = clampf(carte.ech * k, 420.0, 9000.0); carte.centre += a - carte.monde(e); carte.rafraichir()
+var tw_carte: Tween
+func _pente_carte() -> void: carte.pente = 0.88 * (1.0 - smoothstep(1300.0, 3000.0, carte.ech)) ## vue de dessus de loin, immeubles en relief de près
+func _zoom_carte(k: float, e: Vector2) -> void:
+	if tw_carte: tw_carte.kill()
+	var a := carte.monde(e); carte.ech = clampf(carte.ech * k, 420.0, 11000.0); _pente_carte(); carte.centre += a - carte.monde(e); carte.rafraichir()
 func _toucher_carte(e: Vector2) -> void:
 	if dans: return
 	var w := carte.monde(e)
