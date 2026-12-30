@@ -175,10 +175,16 @@ func _regarde(a: Auto) -> void: ## distance et vitesse du premier obstacle sur l
 			for o: Array in gr.get(k, []):
 				if o[3] != null and o[3] == a: continue
 				var r: Vector3 = o[0] - a.pos; var s := r.dot(a.dir); if s < 0.5 or s > h + 8.0 or absf(r.y) > 4.0: continue
-				var m := _pt(a, a.L * 0.3 + s); var e := Vector2(m.x - o[0].x, m.z - o[0].z).length(); if e > (1.75 + (0.5 if o[3] == null else 0.0) if a.dv.is_empty() else 1.15 + _large(o, a.dir)): continue
-				var g: float = s - a.L * 0.5 - o[2]; if g < a.gap: a.gap = g; a.vg = maxf((o[1] as Vector3).dot(a.dir), 0.0); a.ob = o
+				var m := _pt(a, a.L * 0.3 + s); var e := Vector2(m.x - o[0].x, m.z - o[0].z).length(); if e > 1.75 + (0.5 if o[3] == null else 0.0) and a.dv.is_empty(): continue
+				var g: float = s - a.L * 0.5 - o[2] if a.dv.is_empty() else _reste(a, o); if g < a.gap: a.gap = g; a.vg = maxf((o[1] as Vector3).dot(a.dir), 0.0); a.ob = o
 	a.large = not a.ob.is_empty() and a.dv.is_empty() and _fige(a.ob)
 # --- contourner ce qui bloque ---
+func _reste(a: Auto, o: Array) -> float: ## pendant un contournement : distance libre avant de toucher vraiment ce rectangle
+	var B: Basis = o[4]; var la: float = Modele.data()[a.id].la * 0.5 + 0.12; var hx := 0.35 if o[2] < 0.6 else 0.95; var z := 0.0
+	while z < 18.0:
+		var w: Vector3 = _pt(a, a.L * 0.8 + z) - o[0]; if Vector2(maxf(absf(w.dot(B.x)) - hx, 0.0), maxf(absf(w.dot(B.z)) - o[2], 0.0)).length() < la: return z
+		z += 0.75
+	return 999.0
 func _large(o: Array, d: Vector3) -> float: var B: Basis = o[4]; var r := d.cross(Vector3.UP); return 0.4 if o[2] < 0.6 else absf(B.z.dot(r)) * o[2] + absf(B.x.dot(r)) * 0.95 ## demi-largeur d'un obstacle, vu dans la direction d
 func _long(o: Array, d: Vector3) -> float: var B: Basis = o[4]; return 0.4 if o[2] < 0.6 else absf(B.z.dot(d)) * o[2] + absf(B.x.dot(d)) * 0.95
 func _fige(o: Array) -> bool: ## obstacle arrêté pour longtemps, pas une simple file

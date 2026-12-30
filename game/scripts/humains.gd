@@ -89,8 +89,10 @@ func accident(p: Vector3, f: float, a: Trafic.Auto) -> void:
 func _poste(g: Foule.Gens, p: Vector3, n: int) -> Vector3: ## où se mettre pour regarder : au bord du trottoir, sans descendre sur la route
 	var ec := (float(n / 2 + 1) * 1.15 + F.rng.randf_range(-0.25, 0.25)) * (1.0 if n % 2 else -1.0); var b := Vector3.INF; var bd := 1e9
 	if g.z < 0:
-		var k := Vector2i(floori(g.p.x / 64.0), floori(g.p.z / 64.0)); for l: Array in F.cel.get(k, []): var c := Geometry3D.get_closest_point_to_segment(g.p, F.C[l[0]], F.C[l[1]]); var d := c.distance_to(g.p); if d < bd: bd = d; var A := F.C[l[0]]; var B := F.C[l[1]]; var u := (B - A).normalized(); var m := (Geometry3D.get_closest_point_to_segment(p, A, B) - A).dot(u) + ec; b = A + u * clampf(m, 0.5, maxf(A.distance_to(B) - 0.5, 0.5))
+		var A := F.C[g.a]; var B := F.C[g.b]; var u := (B - A).normalized(); var m := (Geometry3D.get_closest_point_to_segment(p, A, B) - A).dot(u) + ec # sur son trottoir à lui, sans couper par la chaussée
+		b = A + u * clampf(m, 0.5, maxf(A.distance_to(B) - 0.5, 0.5)); bd = Geometry3D.get_closest_point_to_segment(g.p, A, B).distance_to(g.p)
 	if b != Vector3.INF and bd < 6.0: var c := p - b; c.y = 0.0; b += c.normalized() * F.rng.randf_range(-0.7, 0.5); if b.distance_to(p) < 4.2: b = p + (b - p).normalized() * 4.2
+	elif g.z < 0: b = g.p
 	else: var r := g.p - p; r.y = 0.0; b = p + r.normalized().rotated(Vector3.UP, ec * 0.12) * F.rng.randf_range(6.5, 9.0)
 	b.y = g.p.y; return b if b.distance_to(g.p) < 34.0 else g.p
 func _descend(i: Inc) -> void: ## après un gros choc, le conducteur percuté descend voir
