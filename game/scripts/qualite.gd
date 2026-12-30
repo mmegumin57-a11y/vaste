@@ -6,14 +6,15 @@ var auto := true
 var ech := 0.62 # résolution interne (téléphone)
 var ao: CompositorEffect # occlusion.gd, chargé seulement sur PC : ses classes n'existent pas dans un navigateur
 var comp: Compositor
-var travail := 0.0; var calme := 0.0; var monte_t := -999.0; var attente_h := 60.0 # PC : temps de calcul par image (ms), durée avec de la marge, dernière montée, attente avant de remonter
-var dern := 0; var som := 0.0; var nb := 0; var patience := 6.0; var essai := -1.0; var depuis := 0.0
+var travail := 0.0; var calme := 0.0; var monte_t := -999.0; var attente_h := 25.0 # PC : temps de calcul par image (ms), durée avec de la marge, dernière montée, attente avant de remonter
+var scr := 0.0; var dern := 0; var som := 0.0; var nb := 0; var patience := 6.0; var essai := -1.0; var depuis := 0.0
 var lab: Label; var couche: CanvasLayer; var ips := false; var li := 0.0; var ln := 0
-const NIV_AUTO := 1 # l'automatique remonte jusqu'à Équilibre ; mettre 2 pour aller jusqu'à Beauté
+const NIV_AUTO := 2 # l'automatique remonte jusqu'à Beauté quand la carte graphique a de la marge
 const LIGNES := [Vector3(380, 480, 600), Vector3(460, 600, 780), Vector3(620, 780, 1080)] # téléphone : hauteur de l'image 3D en lignes (au plus bas, au départ, au mieux)
 func bornes() -> Vector3: var h := maxf(float(get_window().size.y), 1.0); var l: Vector3 = LIGNES[niv]; return Vector3(minf(l.x / h, 0.9), minf(l.y / h, 1.0), minf(l.z / h, 1.0))
 func _ready() -> void:
 	process_priority = -50; process_mode = Node.PROCESS_MODE_ALWAYS
+	RenderingServer.frame_pre_draw.connect(func() -> void: scr = (Time.get_ticks_usec() - dern) * 0.001) # durée des scripts de l'image, du début jusqu'au dessin
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), World.hq)
 	if World.hq:
 		ao = load("res://scripts/occlusion.gd").new(); var pu: GDScript = load("res://scripts/purge.gd"); var L: Array[CompositorEffect] = [ao, pu.new()]
@@ -37,10 +38,10 @@ func _process(_dt: float) -> void:
 		li = 0.0; ln = 0
 	lab.visible = ips; if d > 0.25 or get_tree().paused or not get_window().has_focus(): som = 0.0; nb = 0; travail = 0.0; return
 	som += d; nb += 1; patience -= d; depuis += d
-	if World.hq: var r := get_viewport().get_viewport_rid(); travail += maxf(RenderingServer.viewport_get_measured_render_time_gpu(r), RenderingServer.viewport_get_measured_render_time_cpu(r) + RenderingServer.get_frame_setup_time_cpu() + Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+	if World.hq: var r := get_viewport().get_viewport_rid(); travail += maxf(RenderingServer.viewport_get_measured_render_time_gpu(r), RenderingServer.viewport_get_measured_render_time_cpu(r) + RenderingServer.get_frame_setup_time_cpu() + scr) # sans l'attente de l'écran : TIME_PROCESS la compte, et la qualité ne remontait jamais
 	if World.hq:
 		if auto and som > 5.0:
-			var m := som / nb; var tr := travail / nb; travail = 0.0; som = 0.0; nb = 0; calme = calme + 5.0 if tr < 9.0 and m < 1.0 / 57.0 else 0.0
+			var m := som / nb; var tr := travail / nb; travail = 0.0; som = 0.0; nb = 0; calme = calme + 5.0 if tr < (9.0 if niv == 0 else 10.2) and m < 1.0 / 57.0 else 0.0
 			if patience < 0.0 and m > 1.0 / 56.0: # sous 56 images par seconde : on allège d'un cran
 				if depuis - monte_t < 30.0: attente_h = minf(attente_h * 4.0, 1800.0) # la montée était de trop : on attend bien plus longtemps
 				calme = 0.0

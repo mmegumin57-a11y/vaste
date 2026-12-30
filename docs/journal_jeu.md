@@ -2,6 +2,19 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 30/12/2026 : sons, compte-tours, image (demande de Livio)
+
+- **Moteurs** : V6, monoplace, moto, turbo, jet-ski, kart et bateaux reprennent la matière de vrais enregistrements. Ralenti qui respire, sifflement du turbo, boîte de vitesses, suspension, gravillons, freins, écho entre les immeubles.
+- **Autres sons** : portière, foule, bruits de menus. Jamais deux fois la même prise de suite. Trois curseurs en plus dans les réglages : Moteurs, Monde, Menus.
+- **Défauts réparés** : le klaxon ordinaire était muet ; Rato ne s'accrochait pas à un rebord en plein saut ; ses mains ne revenaient pas au centre du volant ; des animaux apparaissaient dans les maisons ; les témoins d'un accident ne s'approchaient pas. Cause commune : un `else` accroché au mauvais `if`.
+- **Interface** : compte-tours à crans, rouge avant de changer de rapport, et rapport sur plaque ; petits textes plus grands et plus clairs ; nom du lieu décollé du titre dans la page Courses du téléphone ; par la porte du garage, on voit la baie de Port-Solane.
+- **Qualité automatique (PC)** : elle ne remontait jamais, car elle comptait l'attente de l'écran comme du travail. Elle remonte maintenant jusqu'à Beauté s'il y a de la marge.
+- **Vérifié** : 21 courses finies ; `route`, `air`, `eau`, `bosse`, `chocs`, chutes de Rato ; menus et compteur en photo sur PC et en rendu téléphone.
+- **Fluidité en ville** : 97 images/s sur PC en Équilibre, 71 en Beauté, 141 en rendu téléphone sur ce PC.
+- **Pas vérifié** : les sons sont jugés par la mesure (niveau, saturation, spectre), pas à l'oreille. L'accroche en plein saut, les mains au volant et les animaux n'ont pas eu d'essai à eux ; l'approche des témoins n'est pas nette sur les images.
+- **À savoir** : `foule.gd` change d'une ligne, sans changer le comportement.
+- **Refaire** : ligne « Sons » de `CLAUDE.md` ; vues du garage : `tools/shots/pan3.json`.
+
 ## 30/12/2026 : rue vivante, hitbox, ombres, style « Grand prix » (demande de Livio)
 
 - **Passants** : ils contournent murs, meubles et gens au lieu de marcher droit dessus. Ils s'assoient sur les bancs (1 375 repérés), regardent les vitrines, s'adossent pour téléphoner, se saluent et discutent, se prennent en photo, font un jogging. Un jongleur fait son numéro sur certaines places, avec un public ; des passants s'arrêtent pour regarder.

@@ -75,7 +75,9 @@ func _franchir(d: Vector3, vite: bool, sol: bool, dt: float) -> bool: ## un rebo
 	elif sol and (Input.is_action_just_pressed("saut") or t_veut > 0.0): # appui un peu tôt : il court jusqu'au bon endroit, puis grimpe
 		t_veut = maxf(t_veut - dt, 0.0); r = esc.chercher(dn, 1.0 + s * 0.22, 0.46, Escalade.MAX); if r.is_empty(): t_veut = 0.0
 		elif float(r.dist) > 0.66 + s * 0.07 and (r.passe or r.monte) and dg > 0.3: t_veut = maxf(t_veut, 0.0 if t_veut > 0.0 else 0.5); t_appui = 0.0; attend = true; return false
-	elif sol and vite and s > 5.0: r = esc.chercher(dn, 0.95, 0.46, 1.18); if r and not (r.passe and (r.f as Vector3).dot(dn) > 0.86): return false # en pleine course, il enjambe tout seul
+	elif sol and vite and s > 5.0: # en pleine course, il enjambe tout seul
+		r = esc.chercher(dn, 0.95, 0.46, 1.18)
+		if r and not (r.passe and (r.f as Vector3).dot(dn) > 0.86): return false
 	elif not sol and t_air > 0.10 and dg > 0.4 and velocity.y < 4.5 and velocity.y > -12.0 and t_rep_g <= 0.0: r = esc.chercher(dn, 0.62, 0.70, 2.20)
 	if r.is_empty(): return false
 	if r.passe: esc.passer(r)

@@ -1,0 +1,82 @@
+[
+{
+"g": false,
+"wait": 60,
+"n": "pan_aube",
+"p": [
+-1000,
+120,
+3560
+],
+"t": [
+430,
+150,
+2350
+],
+"tod": 7.1,
+"cover": 0.35,
+"fov": 44,
+"aa": "msaa",
+"out": "build/pan/pan_aube.png"
+},
+{
+"g": false,
+"wait": 60,
+"n": "pan_jour",
+"p": [
+-1000,
+120,
+3560
+],
+"t": [
+430,
+150,
+2350
+],
+"tod": 14.2,
+"cover": 0.35,
+"fov": 44,
+"aa": "msaa",
+"out": "build/pan/pan_jour.png"
+},
+{
+"g": false,
+"wait": 60,
+"n": "pan_soir",
+"p": [
+-1000,
+120,
+3560
+],
+"t": [
+430,
+150,
+2350
+],
+"tod": 17.9,
+"cover": 0.45,
+"fov": 44,
+"aa": "msaa",
+"out": "build/pan/pan_soir.png"
+},
+{
+"g": false,
+"wait": 60,
+"n": "pan_nuit",
+"p": [
+-1000,
+120,
+3560
+],
+"t": [
+430,
+150,
+2350
+],
+"tod": 21.8,
+"cover": 0.35,
+"fov": 44,
+"aa": "msaa",
+"out": "build/pan/pan_nuit.png"
+}
+]

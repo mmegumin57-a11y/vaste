@@ -1,6 +1,6 @@
 class_name UI
 ## Boîte à outils d'interface, style « Grand prix » choisi par Livio : plaques penchées noires, blanches et rouges, lettres épaisses et inclinées, aucun arrondi.
-const BLANC := Color(1, 1, 1); const GRIS := Color(0.92, 0.93, 0.97, 0.62); const BLEU := Color(0.04, 0.52, 1.0); const VERT := Color(0.19, 0.82, 0.35); const ORANGE := Color(1.0, 0.62, 0.04); const OR := Color(1.0, 0.80, 0.30); const VIOLET := Color(0.75, 0.42, 1.0); const ROUGE := Color(1.0, 0.27, 0.23); const NOIR := Color(0.065, 0.065, 0.07); const ACCENT := Color(0.91, 0.20, 0.06); const GRISP := Color(0.20, 0.21, 0.235) ## rouge des plaques, gris des plaques au repos
+const BLANC := Color(1, 1, 1); const GRIS := Color(0.93, 0.94, 0.97, 0.74); const BLEU := Color(0.04, 0.52, 1.0); const VERT := Color(0.19, 0.82, 0.35); const ORANGE := Color(1.0, 0.62, 0.04); const OR := Color(1.0, 0.80, 0.30); const VIOLET := Color(0.75, 0.42, 1.0); const ROUGE := Color(1.0, 0.27, 0.23); const NOIR := Color(0.065, 0.065, 0.07); const ACCENT := Color(0.91, 0.20, 0.06); const GRISP := Color(0.20, 0.21, 0.235) ## rouge des plaques, gris des plaques au repos
 const PENTE := 0.2 ## inclinaison des plaques, la même que celle des lettres
 const RARE := {3: Color(0.36, 0.66, 1.0), 4: Color(0.74, 0.46, 1.0), 5: Color(1.0, 0.78, 0.30)}
 static var ic: Texture2D
@@ -58,6 +58,7 @@ static func bouton(t: String, i := "", f := Callable(), genre := "verre", h := 5
 	if i != "" and t != "": # icône et texte forment un groupe centré
 		var w := police(700).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(h * 0.37)).x + h * 0.50 + 12.0; b.custom_minimum_size.x = w + 52.0; b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.resized.connect(func() -> void: for k: String in ["normal", "hover", "pressed", "disabled"]: b.get_theme_stylebox(k).content_margin_left = maxf((b.size.x - w) * 0.5, 20.0))
+	b.mouse_entered.connect(func() -> void: if not b.disabled: Sons.son("survol", 0.5))
 	b.pressed.connect(func() -> void: Sons.clic()); if f.is_valid(): b.pressed.connect(f)
 	b.button_down.connect(func() -> void: b.pivot_offset = b.size * 0.5; b.create_tween().tween_property(b, "scale", Vector2.ONE * 0.95, 0.07)); b.button_up.connect(func() -> void: b.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(b, "scale", Vector2.ONE, 0.22)); return b
 static func etoiles(n: int, t := 20.0) -> HBoxContainer:

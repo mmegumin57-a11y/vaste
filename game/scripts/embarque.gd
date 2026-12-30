@@ -280,7 +280,7 @@ func _prise(L: Array, x: float, kp: float) -> Array: ## main : [position, force]
 func _queue(Q: Array[Quaternion], x: float, assis: float) -> void: ## elle suit en retombant, sans rester coincée sous lui
 	for i in 6: Q[17 + i] = Pose.e(-0.10 + 0.05 * sin(x * 5.0 - i * 0.7), 0.10 * sin(x * 4.0 - i * 0.8))
 	Q[17] = Pose.e(-0.35 * (1.0 - assis), 0.0)
-func _bruit(ferme: bool) -> void: if Sons.I: Sons.I.jouer("porte", 0.9 if ferme else 0.45, v.global_position, 1.0 if ferme else 1.35)
+func _bruit(ferme: bool) -> void: if Sons.I: Sons.I.jouer("porte" if ferme else "ouvre", 0.9 if ferme else 0.6, v.global_position, randf_range(0.96, 1.04))
 func _finir() -> void:
 	_sans_echelle(); var ph := phase; var k: float = v.m.angle_p.get(sg, 0.0); phase = ""; jeu.cam.dehors = false; var X := v.m.corps.global_transform
 	if k > 0.0: battants.append({"v": v, "sg": sg, "k": k, "vit": 0.9 if ph == "saute" else 3.4})
