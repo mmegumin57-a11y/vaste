@@ -388,11 +388,11 @@ func _heurte_roue(p: Vector3, f: float) -> void: ## un choc près d'une roue la 
 	for i in wp.size():
 		if sans[i]: continue
 		var nez := maxf(float(d.l) * 0.5 - absf(wp[i].z) - 0.95, 0.0) * float(absf(p.z) > absf(wp[i].z)) # long porte-à-faux : le choc passe quand même à l'essieu
-		var r := f * smoothstep(1.7, 0.4, Vector2(p.x - wp[i].x, maxf(absf(p.z - wp[i].z) - nez, 0.0)).length()) * (1.7 if absf(p.x) > absf(wp[i].x) * 0.9 and absf(p.z - wp[i].z) < 0.45 else 1.0); if r < 1.0: continue
+		var r := f * smoothstep(1.7, 0.4, Vector2(p.x - wp[i].x, maxf(absf(p.z - wp[i].z) - nez, 0.0)).length()) * (1.7 if absf(p.x) > absf(wp[i].x) * 0.9 and absf(p.z - wp[i].z) < 0.45 else 1.0); if r < 3.0: continue
 		coups_r[i] += r; if joueur and r > Conduite.CREVE: crever(i)
 		if coups_r[i] <= Conduite.CHOC_ROUE: continue
-		abime = true; voile[i] = clampf((coups_r[i] - Conduite.CHOC_ROUE) / (Conduite.CHOC_ROUE_PART - Conduite.CHOC_ROUE), 0.0, 0.5 if solide else 1.0)
-		if not solide and coups_r[i] > Conduite.CHOC_ROUE_PART and r > 7.0: perdre_roue(i)
+		abime = true; voile[i] = clampf((coups_r[i] - Conduite.CHOC_ROUE) / (Conduite.CHOC_ROUE_PART - Conduite.CHOC_ROUE), 0.0, 0.5 if solide else 0.85)
+		if not solide and coups_r[i] > Conduite.CHOC_ROUE_PART and r > Conduite.CHOC_ROUE_COUP: perdre_roue(i)
 	_fausse()
 # --- huile, surchauffe, feu ---
 var fuite := 0.0; var bidon := 1.0; var chauffe := 0.0; var feu := 0.0; var brule := 0.0; var feu_t := 0.0 # force de la fuite, huile restante, chaleur, flammes et noirci, de 0 à 1

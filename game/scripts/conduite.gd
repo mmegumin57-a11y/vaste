@@ -9,7 +9,7 @@ const CAM_TREMBLE := 0.018 # tremblement à grande vitesse
 const CAM_SOL := 0.010 # tremblement sur terre, sable et neige
 const CAM_COUP := 11.0 # coup de champ quand le turbo part : la vue s'ouvre d'un coup, puis revient
 const CAM_ECHAPPE := 1.5 # mètres que la voiture prend sur la caméra au même instant
-const CAM_PENCHE := 0.0042 # horizon qui penche en virage, par m/s² (motos : le double)
+const CAM_PENCHE := 0.0016 # horizon qui penche en virage, par m/s² (motos : le double)
 const CAM_BASSE := 0.095 # la caméra descend vers la route avec la vitesse (radians)
 # pannes : dégâts à partir desquels...
 const TOUSSE := 0.40 # le moteur d'un avion ou d'un hélicoptère se coupe par moments
@@ -40,9 +40,10 @@ const CHOC_DEGATS := 0.017 # dégâts par unité de force (1 = épave)
 const CHOC_TOLE := 0.024 # enfoncement de la tôle, en mètres par unité de force
 const CHOC_TOLE_MAX := 0.44
 const CHOC_CAPOT := 11.0 # force reçue qui fait sauter le capot ; il s'arrache vers le double
-const CREVE := 11.0 # force d'un seul coup près d'une roue qui crève le pneu
-const CHOC_ROUE := 6.0 # force reçue près d'une roue qui commence à la tordre
-const CHOC_ROUE_PART := 22.0 # force totale qui l'arrache
+const CREVE := 16.0 # force d'un seul coup près d'une roue qui crève le pneu
+const CHOC_ROUE := 9.0 # force reçue près d'une roue qui commence à la tordre
+const CHOC_ROUE_PART := 40.0 # force totale qui l'arrache
+const CHOC_ROUE_COUP := 24.0 # et il faut un seul coup au moins aussi fort : des petits chocs répétés tordent la roue, sans jamais l'arracher
 const FUITE := 13.0 # force reçue du côté du moteur qui perce le carter
 const FEU_DEGATS := 0.72 # dégâts à partir desquels le moteur chauffe jusqu'à prendre feu
 const HUILE := 0.58 # adhérence perdue sur une flaque d'huile
