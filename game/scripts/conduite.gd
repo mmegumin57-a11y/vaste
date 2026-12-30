@@ -108,10 +108,11 @@ static var pilotage := 1 # réglage du joueur : 0 simple, 1 normale, 2 réaliste
 static var NEUTRE := Conduite.new()
 static var _n := {}
 static func pour(v: Vehicule) -> Conduite:
-	if _n.has(v.id): return _n[v.id]
-	var r := Conduite.new(); r.joueur = true; _n[v.id] = r
+	if v.fin.is_empty() and _n.has(v.id): return _n[v.id]
+	var r := Conduite.new(); r.joueur = true; if v.fin.is_empty(): _n[v.id] = r
 	if AUTRES.has(v.id): var a: Array = AUTRES[v.id]; r.agile = a[0]; r.gite = a[1]; r.inertie = a[2]
 	var n: Array = ROUTE.get(v.id, [5.0, 5.0, 5.0, 4.0] if v.genre in ["voiture", "quad", "moto"] else []); if n.is_empty(): return r
+	if not v.fin.is_empty(): n = Reglages.notes(n, v.fin)
 	var s: float = n[0] * 0.1; var p: float = n[1] * 0.1; var f: float = n[2] * 0.1; var g: float = n[3] * 0.1; var off: float = v.c.off
 	r.det = lerpf(0.85, lerpf(2.1, 1.25, off), s); r.amorti = lerpf(0.60, 0.27, s); r.barre = lerpf(0.80, 0.14, p); r.bras_r = lerpf(0.52, -0.12, p); r.bras_t = lerpf(0.36, -0.36, p); r.detente = lerpf(1.35, 0.95, s)
 	r.volant = 2.2 + 14.8 * f * f; r.lacet = lerpf(2.6, 9.0, f); r.arriere = lerpf(1.09, 0.99, g); r.motrice = lerpf(1.05, 0.80, g) if v.genre != "moto" else 1.0; r.tenue = smoothstep(0.0, 0.75, g); r.angle = lerpf(0.26, 0.74, g)

@@ -127,6 +127,8 @@ func _route(dt: float) -> void:
 	if not bike: for i in range(0, n - 1, 2): var a := (comp[i] - comp[i + 1]) * kk * R.barre; if N[i] > 0.0: N[i] = maxf(N[i] + a, 0.0); if N[i + 1] > 0.0: N[i + 1] = maxf(N[i + 1] - a, 0.0)
 	if abime: _roues_abimees()
 	# surface
+	if pn != 0.0: for i in n: smu[i] *= lerpf(1.0 - pn * pn * 0.0016 - pn * 0.002, 1.0 - pn * 0.028, minf(smo[i], 1.0)); sre[i] *= 1.0 + pn * lerpf(-0.05, 0.06, minf(smo[i], 1.0)) # sur la route, la bonne pression est au milieu ; en terrain mou, un pneu dégonflé s'étale
+	if frotte > 0.0: for i in n: sre[i] += frotte * minf(smo[i], 1.0) # voiture trop basse : le ventre frotte
 	var gp := global_position; var sg := 0.0; var pk := 0.0; var ns := 0
 	for i in n: if N[i] > 0.0: sg += smu[i]; pk += smo[i]; ns += 1
 	if ns > 0: sg /= ns; pk = PK * (1.0 + 0.9 * pk / ns); _sous(sty[0] if N[0] > 0.0 else sty[n - 1])
@@ -153,7 +155,7 @@ func _route(dt: float) -> void:
 		elif rapport > 1 and av < ratios[rapport - 2] * (0.72 if gz > 0.6 else 0.56): rapport -= 1; coupe = 0.05
 	if not moteur_on: turbo = false
 	if turbo and nitro > 0.02 and gaz > 0.2 and au_sol > 0 or turbo and c.fusee > 0 and nitro > 0.02: pousse = true; nitro = maxf(nitro - dt * (0.16 if c.fusee > 0 else 0.24), 0.0)
-	var tq := (0.80 + 0.48 * regime - 0.28 * regime * regime) if ratios.size() > 1 else 1.0; var pw: float = c.kw * Conduite.WATT * facteur * (1.0 - 0.45 * smoothstep(0.25, 1.0, degats)); var F := signf(gz) * absf(gz) * minf(pw * tq / maxf(av, 5.5), mass * g * (float(Conduite.DEPART[clampi(int(c.etoiles) - 3, 0, 2)]) if not bike else 1.15)); if coupe > 0.0: F *= 0.15
+	var tq := (0.80 + 0.48 * regime - 0.28 * regime * regime) if ratios.size() > 1 else 1.0; var pw: float = c.kw * Conduite.WATT * facteur * (1.0 - 0.45 * smoothstep(0.25, 1.0, degats)); var F := signf(gz) * absf(gz) * minf(pw * tq * (1.0 - kb * 0.024 * (1.0 - smoothstep(0.35, 0.85, av / vtop))) / maxf(av, 5.5), mass * g * (float(Conduite.DEPART[clampi(int(c.etoiles) - 3, 0, 2)]) if not bike else 1.15)); if coupe > 0.0: F *= 0.15
 	if reverse: F *= clampf(1.0 - av / 13.0, 0.0, 1.0)
 	elif av > vtop * (1.0 if not pousse else 1.10): F *= 0.0
 	if pousse: F += mass * 10.0 if c.fusee > 0 else minf(pw * Conduite.NITRO_PUISSANCE / maxf(av, 8.0), mass * Conduite.NITRO_MAX)
@@ -164,7 +166,7 @@ func _route(dt: float) -> void:
 		if N[i] <= 0.0: rot[i] += (vit / wr[i] + (F * 0.004 if not wd[i] else 0.0)) * dt; pat[i] = 0.0; continue
 		pente += hn[i]; var av_ := wd[i] if not bike else i == 0; var f := fwd.rotated(up, -braq) if av_ else fwd; f = (f - hn[i] * f.dot(hn[i])).normalized(); var r := f.cross(hn[i]); var pv := v + (w.cross(hit[i] - com) if not bike else (Vector3.UP * w.y).cross(fwd * (hit[i] - com).dot(fwd))); var vl := pv.dot(f); var vt := pv.dot(r)
 		var mu: float = c.grip * smu[i] * (1.0 - (0.18 + 0.42 * smoothstep(17.0, 36.0, vs)) * sfl[i]) * (R.arriere * (1.0 - Conduite.DERAPE_ALLEGE * allege) if not av_ else 1.0); var mw := N[i] / g; var s := atan2(absf(vt), absf(vl) + 1.2) / (PK * (1.0 + 0.9 * smo[i])); var cv := sin(minf(s, 1.0) * PI * 0.5) if s < 1.0 else lerpf(1.0, lerpf(0.80, 0.97, smo[i]), 1.0 - exp(-(s - 1.0) * 0.45)); var mot: bool = (tr == 2 or (tr == 1 and not av_) or (tr == 0 and av_)) and not sans[i]; var fx := F * share if mot else 0.0
-		if fr > 0.0: fx -= signf(vl) * minf(fr * mu * N[i] * ab * kfrein * (1.0 if av_ else 0.72), absf(vl) * mw / dt * 0.45)
+		if fr > 0.0: fx -= signf(vl) * minf(fr * mu * N[i] * ab * kfrein * (fr_av if av_ else fr_ar), absf(vl) * mw / dt * 0.45)
 		var lat := 1.0
 		if main > 0.1 and not av_ and not bike: fx = -signf(vl) * minf(mu * N[i] * 0.42 * (1.0 - 0.55 * gaz * float(joueur)), absf(vl) * mw / dt * 0.4); lat = 0.56
 		elif main > 0.1 and bike and not av_: fx = -signf(vl) * minf(mu * N[i] * 0.6, absf(vl) * mw / dt * 0.4); lat = 0.75
@@ -215,7 +217,7 @@ func _route(dt: float) -> void:
 		else: retourne = 0.0; releve = 2.2
 func _transfert(dt: float, vs: float) -> void: ## l'arrière s'allège quand le poids part vers l'avant ou d'un côté à l'autre : freiner en tournant, lever le pied, ou donner un coup de volant à l'opposé puis dans le virage
 	gaz_f = lerpf(gaz_f, gaz, 1.0 - exp(-dt * 2.2)); dir_f = lerpf(dir_f, dir, 1.0 - exp(-dt * 1.8)); var ap := maxf(maxf(frein * 0.62, clampf(gaz_f - gaz, 0.0, 1.0) * 0.75), clampf(absf(dir - dir_f) - 0.75, 0.0, 1.0) * 1.3)
-	var t := clampf(ap, 0.0, 1.0) * smoothstep(0.35, 0.9, absf(dir)) * smoothstep(9.0, 16.0, vs) * R.tenue * (1.0 if Conduite.pilotage > 0 else 0.35); allege = lerpf(allege, t, 1.0 - exp(-dt * (9.0 if t > allege or absf(dir) < 0.3 or dir * -derive < -0.05 else 2.4)))
+	var t := clampf(ap, 0.0, 1.0) * smoothstep(0.35, 0.9, absf(dir)) * smoothstep(9.0, 16.0, vs) * R.tenue * fr_al * (1.0 if Conduite.pilotage > 0 else 0.35); allege = lerpf(allege, t, 1.0 - exp(-dt * (9.0 if t > allege or absf(dir) < 0.3 or dir * -derive < -0.05 else 2.4)))
 var allege := 0.0; var gaz_f := 0.0; var dir_f := 0.0; var cote := 0.0; var but_f := 0.0 # arrière allégé (0 à 1) ; côté du dérapage ; angle visé, lissé : la caisse a du poids
 func _derape(dt: float, up: Vector3, kt: float, vs: float, adh: float, glis: bool) -> void: ## Lancer : frein à main, freinage en virage, lever de pied, appel-contre-appel ou gros coup de gaz. Tenir : l'accélérateur ouvre l'angle et élargit, lever un peu resserre. Volant : dans le virage = plus d'angle, contre-braquer = moins, contre-braquer à fond sur les gaz = la voiture bascule de l'autre côté. Finir : lâcher les gaz ou remettre droit
 	var vn := linear_velocity.normalized() if vs > 3.0 else Vector3.ZERO; tourne = lerpf(tourne, up.dot(cap_v.cross(vn)) / dt, 1.0 - exp(-dt * 14.0)) if cap_v != Vector3.ZERO and vn != Vector3.ZERO else 0.0; cap_v = vn
@@ -447,6 +449,11 @@ func regler(p: Dictionary) -> void: ## applique les améliorations au véhicule
 		haut = Modele.hauteur(id, p); for i in wp.size(): wp[i].y = float(d.roues[i].p[1]) - haut
 		if p0_app < 0.0: p0_app = appui
 		appui = p0_app + appui_pieces(p, c.off)
+		fin = p.get("fin", {}); pn = Reglages.val(fin, "pneus"); kb = Reglages.val(fin, "boite"); var b := Reglages.val(fin, "freins"); fr_av = 1.0 - maxf(-b, 0.0) * 0.05; fr_ar = 0.72 - b * 0.055; fr_al = 1.0 - b * 0.12; frotte = maxf(-Reglages.val(fin, "haut"), 0.0) * 0.008; appui = maxf(appui - Reglages.val(fin, "haut") * 0.012, 0.0) if not fin.is_empty() else appui
+		if r_0.is_empty(): r_0 = ratios.duplicate(); cx0 = cx; deb0 = deb
+		vtop *= 1.0 + kb * 0.013; cx = cx0 / pow(1.0 + maxf(kb, 0.0) * 0.013, 3.0) * (1.0 - pn * 0.006); deb = deb0 + haut; for i in ratios.size(): ratios[i] = r_0[i] * (1.0 + kb * 0.013) # rapports courts ou longs
+		if joueur: R = Conduite.pour(self)
+var fin := {}; var pn := 0.0; var kb := 0.0; var fr_av := 1.0; var fr_ar := 0.72; var fr_al := 1.0; var frotte := 0.0; var r_0: Array[float] = []; var cx0 := 0.0; var deb0 := 0.0 # réglages fins : pression, boîte, freins avant et arrière, délestage ; valeurs d'origine
 var haut := 0.0; var p0_app := -1.0 # caisse levée (+) ou baissée (-), appui d'origine
 func reparer() -> void:
 	if ava: ava.remise()
