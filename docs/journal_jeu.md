@@ -2,6 +2,16 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 30/12/2026 : adversaires plus propres, chacun son caractère (E7)
+
+- **Pour le joueur** : à deux de front, un adversaire garde sa file et laisse la place d'une voiture, au joueur aussi. Il freine à temps derrière quelqu'un, n'insiste pas s'il n'a que le nez à côté, lève le pied quand il part trop large, et devient plus prudent après une sortie.
+- **Cinq caractères** : Régulier, Fonceur, Prudent, Malin, Coriace. Ils changent le freinage, la distance, l'envie de doubler, l'aspiration, la défense, la pluie et les petites fautes sous pression. Chaque pilote garde le sien (`QUI` dans `pilote.gd`). On les lit sur la grille de départ et dans les résultats.
+- **Mesuré sur les 21 courses, un tour, niveau Normal** : touchettes entre voitures 126 → 48, fortes 48 → 23, murs 34 → 19, hors piste 274 → 253 s. Adversaires 1,3 % plus lents en moyenne. Ces nombres bougent d'un essai à l'autre (48 à 57 touchettes sur les quatre dernières versions).
+- **Vérifié** : 21 courses finies, six aussi en Détente et en Légende ; `route`, `air`, `eau`, `bosse`, `chocs` ; grille en photo sur PC et en rendu téléphone, résultats sur PC.
+- **Fluidité en course (Nacre, 8 voitures)** : 80 images/s sur PC, 91 en rendu téléphone sur ce PC.
+- **Reste** : la Couronne (neige, gros 4×4) et Nacre gardent le plus de contacts ; en Légende, encore 9 murs au karting et 9 à la Couronne. Le Malin et le Fonceur finissent plus souvent devant.
+- **Outils** : `courses_essai.sh` écrit une ligne `MESURE` par course ; `tools/jeux/course_grille.json`. Virages traîtres : `PIEGES` dans `courses.gd`, à revoir si le tracé change (zone Monde).
+
 ## 30/12/2026 : sons, compte-tours, image (demande de Livio)
 
 - **Moteurs** : V6, monoplace, moto, turbo, jet-ski, kart et bateaux reprennent la matière de vrais enregistrements. Ralenti qui respire, sifflement du turbo, boîte de vitesses, suspension, gravillons, freins, écho entre les immeubles.

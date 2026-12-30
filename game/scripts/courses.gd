@@ -37,7 +37,7 @@ const CAT := {
 	"vol": ["Engins volants", ["zephyr", "chronos"], "zephyr"],
 	"duel": ["Supercars", ["kryos", "selene", "vulcan", "aurion", "comete", "tempest", "neon86", "celeste", "brutus", "chronos"], "kryos"],
 }
-const NIV := [["Détente", 0.80, 0.93, 0.6], ["Normal", 0.90, 0.985, 1.0], ["Expert", 0.985, 1.02, 1.7], ["Légende", 1.06, 1.06, 2.6]] # nom, adhérence exploitée, moteur, gain
+const NIV := [["Détente", 0.825, 0.93, 0.6], ["Normal", 0.93, 0.985, 1.0], ["Expert", 1.01, 1.02, 1.7], ["Légende", 1.06, 1.06, 2.6]] # nom, adhérence exploitée, moteur, gain
 const NOMS := ["Nova", "Ilyas", "Mei", "Koval", "Adèle", "Rocco", "Sato", "Inès", "Bram", "Lupe", "Oskar", "Yara", "Django", "Freya", "Tariq", "Colette"]
 const COUL := ["b8141c", "e8b010", "1858b8", "e8e8e6", "101114", "0c7a58", "d8580c", "6a2a9a", "2aa8c8", "8a9096", "c8386a", "4a6a1c"]
 class Pil:
@@ -46,6 +46,7 @@ static var D := {}
 signal terminee(place: int)
 var jeu: Node; var T := {}; var id := ""; var niv := 1; var etat := ""; var pilotes: Array = []; var moi: Pil; var t := 0.0; var tours := 0; var pret := false; var veh_id := ""
 var decor: Node3D; var anneaux: Array = []; var fleches: MultiMesh; var prof_j: Pilote; var hud: CourseHud; var auto := false; var saute := false; var avant := {}; var envers := 0.0; var aspi := 0.0; var bouees: MultiMesh; var bq: Array = []; var resultat := {}; var tr := 0.0; var gz := 0.0; var veh_banc := ""; var seul := false; var suivi := ""; var libre_apres := false; var marques: Array = []; var public_n := 0
+const PIEGES := {"brumes": [[565, 583, 0.88]], "couronne": [[920, 942, 0.92], [1040, 1068, 0.88]], "erables": [[620, 654, 0.88]], "schuss": [[278, 308, 0.90]], "duel": [[185, 206, 0.92]], "cratere": [[624, 642, 0.92]]} # virages où les pilotes automatiques sortaient souvent : [point, point, part de la vitesse] (à refaire si le tracé change)
 static func donnees() -> Dictionary:
 	if D.is_empty(): D = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/courses.json"))
 	return D
@@ -53,7 +54,7 @@ static func trace(i: String) -> Dictionary: ## points, couloir, repères, prêts
 	var d: Dictionary = donnees()[i]; if d.has("P"): return d
 	var n: int = d.p.size() / 3; var P := PackedVector3Array(); P.resize(n); var W := PackedFloat32Array(); W.resize(n); var E := PackedFloat32Array(); E.resize(n)
 	for k in n: P[k] = Vector3(d.p[k * 3], d.p[k * 3 + 1], d.p[k * 3 + 2]) * 0.01; W[k] = float(d.w[k]) * 0.1; E[k] = float(d.e[k]) * 0.1
-	d.por = (d.por as Array).map(func(x: float) -> int: return int(x)); d.P = P; d.W = W; d.E = E; d.b = int(d.b) == 1; d.n = n; return d
+	d.por = (d.por as Array).map(func(x: float) -> int: return int(x)); d.P = P; d.W = W; d.E = E; d.b = int(d.b) == 1; d.n = n; d.piege = PIEGES.get(i, []); return d
 static func indice(v: String, p := {}) -> float: ## indice de performance 0 à 100. p : améliorations du joueur, pour l'affichage ; sans p, l'indice d'origine, qui sert à choisir les adversaires
 	var q := Vehicule.valeurs(v, p); return minf(clampf(float(q.vmax) / 420.0, 0.0, 1.2) * 42.0 + clampf(float(q.kw) / float(Catalogue.fiche(v).kg) / 0.95, 0.0, 1.05) * 33.0 + clampf(float(q.grip) / 2.45, 0.0, 1.0) * 25.0, 100.0)
 static func depart(i: String) -> Transform3D: ## ligne de départ
@@ -97,7 +98,7 @@ func _grille() -> void:
 		if P.joueur: P.v = jeu.mettre_au_volant(vid, p, y); P.nom = "Rato"; moi = P
 		else:
 			P.v = jeu.creer(vid, p, y); P.nom = noms.pop_at(rng.randi() % noms.size()); P.c = _couleur(r); P.v.m.teinte(P.c, Color(String(P.v.c.c2)), 0.45); P.v.facteur = NIV[niv][2]; P.v.aide = 1.0; P.v.m.alleger(); jeu.asseoir_pilote(P.v, r); r += 1
-			P.p = Pilote.course(P.v, T, NIV[niv][1] * rng.randf_range(0.965, 1.02)); P.p.sol = jeu.main.sol; var el: float = T.E[posmod(k, int(T.n))]; P.p.ecart = clampf(lat * 0.35, -1.2, 1.2) if id != "duel" else lat; P.p.couloir = lat if id == "duel" else 0.0; P.p.ecart_c = lat - el; P.p.i = posmod(k, int(T.n)) if T.b else k; P.p.tour = -1 if T.b else 0; P.p.actif = false
+			P.p = Pilote.course(P.v, T, NIV[niv][1] * rng.randf_range(0.975, 1.015), P.nom); P.p.sol = jeu.main.sol; var el: float = T.E[posmod(k, int(T.n))]; P.p.ecart = clampf(lat * 0.35, -1.2, 1.2) if id != "duel" else lat; P.p.couloir = lat if id == "duel" else 0.0; P.p.ecart_c = lat - el; P.p.i = posmod(k, int(T.n)) if T.b else k; P.p.tour = -1 if T.b else 0; P.p.actif = false
 			if g == "mer": P.p.niveau = 0.42; P.p._profil()
 			if g == "air": P.p.toujours_rail = true; P.p.niveau = 1.9; P.p._profil()
 		P.k = posmod(k, int(T.n)) if T.b else k; P.tour = -1 if T.b else 0; P.s = P.tour * int(T.n) + P.k; P.v.figer = g == "air"; P.v.freeze = g == "air"; P.v.main = 1.0; P.v.moteur_on = true; if g == "air" and P.v.c.vol and P.v.genre != "motovolante": P.v.voler(true)
@@ -105,7 +106,7 @@ func _grille() -> void:
 	_classe(); var L: Array = []; for P: Pil in pilotes: L.append(P.v)
 	for P: Pil in pilotes: if P.p: P.p.autres = L
 	jeu.rivaux = []; for P: Pil in pilotes: if not P.joueur: jeu.rivaux.append(P.v)
-	prof_j = Pilote.new(); prof_j.v = moi.v; prof_j.P = T.P; prof_j.W = T.W; prof_j.E = T.E; prof_j.boucle = T.b; prof_j.niveau = 0.93 if g == "route" else (0.42 if g == "mer" else 1.9); prof_j._profil(); prof_j.actif = false; prof_j.i = moi.k; prof_j.tour = moi.tour; prof_j.sol = jeu.main.sol; prof_j.autres = L; moi.v.add_child(prof_j)
+	prof_j = Pilote.new(); prof_j.v = moi.v; prof_j.P = T.P; prof_j.W = T.W; prof_j.E = T.E; prof_j.boucle = T.b; prof_j.piege = T.piege; prof_j.niveau = 0.93 if g == "route" else (0.42 if g == "mer" else 1.9); prof_j._profil(); prof_j.actif = false; prof_j.i = moi.k; prof_j.tour = moi.tour; prof_j.sol = jeu.main.sol; prof_j.autres = L; moi.v.add_child(prof_j)
 func _couleur(r: int) -> Color: ## teintes bien différentes de celle du joueur
 	var j := Color(String((Sauve.d.poss.get(veh_id, {}) as Dictionary).get("c1", Catalogue.fiche(veh_id).c1))); var L: Array = []; for h: String in COUL: var c := Color(h); if Vector3(c.r - j.r, c.g - j.g, c.b - j.b).length() > 0.42: L.append(c)
 	return L[(r * 5 + 2) % L.size()]
@@ -165,10 +166,11 @@ func _feux() -> void:
 		if auto: prof_j.toujours_rail = true; prof_j.en_rail(true)
 	elif auto: prof_j.actif = true
 	elif gz > 0.0 and gz < 0.42 and g > 0.5: hud.eclat("Départ parfait", UI.VERT); moi.v.nitro = 1.0; moi.v.apply_central_impulse(-moi.v.global_basis.z * moi.v.mass * 5.0); jeu.cam.secouer(0.25)
-	for P: Pil in pilotes: if P.p: _lache(P, randf_range(0.05, 0.38) + (0.25 if niv == 0 else 0.0))
+	for P: Pil in pilotes: if P.p: _lache(P, P.p.st.depart + randf_range(-0.04, 0.10) + (0.25 if niv == 0 else 0.0))
 func _lache(P: Pil, r: float) -> void: await get_tree().create_timer(r).timeout; if is_instance_valid(P.v) and P.p: P.p.actif = true; P.p.vmax = 999.0; P.v.main = 0.0
 func _physics_process(_dt: float) -> void:
 	if etat != "course" or not is_instance_valid(moi.v): return
+	if auto: _mesure(_dt)
 	aspi = 0.0; var v := moi.v
 	if T.g == "route" and v.vit > 24.0: # aspiration derrière un adversaire
 		for P: Pil in pilotes: if not P.joueur and is_instance_valid(P.v): var q := v.global_transform.affine_inverse() * P.v.global_position; if q.z < -4.0 and q.z > -46.0 and absf(q.x) < 1.9 and absf(q.y) < 2.5: aspi = maxf(aspi, (1.0 - absf(q.x) / 1.9 * 0.5) * (1.0 + (q.z + 4.0) / 42.0 * 0.7))
@@ -356,6 +358,27 @@ func _portes(_dt: float) -> void:
 		moi.porte = k
 
 # --- essai automatique ---
+var mes := {"touche": 0, "fort": 0, "mur": 0, "hors": 0.0, "passe": 0}; var mes_c := {}; var mes_l: Array = []; var mes_o: Array = []; var mes_h := {}
+func _mesure(dt: float) -> void: ## propreté de la course : touchettes entre voitures, murs, secondes hors piste, dépassements
+	if T.g != "route": return
+	var L: Array = pilotes.filter(func(P: Pil) -> bool: return is_instance_valid(P.v) and P.fin < 0.0)
+	for P: Pil in L:
+		if P.p and P.p.rail: continue
+		var q := P.v.global_position - centre(P.k); var lat := q.dot(cote(P.k)); if absf(lat) > float(T.W[posmod(P.k, int(T.n))]) + 0.8: mes.hors += dt; var hk := "%s %d" % [P.nom, P.k / 5 * 5]; mes_h[hk] = [mes_h.get(hk, [0.0])[0] + dt, snappedf(lat, 0.1), snappedf(float(T.W[posmod(P.k, int(T.n))]), 0.1), int(P.v.vit * 3.6), int(P.p.prof[P.k] * 3.6) if P.p else 0]
+		for b: Node3D in P.v.get_colliding_bodies():
+			var auto_: bool = b is Vehicule; if auto_ and b.get_instance_id() < P.v.get_instance_id(): continue
+			if not auto_ and (P.v.dern_f < 2.5 or Engine.get_physics_frames() * dt - P.v.dernier_choc > 0.05): continue
+			var c := "%d-%d" % [P.v.get_instance_id(), b.get_instance_id() if auto_ else 0]; var av: float = mes_c.get(c, -9.0); mes_c[c] = t; if t - av < 0.8: continue
+			if not auto_: mes.mur += 1; mes_l.append([P.k, "mur", P.nom, P.v.id, int(P.v.vit * 3.6)]); continue
+			var dv: float = ((b as Vehicule).linear_velocity - P.v.linear_velocity).length(); mes.touche += 1; if dv > 3.0: mes.fort += 1
+			var o := P.v.global_transform.affine_inverse() * b.global_position; mes_l.append([P.k, "côte" if absf(o.z) < 3.2 else "file", int(P.v.vit * 3.6), snappedf(dv, 0.1), int(t)])
+			if not OS.has_environment("DETAIL"): continue
+			var z := "TOUCHE %s k%d W%.1f E%.1f o(%.1f %.1f) " % [id, P.k, T.W[posmod(P.k, int(T.n))], T.E[posmod(P.k, int(T.n))], o.x, -o.z]
+			for R: Pil in L: if R.v == P.v or R.v == b: var x := R.p if R.p else (R.v.get_children().filter(func(h: Node) -> bool: return h is Pilote and h.actif) + [prof_j])[0] as Pilote; z += "| %s v%d lat%.1f ec%.1f ten%.1f file%.1f/%.1f vv%d prof%d/%d " % [R.nom, R.v.vit * 3.6, (R.v.global_position - centre(P.k)).dot(cote(P.k)), x.ecart_c + T.E[posmod(P.k, int(T.n))], x.ten, x.file_c, x.file, minf(x.v_voie, 99) * 3.6, x.prof[P.k] * 3.6, x.prof_c[P.k] * 3.6 if not x.prof_c.is_empty() else 0.0]
+			print(z)
+	var O: Array = classement().map(func(P: Pil) -> String: return P.nom)
+	if t > 5.0 and not mes_o.is_empty() and O != mes_o: for i in O.size(): mes.passe += maxi(mes_o.find(O[i]) - i, 0)
+	mes_o = O
 func _etat_txt() -> String:
 	var z := ""
 	for P: Pil in pilotes: z += "%s%d:%d(%.0f)%s " % ["*" if P.joueur else "", P.tour, P.k, P.v.vit * 3.6, "r" if P.p and P.p.rail else ""]
@@ -375,4 +398,5 @@ func banc(i: String, n := 1, vit := 4.0, nt := 0) -> void: ## le véhicule du jo
 	for P: Pil in L:
 		var q := P.p if P.p else prof_j; s += "%d.%s %s%s%s | " % [P.place, P.nom, UI.chrono(temps_final(P)), "" if P.fin >= 0.0 else "~", (" [remis %d]" % q.rattrapages) if q.rattrapages > 0 else ""]
 	if seul: print("  suivi : ", suivi)
+	var fins: Array = L.filter(func(P: Pil) -> bool: return not P.joueur).map(func(P: Pil) -> float: return temps_final(P)); print("MESURE %-10s touche %d fort %d mur %d hors %.1f passe %d remis %d ecart %.1f" % [i, mes.touche, mes.fort, mes.mur, mes.hors, mes.passe, L.reduce(func(a: int, P: Pil) -> int: return a + (P.p if P.p else prof_j).rattrapages, 0), (fins.max() - fins.min()) if not fins.is_empty() else 0.0]); if OS.has_environment("DETAIL"): print("DETAIL ", i, " ", mes_l.filter(func(z: Array) -> bool: return z[1] == "mur")); print("DETAIL hors ", i, " ", mes_h)
 	print("  remises : ", Pilote.journal); print(s + "vitesse moy %.0f km/h, %d s réelles" % [(float(T.L) * maxi(tours, 1)) / maxf(moi.fin if moi.fin > 0.0 else t, 1.0) * 3.6, (Time.get_ticks_msec() - t0) / 1000])
