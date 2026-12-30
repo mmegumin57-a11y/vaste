@@ -41,12 +41,12 @@ func _dessine() -> void:
 	var t := clampf(size.y * 0.115, 20.0, 26.0) if ronde else 34.0; var vers: bool = jeu.but != Vector3.INF
 	for r: Dictionary in jeu.reperes: _pion(r.i, r.p, r.c, t, r.get("bord", false) and not vers and not (ronde and jeu.occupe)) # avec un objectif ou en course, plus rien d'autre au bord
 	if ronde: _nord()
-	if is_instance_valid(jeu.mien) and jeu.mien != jeu.veh: _pion("voiture", Vector2(jeu.mien.global_position.x, jeu.mien.global_position.z), UI.BLEU, t)
+	if is_instance_valid(jeu.mien) and jeu.mien != jeu.veh: _pion("voiture", Vector2(jeu.mien.global_position.x, jeu.mien.global_position.z), UI.ACCENT, t)
 	if vers: _pion("epingle", Vector2(jeu.but.x, jeu.but.z), UI.VIOLET, t * 1.35)
 	for o: Node3D in jeu.rivaux: if is_instance_valid(o): _rival(ecran(Vector2(o.global_position.x, o.global_position.z)), t)
 	var p: Vector3 = jeu.pos(); var e := ecran(Vector2(p.x, p.z)); if ronde: t *= 1.15
 	var a: float = jeu.cap() + angle; var F := func(q: Vector2, k: float) -> Vector2: return e + (q * k).rotated(-a)
-	for z: Array in [[1.35, Color(0, 0, 0, 0.35)], [1.18, Color.WHITE], [0.86, UI.BLEU]]: var k: float = t * 0.42 * z[0]; dessus.draw_colored_polygon(PackedVector2Array([F.call(Vector2(0, -1.15), k), F.call(Vector2(0.80, 0.85), k), F.call(Vector2(0, 0.45), k), F.call(Vector2(-0.80, 0.85), k)]), z[1])
+	for z: Array in [[1.35, Color(0, 0, 0, 0.35)], [1.18, Color.WHITE], [0.86, UI.ACCENT]]: var k: float = t * 0.42 * z[0]; dessus.draw_colored_polygon(PackedVector2Array([F.call(Vector2(0, -1.15), k), F.call(Vector2(0.80, 0.85), k), F.call(Vector2(0, 0.45), k), F.call(Vector2(-0.80, 0.85), k)]), z[1])
 func _rival(e: Vector2, t: float) -> void:
 	if ronde and e.distance_to(size * 0.5) > size.y * 0.5 - 6.0: return
 	dessus.draw_circle(e, t * 0.30, Color(1, 1, 1, 0.9), true, -1.0, true); dessus.draw_circle(e, t * 0.22, UI.ROUGE, true, -1.0, true)

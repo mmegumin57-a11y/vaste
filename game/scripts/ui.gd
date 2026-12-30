@@ -1,6 +1,7 @@
 class_name UI
-## Boîte à outils d'interface : verre dépoli, boutons, textes, icônes. Lignes simples, grands arrondis, cibles larges.
-const BLANC := Color(1, 1, 1); const GRIS := Color(0.92, 0.93, 0.97, 0.62); const BLEU := Color(0.04, 0.52, 1.0); const VERT := Color(0.19, 0.82, 0.35); const ORANGE := Color(1.0, 0.62, 0.04); const OR := Color(1.0, 0.80, 0.30); const VIOLET := Color(0.75, 0.42, 1.0); const ROUGE := Color(1.0, 0.27, 0.23); const NOIR := Color(0.05, 0.055, 0.07)
+## Boîte à outils d'interface, style « Grand prix » choisi par Livio : plaques penchées noires, blanches et rouges, lettres épaisses et inclinées, aucun arrondi.
+const BLANC := Color(1, 1, 1); const GRIS := Color(0.92, 0.93, 0.97, 0.62); const BLEU := Color(0.04, 0.52, 1.0); const VERT := Color(0.19, 0.82, 0.35); const ORANGE := Color(1.0, 0.62, 0.04); const OR := Color(1.0, 0.80, 0.30); const VIOLET := Color(0.75, 0.42, 1.0); const ROUGE := Color(1.0, 0.27, 0.23); const NOIR := Color(0.065, 0.065, 0.07); const ACCENT := Color(0.91, 0.20, 0.06); const GRISP := Color(0.20, 0.21, 0.235) ## rouge des plaques, gris des plaques au repos
+const PENTE := 0.2 ## inclinaison des plaques, la même que celle des lettres
 const RARE := {3: Color(0.36, 0.66, 1.0), 4: Color(0.74, 0.46, 1.0), 5: Color(1.0, 0.78, 0.30)}
 static var ic: Texture2D
 static var ix := {}
@@ -8,7 +9,7 @@ static var pol := {}
 static var mv: ShaderMaterial
 static func police(w := 500) -> Font:
 	if pol.has(w): return pol[w]
-	var f := FontVariation.new(); f.base_font = load("res://assets/fonts/Inter.woff2"); f.variation_opentype = {"wght": w}; f.opentype_features = {"tnum": 1}; pol[w] = f; return f
+	var f := FontVariation.new(); f.base_font = load("res://assets/fonts/ArchivoItalic.woff2"); var se: Array[Font] = [load("res://assets/fonts/Inter.woff2")]; f.fallbacks = se; f.variation_opentype = {"wght": clampi(w + (150 if w >= 600 else 80), 100, 900)}; f.opentype_features = {"tnum": 1}; pol[w] = f; return f
 static func texte(t: String, s := 22, w := 500, c := BLANC) -> Label:
 	var l := Label.new(); l.text = t; l.add_theme_font_override("font", police(w)); l.add_theme_font_size_override("font_size", s); l.add_theme_color_override("font_color", c); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; return l
 static func ombre(l: Label, a := 0.55, r := 8) -> Label: ## ombre douce : quatre halos superposés, un seul sur téléphone (chaque halo est un dessin de plus)
@@ -26,14 +27,15 @@ static func region(n: String) -> AtlasTexture:
 static func icone(n: String, t := 28.0, c := BLANC) -> TextureRect:
 	var r := TextureRect.new(); r.texture = region(n); r.custom_minimum_size = Vector2(t, t); r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; r.modulate = c; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; r.size_flags_vertical = Control.SIZE_SHRINK_CENTER; r.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; return r
 static func boite(c: Color, r := 22.0, bord := 0.0, cb := Color(1, 1, 1, 0.14)) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new(); s.bg_color = c; s.set_corner_radius_all(int(r)); s.corner_detail = 14; s.anti_aliasing_size = 1.0; if bord > 0.0: s.set_border_width_all(int(bord)); s.border_color = cb; s.border_blend = false
+	var s := StyleBoxFlat.new(); s.bg_color = c; s.anti_aliasing_size = 1.0; if r <= 16.0: s.skew.x = PENTE # les petites pièces sont penchées, les grands panneaux restent droits
+	if bord > 0.0: s.set_border_width_all(int(bord)); s.border_color = cb; s.border_blend = false
 	return s
 static func marges(s: StyleBox, x: float, y: float) -> StyleBox: s.content_margin_left = x; s.content_margin_right = x; s.content_margin_top = y; s.content_margin_bottom = y; return s
 static func flou() -> ShaderMaterial:
 	if mv == null: mv = ShaderMaterial.new(); mv.shader = load("res://shaders/verre_ui.gdshader")
 	return mv
-static func verre(r := 26.0, mx := 20.0, my := 16.0, c := Color(0.075, 0.085, 0.11, 0.62)) -> PanelContainer: ## panneau en verre dépoli
-	var p := PanelContainer.new(); var s := boite(c, r, 1.0, Color(1, 1, 1, 0.13)); marges(s, mx, my); p.add_theme_stylebox_override("panel", s); p.mouse_filter = Control.MOUSE_FILTER_STOP; if World.hq: p.material = flou()
+static func verre(r := 26.0, mx := 20.0, my := 16.0, c := Color(0.065, 0.065, 0.07, 0.80)) -> PanelContainer: ## panneau noir ; penché comme une plaque quand il est bas
+	var p := PanelContainer.new(); var s := boite(c, 99.0); marges(s, mx + 2.0, my); p.resized.connect(func() -> void: s.skew.x = PENTE if p.size.y < 92.0 else 0.0); p.add_theme_stylebox_override("panel", s); p.mouse_filter = Control.MOUSE_FILTER_STOP; if World.hq: p.material = flou()
 	elif c.v < 0.5: s.bg_color.a = lerpf(c.a, 1.0, 0.30) # téléphone : verre fumé, sans relire l'écran
 	return p
 static func vide(x := 0.0, y := 0.0) -> Control: var c := Control.new(); c.custom_minimum_size = Vector2(x, y); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; return c
@@ -48,12 +50,13 @@ static func colonne(e := 10, enfants: Array = []) -> VBoxContainer:
 	return b
 static func plein(c: Control) -> Control: c.set_anchors_preset(Control.PRESET_FULL_RECT); return c
 static func bouton(t: String, i := "", f := Callable(), genre := "verre", h := 58.0) -> Button: ## genre : plein (action principale), verre, nu, danger
-	var b := Button.new(); b.focus_mode = Control.FOCUS_ALL; b.custom_minimum_size = Vector2(h, h); var c: Color = {"plein": BLEU, "verre": Color(1, 1, 1, 0.13), "nu": Color(1, 1, 1, 0.0), "danger": Color(0.85, 0.18, 0.16), "nuit": Color(0.07, 0.08, 0.10, 0.74), "or": Color(0.86, 0.60, 0.16)}[genre]
-	for e: Array in [["normal", c], ["hover", Color(c.lightened(0.10), minf(c.a + 0.10, 1.0))], ["pressed", Color(c.darkened(0.12), minf(c.a + 0.05, 1.0))], ["disabled", Color(c, c.a * 0.4)]]: b.add_theme_stylebox_override(e[0], marges(boite(e[1], h * 0.36), 20 if t != "" else 10, 6))
-	var fo := boite(Color(0, 0, 0, 0), h * 0.40, 3.0, Color(1, 1, 1, 0.85)); fo.draw_center = false; fo.set_expand_margin_all(4.0); b.add_theme_stylebox_override("focus", fo); b.text = t; b.add_theme_font_override("font", police(600)); b.add_theme_font_size_override("font_size", int(h * 0.36)); for k: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: b.add_theme_color_override(k, BLANC)
+	var b := Button.new(); b.focus_mode = Control.FOCUS_ALL; b.custom_minimum_size = Vector2(h, h); var c: Color = {"plein": ACCENT, "verre": Color(0.065, 0.065, 0.07, 0.86), "nu": Color(1, 1, 1, 0.0), "danger": Color(0.72, 0.08, 0.05), "nuit": Color(0.065, 0.065, 0.07, 0.86), "or": Color(1.0, 0.76, 0.16)}[genre]; var tc := NOIR if genre == "or" else BLANC
+	for e: Array in [["normal", c], ["hover", BLANC], ["pressed", Color(0.82, 0.82, 0.84)], ["disabled", Color(c, c.a * 0.4)]]: b.add_theme_stylebox_override(e[0], marges(boite(e[1], 4.0), 24 if t != "" else 10, 6)) # au survol : plaque blanche, lettres noires
+	var fo := boite(Color(0, 0, 0, 0), 4.0, 3.0, BLANC); fo.draw_center = false; fo.set_expand_margin_all(4.0); b.add_theme_stylebox_override("focus", fo); b.text = t; b.add_theme_font_override("font", police(700)); b.add_theme_font_size_override("font_size", int(h * 0.37)); for k: String in ["font_color", "font_focus_color", "icon_normal_color", "icon_focus_color"]: b.add_theme_color_override(k, tc)
+	for k: String in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color"]: b.add_theme_color_override(k, NOIR)
 	b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.4)); if i != "": b.icon = region(i); b.expand_icon = true; b.add_theme_constant_override("icon_max_width", int(h * 0.50)); b.add_theme_constant_override("h_separation", 12); b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if t == "" else HORIZONTAL_ALIGNMENT_LEFT; b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	if i != "" and t != "": # icône et texte forment un groupe centré
-		var w := police(600).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(h * 0.36)).x + h * 0.50 + 12.0; b.custom_minimum_size.x = w + 44.0; b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var w := police(700).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(h * 0.37)).x + h * 0.50 + 12.0; b.custom_minimum_size.x = w + 52.0; b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.resized.connect(func() -> void: for k: String in ["normal", "hover", "pressed", "disabled"]: b.get_theme_stylebox(k).content_margin_left = maxf((b.size.x - w) * 0.5, 20.0))
 	b.pressed.connect(func() -> void: Sons.clic()); if f.is_valid(): b.pressed.connect(f)
 	b.button_down.connect(func() -> void: b.pivot_offset = b.size * 0.5; b.create_tween().tween_property(b, "scale", Vector2.ONE * 0.95, 0.07)); b.button_up.connect(func() -> void: b.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(b, "scale", Vector2.ONE, 0.22)); return b
@@ -61,7 +64,7 @@ static func etoiles(n: int, t := 20.0) -> HBoxContainer:
 	var l := ligne(3)
 	for i in n: l.add_child(icone("etoile", t, RARE[n]))
 	return l
-static func jauge(v: float, c := BLANC, l := 150.0, h := 7.0) -> Control: ## barre fine arrondie
+static func jauge(v: float, c := BLANC, l := 150.0, h := 7.0) -> Control: ## barre fine penchée
 	var f := Panel.new(); f.custom_minimum_size = Vector2(l, h); f.add_theme_stylebox_override("panel", boite(Color(1, 1, 1, 0.16), h * 0.5)); f.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.size_flags_vertical = Control.SIZE_SHRINK_CENTER; var g := Panel.new(); g.add_theme_stylebox_override("panel", boite(c, h * 0.5)); g.mouse_filter = Control.MOUSE_FILTER_IGNORE; g.anchor_right = clampf(v, 0.02, 1.0); g.anchor_bottom = 1.0; f.add_child(g); return f
 static func nombre(n: int) -> String: # 12 345
 	var s := str(absi(n)); var r := ""; while s.length() > 3: r = " " + s.right(3) + r; s = s.left(-3)
@@ -72,37 +75,35 @@ static func chrono(t: float) -> String: return "%d:%05.2f" % [int(t) / 60, fmod(
 static func apparait(c: Control, dy := 18.0, r := 0.0) -> void: ## entrée douce
 	c.modulate.a = 0.0; var t := c.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT); t.tween_property(c, "modulate:a", 1.0, 0.28).set_delay(r); if dy != 0.0 and not c.get_parent() is Container: var y := c.position.y; c.position.y = y + dy; t.tween_property(c, "position:y", y, 0.34).set_delay(r)
 # --- composants des menus ---
-static func app(t: String, i: String, c1: Color, c2: Color, f: Callable, cote := 74.0) -> Button: ## icône d'application avec son nom dessous
-	var b := Button.new(); b.focus_mode = Control.FOCUS_ALL; b.custom_minimum_size = Vector2(cote + 26, cote + 32); for k: String in ["normal", "hover", "pressed", "disabled"]: b.add_theme_stylebox_override(k, StyleBoxEmpty.new())
-	var fo := boite(Color(1, 1, 1, 0.10), 20.0); b.add_theme_stylebox_override("focus", fo); var m := ShaderMaterial.new(); m.shader = load("res://shaders/pastille.gdshader"); m.set_shader_parameter("c1", c1); m.set_shader_parameter("c2", c2)
-	var r := ColorRect.new(); r.material = m; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.position = Vector2(13, 2); r.size = Vector2(cote, cote); b.add_child(r); var ic_ := icone(i, cote * 0.56); ic_.position = Vector2(13 + cote * 0.22, 2 + cote * 0.22); ic_.size = Vector2.ONE * cote * 0.56; b.add_child(ic_)
-	var l := ombre(texte(t, 17, 600), 0.6, 6); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.position = Vector2(-20, cote + 6); l.size = Vector2(cote + 66, 24); b.add_child(l); _ressort(b, r, ic_); b.pressed.connect(func() -> void: Sons.clic()); b.pressed.connect(f); return b
-static func _ressort(b: Button, r: Control, i: Control) -> void:
-	for c: Control in [r, i]: c.pivot_offset = c.size * 0.5
-	var g := func(k: float, d: float) -> void: for c: Control in [r, i]: c.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(c, "scale", Vector2.ONE * k, d)
-	b.button_down.connect(func() -> void: g.call(0.90, 0.10)); b.button_up.connect(func() -> void: g.call(1.0, 0.26)); b.mouse_entered.connect(func() -> void: g.call(1.06, 0.16)); b.mouse_exited.connect(func() -> void: g.call(1.0, 0.16))
+static func entree(t: String, f: Callable, h := 54.0) -> Button: ## ligne d'un grand menu : texte posé sur l'image, plaque blanche quand on la vise
+	var b := Button.new(); b.text = t; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.focus_mode = Control.FOCUS_ALL; b.custom_minimum_size = Vector2(0, h); b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; b.add_theme_font_override("font", police(700)); b.add_theme_font_size_override("font_size", int(h * 0.56))
+	b.add_theme_stylebox_override("normal", marges(boite(Color(0, 0, 0, 0.0), 4.0), 20, 0)); for e: String in ["hover", "focus"]: b.add_theme_stylebox_override(e, marges(boite(BLANC, 4.0), 20, 0)); b.add_theme_stylebox_override("pressed", marges(boite(ACCENT, 4.0), 20, 0)); b.add_theme_stylebox_override("hover_pressed", marges(boite(ACCENT, 4.0), 20, 0))
+	(b.get_theme_stylebox("focus") as StyleBoxFlat).draw_center = false; b.add_theme_color_override("font_color", BLANC); b.add_theme_color_override("font_pressed_color", BLANC); b.add_theme_color_override("font_hover_pressed_color", BLANC); b.add_theme_color_override("font_hover_color", NOIR); b.add_theme_color_override("font_focus_color", BLANC)
+	b.focus_entered.connect(func() -> void: b.add_theme_stylebox_override("normal", b.get_theme_stylebox("hover")); b.add_theme_color_override("font_focus_color", NOIR)); b.focus_exited.connect(func() -> void: b.add_theme_stylebox_override("normal", marges(boite(Color(0, 0, 0, 0.0), 4.0), 20, 0)); b.add_theme_color_override("font_focus_color", BLANC)); b.mouse_entered.connect(b.grab_focus)
+	b.pressed.connect(func() -> void: Sons.clic()); b.pressed.connect(f); return b
 static func segments(noms: Array, i: int, f: Callable, h := 46.0, l := 0.0) -> PanelContainer: ## sélecteur segmenté
-	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", marges(boite(Color(0, 0, 0, 0.34), h * 0.5), 4, 4)); var L := ligne(2); p.add_child(L); var B: Array = []
+	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", marges(boite(Color(0, 0, 0, 0.0), 99.0), 4, 4)); var L := ligne(4); p.add_child(L); var B: Array = []
 	var peindre := func(k: int) -> void:
-		for q in B.size(): var on := q == k; for e: String in ["normal", "hover", "pressed"]: (B[q] as Button).add_theme_stylebox_override(e, marges(boite(Color(1, 1, 1, 0.92) if on else Color(1, 1, 1, 0.0 if e == "normal" else 0.08), h * 0.42), 16, 2))
+		for q in B.size(): var on := q == k; for e: String in ["normal", "hover", "pressed"]: (B[q] as Button).add_theme_stylebox_override(e, marges(boite(BLANC if on else (GRISP if e == "normal" else GRISP.lightened(0.16)), 4.0), 18 if h > 42.0 else 11, 2))
 		for q in B.size(): var c := Color(0.06, 0.07, 0.09) if q == k else BLANC; for e: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: (B[q] as Button).add_theme_color_override(e, c)
 	for q in noms.size():
-		var b := Button.new(); b.text = noms[q]; b.focus_mode = Control.FOCUS_ALL; b.add_theme_stylebox_override("focus", StyleBoxEmpty.new()); b.custom_minimum_size = Vector2(l, h - 8); b.add_theme_font_override("font", police(600)); b.add_theme_font_size_override("font_size", int(h * 0.38)); L.add_child(b); B.append(b); b.pressed.connect(func() -> void: Sons.clic(); peindre.call(q); f.call(q))
+		var b := Button.new(); b.text = noms[q]; b.focus_mode = Control.FOCUS_ALL; b.add_theme_stylebox_override("focus", StyleBoxEmpty.new()); b.custom_minimum_size = Vector2(l, h - 8); b.add_theme_font_override("font", police(700)); b.add_theme_font_size_override("font_size", int(h * 0.38)); L.add_child(b); B.append(b); b.pressed.connect(func() -> void: Sons.clic(); peindre.call(q); f.call(q))
 	peindre.call(i); return p
-static func bascule(o: bool, f: Callable) -> Button: ## interrupteur
-	var b := Button.new(); b.toggle_mode = true; b.button_pressed = o; b.focus_mode = Control.FOCUS_ALL; b.custom_minimum_size = Vector2(64, 38); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; for e: String in ["normal", "hover"]: b.add_theme_stylebox_override(e, boite(Color(1, 1, 1, 0.20), 19))
-	for e: String in ["pressed", "hover_pressed"]: b.add_theme_stylebox_override(e, boite(VERT, 19))
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new()); var r := Panel.new(); r.add_theme_stylebox_override("panel", boite(BLANC, 16)); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.size = Vector2(32, 32); r.position = Vector2(29 if o else 3, 3); b.add_child(r)
-	b.toggled.connect(func(x: bool) -> void: Sons.clic(); r.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(r, "position:x", 29.0 if x else 3.0, 0.18); f.call(x)); return b
+static func bascule(o: bool, f: Callable) -> Button: ## interrupteur : plaque rouge « Oui », grise « Non »
+	var b := Button.new(); b.toggle_mode = true; b.button_pressed = o; b.text = "Oui" if o else "Non"; b.focus_mode = Control.FOCUS_ALL; b.custom_minimum_size = Vector2(88, 42); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; b.add_theme_font_override("font", police(700)); b.add_theme_font_size_override("font_size", 18)
+	for e: Array in [["normal", GRISP], ["hover", GRISP.lightened(0.16)], ["pressed", ACCENT], ["hover_pressed", ACCENT.lightened(0.12)]]: b.add_theme_stylebox_override(e[0], boite(e[1], 4.0))
+	for k: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]: b.add_theme_color_override(k, BLANC)
+	var fo := boite(Color(0, 0, 0, 0), 4.0, 2.0, BLANC); fo.draw_center = false; fo.set_expand_margin_all(3.0); b.add_theme_stylebox_override("focus", fo)
+	b.toggled.connect(func(x: bool) -> void: Sons.clic(); b.text = "Oui" if x else "Non"; f.call(x)); return b
 static func curseur(v: float, a: float, b: float, f: Callable, l := 260.0) -> HSlider:
-	var s := HSlider.new(); s.min_value = a; s.max_value = b; s.step = (b - a) / 100.0; s.value = v; s.custom_minimum_size = Vector2(l, 40); s.size_flags_vertical = Control.SIZE_SHRINK_CENTER; var fo := boite(Color(1, 1, 1, 0.20), 4); fo.content_margin_top = 4; fo.content_margin_bottom = 4; s.add_theme_stylebox_override("slider", fo); var pl := boite(BLEU, 4); pl.content_margin_top = 4; pl.content_margin_bottom = 4
+	var s := HSlider.new(); s.min_value = a; s.max_value = b; s.step = (b - a) / 100.0; s.value = v; s.custom_minimum_size = Vector2(l, 40); s.size_flags_vertical = Control.SIZE_SHRINK_CENTER; var fo := boite(GRISP, 4); fo.content_margin_top = 9; fo.content_margin_bottom = 9; s.add_theme_stylebox_override("slider", fo); var pl := boite(ACCENT, 4); pl.content_margin_top = 9; pl.content_margin_bottom = 9
 	for e: String in ["grabber_area", "grabber_area_highlight"]: s.add_theme_stylebox_override(e, pl)
 	for e: String in ["grabber", "grabber_highlight", "grabber_disabled"]: s.add_theme_icon_override(e, _rond())
 	s.value_changed.connect(f); return s
 static var rd: Texture2D
 static func _rond() -> Texture2D:
 	if rd == null:
-		var im := Image.create(34, 34, false, Image.FORMAT_RGBA8); for y in 34: for x in 34: im.set_pixel(x, y, Color(1, 1, 1, clampf(16.0 - Vector2(x - 16.5, y - 16.5).length(), 0.0, 1.0)))
+		var im := Image.create(22, 38, false, Image.FORMAT_RGBA8); for y in 38: for x in 22: im.set_pixel(x, y, Color(1, 1, 1, clampf(6.0 - absf(x - 10.5 - (18.5 - y) * PENTE), 0.0, 1.0))) # plaque blanche penchée
 		rd = ImageTexture.create_from_image(im)
 	return rd
 static var vg: Texture2D

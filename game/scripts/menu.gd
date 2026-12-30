@@ -38,32 +38,62 @@ func fondu(a: float, d := 0.25) -> void: var w := create_tween(); w.tween_proper
 func bas() -> bool: return R.size.y < 700.0 # écran de téléphone
 
 # --- écran titre ---
-const VUES := [[-1453.9, 99.3, -189.1], [-1446.3, 118.9, 43.7], [-1861.2, 118.7, 538.6], [-1722.8, 103.2, 518.2], [-1413.1, 84.2, -1010.1]]
-var vue := 2
+const LAC := [Vector3(-1510.0, 79.0, 435.0), Vector3(-2000.0, 195.0, 900.0)] # la route longe le lac, l’Académie en face
+const ACADEMIE := Vector3(-2766.0, 90.0, -260.0)
 var dialogue: Control; var b_passer: Button
 var ferme_f := -9 # image où le menu s’est fermé
 var heure_t := 18.15
-var haut_t := 2.3
 var vedette: Vehicule
-func titre() -> void: ## une supercar au bord du lac des Brumes, face à l'Académie
-	ouvert = true; page = "titre"; jeu.main_au_joueur(false); jeu.souris(false); jeu.hud.visible = false; jeu.occupe = true; voile.color.a = 1.0; var m: Node3D = jeu.main; m.atmos.tod = heure_t; m.meteo.imposer("brume", 1e6); m.meteo.brusque(); var cam: Camera3D = m.cam; cam.fixe = true; cam.fov = 31.0; jeu.trafic.suspendre(true)
-	var q: Array = VUES[vue]; var p := Vector3(q[0], q[1], q[2]); var but := Vector3(-2766, p.y, -260); var u := (but - p).normalized(); var r := u.cross(Vector3.UP); var dir := Vector3.ZERO
-	var rr := Reseau.pres(p); dir = Vector3(rr.dir.x, 0, rr.dir.z).normalized(); p = rr.p
-	if dir.dot(u) < 0.0: dir = -dir
-	m.sol.force(p); vedette = jeu.creer("aurion", p + Vector3.UP * 0.6, atan2(-dir.x, -dir.z)); vedette.main = 1.0; vedette.m.feu = 1.0
-	var t := UI.texte("VASTE", 168 if not bas() else 116, 800); var f: FontVariation = (UI.police(800) as FontVariation).duplicate(); f.spacing_glyph = 34; t.add_theme_font_override("font", f); UI.ombre(t, 0.20, 26); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	R.add_child(UI.fondu_bord(false, 380.0, 0.38)); R.add_child(UI.fondu_bord(true, 260.0, 0.60)); R.add_child(t); UI.ancre(t, Control.PRESET_CENTER_TOP, 17, 84 if not bas() else 36); var a := UI.ombre(UI.texte("Appuie pour jouer", 24, 600), 0.45, 10); R.add_child(a); UI.ancre(a, Control.PRESET_CENTER_BOTTOM, 0, -52); var w := a.create_tween().set_loops(); w.tween_property(a, "modulate:a", 0.35, 1.1).set_trans(Tween.TRANS_SINE); w.tween_property(a, "modulate:a", 1.0, 1.1).set_trans(Tween.TRANS_SINE)
-	var x := 0.0; var cadre := func() -> void: var k := smoothstep(0.0, 1.0, x); cam.global_position = p - u * lerpf(12.5, 11.0, k) - r * lerpf(0.4, 2.0, k) + Vector3.UP * lerpf(haut_t, haut_t + 0.5, k); cam.look_at(cam.global_position + u * 100.0 + r * 1.5 + Vector3.UP * 1.1, Vector3.UP)
-	for i in 50: cadre.call(); await get_tree().process_frame
-	fondu(0.0, 1.4)
+const PLANS := [6.5, 5.5, 5.0, 6.0, 5.0] # durée de chaque plan de l'écran-titre
+var tour: PackedVector3Array # route du lac, un point tous les deux mètres
+var piste_t := 0.0 # mètres parcourus
+func _sur_tour(m: float) -> Vector3: var f := clampf(m * 0.5, 0.0, tour.size() - 1.01); var i := int(f); return tour[i].lerp(tour[i + 1], f - i)
+func _cap_tour(m: float) -> Vector3: var d := _sur_tour(m + 5.0) - _sur_tour(m - 5.0); return d.normalized() if d.length() > 0.1 else Vector3.FORWARD
+func _rouler(dt: float) -> void: ## la voiture suit la route du lac, à droite, et braque dans les virages
+	var v := 25.0; piste_t += v * dt; if piste_t > tour.size() * 2.0 - 60.0: piste_t = 12.0
+	var d := _cap_tour(piste_t); var r := d.cross(Vector3.UP).normalized(); var q := _cap_tour(piste_t + 14.0); var p := _sur_tour(piste_t) + r * 2.2; var w := vedette.get_world_3d().direct_space_state; var H: Array[Vector3] = [] # posée sur la chaussée, dévers compris
+	for o: Vector3 in [d * 1.35, d * -1.35, r * 0.8, r * -0.8]: var t := w.intersect_ray(PhysicsRayQueryParameters3D.create(p + o + Vector3.UP * 2.5, p + o + Vector3.DOWN * 2.5, 1, [vedette.get_rid()])); H.append(t.position if t.has("position") else p + o)
+	p = (H[0] + H[1] + H[2] + H[3]) * 0.25; var av := (H[0] - H[1]).normalized(); var ht := (H[2] - H[3]).cross(av).normalized(); vedette.global_transform = Transform3D(Basis.looking_at(av, ht), p); for i in vedette.comp.size(): vedette.comp[i] = vedette.det
+	jeu._mains(vedette); vedette.vit = v; vedette.braq = clampf(-d.signed_angle_to(q, Vector3.UP) * 0.5, -0.4, 0.4); for i in vedette.rot.size(): vedette.rot[i] += v * dt / vedette.wr[i]
+func _plan(n: int, k: float, pose: Transform3D, cam: Camera3D) -> void: ## une caméra par plan, comme à la télévision
+	var p := vedette.global_position; var d := -vedette.global_basis.z; var r := vedette.global_basis.x; var c: Vector3; var o: Vector3; var f := 40.0; var u := ACADEMIE - p; u.y = 0.0; u = u.normalized(); var h := (d * 0.5 + u * 0.5).normalized() if d.dot(u) > -0.2 else d # entre la route et l’Académie
+	match n:
+		0: c = p - h * lerpf(12.5, 10.0, k) - r * lerpf(0.4, 1.8, k) + Vector3.UP * lerpf(2.6, 2.1, k); o = c + h * 100.0 + Vector3.UP * 2.0; f = 40.0 # poursuite, l'Académie au fond
+		1: c = pose.origin; o = p + Vector3.UP * 0.7; f = clampf(620.0 / maxf(c.distance_to(p), 1.0), 16.0, 52.0) # bord de route : elle arrive et passe
+		2: c = p + d * lerpf(6.2, 5.2, k) - r * lerpf(2.8, 1.6, k) + Vector3.UP * 0.85; o = p + Vector3.UP * 0.65; f = 46.0 # devant, au ras du sol
+		3: c = p - h * lerpf(27.0, 17.0, k) + Vector3.UP * lerpf(13.0, 7.0, k); o = p + h * 22.0 + Vector3.UP * 3.0; f = 50.0 # vue du ciel
+		_: c = p - d * lerpf(1.0, -0.4, k) - r * 2.7 + Vector3.UP * 0.62; o = p + d * 3.4 - r * 0.5 + Vector3.UP * 0.55; f = 58.0 # contre la roue
+	if n != 4: c.y = maxf(c.y, World.height(c.x, c.z) + 0.8)
+	cam.fov = f; cam.global_position = c; cam.look_at(o, Vector3.UP)
+func _volet() -> void: ## plaque penchée qui traverse l'écran à chaque changement de plan
+	var z := R.size; var P := Polygon2D.new(); var l := z.x * 0.62; var e := z.y * UI.PENTE; P.color = UI.ACCENT; P.polygon = PackedVector2Array([Vector2(e, 0), Vector2(l + e, 0), Vector2(l, z.y), Vector2(0, z.y)]); P.position.x = z.x * 1.1; R.add_child(P); R.move_child(P, 0)
+	var w := P.create_tween(); w.tween_property(P, "position:x", -l - e - 40.0, 0.42).set_trans(Tween.TRANS_SINE); w.tween_callback(P.queue_free)
+func titre() -> void: ## une supercar roule au bord du lac des Brumes, face à l'Académie, filmée sous plusieurs angles
+	ouvert = true; page = "titre"; jeu.main_au_joueur(false); jeu.souris(false); jeu.hud.visible = false; jeu.occupe = true; voile.color.a = 1.0; var m: Node3D = jeu.main; m.atmos.tod = heure_t; m.meteo.imposer("brume", 1e6); m.meteo.brusque(); var cam: Camera3D = m.cam; cam.fixe = true; jeu.trafic.suspendre(true)
+	tour = Reseau.lisse(Reseau.chemin(LAC[0], LAC[1]), 2.0); piste_t = 12.0
+	m.sol.force(tour[6]); vedette = jeu.creer("aurion", tour[6] + Vector3.UP * 0.6, 0.0); vedette.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC; vedette.freeze = true; vedette.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; vedette.m.feu = 1.0; jeu._asseoir(vedette); jeu.cond.visible = true
+	var t := UI.ombre(UI.texte("VASTE", 170 if not bas() else 112, 850), 0.30, 20); R.add_child(UI.fondu_bord(false, 380.0, 0.38)); R.add_child(UI.fondu_bord(true, 260.0, 0.60)); R.add_child(t); UI.ancre(t, Control.PRESET_TOP_LEFT, 64, 34 if not bas() else 16)
+	var a := PanelContainer.new(); a.add_theme_stylebox_override("panel", UI.marges(UI.boite(UI.BLANC, 4), 30, 15)); a.mouse_filter = Control.MOUSE_FILTER_IGNORE; a.add_child(UI.texte("Appuie pour jouer", 28, 700, UI.NOIR)); R.add_child(a); UI.ancre(a, Control.PRESET_BOTTOM_LEFT, 74, -52); var w := a.create_tween().set_loops(); w.tween_property(a, "position:x", 10.0, 0.7).as_relative().set_trans(Tween.TRANS_SINE); w.tween_property(a, "position:x", -10.0, 0.7).as_relative().set_trans(Tween.TRANS_SINE)
+	var ch: Chargement = m.charg if is_instance_valid(m.charg) else null; _rouler(0.0)
+	for i in 50:
+		_plan(0, 0.0, Transform3D(), cam); if ch: ch.avance(0.62 + 0.38 * i / 50.0)
+		await get_tree().process_frame
+	if ch: voile.color.a = 0.0; ch.finir()
+	else: fondu(0.0, 1.0)
+	var n := 0; var x := 0.0; var pose := Transform3D(); var volet := false
 	while page == "titre":
-		x = minf(x + get_process_delta_time() / 60.0, 1.0); cadre.call()
-		if appui_t and voile.color.a <= 0.6: appui_t = false; _quitter_titre()
+		var dt := minf(get_process_delta_time(), 0.05); x += dt; _rouler(dt)
+		if x > PLANS[n] - 0.21 and not volet: volet = true; _volet()
+		if x > PLANS[n]:
+			x = 0.0; volet = false; n = (n + 1) % PLANS.size()
+			if n == 1: var q := piste_t + 78.0; var e := _cap_tour(q).cross(Vector3.UP).normalized(); pose.origin = _sur_tour(q) - e * 3.4 + Vector3.UP * 1.25
+		_plan(n, x / PLANS[n], pose, cam)
+		if appui_t and voile.color.a <= 0.6 and not is_instance_valid(ch): appui_t = false; _quitter_titre()
 		await get_tree().process_frame
 var appui_t := false # touché pendant l’ouverture : on part dès que l’image est visible
 func _quitter_titre() -> void:
 	if occupe: return
-	if voile.color.a > 0.6: appui_t = true; return
+	if voile.color.a > 0.6 or is_instance_valid(jeu.main.charg): appui_t = true; return
 	Sons.clic(); occupe = true; await fondu(1.0, 0.5); page = ""; _vide(); jeu.retirer(vedette); jeu.trafic.suspendre(false); jeu.main.atmos.tod = Sauve.d.heure; jeu.main.meteo.fixe = false; jeu.main.meteo.reste = 60.0; jeu.main.cam.fixe = false; ouvert = false; occupe = false; entrer_garage()
 
 # --- ouverture et fermeture ---
@@ -157,9 +187,9 @@ func _zone() -> Control: ## surface qui fait tourner le plateau
 			elif e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_DOWN: G.zoom = clampf(G.zoom + 0.06, 0.62, 1.25)
 		elif e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT: G.tourner(e.relative)
 		elif e is InputEventMagnifyGesture: G.zoom = clampf(G.zoom / e.factor, 0.62, 1.25)); return z
-func _identite(id: String, y: float) -> void: ## nom, marque, étoiles, indice
+func _identite(id: String, y: float, x := 36.0) -> void: ## nom, marque, étoiles, indice
 	var f := Catalogue.fiche(id); var p := Sauve.perso(id); var ip := UI.verre(12, 11, 3, Color(1, 1, 1, 0.14)); ip.add_child(UI.texte("Indice %d" % roundi(Courses.indice(id, p)), 18, 700)); var l := UI.ligne(10, [UI.etoiles(f.etoiles, 24), UI.vide(2), ip]); if int(p.get("rang", 0)) > 0: var r := UI.verre(12, 11, 3, Color(UI.OR, 0.30)); r.add_child(UI.texte("Rang %d" % int(p.rang), 18, 700)); l.add_child(r)
-	var c := UI.colonne(1, [l, UI.ombre(UI.texte(f.nom, 52 if not bas() else 42, 800), 0.6, 12), UI.ombre(UI.texte("%s · %s" % [f.marque, Catalogue.type(id)], 21, 500, Color(1, 1, 1, 0.80)))]); R.add_child(c); UI.ancre(c, Control.PRESET_BOTTOM_LEFT, 36, y); UI.apparait(c, 14.0)
+	var c := UI.colonne(1, [l, UI.ombre(UI.texte(f.nom, 52 if not bas() else 42, 800), 0.6, 12), UI.ombre(UI.texte("%s · %s" % [f.marque, Catalogue.type(id)], 21, 500, Color(1, 1, 1, 0.80)))]); R.add_child(c); UI.ancre(c, Control.PRESET_BOTTOM_LEFT, x, y); UI.apparait(c, 14.0)
 func _valeurs(id: String, p: Dictionary, tout := false) -> Array: ## performances réelles, améliorations et rang compris : [nom, texte, part de la barre, nombre, unité, décimales]
 	var f := Catalogue.fiche(id); var v := Vehicule.valeurs(id, p); var mph: bool = Sauve.d.reglages.unite == "mph"; var M: Array = [["Vitesse", UI.vitesse(v.vmax), float(v.vmax) / 430.0, float(v.vmax) * (0.621371 if mph else 1.0), "mph" if mph else "km/h", 0], ["Accélération", "%d ch" % int(float(v.kw) * 1.36), sqrt(minf(float(v.kw) / float(f.kg), 1.0)), float(v.kw) * 1.36, "ch", 0], ["Adhérence", "%.2f g" % float(v.grip), float(v.grip) / 2.5, float(v.grip), "g", 2]]
 	if not tout: M.append(["Tout-terrain", "", maxf(float(f.off), 0.04), 0.0, "", 0]); return M
@@ -179,16 +209,19 @@ func _mesures(id: String, tout := false, avec := {}) -> Control: ## barres de pe
 
 # --- accueil du garage ---
 func _p_accueil() -> void:
-	_zone(); sel = Sauve.d.actif; G.montrer(sel); G.cadrer("accueil"); var h: float = Sauve.d.heure; var t := UI.colonne(-2, [UI.ombre(UI.texte("Garage Hélios", 40, 800)), UI.ombre(UI.texte("%02d:%02d  ·  Port-Solane" % [int(h), int(fmod(h, 1.0) * 60.0)], 19, 500, Color(1, 1, 1, 0.75)))]); R.add_child(t); UI.ancre(t, Control.PRESET_TOP_LEFT, 34, 24); _monnaies(); _identite(sel, -158)
-	var D := UI.verre(34, 14, 12); var L := UI.ligne(0 if bas() else 6); D.add_child(L); var c := 66.0 if bas() else 74.0
-	for a: Array in [["Véhicules", "voiture", "3a9bff", "0a5be0", "vehicules"], ["Atelier", "peinture", "ff8a5a", "e0431a", "atelier"], ["Rato", "chapeau", "ffb65a", "e07a10", "rato"], ["Invoquer", "etoile", "b07aff", "5a28d8", "invoquer"], ["Boutique", "boutique", "4ae07a", "109a44", "boutique"], ["Courses", "drapeau", "ff5a6a", "c8142c", "courses"], ["Carte", "carte", "3ad8d0", "0a8a98", "carte"], ["Stats", "trophee", "ffd24a", "c88a08", "stats"], ["Réglages", "reglages", "a0a6b0", "5a606c", "reglages"]]: L.add_child(UI.app(a[0], a[1], Color(String(a[2])), Color(String(a[3])), func() -> void: aller(a[4]), c))
-	R.add_child(D); UI.ancre(D, Control.PRESET_CENTER_BOTTOM, 0, -20); UI.apparait(D, 30.0)
+	_zone(); sel = Sauve.d.actif; G.montrer(sel); G.cadrer("accueil"); var h: float = Sauve.d.heure; var t := UI.colonne(-2, [UI.ombre(UI.texte("Garage Hélios", 40 if not bas() else 30, 800)), UI.ombre(UI.texte("%02d:%02d  ·  Port-Solane" % [int(h), int(fmod(h, 1.0) * 60.0)], 19, 500, Color(1, 1, 1, 0.75)))]); R.add_child(t); UI.ancre(t, Control.PRESET_TOP_LEFT, 34, 24); _monnaies(); _identite(sel, -36, 400.0 if not bas() else 330.0)
+	var om := TextureRect.new(); var ot := GradientTexture2D.new(); var og := Gradient.new(); og.set_color(0, Color(0, 0, 0, 0.80)); og.set_color(1, Color(0, 0, 0, 0.0)); ot.gradient = og; ot.width = 128; ot.height = 4; om.texture = ot; om.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; om.stretch_mode = TextureRect.STRETCH_SCALE; om.mouse_filter = Control.MOUSE_FILTER_IGNORE; om.set_anchors_preset(Control.PRESET_LEFT_WIDE); om.offset_right = 640; R.add_child(om); R.move_child(om, 2)
+	var hl := clampf((R.size.y - (150.0 if not bas() else 100.0)) / 9.0, 46.0, 66.0); var L := UI.colonne(0); var i0 := 0
+	for a: Array in [["Véhicules", "vehicules"], ["Atelier", "atelier"], ["Rato", "rato"], ["Invoquer", "invoquer"], ["Boutique", "boutique"], ["Courses", "courses"], ["Carte", "carte"], ["Stats", "stats"], ["Réglages", "reglages"]]:
+		var e := UI.entree(a[0], func() -> void: aller(a[1]), hl); L.add_child(e); e.modulate.a = 0.0; var w := e.create_tween().set_parallel(); w.tween_property(e, "modulate:a", 1.0, 0.22).set_delay(0.03 * i0); if i0 == 0 and not Cmd.tactile: e.grab_focus.call_deferred()
+		i0 += 1
+	R.add_child(L); UI.ancre(L, Control.PRESET_TOP_LEFT, 34, 116 if not bas() else 84)
 	var b := UI.bouton("Conduire", "volant", func() -> void: sortir_garage(), "plein", 72); var B := UI.colonne(10); B.alignment = BoxContainer.ALIGNMENT_END
 	if retour_ici.size() > 0 and (retour_ici[0] as Vector3).distance_to(Vector3(100, 112, 402)) > 60.0: B.add_child(UI.bouton("Revenir où j’étais", "epingle", func() -> void: sortir_garage(true), "nuit", 54))
-	B.add_child(b); R.add_child(B); UI.ancre(B, Control.PRESET_BOTTOM_RIGHT, -34, -158)
-	if String(Sauve.d.cadeau) != Time.get_date_string_from_system(): var k := UI.bouton("Cadeau du jour", "cadeau", _cadeau, "or", 54); R.add_child(k); UI.ancre(k, Control.PRESET_TOP_LEFT if bas() else Control.PRESET_TOP_RIGHT, 34 if bas() else -30, 96 if bas() else 92)
+	B.add_child(b); R.add_child(B); UI.ancre(B, Control.PRESET_BOTTOM_RIGHT, -40, -36)
+	if String(Sauve.d.cadeau) != Time.get_date_string_from_system(): var k := UI.bouton("Cadeau du jour", "cadeau", _cadeau, "or", 54); R.add_child(k); UI.ancre(k, Control.PRESET_TOP_RIGHT, -34, 92)
 func _cadeau() -> void: Sauve.d.cadeau = Time.get_date_string_from_system(); Sauve.gagner(3000, 160); Sons.son("credit", 0.8); Sauve.ecrire(); _bulle("Cadeau du jour", "+3 000 crédits · +160 éclats", "cadeau"); aller(page, false)
-func _bulle(t: String, d: String, i: String, c := UI.BLEU, duree := 2.6) -> void: ## annonce par-dessus les menus
+func _bulle(t: String, d: String, i: String, c := UI.ACCENT, duree := 2.6) -> void: ## annonce par-dessus les menus
 	var p := UI.verre(26, 18, 12); var r := PanelContainer.new(); r.add_theme_stylebox_override("panel", UI.marges(UI.boite(c, 12), 8, 8)); r.add_child(UI.icone(i, 26)); var k := UI.colonne(0, [UI.texte(t, 21, 700)]); if d != "": k.add_child(UI.texte(d, 17, 500, UI.GRIS))
 	p.add_child(UI.ligne(14, [r, k, UI.vide(6)])); add_child(p); UI.ancre(p, Control.PRESET_CENTER_TOP, 0, 26); UI.apparait(p, -20.0); var w := p.create_tween(); w.tween_interval(duree); w.tween_property(p, "modulate:a", 0.0, 0.3); w.tween_callback(p.queue_free)
 
@@ -196,7 +229,7 @@ func _bulle(t: String, d: String, i: String, c := UI.BLEU, duree := 2.6) -> void
 const GENRES := [["Tous", []], ["Autos", ["voiture"]], ["Motos", ["moto", "quad", "motovolante"]], ["Eau", ["bateau", "sousmarin", "aeroglisseur"]], ["Air", ["avion", "helico", "motovolante", "jetpack", "soucoupe"]], ["Insolites", ["marcheur", "jetpack", "traineau", "attelage", "soucoupe", "vis", "motovolante"]]]
 func _p_vehicules() -> void:
 	_zone(); if sel == "": sel = Sauve.d.actif
-	G.montrer(sel); G.cadrer("liste"); _haut("Véhicules", "%d sur %d" % [Sauve.d.poss.size(), Catalogue.V.size()]); var S := UI.segments(GENRES.map(func(q: Array) -> String: return q[0]), filtre, func(i: int) -> void: filtre = i; aller("vehicules", false)); R.add_child(S); UI.ancre(S, Control.PRESET_CENTER_TOP, 0, 30)
+	G.montrer(sel); G.cadrer("liste"); _haut("Véhicules", "%d sur %d" % [Sauve.d.poss.size(), Catalogue.V.size()]); var S := UI.segments(GENRES.map(func(q: Array) -> String: return q[0]), filtre, func(i: int) -> void: filtre = i; aller("vehicules", false), 46.0 if not bas() else 36.0); R.add_child(S); UI.ancre(S, Control.PRESET_CENTER_TOP, 0, 30)
 	var L := UI.ligne(10); var ids: Array = Catalogue.V.keys().filter(func(q: String) -> bool: return filtre == 0 or Catalogue.fiche(q).genre in GENRES[filtre][1]); var P: Dictionary = Sauve.d.poss; ids.sort_custom(func(a: String, b: String) -> bool: return (1 if P.has(a) else 0) * 100 + Catalogue.fiche(a).etoiles * 10 > (1 if P.has(b) else 0) * 100 + Catalogue.fiche(b).etoiles * 10)
 	for q: String in ids: L.add_child(_fiche(q, P.has(q), q == sel, func() -> void: sel = q; aller("vehicules", false)))
 	var d := UI.defile(L, true); d.custom_minimum_size.y = 158; R.add_child(d); d.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); d.offset_left = 30; d.offset_right = -30; d.offset_top = -180; d.offset_bottom = -22; d.set_deferred("scroll_horizontal", maxi(ids.find(sel) * 214 - 500, 0)); _identite(sel, -200)
@@ -512,7 +545,7 @@ func _annuler() -> void: ## rend la pièce et les crédits du dernier achat, une
 	if occupe or dernier.is_empty(): return
 	var q := dernier; dernier = {}; if not Sauve.d.poss.has(q.id): return
 	var p: Dictionary = Sauve.d.poss[q.id]; Sauve.gagner(q.paye); if q.code != "" and p.has("achats"): (p.achats as Array).erase(q.code)
-	essai = {}; Sons.son("credit", 0.6); _bulle("Achat annulé", "%s, %s crédits rendus" % [q.nom, UI.nombre(q.paye)], "reset", UI.BLEU, 2.2); sel = q.id; _regle(q.k, q.avant if _pose(p, q.k, q.v) else p.get(q.k)) # une autre pièce remise entre-temps reste en place
+	essai = {}; Sons.son("credit", 0.6); _bulle("Achat annulé", "%s, %s crédits rendus" % [q.nom, UI.nombre(q.paye)], "reset", UI.ACCENT, 2.2); sel = q.id; _regle(q.k, q.avant if _pose(p, q.k, q.v) else p.get(q.k)) # une autre pièce remise entre-temps reste en place
 func _installer() -> void:
 	if essai.is_empty(): return
 	if not Sauve.payer(essai.prix): _bulle("Pas assez de crédits", "Il manque %s" % UI.nombre(essai.prix - int(Sauve.d.credits)), "credit", UI.ORANGE); Sons.son("refus", 0.6); return
@@ -564,7 +597,7 @@ func _p_rato() -> void:
 
 # --- invocation ---
 func _p_invoquer() -> void:
-	_zone(); var v5 := Gacha.vedette(ban); G.montrer(v5); G.cadrer("banniere"); _haut("Invocation", ""); var S := UI.segments(Gacha.BAN.map(func(q: Dictionary) -> String: return q.nom), ban, func(i: int) -> void: ban = i; aller("invoquer", false)); R.add_child(S); UI.ancre(S, Control.PRESET_CENTER_TOP, 40, 30); var f := Catalogue.fiche(v5); var p := UI.verre(28, 24, 20); var c := UI.colonne(10); c.custom_minimum_size.x = 350; p.add_child(c)
+	_zone(); var v5 := Gacha.vedette(ban); G.montrer(v5); G.cadrer("banniere"); _haut("Invocation", ""); var S := UI.segments(Gacha.BAN.map(func(q: Dictionary) -> String: return q.nom), ban, func(i: int) -> void: ban = i; aller("invoquer", false), 46.0 if not bas() else 38.0); R.add_child(S); UI.ancre(S, Control.PRESET_CENTER_TOP, 40, 30); var f := Catalogue.fiche(v5); var p := UI.verre(28, 24, 20); var c := UI.colonne(10); c.custom_minimum_size.x = 350; p.add_child(c)
 	c.add_child(UI.ligne(8, [UI.etoiles(5, 24), UI.pousse(), UI.texte("Vedette", 17, 700, UI.OR)])); c.add_child(UI.texte(f.nom, 38, 800)); var t := UI.texte(f.texte, 18, 500, Color(1, 1, 1, 0.80)); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; c.add_child(t)
 	var r4 := UI.ligne(8); for q: String in Gacha.vedettes4(ban): var k := PanelContainer.new(); k.add_theme_stylebox_override("panel", UI.marges(UI.boite(Color(UI.RARE[4], 0.22), 14), 6, 4)); k.add_child(UI.vignette(q, 118)); r4.add_child(k)
 	if not bas(): c.add_child(r4)
@@ -741,7 +774,7 @@ func _p_reglages() -> void:
 	_haut("Réglages"); var p := UI.verre(28, 28, 22); R.add_child(p); p.anchor_left = 0.5; p.anchor_right = 0.5; p.anchor_bottom = 1.0; p.offset_left = -400; p.offset_right = 400; p.offset_top = 100; p.offset_bottom = -26; var c := UI.colonne(8); p.add_child(UI.defile(c)); var S: Dictionary = Sauve.d.reglages; var li := func(t: String, d: String, w: Control) -> void:
 		var k := UI.colonne(-1, [UI.texte(t, 20, 600)] + ([UI.texte(d, 15, 500, UI.GRIS)] if d != "" else [])); k.alignment = BoxContainer.ALIGNMENT_CENTER; var l := UI.ligne(12, [k, UI.pousse(), w]); l.custom_minimum_size.y = 58; c.add_child(l); var h := ColorRect.new(); h.color = Color(1, 1, 1, 0.08); h.custom_minimum_size.y = 1; c.add_child(h)
 	var met := func(k: String, v: Variant) -> void: S[k] = v; Sauve.note(); jeu.appliquer_reglages()
-	var tit := func(t: String) -> void: c.add_child(UI.vide(0, 6)); c.add_child(UI.texte(t, 17, 700, UI.BLEU.lightened(0.35)))
+	var tit := func(t: String) -> void: c.add_child(UI.vide(0, 6)); c.add_child(UI.texte(t, 17, 700, UI.ACCENT.lightened(0.18)))
 	tit.call("Image"); li.call("Qualité", "Fluide vise 120 images par seconde", UI.segments(["Auto", "Fluide", "Équilibre", "Beauté"], int(S.qualite) + 1, func(i: int) -> void: met.call("qualite", i - 1), 44.0)); if not Cmd.tactile: li.call("Plein écran", "", UI.bascule(get_window().mode >= Window.MODE_FULLSCREEN, func(o: bool) -> void: get_window().mode = Window.MODE_FULLSCREEN if o else Window.MODE_MAXIMIZED))
 	li.call("Compteur d’images", "", UI.bascule(bool(S.get("ips", false)), func(o: bool) -> void: met.call("ips", o))); tit.call("Son"); li.call("Volume général", "", UI.curseur(S.volume, 0, 1, func(v: float) -> void: met.call("volume", v)))
 	tit.call("Conduite"); li.call("Conduite", "De la plus facile à la plus exigeante", UI.segments(["Simple", "Normale", "Réaliste"], Conduite.pilotage, func(i: int) -> void: met.call("pilotage", i), 44.0)); li.call("Trajectoire idéale en course", "", UI.bascule(bool(S.get("ligne", true)), func(o: bool) -> void: met.call("ligne", o))); li.call("Unité", "", UI.segments(["km/h", "mph"], 0 if S.unite == "km/h" else 1, func(i: int) -> void: met.call("unite", ["km/h", "mph"][i]), 44.0)); li.call("Densité du trafic", "", UI.curseur(S.trafic, 0, 1.5, func(v: float) -> void: met.call("trafic", v))); li.call("Tremblements de caméra", "", UI.curseur(S.secousses, 0, 1, func(v: float) -> void: met.call("secousses", v))); li.call("Essence et batterie", "Coupé : le réservoir reste plein", UI.bascule(bool(S.get("essence", true)), func(o: bool) -> void: met.call("essence", o))); li.call("Ralenti sur les gros chocs", "Jamais en course", UI.bascule(bool(S.get("ralenti", true)), func(o: bool) -> void: met.call("ralenti", o))); li.call("Vibrations", "Manette et téléphone Android", UI.bascule(bool(S.get("vibrations", true)), func(o: bool) -> void: met.call("vibrations", o)))

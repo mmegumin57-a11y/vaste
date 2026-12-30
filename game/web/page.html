@@ -16,17 +16,21 @@
 <style>
 html, body { margin: 0; height: 100%; background: #05070c; overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; font: 400 16px/1.4 -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif; color: #fff; }
 #canvas { position: fixed; left: 0; top: 0; display: block; outline: none; touch-action: none; }
-#accueil { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: linear-gradient(#0b1220, #05070c 70%); transition: opacity .6s; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+#accueil { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: #101113; overflow: hidden; transition: opacity .6s; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 #accueil.fini { opacity: 0; pointer-events: none; }
-h1 { margin: 0; font-weight: 300; font-size: clamp(40px, 11vw, 92px); letter-spacing: .28em; text-indent: .28em; }
-#barre { position: relative; width: min(320px, 62vw); height: 4px; border-radius: 2px; background: rgba(255,255,255,.16); overflow: hidden; }
-#barre i { display: block; height: 100%; width: 100%; border-radius: 2px; background: #0a84ff; transform: translateX(-100%); transition: transform .25s; }
+h1 { margin: 0; font-weight: 900; font-style: italic; font-size: clamp(56px, 15vw, 128px); line-height: 1; letter-spacing: -.02em; }
+#accueil::before { content: ""; position: absolute; left: -20%; right: -20%; bottom: 0; height: 34%; background: repeating-linear-gradient(90deg, #fff 0 90px, transparent 90px 190px) 0 52% / 190px 9px repeat-x, #17181b; transform: skewY(-3deg) translateY(12%); animation: route .55s linear infinite; }
+#accueil > * { position: relative; }
+@keyframes route { to { background-position: -190px 52%, 0 0; } }
+@media (prefers-reduced-motion: reduce) { #accueil::before { animation: none; } }
+#barre { position: relative; width: min(460px, 70vw); height: 18px; background: #33363c; overflow: hidden; transform: skewX(-12deg); }
+#barre i { display: block; height: 100%; width: 100%; background: #e8330f; transform: translateX(-100%); transition: transform .25s; }
 #barre.prepare i { width: 35%; transition: none; animation: va 1.3s ease-in-out infinite alternate; }
 @keyframes va { from { transform: translateX(0); } to { transform: translateX(186%); } }
-#etat { min-height: 1.4em; color: rgba(255,255,255,.72); text-align: center; max-width: 80vw; }
-#accueil button { margin-top: 10px; min-height: 48px; padding: 0 28px; border: 0; border-radius: 14px; background: #0a84ff; color: #fff; font-size: 17px; font-weight: 600; font-family: inherit; cursor: pointer; }
+#etat { min-height: 1.4em; font-weight: 700; font-style: italic; text-align: center; max-width: 80vw; }
+#accueil button { margin-top: 10px; min-height: 48px; padding: 0 28px; border: 0; transform: skewX(-12deg); background: #fff; color: #111; font-size: 18px; font-weight: 800; font-style: italic; font-family: inherit; cursor: pointer; }
 #accueil button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-#detail { font-size: 13px; color: rgba(255,255,255,.5); text-align: center; max-width: 84vw; user-select: text; -webkit-user-select: text; }
+#detail { font-size: 13px; color: rgba(255,255,255,.75); text-align: center; max-width: 84vw; user-select: text; -webkit-user-select: text; }
 #tourner { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; background: rgba(5,7,12,.94); font-size: 20px; padding: 32px; z-index: 5; }
 @media (orientation: portrait) and (pointer: coarse) { #tourner { display: flex; } }
 #bords { position: fixed; visibility: hidden; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }

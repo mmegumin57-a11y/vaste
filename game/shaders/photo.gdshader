@@ -1,6 +1,6 @@
 shader_type canvas_item;
 // Photo de lieu : coins arrondis, dégradé sombre en bas et à droite pour porter le texte.
-uniform vec2 taille = vec2(900.0, 230.0); uniform float rayon = 20.0; uniform float ombre = 1.0;
+uniform vec2 taille = vec2(900.0, 230.0); uniform float rayon = 0.0; uniform float ombre = 1.0;
 varying vec2 v;
 void vertex() { v = VERTEX / taille; }
 void fragment() {
