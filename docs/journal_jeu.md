@@ -2,6 +2,20 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 30/12/2026 : retours de Livio après essai
+
+- **Moteurs** : chacune des 20 voitures a le sien, du modèle d'origine au niveau 3. Caches, admission, turbos et couleurs changent d'une voiture à l'autre. Avant, 20 voitures se partageaient 6 moteurs et les trois mêmes couleurs.
+- **Pneus** : plus de bande de couleur selon le niveau. Il reste la gomme, de plus en plus lisse. Le liseré blanc d'origine de Brutus est gardé.
+- **Blizzard** (trois skis) : il glisse au lieu de s'envoler. Sur 12 trajets de 14 s dans la neige, il passe de 29 % à 4 % du temps en l'air, et de 108 à 24 m au plus haut (au bord d'une falaise).
+- **Roues** : il faut un très gros choc, sur une roue déjà abîmée, pour en arracher une. Sinon elle se tord. Aucune roue perdue sur 10 chocs avec Mistral, Nomade et Brutus ; avant, Mistral en perdait une au coin à 120 km/h et une à l'arrière à 70 km/h.
+- **Caméra** : elle penche environ 2,5 fois moins en virage, 2° au plus.
+- **Fait** : `tools/vehicles/moteurs.py` (nouveau : table `STYLE`, une ligne par voiture), `moteurs.json` (couleurs), `traineau.gd`, `conduite.gd` (`CHOC_ROUE…`, `CAM_PENCHE`), `camjeu.gd`, `vehicule.gd`.
+- **Pour changer un moteur** : sa ligne dans `STYLE`, puis `python atelier.py moteurs [voitures]` (25 s pour les 20), puis `python tools/alleger.py geo`.
+- **Nouvel essai** : `bash tools/essai.sh skis:0 skis:1 skis:2` ; `skis:0:quadrige` pour un autre engin sur la terre.
+- **Vérifié** : 80 moteurs en photo sur PC, 20 en rendu téléphone ; 21 courses finies ; `route`, `air`, `eau`, `bosse`, `chocs`. Salamandre, Quadrige, Aéro 6, Échassier et Criquet essayés sur terrain naturel : aucun ne s'envole comme le Blizzard. Quadrige se couche parfois en travers d'une pente.
+- **Pas vérifié** : le ressenti de la caméra et du Blizzard en jouant.
+- **Poids** : 20 Mo de moteurs dans le dépôt, 2,7 Mo dans le jeu livré.
+
 ## 30/12/2026 : peinture et stickers libres (Livio, C4)
 
 - **Stickers** : atelier, Peinture, « Stickers ». 22 formes et du texte, sur cinq faces : gauche, droite, dessus, avant, arrière. On glisse le sticker sur la voiture, on règle taille, largeur et rotation, on choisit la couleur, on passe dessus ou dessous. 60 au plus par voiture. Gratuit, sur les 20 voitures de l'atelier.

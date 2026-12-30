@@ -247,13 +247,13 @@ var rayon := "" # famille de pièces ouverte
 var champ := "" # ligne choisie : amélioration, couleur, finition…
 var carte_ouverte := -1 # fiche du véhicule dépliée : -1 au choix du jeu, 0 non, 1 oui
 const ICONES := {"Moteur": "vitesse", "Carrosserie": "voiture", "Intérieur": "volant", "Roues": "pneu", "Peinture": "peinture", "Extras": "neon"}
-const NIVEAU_VU := {"moteur": ["admission directe, caches rouges", "turbo et collecteurs, caches bleus", "préparation course, carbone et or"], "pneus": ["gomme sport, liseré blanc", "semi-lisses, liseré jaune", "pneus de course, liseré rouge"], "freins": ["disques rainurés, étriers rouges", "disques percés, grands étriers bleus", "carbone-céramique, étriers jaunes"], "turbo": ["une petite bouteille", "une grande bouteille", "deux grandes bouteilles"]} # ce que chaque niveau change à l'œil
-const NIVEAU_ELEC := ["bobines renforcées, caches rouges", "gros onduleur, caches bleus", "batterie de course, carbone et or"]
+const NIVEAU_VU := {"moteur": ["nouvelle admission, collecteurs en tubes", "gros conduits, nouveaux caches", "préparation course"], "pneus": ["gomme sport, sculptures plus fines", "semi-lisses", "pneus de course, lisses"], "freins": ["disques rainurés, étriers rouges", "disques percés, grands étriers bleus", "carbone-céramique, étriers jaunes"], "turbo": ["une petite bouteille", "une grande bouteille", "deux grandes bouteilles"]} # ce que chaque niveau change à l'œil
+const NIVEAU_ELEC := ["bobines renforcées", "gros onduleur", "batterie de course"]
 const MESURE := {"moteur": ["0 à 100 km/h", "s", 1], "freins": ["Arrêt depuis 100 km/h", "m", 0]} # l’adhérence des pneus se lit déjà dans la fiche
 static var _mes := {}
 func _dit_niveau(k: String, n: int, d: String) -> String: ## ce que le niveau suivant change : à l'œil, puis mesuré sur piste (tools/vehicles/mesures.py)
 	if _mes.is_empty(): _mes = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/mesures.json"))
-	var elec: bool = k == "moteur" and Modele.atelier(sel).get("mo", [""])[0] == "elec"; var t := "Niveau maximum" if n >= 3 else ("Niveau %d : %s" % [n + 1, (NIVEAU_ELEC if elec else NIVEAU_VU[k])[n]] if not Modele.atelier(sel).is_empty() else d)
+	var elec: bool = k == "moteur" and sel == "kryos"; var t := "Niveau maximum" if n >= 3 else ("Niveau %d : %s" % [n + 1, (NIVEAU_ELEC if elec else NIVEAU_VU[k])[n]] if not Modele.atelier(sel).is_empty() else d)
 	var M: Array = _mes.get(sel, {}).get(k, []); if M.is_empty() or not MESURE.has(k): return t
 	var q: Array = MESURE[k]; var f := func(x: float) -> String: return String.num(x, q[2]).pad_decimals(q[2]).replace(".", ",")
 	return t + "\n" + ("%s : %s %s" % [q[0], f.call(M[3]), q[1]] if n >= 3 else "%s : %s → %s %s" % [q[0], f.call(M[n]), f.call(M[n + 1]), q[1]])

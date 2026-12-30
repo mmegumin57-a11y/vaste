@@ -11,6 +11,19 @@ func _dit_choc(id: String, v: Vehicule, f: float, q: Vector3) -> void: ## où et
 	if v.get_meta("chocs", 0) >= 3: return
 	var L := v.get_colliding_bodies().map(func(o: Node) -> String: return "%s/%s" % [o.get_parent().name, o.name]); print("  choc %s force %.0f en (%.1f, %.1f, %.1f), sol %.1f : %s" % [id, f, q.x, q.y, q.z, World.height(q.x, q.z), L])
 func _att(s: float) -> void: for i in int(s * 120.0): await get_tree().physics_frame
+func _skis() -> void: # skis:0 (Blizzard), skis:0:quadrige : un autre engin, sur la terre ferme
+	var id := quoi.get_slice(":", 2) if quoi.count(":") > 1 else "blizzard"; var neige := id == "blizzard"
+	var P: Array[Vector3] = []; for z in range(-3800, 3800, 260): for x in range(-3800, 3800, 260): if (World.biome(x, z) == 3 and World.height(x, z) > 300.0 if neige else World.biome(x, z) != 3 and World.height(x, z) > 12.0) and World.normal(x, z, 12.0).y > 0.93: P.append(Vector3(x, World.height(x, z) + 0.9, z))
+	var T := [0.0, 0.0, 0.0, 0.0, 0.0]; var pas := maxi(P.size() / 12, 1)
+	for i in range(int(quoi.get_slice(":", 1)) if ":" in quoi else 0, mini(12, P.size()), 3 if ":" in quoi else 1):
+		var p := P[i * pas]; var n := World.normal(p.x, p.z, 12.0); var v := _v(id, p, atan2(-n.x, -n.z) + [0.0, 1.2, PI][i % 3]); await _att(0.8); v.gaz = 1.0; var air := 0.0; var h := 0.0; var a := 0.0; var am := 0.0; var vm := 0.0; var ret := 0.0; var g := 0.0
+		for k in 14 * 120:
+			await get_tree().physics_frame; v.dir = sin(k * 0.006) * 0.45; var q := v.global_position; var y := q.y - World.height(q.x, q.z); vm = maxf(vm, v.vit); g = maxf(g, absf(rad_to_deg(asin(clampf(v.global_basis.x.y, -1.0, 1.0)))))
+			if v.au_sol == 0: air += 1.0 / 120.0; a += 1.0 / 120.0; am = maxf(am, a); h = maxf(h, y)
+			else: a = 0.0
+			if v.global_basis.y.y < 0.3: ret += 1.0 / 120.0
+		print("skis %2d (%5d,%5d) %s : max %3d km/h, en l'air %4.1f s sur 14, plus long %.1f s, hauteur %.1f m, penche %.0f°, retourné %.1f s, trajet %d m" % [i, p.x, p.z, ["descente", "travers ", "montée  "][i % 3], vm * 3.6, air, am, h, g, ret, p.distance_to(v.global_position)]); T[0] += air; T[1] = maxf(T[1], am); T[2] = maxf(T[2], h); T[3] += ret; T[4] += 14.0; _fin(v)
+	print("TOTAL en l'air %.0f %%, plus long %.1f s, hauteur max %.1f m, retourné %.1f s" % [100.0 * T[0] / maxf(T[4], 1.0), T[1], T[2], T[3]])
 func _fin(v: Vehicule) -> void: main.sol.foyers.erase(v); v.queue_free()
 func _run() -> void:
 	await get_tree().physics_frame; var J: Dictionary = main.vivant.J; var a := Vector3(J.piste.a[0], J.piste.a[1], J.piste.a[2]); var b := Vector3(J.piste.b[0], J.piste.b[1], J.piste.b[2]); var dv := (b - a).normalized(); var yaw := atan2(-dv.x, -dv.z); var t0 := Time.get_ticks_msec()
@@ -34,6 +47,7 @@ func _run() -> void:
 	if quoi.begins_with("avaries"): await _avaries(quoi.get_slice(":", 1)); print("durée %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0)); get_tree().quit(); return # avaries:helico, avaries:avion, avaries:bateau : vent, pannes, toits, amarrage
 	if quoi.begins_with("moto"): # moto:faucon,criquet : roues levées, chutes, figures, moto relevée
 		for id: String in (quoi.get_slice(":", 1).split(",") if ":" in quoi else PackedStringArray(["faucon", "criquet", "libellule"])): await _moto(id, a + dv * 40.0 + Vector3.UP * 0.4, yaw)
+	if quoi.begins_with("skis"): await _skis(); print("durée %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0)); get_tree().quit(); return # le Blizzard sur la vraie neige : temps en l'air, hauteur, tenue
 	if "bosse" in quoi: # relief : plaines, dunes, neige, forêt
 		for e: Array in [["kairos", -200, 700, 0.5], ["titan", 2700, 1100, 1.0], ["criquet", 2700, 900, 2.0], ["scarabee", 2900, 1300, 3.0], ["mistral", 250, 600, 1.0], ["selene", 100, 700, 2.6], ["nomade", -1500, -1500, 0.4]]:
 			var p := Vector3(e[1], World.height(e[1], e[2]) + 1.0, e[2]); var v := _v(e[0], p, e[3]); await _att(1.0); var vmax := 0.0; var amax := 0.0; var ret := 0; v.gaz = 1.0

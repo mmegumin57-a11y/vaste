@@ -3,7 +3,7 @@
 # Repère de travail : x avant, y haut, z droite.
 import json, struct, sys, os, time
 from vlib import *
-import vlib, kits, interieur
+import vlib, kits, interieur, moteurs
 ICI = os.path.dirname(os.path.abspath(__file__)); MOD = os.path.join(ICI, '..', '..', 'game', 'assets', 'models'); JS = os.path.join(MOD, 'atelier.json')
 # capot : contour du joint de capot (x, demi-largeur), de l'avant vers le pare-brise ; m : moteur ; ar : moteur sous le capot arrière ; aile : coffre ou toit ; tt : tout-terrain
 F = {
@@ -207,44 +207,7 @@ def moteur_visible(vo, D, quoi): # quoi : bloc (moteur commun, au nominal) ou au
         def tete(M, s_, dy, sz, r, m, da=0.): RO = rot(ax_a, -s_ * ang * (1 if not tr else 1)) if vee else np.eye(3); c0 = P(da, yo, s_ * co) + RO @ (up * dy); M.rbox(c0, S(*sz), r, m, RO); return c0, RO
         for s_ in cote: tete(K, s_, 0, (L * .94, hc, wc), .010, METAL)
         cache = hc * .5 + .030
-        for lv, M in enumerate(Q):
-            cm = [PLASTIC, ACCENT, ACCENT, CARBON][lv]
-            for s_ in cote:
-                c0, RO = tete(M, s_, cache, (L * .92, .058, wc * .86), .020, cm); u_ = RO @ up
-                for i in range(n): p = c0 + ax_a * (-L * .46 + L * .92 * (i + .5) / n) + u_ * .030; M.lathe([(-.004, .021), (.010, .019), (.018, .013), (.018, .0005)], p, u_, 8, [RUBBER, METAL, METAL, ACCENT][lv]) # bobines
-                for i in range(n + 1): [boulon(M, c0 + ax_a * (-L * .44 + L * .88 * i / n) + u_ * .022 + RO @ (ax_c * q_ * wc * .40), u_, .0065, CHROME if lv else METAL) for q_ in (-1, 1)]
-                if lv == 2: [M.bar([c0 + ax_a * q + u_ * .031 + RO @ (ax_c * k * wc * .24) for q in np.linspace(-L * .43, L * .43, 4)], .011, .006, CHROME, u_, .3) for k in (-1, 1)]
-                if lv == 3: M.bar([c0 + ax_a * q + u_ * .032 for q in np.linspace(-L * .45, L * .45, 4)], .036, .008, ACCENT, u_, .3)
-            # admission
-            ym = yt - .045; hautv = ys + hc + .02
-            if vee:
-                if lv == 0: bx(M, (0, ym, 0), (L * .86, .060, .24), .024, PLASTIC); [bx(M, (-L * .3 + L * .6 * i / 4, ym + .031, 0), (.012, .010, .18), .004, GLOSS) for i in range(5)]; bx(M, (L * .02, ym + .034, 0), (.10, .006, .07), .003, METAL)
-                elif lv == 3: # un cornet d'admission par cylindre, sur un socle en carbone
-                    bx(M, (0, hautv + .004, 0), (L * .86, .034, .235), .012, CARBON); [cornets(M, P(-L * .36 + L * .72 * (i + .5) / n, hautv + .018, k * .056), yt - .006, min(.047, L * .72 / n * .47)) for i in range(n) for k in (-1, 1)]; [tb(M, [(-L * .42, hautv + .030, k * .108), (L * .42, hautv + .030, k * .108)], .009, ACCENT, 8) for k in (-1, 1)]
-                    for s_ in (-1, 1): [tb(M, [(-L * .36 + L * .72 * (i + .5) / n, hautv + .030, s_ * .108), (-L * .36 + L * .72 * (i + .5) / n, hautv - .012, s_ * .135)], .008, CHROME, 8) for i in range(n)]
-                else:
-                    pm = [0, METAL, METAL][lv]; bx(M, (0, ym + .004, 0), (L * .80, .070, .13), .032, pm)
-                    for s_ in (-1, 1):
-                        for i in range(n): a_ = -L * .36 + L * .72 * (i + .5) / n; tb(M, [(a_, ym + .010, s_ * .05), (a_, ym + .012, s_ * .105), (a_, ym - .035, s_ * .135), (a_, hautv - .01, s_ * .105)], .019 if n < 6 else .015, METAL, 10)
-                        if lv >= 2: tb(M, [(-L * .40, ym - .030, s_ * .088), (0, ym - .028, s_ * .088), (L * .40, ym - .030, s_ * .088)], .009, ACCENT, 8) # rampes d'injection
-                    if lv == 2: [bx(M, (-L * .28 + L * .56 * i / 5, ym + .040, 0), (.012, .008, .10), .003, ACCENT) for i in range(6)]
-            else:
-                s_ = -1; itb = lv == 3 and not tr
-                if itb: c_ = s_ * (dw * .5 + .075); bx(M, (0, ys + .045, c_), (L * .88, .040, .095), .012, CARBON); [cornets(M, P(-L * .36 + L * .72 * (i + .5) / n, ys + .062, c_), yt - .020, .046) for i in range(n)]
-                else: bx(M, (0, ys + .06, s_ * (dw * .5 + .085)), (L * .84, .075, .085), .030, [PLASTIC, METAL, METAL, CARBON][lv])
-                if lv == 3 and tr: [bx(M, (-L * .34 + L * .68 * i / 4, ys + .06, s_ * (dw * .5 + .085)), (.014, .080, .090), .012, ACCENT) for i in range(5)]
-                1; [tb(M, [(-L * .36 + L * .72 * (i + .5) / n, ys + .07, s_ * (dw * .5 + .05)), (-L * .36 + L * .72 * (i + .5) / n, ys + .085, s_ * (dw * .5 + .005)), (-L * .36 + L * .72 * (i + .5) / n, ys + .045, s_ * (dw * .32))], .020, [PLASTIC, METAL, METAL, METAL][lv], 10) for i in range(n)]
-                if lv == 0: bx(M, (0, yt - .016, 0), (L * .80, .026, wc * .98), .011, PLASTIC); [bx(M, (-L * .3 + L * .6 * i / 5, yt - .002, 0), (.010, .006, wc * .7), .002, GLOSS) for i in range(6)]
-                if lv >= 2: tb(M, [(-L * .38, ys + .115, s_ * (dw * .5 + .02)), (L * .38, ys + .115, s_ * (dw * .5 + .02))], .009, ACCENT, 8)
-            # échappement et turbos
-            for s_ in (cote if vee else (1,)):
-                c_ = s_ * (dw * .5 + .055 if not vee else dw * .55 + .055)
-                if lv >= 1: [tb(M, [(-L * .36 + L * .72 * (i + .5) / n, ys + .005, c_ - s_ * .06), (-L * .36 + L * .72 * (i + .5) / n, ys - .02, c_ + s_ * .015), (-L * .30 + L * .5 * (i + .5) / n, ys - .10, c_ + s_ * .02), (-L * .16, ys - .16, c_)], .016, [0, METAL, HOT, CHROME][lv], 9) for i in range(n)]
-                else: bx(M, (0, ys - .03, c_ - s_ * .02), (L * .82, .07, .05), .015, METAL)
-                if lv == 2 or lv == 3 and tr: # turbo : volute, turbine, conduit de charge
-                    q = (L * .30, ys - .005, c_ + s_ * .055); r_ = .062 if vee else (.072 if lv < 3 else .092)
-                    a_ = np.linspace(0, 2 * PI * .94, 26); e1 = ax_c * s_; e2 = up; ce = P(*q); M.tube(np.array([ce + (e1 * np.cos(t) + e2 * np.sin(t)) * r_ * .78 for t in a_]), np.linspace(.040, .018, 26) * r_ / .072, 12, CHROME if lv < 3 else ACCENT); M.lathe([(-.05, .001), (-.05, r_ * .5), (-.015, r_ * .72), (.02, r_ * .74), (.05, r_ * .52), (.075, r_ * .52), (.075, r_ * .42), (.03, r_ * .36), (.03, .0005)], ce, ax_a, 28, METAL, sharp=(1, 4, 5, 6, 7))
-                    M.lathe([(-.055, .001), (-.055, r_ * .66), (-.03, r_ * .82), (.02, r_ * .82), (.03, r_ * .5)], ce - ax_a * .095, ax_a, 26, HOT, sharp=(1,)); tb(M, [(L * .30, ys + .07, c_ + s_ * .05), (L * .42, ys + .10, c_ + s_ * .03), (L * .44, ym - .01 if vee else ys + .10, c_ * .4), (L * .40, ym if vee else ys + .07, 0 if vee else -dw * .35)], .027 if lv < 3 else .034, CHROME, 14); [cyl(M, [(-.022, .031 if lv < 3 else .038), (.022, .031 if lv < 3 else .038)], (L * .435, ym - .012 if vee else ys + .10, c_ * .5), ax_c, 18, ACCENT)]
+        vo.sans = moteurs.dessus(moteurs.STYLE[vo.id], dict(locals(), cornets=cornets)) # le dessus propre à chaque voiture
     if quoi == 'bloc': return admission(vo, D, K, Q, locals())
     # tout autour : radiateur, batterie, bocaux, tours d'amortisseur, faisceaux
     s1 = sg; xr = av - s1 * .055; zw = min(W, zl(xr - s1 * .02)) - .03; hr = max(plafond(vo, xr, 0) - .02, y0 + .15); hz = max(plafond(vo, xr, zw) - .02, y0 + .12); hr = min(hr, hz + .03, y0 + .33) - .02
@@ -276,19 +239,20 @@ def moteur_visible(vo, D, quoi): # quoi : bloc (moteur commun, au nominal) ou au
         for v, c in zip(D[k].V, D[k].C):
             c[:, 0] *= np.clip(.22 + .85 * (v[:, 1] - y0) / max(yt - y0, .1), .2, 1.); G = vo.cap['G']; g = G.reshape(-1, 3); d2 = ((v[:, None, [0, 2]] - g[None, :, [0, 2]]) ** 2).sum(-1); i = np.argsort(d2, 1)[:, :3]; h = g[i, 1].min(1) - .042; v[:, 1] = np.minimum(v[:, 1], h)
     # moteur commun : à l'échelle du compartiment, sans jamais dépasser sous le capot
-    nom = ty + ('t' if tr else ''); m = MOTEURS[nom]; sx, sz = float(np.clip(lon / m['lon'], .62, 1.25)), float(np.clip(W / m['W'], .66, 1.15)); v = m['v'] * [sg * sx, 1, sg * sz]; g = G.reshape(-1, 3); x_ = v[:, [0, 2]] + A(cx, 0)
+    nom = vo.id; m = MOTEURS[nom]; sx, sz = float(np.clip(lon / m['lon'], .62, 1.25)), float(np.clip(W / m['W'], .66, 1.15)); v = m['v'] * [sg * sx, 1, sg * sz]; g = G.reshape(-1, 3); x_ = v[:, [0, 2]] + A(cx, 0)
     q = [np.argmin(((g[:, [0, 2]] - x) ** 2).sum(1)) for x in x_]; sy = float(np.clip(((g[q, 1] - .040 - y0) / np.maximum(v[:, 1], .02))[v[:, 1] > .10].min(), .55, 1.30)); vo.mo = [nom, *[round(float(k), 4) for k in (cx, y0, sx, sy, sz)], 0 if sg > 0 else 1]
 def cornets(M, p, haut, r): # cornet d'admission : fût, pavillon, bouche sombre
     h = haut - p[1]; M.lathe([(0, r * .60), (h * .10, r * .60), (h * .55, r * .58), (h * .82, r * .72), (h * .95, r * .92), (h, r), (h * 1.0 - .002, r * .97), (h * .90, r * .74), (h * .62, r * .54), (h * .55, r * .52)], p, (0, 1, 0), 22, METAL); M.lathe([(h * .56, r * .53), (h * .56, .0005)], p, (0, 1, 0), 14, RUBBER, ao=.1); M.lathe([(h * .04, r * .72), (h * .20, r * .72)], p, (0, 1, 0), 18, ACCENT)
 class Nominal: # compartiment type, pour modéliser les moteurs une seule fois
-    def __init__(s, ty, tr):
-        s.lon, s.W, s.H = (.85, .50, .46) if tr else (1.15 if ty == 'v12' else 1.02, .54, .46); s.o = dict(m=ty, t=tr); s.R = []; u, v = np.meshgrid(np.linspace(-.5, .5, 21), np.linspace(-1, 1, 21), indexing='ij'); x = u * s.lon; s.cap = dict(sg=1, G=np.stack([x, s.H + .045 - .07 * np.clip((x - s.lon * .22) / (s.lon * .28), 0, 1), v * s.W], -1)); b = np.linspace(-.5, .5, 9) * s.lon; s.bac = dict(x0=-s.lon / 2, x1=s.lon / 2, y0=0., zr=s.W, R=np.stack([np.r_[b, b], np.zeros(18), np.r_[np.full(9, s.W + .06), np.full(9, -s.W - .06)]], 1))
+    def __init__(s, ty, tr, id):
+        s.id = id; s.lon, s.W, s.H = (.85, .50, .46) if tr else (1.15 if ty == 'v12' else 1.02, .54, .46); s.o = dict(m=ty, t=tr); s.R = []; u, v = np.meshgrid(np.linspace(-.5, .5, 21), np.linspace(-1, 1, 21), indexing='ij'); x = u * s.lon; s.cap = dict(sg=1, G=np.stack([x, s.H + .045 - .07 * np.clip((x - s.lon * .22) / (s.lon * .28), 0, 1), v * s.W], -1)); b = np.linspace(-.5, .5, 9) * s.lon; s.bac = dict(x0=-s.lon / 2, x1=s.lon / 2, y0=0., zr=s.W, R=np.stack([np.r_[b, b], np.zeros(18), np.r_[np.full(9, s.W + .06), np.full(9, -s.W - .06)]], 1))
 def admission(vo, D, K, Q, l): # filtre et conduit d'admission, puis mise en forme du moteur commun
     ty, tr, L, dw, W, yt, ys, P, zl, y0, X1, H, n = (l[k] for k in ('ty', 'tr', 'L', 'dw', 'W', 'yt', 'ys', 'P', 'zl', 'y0', 'X1', 'H', 'n')); vee = ty[0] == 'v'; tb_ = lambda M, L_, r, m, k=8: M.tube(spline(L_, 4 * len(L_)), r, k, m)
     for lv, M in enumerate(Q):
         zf = W - .13; xf = X1 - .21; yf = min(plafond(vo, xf, -zf) - .075, yt - .02); ent = P(L * .45, yt - .05, 0) if vee else P(L * .42 if not tr else -L * .42, ys + .06, -(dw * .5 + .085))
         if ty != 'elec':
-            if lv == 3 and not tr: # plus de filtre : réservoir d'huile de course à la place
+            if lv in vo.sans and lv < 3: pass
+            elif lv == 3 and not tr: # plus de filtre : réservoir d'huile de course à la place
                 M.lathe([(-.115, .001), (-.115, .058), (-.105, .066), (.040, .066), (.055, .058), (.060, .030), (.060, .001)], (xf, yf - .02, -zf), (0, 1, 0), 28, METAL, sharp=(1, 2, 3, 4, 5)); M.lathe([(.058, .030), (.074, .030), (.078, .024), (.078, .0005)], (xf, yf - .02, -zf), (0, 1, 0), 18, ACCENT, sharp=(1, 2)); [M.lathe([(q, .0675), (q + .014, .0675)], (xf, yf - .02, -zf), (0, 1, 0), 28, ACCENT) for q in (-.075, .010)]; [tb_(M, [(xf - .05, yf - .10 + q, -zf + .05), (xf - .12, yf - .11 + q, -zf + .12), P(L * .30, y0 + H * .36 + q, -.12 if vee else -dw * .5)], .011, RUBBER, 9) for q in (0, .05)]
             elif lv == 0: M.rbox((xf, yf - .02, -zf), (.20, .14, .17), .022, PLASTIC); M.rbox((xf, yf + .055, -zf), (.19, .012, .16), .005, GLOSS); tb_(M, [(xf - .08, yf + .01, -zf + .05), ((xf + ent[0]) / 2, yf + .03, (-zf + ent[2]) / 2), ent], .030, RUBBER, 12)
             else:
@@ -299,11 +263,13 @@ def admission(vo, D, K, Q, l): # filtre et conduit d'admission, puis mise en for
     for M in D.values():
         for v, c in zip(M.V, M.C): c[:, 0] *= np.clip(.24 + .86 * v[:, 1] / yt, .2, 1.)
 MOTEURS = {}
-def charger_moteurs(ecrire=True):
-    for ty, tr in (('l4', 1), ('l4', 0), ('v6', 0), ('v8', 0), ('v12', 0), ('elec', 0)):
-        n = Nominal(ty, tr); D = {}; moteur_visible(n, D, 'bloc'); souder(D); k = ty + ('t' if tr else ''); MOTEURS[k] = dict(lon=n.lon, W=n.W, v=np.concatenate([v for M in D.values() for v in M.V]))
-        if ecrire: save('moteur_' + k, D); print('moteur_%-5s %s' % (k, ' '.join('%s %d' % (q, sum(len(f) for f in M.F)) for q, M in D.items())))
-        u = np.unique(np.round(MOTEURS[k]['v'], 2), axis=0); MOTEURS[k]['v'] = u
+def charger_moteurs(ecrire=True, ids=None):
+    for id in ids or F:
+        ty, tr = F[id]['m'], F[id].get('t', 0); n = Nominal(ty, tr, id); D = {}; moteur_visible(n, D, 'bloc'); souder(D); MOTEURS[id] = dict(lon=n.lon, W=n.W, v=np.concatenate([v for M in D.values() for v in M.V]))
+        if ecrire: save('moteur_' + id, D); print('moteur_%-9s %s' % (id, ' '.join('%s %d' % (q, sum(len(f) for f in M.F)) for q, M in D.items())))
+        MOTEURS[id]['v'] = np.unique(np.round(MOTEURS[id]['v'], 2), axis=0)
+def place(id): # échelle et place du moteur sous le capot, sans refaire les autres pièces
+    vo = Voiture(id); D = {}; capot(vo, D); baie(vo, D); moteur_visible(vo, D, 'autour'); return id, vo.mo
 def souder(D): # sommets identiques réunis
     for k, M in D.items():
         v, n, u, c, f = M.arr(); u = np.where(np.isin(matd(c), [LAMP])[:, None], u, 0.); q = np.round(np.concatenate([v * 4000, n * 60, c * 255], 1)).astype(np.int64)
@@ -394,6 +360,11 @@ def faire(id):
 if __name__ == '__main__':
     from multiprocessing import Pool
     ids = [a for a in sys.argv[1:] if a in F] or list(F)
-    charger_moteurs()
-    with Pool(min(6, len(ids)), charger_moteurs, (False,)) as P: R = P.map(faire, ids, 1)
+    charger_moteurs(True, ids); json.dump({k: v['coul'] for k, v in moteurs.STYLE.items()}, open(os.path.join(MOD, 'moteurs.json'), 'w'), separators=(',', ':'))
+    if 'moteurs' in sys.argv: # seulement les moteurs : les carrosseries et leurs pièces ne changent pas
+        J = json.load(open(JS, encoding='utf8'))
+        with Pool(min(6, len(ids)), charger_moteurs, (False, ids)) as P:
+            for id, mo in P.map(place, ids, 1): J[id]['mo'] = mo
+        t = json.dumps(J, ensure_ascii=False, separators=(',', ':')).replace('},"', '},\n"') + '\n'; open(JS, 'w', encoding='utf8', newline='\n').write(t); sys.exit()
+    with Pool(min(6, len(ids)), charger_moteurs, (False, ids)) as P: R = P.map(faire, ids, 1)
     J = json.load(open(JS, encoding='utf8')) if os.path.exists(JS) else {}; J.update(dict(R)); t = json.dumps(J, ensure_ascii=False, separators=(',', ':')).replace('},"', '},\n"') + '\n'; open(JS, 'w', encoding='utf8', newline='\n').write(t)

@@ -41,7 +41,7 @@ func _vehicule(dt: float, r: Vector2, v: Vehicule) -> void:
 		global_transform = Transform3D(B * Basis(Vector3.UP, ly) * Basis(Vector3.RIGHT, pit - (0.075 if hab.vol else (0.28 if hab.guidon else 0.16))), X * e); global_basis = global_basis * Basis.from_euler(_bruit(9.0) * sh * 0.55); fovc = lerpf(fovc, 62.0 + (11.0 if hab.guidon else 0.0) + 17.0 * pow(k, 0.8) + (7.0 if v.pousse else 0.0), 1.0 - exp(-dt * 4.0)); fov = fovc; near = 0.03; return
 	if v.pousse and not pous and s > 4.0 and coup < 0.08: coup = 1.0
 	pous = v.pousse; coup *= exp(-dt * 1.7); coup_l = lerpf(coup_l, coup, 1.0 - exp(-dt * 16.0)); var ks := minf(k_sec, 1.0); var sol_: bool = v.genre in ["voiture", "moto", "quad"] and not v.en_vol
-	var pv := clampf(-acc.dot(X.basis.x) * Conduite.CAM_PENCHE * (1.0 if v.genre == "voiture" else 2.0), -0.10, 0.10) * smoothstep(8.0, 25.0, s) * float(sol_ and v.au_sol > 0 and absf(yaw) < 0.3 and not arriere) * ks
+	var pv := clampf(-acc.dot(X.basis.x) * Conduite.CAM_PENCHE * (1.0 if v.genre == "voiture" else 2.0), -0.035, 0.035) * smoothstep(8.0, 25.0, s) * float(sol_ and v.au_sol > 0 and absf(yaw) < 0.3 and not arriere) * ks
 	pen = 0.0 if coupe else lerpf(pen, pv, 1.0 - exp(-dt * 3.2)); bas = lerpf(bas, smoothstep(0.22, 0.75, k) * float(sol_ and mode == 0), 1.0 if coupe else 1.0 - exp(-dt * 2.0))
 	near = 0.12; var vd := vel.normalized() if s > 5.0 else f; var rear := v.vit < -3.0; var dirv := f.lerp(vd, lerpf(0.45, Conduite.CAM_GLISSE, v.derape) if not rear else 0.0); if v.genre == "avion": dirv = f.lerp(vd, 0.3)
 	var ty := atan2(-dirv.x, -dirv.z) if not sou else lac; if sou: dirv = Vector3.ZERO

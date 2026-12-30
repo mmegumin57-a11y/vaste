@@ -160,7 +160,7 @@ func _bosseler() -> void:
 	for z: Dictionary in zones.values(): if z.has("v"): z.v.set_shader_parameter("fissure", fend)
 	vitre.set_shader_parameter("fissure", fend)
 func _rhabille(n: Node, q: ShaderMaterial) -> void:
-	if n.has_meta("fr"): return # freins et liserés gardent leur matière
+	if n.has_meta("fr"): return # les freins gardent leur matière
 	if n is MeshInstance3D: for s in (n as MeshInstance3D).get_surface_override_material_count(): if n.get_surface_override_material(s) != vitre: n.set_surface_override_material(s, q)
 	for e in n.get_children(): _rhabille(e, q)
 func _abime(p: Vector3, force: float) -> void: ## phares cassés, capot qui saute, pare-chocs et ailerons arrachés
@@ -236,14 +236,17 @@ func _moteur() -> void: ## baie moteur, accessoires et moteur au niveau acheté
 	_accents()
 	var M: Array = A.mo; var o := Node3D.new(); baie.add_child(o); bloc = o; o.transform = Transform3D(Basis(Vector3.UP, PI if M[6] else 0.0) * Basis.from_scale(Vector3(M[5], M[4], M[3])), Vector3(0, M[2], -M[1])); _reculer()
 	for n: String in ["mot", "mot%d" % niv]:
-		var me: ArrayMesh = Vmsh.surface("moteur_" + String(M[0]), n)
+		var me: ArrayMesh = Vmsh.surface("moteur_" + id, n)
 		if me: var i := MeshInstance3D.new(); i.mesh = me; i.layers = 1 | (1 << 9); i.set_surface_override_material(0, matm); i.visibility_range_end = 60.0; o.add_child(i)
 func capot(k: float) -> void: ## ouverture du capot dans le garage, de 0 (fermé) à 1
 	var A := atelier(id); if A.is_empty(): return
 	if k < 0.004: _refermer(1); return
 	var Z := _separer(1); if is_instance_valid(Z.n): Z.n.rotation.x = float(A.cs) * k * 1.22
-# --- améliorations visibles : freins, pneus, couleurs du moteur ---
-const TEINTE_M := ["2a2b2e", "a01016", "0b3f9e", "c07a10"] # caches et barres : origine, rouge, bleu, or
+# --- améliorations visibles : freins, sculptures des pneus, couleurs du moteur ---
+static var _tm := {}
+static func teintes(vid: String) -> Array: ## couleurs du moteur de cette voiture : fonte du bloc, puis une teinte par niveau (tools/vehicles/moteurs.py)
+	if _tm.is_empty(): _tm = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/moteurs.json"))
+	return _tm.get(vid, ["6b6f74", "2a2b2e", "2a2b2e", "2a2b2e", "2a2b2e"])
 const TEINTE_F := ["2c2d30", "a01016", "0b3f9e", "d8a106"] # étriers : gris, rouge, bleu, jaune
 const JR := 0.284 # rayon de jante pour lequel freins.vmsh est dessiné
 static var _fr := {}
@@ -252,7 +255,7 @@ static func cotes() -> Dictionary: ## place des freins dans chaque roue, écrite
 	return _fr
 var matc: ShaderMaterial; var matn: ShaderMaterial; var matf: ShaderMaterial; var fr_: Array[Node3D] = []; var depose := false
 func _accents() -> void: ## couleur propre à chaque niveau ; celle choisie par le joueur pour ses étriers passe avant
-	if matm: matm.set_shader_parameter("accent", Color(TEINTE_M[clampi(int(perso.get("moteur", 0)), 0, 3)]))
+	if matm: var tm := teintes(id); matm.set_shader_parameter("accent", Color(String(tm[1 + clampi(int(perso.get("moteur", 0)), 0, 3)])).darkened(0.28)); matm.set_shader_parameter("fonte", Color(String(tm[0])))
 	if matn: matn.set_shader_parameter("accent", Color("0b3f9e"))
 	if matc: matc.set_shader_parameter("accent", Color("8c1014"))
 	if matf: matf.set_shader_parameter("accent", Color(String(perso.etrier)) if perso.has("etrier") else Color(TEINTE_F[clampi(int(perso.get("freins", 0)), 0, 3)]))
@@ -261,12 +264,12 @@ func _avg() -> int: ## roue avant gauche
 	return -1
 func _pose_fr(nom: String, me: Mesh, p: Node3D, q: ShaderMaterial, loin := 38.0) -> MeshInstance3D:
 	var i := MeshInstance3D.new(); i.mesh = me; i.layers = 1 | (1 << 9); i.set_surface_override_material(0, q); i.visibility_range_end = loin; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.set_meta("fr", nom); p.add_child(i); fr_.append(i); return i
-func _freins() -> void: ## disques, étriers et liseré des pneus au niveau acheté ; roue avant gauche démontée dans le garage quand on regarde les freins
+func _freins() -> void: ## disques et étriers au niveau acheté ; roue avant gauche démontée dans le garage quand on regarde les freins
 	for n in fr_: if is_instance_valid(n): n.queue_free()
 	fr_.clear(); if atelier(id).is_empty(): return
 	var nf := clampi(int(perso.get("freins", 0)), 0, 3); var np := clampi(int(perso.get("pneus", 0)), 0, 3); var mis := nf > 0 or depose; var av := _avg()
 	for q: ShaderMaterial in [mat, matr]: if q: q.set_shader_parameter("fre", 1 if mis else (-1 if perso.has("etrier") else 0)); q.set_shader_parameter("gomme", float(np))
-	if (mis or np > 0) and matf == null: matf = _copie(0, false)
+	if mis and matf == null: matf = _copie(0, false)
 	for i in roues.size():
 		var w: Dictionary = d.roues[i]; var g: bool = w.p[0] < -0.01; var t: Node3D = roues[i].get_child(0); var nom := "j_" + jante_ if jante_ != "" else String(w.m); var c: Dictionary = cotes().get(nom, {}); if c.is_empty(): continue
 		var tt := jante_ in ["acier", "cercle"]; var ke := Vector2(1, 1); if jante_ != "": ke = Vector2(float(w.w) / (0.29 if tt else 0.27), float(w.r) / (0.43 if tt else 0.345))
@@ -274,24 +277,15 @@ func _freins() -> void: ## disques, étriers et liseré des pneus au niveau ache
 		if mis:
 			var a := PI - 0.20 if w.p[2] < 0.0 else 0.20; var D := _pose_fr("disque", Vmsh.surface("freins", "disque%d" % nf), t, matf); D.transform = Transform3D(cote.scaled(Vector3.ONE * k), pos)
 			var E := _pose_fr("etrier", Vmsh.surface("freins", "etrier%d" % nf), roues[i], matf); E.transform = Transform3D((cote * Basis(Vector3.RIGHT, PI - a if g else a)).scaled(Vector3.ONE * k), pos)
-		if np > 0: var L := _pose_fr("lisere", _lisere(nom, c, np), t, matf, 55.0); L.transform = Transform3D(cote * Basis.from_scale(Vector3(ke.x, ke.y, ke.y)), Vector3.ZERO)
 		if i == av:
 			for n in t.get_children(): if n.get_meta("fr", "") != "disque": n.visible = not depose
-			if depose: _demonter(i, w, nom, c, np, k, ke, pos)
-static var _lis := {}
-static func _lisere(nom: String, c: Dictionary, np: int) -> ArrayMesh: ## fin anneau de couleur posé sur le flanc du pneu
-	var cle := "%s%d" % [nom, np]; if _lis.has(cle): return _lis[cle]
-	var S := SurfaceTool.new(); S.begin(Mesh.PRIMITIVE_TRIANGLES); var P: Array = c.g; var n := 56; var co := Color(1, [0, 0.3, 0.55, 0.9][np], 0, 14.5 * 8.0 / 255.0)
-	for j in P.size():
-		for i in n + 1: var a := TAU * i / n; S.set_color(co); S.set_normal(Vector3(1, 0, 0)); S.set_uv(Vector2(0, P[j][1])); S.add_vertex(Vector3(P[j][0], cos(a) * float(P[j][1]), sin(a) * float(P[j][1])))
-	for j in P.size() - 1: for i in n: var a := j * (n + 1) + i; var b := a + n + 1; for v: int in [a, a + 1, b, b, a + 1, b + 1]: S.add_index(v)
-	_lis[cle] = S.commit(); return _lis[cle]
-func _demonter(i: int, w: Dictionary, nom: String, c: Dictionary, np: int, k: float, ke: Vector2, pos: Vector3) -> void: ## moyeu à nu, roue posée contre la caisse, chandelle sous le bas de caisse
+			if depose: _demonter(i, w, nom, c, k, ke, pos)
+func _demonter(i: int, w: Dictionary, nom: String, c: Dictionary, k: float, ke: Vector2, pos: Vector3) -> void: ## moyeu à nu, roue posée contre la caisse, chandelle sous le bas de caisse
 	if matc == null: matc = _copie(0, false)
 	var r: float = w.r; var sol := roues[i].position.y - r; var x: float = roues[i].position.x; var z: float = roues[i].position.z; var H := _pose_fr("moyeu", Vmsh.surface("freins", "moyeu"), roues[i], matc); H.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * k), pos)
 	var B: Array = cotes().bas[id]; var ha := maxf(float(B[0]) - sol, 0.05); var C := _pose_fr("chandelle", Vmsh.surface("freins", "chandelle"), corps, matc); C.position = Vector3(-float(B[2]), sol, -float(B[1])); C.scale = Vector3(0.8, ha, 0.8)
 	var t := 0.21; var o := Vector3(-float(d.la) * 0.5 - float(w.w) * 0.5 - r * sin(t) - 0.03, sol + r * cos(t) + float(w.w) * 0.5 * sin(t), z + r * 2.0 + 0.20); var b := Basis(Vector3.BACK, -t) * Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, 0.4) * Basis.from_scale(Vector3(ke.x, ke.y, ke.y))
-	var R := _pose_fr("roue", Vmsh.load_mesh(nom), corps, matr if matr else mat); R.transform = Transform3D(b, o); if np > 0: _pose_fr("lisere", _lisere(nom, c, np), corps, matf).transform = R.transform
+	var R := _pose_fr("roue", Vmsh.load_mesh(nom), corps, matr if matr else mat); R.transform = Transform3D(b, o)
 func demonter(o: bool) -> void: ## garage : roue avant gauche démontée
 	if depose == o or atelier(id).is_empty(): return
 	depose = o; _freins(); _accents()

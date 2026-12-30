@@ -78,6 +78,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Photographier des endroits de la carte | `python tools/vues.py nom x,y,z,distance` (`GL=1` : rendu du téléphone) |
 | Véhicules | `cd tools/vehicles && python garage_cars.py && python cockpit.py` |
 | Pièces de l’atelier et moteurs (après un changement de voiture) | `cd tools/vehicles && PYTHONUTF8=1 python atelier.py [voitures]` (carrosserie : `kits.py`, sièges et arceaux : `interieur.py`), puis `python tools/alleger.py geo` ; jantes : `jantes_atelier.py` dans Blender |
+| Un moteur visible (formes et couleurs de chaque voiture : table `STYLE` de `moteurs.py`) | `cd tools/vehicles && PYTHONUTF8=1 python atelier.py moteurs [voitures]`, puis `python tools/alleger.py geo` |
 | Freins, étriers et liserés de pneus (après un changement de roue ou de carrosserie, et après `atelier.py`) | `cd tools/vehicles && PYTHONUTF8=1 python freins.py`, puis `python tools/alleger.py geo` |
 | Gains affichés dans l’atelier (après un réglage de conduite) | `PYTHONUTF8=1 python tools/vehicles/mesures.py` (40 s) |
 | Volants et compteurs à acheter | `cd tools/vehicles && python cockpit.py` (`kv_…` et `kc_<voiture>`), puis `PYTHONUTF8=1 python prises.py` si un volant change |
