@@ -385,7 +385,7 @@ func _p_atelier(neuf := true) -> void: ## à gauche : onglets, une liste courte,
 				L.add_child(_rang("Klaxon", false, func() -> void: _page("klaxon"), [Sons.KLAXONS[int(p.get("klaxon", 0))][0], "@suivant"]))
 			if complet: L.add_child(_rang("Plaque", false, func() -> void: _page("plaque"), [p.get("plaque", "Origine"), "@suivant"]))
 			note = "Le néon éclaire la route la nuit et se reflète sur la chaussée mouillée." if champ == "neon" else ""
-	if note != "": var t := UI.long(note, 16, 500, UI.GRIS); t.custom_minimum_size.x = l - 40.0; L.add_child(UI.ligne(0, [UI.vide(13), t]))
+	if note != "": var t := UI.long(note, 17, 500, UI.GRIS); t.custom_minimum_size.x = l - 40.0; L.add_child(UI.ligne(0, [UI.vide(13), t]))
 	var achat := (o == "Moteur" or rayon != "") and not rayon in PAGES; var P := UI.verre(24, 8, 8); var dispo := R.size.y - y - (54.0 if bas() else 64.0) - 12.0 - 10.0 - 16.0 - 24.0 - (70.0 if achat else 0.0); var S := UI.defile(L); P.add_child(S); C.add_child(P); R.add_child(C); S.custom_minimum_size = Vector2(l - 16.0, minf(L.get_combined_minimum_size().y, dispo))
 	if achat: # le bouton d'achat reste toujours à la même place
 		var pris := essai.is_empty(); var b := UI.bouton(("Niveau maximum" if o == "Moteur" and rayon == "" else "Installé") if pris else ("Niveau %d   %s" % [essai.v, UI.nombre(essai.prix)] if essai.code == "" else "Installer   %s" % UI.nombre(essai.prix)), "coche" if pris else "credit", _installer, "verre" if pris else "plein", 58); b.name = "achat"; b.custom_minimum_size.x = l; b.disabled = pris; if pris: b.add_theme_stylebox_override("disabled", UI.marges(UI.boite(Color(0.10, 0.11, 0.14, 0.88), 29), 18, 10)); b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.72)); b.add_theme_color_override("icon_disabled_color", UI.VERT)
@@ -407,7 +407,7 @@ func _pg_fins(L: VBoxContainer, l: float) -> void: ## réglages fins : numéro g
 		prets.add_child(larg.call(UI.segments(Reglages.TOUT_PRETS.map(func(q: Array) -> String: return q[0]), Reglages.pret(f), func(i: int) -> void: Reglages.ecrire(p, Reglages.TOUT_PRETS[i][1]); _regle("x", null), 44.0)))
 	peindre.call(); cadre.call(prets, 6.0)
 	for q: Array in Reglages.CURSEURS:
-		var k: String = q[0]; var val := UI.texte("", 17, 700); var dit := UI.long("", 15, 500, UI.GRIS); dit.custom_minimum_size.x = l - 40.0
+		var k: String = q[0]; var val := UI.texte("", 17, 700); var dit := UI.long("", (17 if not bas() else 16), 500, UI.GRIS); dit.custom_minimum_size.x = l - 40.0
 		var maj := func() -> void:
 			var x := int(Reglages.val(f, k)); val.text = "Origine" if x == 0 else "%s %d" % [q[2] if x < 0 else q[3], absi(x)]; UI.couleur(val, UI.GRIS if x == 0 else UI.BLANC); dit.text = q[4] if x < 0 else q[5] if x == 0 else q[6]
 		var bouge := func(x: float) -> void:
@@ -438,7 +438,7 @@ func _pg_stickers(L: VBoxContainer, l: float) -> void: ## du dessus vers le dess
 		var q: Dictionary = S[i]; var nom: String = q.txt if q.t == "texte" else ""; if nom == "": for f: Array in Deco.FORMES: if f[0] == q.t: nom = f[1]
 		L.add_child(_rang(nom, false, func() -> void: choisi = i; face = int(q.f); _page("sticker"), [Deco.FACES[int(q.f)], _pastille(q.c), "@suivant"]))
 	if S.size() > 1: L.add_child(_rang("Tout effacer", false, func() -> void: _question("Effacer les stickers ?", "Les %d stickers de cette voiture" % S.size(), "Effacer", func() -> void: _regle("deco", null), "danger"), ["@fermer"]))
-	if S.is_empty(): var t := UI.long("Formes, bandes et textes à placer où tu veux.", 16, 500, UI.GRIS); t.custom_minimum_size.x = l - 24.0; _marge(t, L)
+	if S.is_empty(): var t := UI.long("Formes, bandes et textes à placer où tu veux.", 17, 500, UI.GRIS); t.custom_minimum_size.x = l - 24.0; _marge(t, L)
 func _pg_formes(L: VBoxContainer, l: float) -> void:
 	_titre_page(L, "Choisir une forme"); var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 6); g.add_theme_constant_override("v_separation", 6); var c := (l - 24.0 - 18.0) / 4.0
 	for q: Array in Deco.FORMES:
@@ -493,7 +493,7 @@ func _pg_plaque(L: VBoxContainer, l: float) -> void:
 		else: p["plaque"] = u.strip_edges()
 		_deco_maj()); z.placeholder_text = "TON TEXTE"; z.name = "saisie"; _marge(z, L)
 	if p.has("plaque"): L.add_child(_rang("Plaque d’origine", false, func() -> void: _regle("plaque", null), ["@reset"]))
-	var t := UI.long("9 lettres ou chiffres au plus.", 16, 500, UI.GRIS); t.custom_minimum_size.x = l - 24.0; _marge(t, L)
+	var t := UI.long("9 lettres ou chiffres au plus.", 17, 500, UI.GRIS); t.custom_minimum_size.x = l - 24.0; _marge(t, L)
 func _pg_klaxon(L: VBoxContainer, _l: float) -> void:
 	_titre_page(L, "Klaxon"); var act := int(Sauve.perso(sel).get("klaxon", 0))
 	for i in Sons.KLAXONS.size(): L.add_child(_rang(Sons.KLAXONS[i][0], i == act, func() -> void: _regle("klaxon", i if i > 0 else null); Sons.son(Sons.KLAXONS[i][1] if i > 0 else "klaxon", 0.7), ["@coche"] if i == act else ["@klaxon"]))
@@ -682,7 +682,7 @@ func _ligne_course(i: String) -> Button:
 	var c: Dictionary = Courses.C[i]; var b := Button.new(); b.custom_minimum_size = Vector2(0, 72); b.focus_mode = Control.FOCUS_ALL; var on := i == c_id
 	for k: Array in [["normal", 0.16 if on else 0.0], ["hover", 0.20 if on else 0.08], ["pressed", 0.24]]: b.add_theme_stylebox_override(k[0], UI.boite(Color(1, 1, 1, k[1]), 18))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new()); var g := {"super": "e0202c", "f1": "e8720c", "gp": "e8720c", "sport": "3a7bff", "moto": "8a4aff", "cross": "3aa03a", "rallye": "b07a2a", "kart": "e8b010", "bateau": "18a0c8", "avion": "4a9ae0", "vol": "c83ab0", "duel": "505866"}; var r := PanelContainer.new(); r.add_theme_stylebox_override("panel", UI.marges(UI.boite(Color(String(g[c.cat])), 13), 9, 9)); r.add_child(UI.icone(c.ico, 28)); r.size_flags_vertical = Control.SIZE_SHRINK_CENTER; r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var L := UI.ligne(13, [UI.vide(1), r, UI.colonne(-1, [UI.coupe(UI.texte(c.nom, 19, 700)), UI.coupe(UI.texte(c.lieu, 15, 500, UI.GRIS))])]); (L.get_child(2) as BoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER; (L.get_child(2) as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var L := UI.ligne(13, [UI.vide(1), r, UI.colonne(-1, [UI.coupe(UI.texte(c.nom, 19, 700)), UI.coupe(UI.texte(c.lieu, (17 if not bas() else 16), 500, UI.GRIS))])]); (L.get_child(2) as BoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER; (L.get_child(2) as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for n in 4: var m := int(Sauve.d.gagne.get("%s_%d" % [i, n], 99)); var p := Panel.new(); p.custom_minimum_size = Vector2(11, 11) if not bas() else Vector2(8, 8); p.size_flags_vertical = Control.SIZE_SHRINK_CENTER; p.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_theme_stylebox_override("panel", UI.boite({1: UI.OR, 2: Color(0.80, 0.84, 0.90), 3: Color(0.80, 0.50, 0.28)}.get(m, Color(1, 1, 1, 0.14)), 6)); L.add_child(p)
 	L.add_theme_constant_override("separation", 13 if not bas() else 8); L.add_child(UI.vide(8 if not bas() else 2)); UI.plein(L); b.add_child(L); b.pressed.connect(func() -> void: Sons.clic(); c_id = i; c_vid = ""; aller("courses", false)); return b
 func _p_courses() -> void:
@@ -693,14 +693,14 @@ func _p_courses() -> void:
 	var p := UI.verre(28, 26, 22); R.add_child(p); p.anchor_right = 1.0; p.anchor_bottom = 1.0; p.offset_left = gp.offset_right + 14; p.offset_right = -30; p.offset_top = 100; p.offset_bottom = -26; var tout := UI.colonne(14); p.add_child(tout); var f := UI.colonne(12 if not bas() else 8); var ds := UI.defile(f); ds.size_flags_vertical = Control.SIZE_EXPAND_FILL; tout.add_child(ds)
 	var ph := UI.photo("res://assets/ui/courses/%s.jpg" % c_id, Vector2(0, 268 if not bas() else 112)); f.add_child(ph); var K := UI.ligne(8)
 	for q: Array in ([["drapeau", ("%d tours" % c.tours if c.tours > 1 else "1 tour") if c.tours > 0 else "Sprint"], ["gps", "%.1f km" % (float(T.L) * 0.001 * maxf(c.tours, 1.0))], ["voiture", Courses.CAT[c.cat][0]], [{"clair": "soleil", "nuages": "nuage", "pluie": "neige" if c_id == "couronne" else "pluie", "brume": "brume", "orage": "orage"}[c.m], "%02d:%02d" % [int(c.h), int(fmod(c.h, 1.0) * 60.0)]], ["volant", "%d pilotes" % (int(c.n) + 1)]] as Array).slice(0, 5 if not bas() else 4): var k := UI.verre(13, 11, 5, Color(0.05, 0.06, 0.08, 0.45)); k.add_child(UI.ligne(7, [UI.icone(q[0], 19), UI.texte(q[1], 16, 600)])); K.add_child(k)
-	var a := UI.colonne(3, [UI.ombre(UI.texte(c.lieu, 18, 600, Color(1, 1, 1, 0.86))), UI.ombre(UI.texte(c.nom, 40 if not bas() else 27, 800), 0.5, 12), UI.vide(0, 3), K]); ph.add_child(a); UI.ancre(a, Control.PRESET_BOTTOM_LEFT, 22 if not bas() else 14, -18 if not bas() else -11)
+	var a := UI.colonne(3 if not bas() else 6, [UI.ombre(UI.texte(c.lieu, 18 if not bas() else 16, 600, Color(1, 1, 1, 0.86))), UI.ombre(UI.texte(c.nom, 40 if not bas() else 27, 800), 0.5, 12), UI.vide(0, 3), K]); ph.add_child(a); UI.ancre(a, Control.PRESET_BOTTOM_LEFT, 22 if not bas() else 14, -18 if not bas() else -11)
 	var plan := Control.new(); plan.mouse_filter = Control.MOUSE_FILTER_IGNORE; ph.add_child(plan); plan.set_anchors_preset(Control.PRESET_RIGHT_WIDE); plan.offset_left = -270.0 if not bas() else -140.0; plan.offset_top = 14; plan.offset_right = -14; plan.offset_bottom = -14; plan.draw.connect(func() -> void: _trace(plan, T)); if not bas(): f.add_child(UI.long(c.txt, 18, 500, Color(1, 1, 1, 0.82)))
 	f.add_child(UI.segments(Courses.NIV.map(func(q: Array) -> String: return q[0]), c_niv, func(i: int) -> void: c_niv = i; aller("courses", false), 48.0)); var cat: Array = Courses.CAT[c.cat]; var E := Courses.eligibles(c_id); E.sort_custom(func(x: String, y: String) -> bool: return Courses.indice(x) > Courses.indice(y)); if not cat[2] in E: E.append(cat[2])
 	if c_vid == "" or not c_vid in E: c_vid = E[0]
 	var V := UI.ligne(10); for q: String in E: var pret: bool = not Sauve.d.poss.has(q); var b := _fiche(q, true, q == c_vid, func() -> void: c_vid = q; aller("courses", false), "", 190.0 if not bas() else 158.0, bas()); V.add_child(b); var ip := UI.verre(10, 8, 2, Color(0, 0, 0, 0.45)); ip.add_child(UI.texte(("Prêté  ·  %d" if pret else "Indice %d") % roundi(Courses.indice(q, Sauve.perso(q))), 14, 700)); ip.position = Vector2(10, 9); b.add_child(ip)
 	var dv := UI.defile(V, true); dv.custom_minimum_size.y = 156 if not bas() else 106; f.add_child(dv); var rec: Variant = Sauve.d.records.get("%s_t" % c_id); var gain := int(roundf(float(c.prix) * float(Courses.NIV[c_niv][3]) * (1.0 if Sauve.d.poss.has(c_vid) else 0.6) / 50.0) * 50.0); var neuf: bool = int(Sauve.d.gagne.get("%s_%d" % [c_id, c_niv], 99)) > 1
-	var pied := UI.ligne(14, [UI.colonne(0, [UI.texte("Victoire", 15, 600, UI.GRIS), UI.ligne(7, [UI.icone("credit", 22), UI.texte(UI.nombre(gain), 22, 700)])])]); if neuf: pied.add_child(UI.colonne(0, [UI.texte("Première fois", 15, 600, UI.GRIS), UI.ligne(7, [UI.icone("eclat", 22, Color(0.6, 0.82, 1.0)), UI.texte("+%d" % int(160 * (1.0 + 0.5 * c_niv)), 22, 700)])]))
-	if rec != null: pied.add_child(UI.colonne(0, [UI.texte("Ton record", 15, 600, UI.GRIS), UI.texte(UI.chrono(float(rec)), 22, 700)]))
+	var pied := UI.ligne(14, [UI.colonne(0, [UI.texte("Victoire", (17 if not bas() else 16), 600, UI.GRIS), UI.ligne(7, [UI.icone("credit", 22), UI.texte(UI.nombre(gain), 22, 700)])])]); if neuf: pied.add_child(UI.colonne(0, [UI.texte("Première fois", (17 if not bas() else 16), 600, UI.GRIS), UI.ligne(7, [UI.icone("eclat", 22, Color(0.6, 0.82, 1.0)), UI.texte("+%d" % int(160 * (1.0 + 0.5 * c_niv)), 22, 700)])]))
+	if rec != null: pied.add_child(UI.colonne(0, [UI.texte("Ton record", (17 if not bas() else 16), 600, UI.GRIS), UI.texte(UI.chrono(float(rec)), 22, 700)]))
 	pied.add_child(UI.pousse()); if not dans: pied.add_child(UI.bouton("Itinéraire" if not bas() else "", "gps", func() -> void: jeu.itineraire(Courses.depart(c_id).origin); retour_ici = []; pile.clear(); fermer(), "verre", 62))
 	pied.add_child(UI.bouton("Participer", "drapeau", func() -> void: courir(c_id, c_niv, c_vid), "plein", 62)); tout.add_child(pied)
 func _trace(c: Control, T: Dictionary) -> void: ## dessin du tracé
@@ -764,7 +764,7 @@ func _p_stats() -> void:
 	var L: Array = [["gps", "Distance parcourue", "", "%.1f km" % km if km < 100.0 else "%s km" % UI.nombre(int(km))], ["vitesse", "Vitesse maximale", "", UI.vitesse(float(s.vmax))], ["drapeau", "Courses terminées", "", UI.nombre(int(s.courses))], ["trophee", "Victoires", "Chaque première place compte", UI.nombre(int(s.victoires))], ["etoile", "Podiums", "Un seul par course et par niveau", "%d sur %d" % [Sauve.podiums(), Courses.C.size() * Courses.NIV.size()]], ["voiture", "Véhicules possédés", "", "%d sur %d" % [(Sauve.d.poss.size() - Sauve.d.admin.size()), Catalogue.V.size()]]]
 	for i in L.size():
 		if i > 0: var h := ColorRect.new(); h.color = Color(1, 1, 1, 0.08); h.custom_minimum_size.y = 1; c.add_child(h)
-		var q: Array = L[i]; var t := UI.colonne(-1, [UI.texte(q[1], 20, 600)]); t.alignment = BoxContainer.ALIGNMENT_CENTER; if q[2] != "": t.add_child(UI.texte(q[2], 15, 500, UI.GRIS))
+		var q: Array = L[i]; var t := UI.colonne(-1, [UI.texte(q[1], 20, 600)]); t.alignment = BoxContainer.ALIGNMENT_CENTER; if q[2] != "": t.add_child(UI.texte(q[2], (17 if not bas() else 16), 500, UI.GRIS))
 		var l := UI.ligne(16, [UI.icone(q[0], 28), t, UI.pousse(), UI.texte(q[3], 26, 700)]); l.custom_minimum_size.y = 84 if not bas() else 62; c.add_child(l)
 	UI.apparait(p, 0.0)
 
@@ -772,7 +772,7 @@ func _p_stats() -> void:
 func _p_reglages() -> void:
 	if dans: _zone(); R.add_child(_fond())
 	_haut("Réglages"); var p := UI.verre(28, 28, 22); R.add_child(p); p.anchor_left = 0.5; p.anchor_right = 0.5; p.anchor_bottom = 1.0; p.offset_left = -400; p.offset_right = 400; p.offset_top = 100; p.offset_bottom = -26; var c := UI.colonne(8); p.add_child(UI.defile(c)); var S: Dictionary = Sauve.d.reglages; var li := func(t: String, d: String, w: Control) -> void:
-		var k := UI.colonne(-1, [UI.texte(t, 20, 600)] + ([UI.texte(d, 15, 500, UI.GRIS)] if d != "" else [])); k.alignment = BoxContainer.ALIGNMENT_CENTER; var l := UI.ligne(12, [k, UI.pousse(), w]); l.custom_minimum_size.y = 58; c.add_child(l); var h := ColorRect.new(); h.color = Color(1, 1, 1, 0.08); h.custom_minimum_size.y = 1; c.add_child(h)
+		var k := UI.colonne(-1, [UI.texte(t, 20, 600)] + ([UI.texte(d, (17 if not bas() else 16), 500, UI.GRIS)] if d != "" else [])); k.alignment = BoxContainer.ALIGNMENT_CENTER; var l := UI.ligne(12, [k, UI.pousse(), w]); l.custom_minimum_size.y = 58; c.add_child(l); var h := ColorRect.new(); h.color = Color(1, 1, 1, 0.08); h.custom_minimum_size.y = 1; c.add_child(h)
 	var met := func(k: String, v: Variant) -> void: S[k] = v; Sauve.note(); jeu.appliquer_reglages()
 	var tit := func(t: String) -> void: c.add_child(UI.vide(0, 6)); c.add_child(UI.texte(t, 17, 700, UI.ACCENT.lightened(0.18)))
 	tit.call("Image"); li.call("Qualité", "Fluide vise 120 images par seconde", UI.segments(["Auto", "Fluide", "Équilibre", "Beauté"], int(S.qualite) + 1, func(i: int) -> void: met.call("qualite", i - 1), 44.0)); if not Cmd.tactile: li.call("Plein écran", "", UI.bascule(get_window().mode >= Window.MODE_FULLSCREEN, func(o: bool) -> void: get_window().mode = Window.MODE_FULLSCREEN if o else Window.MODE_MAXIMIZED))
