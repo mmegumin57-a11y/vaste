@@ -2,7 +2,7 @@
 # À relancer après chaque nouvelle carte : PYTHONUTF8=1 python tools/world/mobilier.py (environ 1 min), puis PYTHONUTF8=1 python tools/alleger.py geo
 import json, os, struct, sys, numpy as np
 from multiprocessing import Pool
-os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); W = 'game/assets/world/'; NOM = ['infra', 'voies', 'ville', 'monuments', 'decors', 'v3', 'v3n', 'vie', 'vie2', 'vie3', 'vie4']
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); W = 'game/assets/world/'; NOM = ['infra', 'voies', 'ville', 'monuments', 'decors', 'v3', 'v3n', 'vie', 'vie2', 'vie3', 'vie4', 'voies2', 'val', 'cendre', 'sel', 'celadon', 'delta', 'landes', 'cite', 'stade', 'haltes', 'neige']
 MOU = {0, 1, 2, 3, 13, 24, 33, 35} # chaussées, peinture, pavés, eau, lave, tissus : rien à heurter
 C4 = 4.0
 def composantes(T, n): # numéro de morceau de chaque sommet
@@ -61,7 +61,7 @@ HD = None
 def sol(x, z):
     global HD
     if HD is None: b = np.fromfile(W + 'height_hi.bin', '<u2'); n = int(len(b) ** .5); HD = b.reshape(n, n)
-    n = len(HD); f = 8192 / (n if n % 2 == 0 else n - 1); i, j = (np.asarray(x) + 4096) / f, (np.asarray(z) + 4096) / f; i0 = np.clip(np.floor(i).astype(int), 0, n - 2); j0 = np.clip(np.floor(j).astype(int), 0, n - 2); u, v = i - i0, j - j0; g = lambda a, b: HD[b, a] * (1600 / 65535) - 310.
+    n = len(HD); f = 12288 / (n if n % 2 == 0 else n - 1); i, j = (np.asarray(x) + 6144) / f, (np.asarray(z) + 6144) / f; i0 = np.clip(np.floor(i).astype(int), 0, n - 2); j0 = np.clip(np.floor(j).astype(int), 0, n - 2); u, v = i - i0, j - j0; g = lambda a, b: HD[b, a] * (1600 / 65535) - 310.
     return (g(i0, j0) * (1 - u) + g(i0 + 1, j0) * u) * (1 - v) + (g(i0, j0 + 1) * (1 - u) + g(i0 + 1, j0 + 1) * u) * v
 def inutile(K): # boîtes contenues dans une plus grande, ou trop petites pour gêner quelqu'un
     B, n = K; v = B[:, 4] * B[:, 5] * B[:, 6]; out = (np.maximum(np.maximum(B[:, 4], B[:, 6]) * 2, B[:, 5]) < .30); ca, sa = np.cos(B[:, 3]), np.sin(B[:, 3])
@@ -110,6 +110,6 @@ if __name__ == '__main__':
         L = list(G); vo = [G[c] + [t for i in (-1, 0, 1) for j in (-1, 0, 1) if i or j for t in G.get((c[0] + i, c[1] + j), [])] for c in L]; r = P.map(inutile, [(B[a], len(G[c])) for a, c in zip(vo, L)], 16); ut = np.ones(len(B), bool)
         for c, q in zip(L, r): ut[G[c]] = ~q
         print('emboîtées ou minuscules', (~ut).sum()); B = B[ut]; rt = surroute(B); print('sur une chaussée (ignorés)', rt.sum()); B = B[~rt]
-    k = np.floor((B[:, [0, 2]] + 4096) / 128).astype(int); o = np.lexsort((k[:, 0], k[:, 1])); B, k = B[o], k[o]; c = k[:, 1] * 64 + k[:, 0]; tete = np.searchsorted(c, np.arange(4097)).astype('<u4')
+    k = np.floor((B[:, [0, 2]] + 6144) / 128).astype(int); o = np.lexsort((k[:, 0], k[:, 1])); B, k = B[o], k[o]; c = k[:, 1] * 96 + k[:, 0]; tete = np.searchsorted(c, np.arange(96 * 96 + 1)).astype('<u4')
     h = lambda v: v.astype('<f4'); D = np.stack([h(B[:, 0]), h(B[:, 1]), h(B[:, 2]), h(B[:, 3]), h(B[:, 4]), h(B[:, 5]), h(B[:, 6])], 1); open(W + 'mobilier.bin', 'wb').write(tete.tobytes() + D.astype('<f4').tobytes()); q = np.diff(tete); print('boîtes', len(B), 'au plus par carré de 128 m', q.max(), 'fichier %.1f Mo' % (len(D) * 28 / 1e6))
     import bancs; bancs.bancs() # où l'on peut s'asseoir

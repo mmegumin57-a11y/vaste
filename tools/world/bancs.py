@@ -2,7 +2,7 @@
 import json, os, numpy as np
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 def bancs():
-    V = np.frombuffer(open('game/assets/world/mobilier.bin', 'rb').read(), '<f4', offset=16388).reshape(-1, 7).astype(float); g = {}; R = []; A = np.maximum(V[:, 4], V[:, 6]); C = np.minimum(V[:, 4], V[:, 6]); H = V[:, 5]
+    V = np.frombuffer(open('game/assets/world/mobilier.bin', 'rb').read(), '<f4', offset=36868).reshape(-1, 7).astype(float); g = {}; R = []; A = np.maximum(V[:, 4], V[:, 6]); C = np.minimum(V[:, 4], V[:, 6]); H = V[:, 5]
     for i, c in enumerate(map(tuple, np.floor(V[:, [0, 2]] / 4).astype(int))): g.setdefault(c, []).append(i)
     for a, h, haut, prof in [(.95, .30, .62, .24), (.85, .42, .50, .22)]: # bancs de village, bancs de ville
         for i in np.nonzero((abs(A - a) < .006) & (C < .035) & (abs(H - h) < .006))[0]:
