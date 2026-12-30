@@ -178,7 +178,8 @@ func _suit_duo(g: Gens, dt: float) -> bool: ## marche à côté de l'autre
 	var v := minf(w.length() / 0.35, 3.0 if h.an == "course" else 1.9); g.cap = lerp_angle(g.cap, lerp_angle(h.cap, atan2(-w.x, -w.z), clampf(w.length() * 0.6, 0.0, 0.7)), 1.0 - exp(-dt * 6.0)); g.p += w.normalized() * minf(v * dt, w.length()); g.p.y = h.p.y; g.an = h.an; g.ph = fposmod(g.ph + v * dt / (1.45 if g.an == "marche" else 2.7), 1.0); return true
 func _evite(g: Gens, dt: float) -> void: ## contourne les gens arrêtés, ceux d'en face, le joueur à pied et sa voiture garée
 	g.tv -= dt; if g.tv > 0.0: return
-	g.tv = rng.randf_range(0.2, 0.3); var f := Vector3(-sin(g.cap), 0, -cos(g.cap)); var r := f.cross(Vector3.UP); var but := 0.0; var bd := 2.6
+	g.tv = rng.randf_range(0.2, 0.3); g.sd = 0.0; if g.p.distance_squared_to(jeu.pos()) > 1600.0: return # de loin, ça ne se voit pas
+	var f := Vector3(-sin(g.cap), 0, -cos(g.cap)); var r := f.cross(Vector3.UP); var but := 0.0; var bd := 2.6
 	for h in gens:
 		if h == g or h == g.duo or h.duo == g or absf(h.p.x - g.p.x) > 2.6 or absf(h.p.z - g.p.z) > 2.6: continue
 		var w := h.p - g.p; var s := w.dot(f); var l := w.dot(r); if s < 0.1 or s > bd or absf(l) > 0.62: continue
