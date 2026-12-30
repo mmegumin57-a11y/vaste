@@ -34,7 +34,7 @@ func _monter(lod: int) -> void:
 		"voiture", "quad":
 			var zf := -1e9; var zr := 1e9; var zm := 0.0
 			for p in wp: zf = maxf(zf, -p.z); zr = minf(zr, -p.z); zm += p.z / wp.size()
-			emp = zf - zr; center_of_mass = Vector3(0, minf(0.34 + 0.10 * c.off, H * 0.33), zm + (0.05 if c.trans == 1 else -0.08)); det = lerpf(0.075, 0.24, c.off); deb = lerpf(0.13, 0.30, c.off); var y0 := maxf(0.16, wr[0] * 0.62); _coque([[L * 0.5 - 0.05, y0 + 0.12, H * 0.50, W * 0.40], [L * 0.30, y0, H * 0.60, W * 0.49], [-L * 0.36, y0, H * 0.62, W * 0.49], [-L * 0.5 + 0.05, y0 + 0.15, H * 0.62, W * 0.42]]); _boite(Vector3(W * 0.72, H * 0.42, L * 0.42), Vector3(0, H * 0.77, L * 0.04))
+			emp = zf - zr; center_of_mass = Vector3(0, minf(0.34 + 0.10 * c.off, H * 0.33), zm + (0.05 if c.trans == 1 else -0.08)); det = lerpf(0.075, 0.24, c.off); deb = lerpf(0.13, 0.30, c.off); var y0 := maxf(0.16, wr[0] * 0.62); _coque([[L * 0.5 - 0.05, y0 + 0.12, H * 0.50, W * 0.40], [L * 0.30, y0, H * 0.60, W * 0.49], [-L * 0.36, y0, H * 0.62, W * 0.49], [-L * 0.5 + 0.05, y0 + 0.15, H * 0.62, W * 0.42]]); _carrosserie(L, W, H)
 			appui = {5: 1.15, 4: 0.55, 3: 0.35}[int(c.etoiles)] * (2.6 if c.son == "f1" else (1.7 if id == "tempest" else 1.0)) * (1.0 - 0.7 * c.off)
 		"moto":
 			emp = absf(wp[0].z - wp[1].z); center_of_mass = Vector3(0, 0.46, 0.0); det = lerpf(0.09, 0.22, c.off); deb = lerpf(0.14, 0.30, c.off); _etrave(L * 0.37)
@@ -57,6 +57,17 @@ func _etrave(l: float) -> void: ## moto : coque étroite en bas, pour pouvoir se
 	var P := PackedVector3Array(); for z: float in [-l, l]: for q: Vector2 in [Vector2(0.06, 0.40), Vector2(0.21, 0.66), Vector2(0.16, 0.98)]: P.append(Vector3(q.x, q.y, z * (1.0 if q.y < 0.9 else 0.8))); P.append(Vector3(-q.x, q.y, z * (1.0 if q.y < 0.9 else 0.8)))
 	var h := ConvexPolygonShape3D.new(); h.points = P; var n := CollisionShape3D.new(); n.shape = h; add_child(n)
 func _boite(s: Vector3, p: Vector3) -> void: var b := BoxShape3D.new(); b.size = s; b.margin = 0.03; var n := CollisionShape3D.new(); n.shape = b; n.position = p; add_child(n)
+static var prof := {}
+func _carrosserie(L: float, W: float, H: float) -> void: ## capot, toit et coffre suivent la vraie forme (hauteurs mesurées sur le modèle, tools/jeux/profils.json) : ni bord traversable, ni bosse invisible
+	if prof.is_empty(): prof = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/profils.json"))
+	if not prof.has(id): _boite(Vector3(W * 0.72, H * 0.42, L * 0.42), Vector3(0, H * 0.77, L * 0.04)); return
+	var R: Array = prof[id]
+	for m: Vector2i in [Vector2i(0, 5), Vector2i(5, 9), Vector2i(9, 14), Vector2i(14, 19)]:
+		var P := PackedVector3Array()
+		for i in range(m.x, m.y + 1):
+			var z := (float(i) + 0.5) / 20.0 * L - L * 0.5; var y := float(R[i]) - 0.02; var w := W * lerpf(0.47, 0.36, smoothstep(H * 0.60, H * 0.95, y)) * (0.86 if i == 0 or i == 19 else 1.0); var b := minf(H * 0.42, y - 0.08); var c := minf(H * 0.60, y - 0.03)
+			for sg: float in [-1.0, 1.0]: P.append(Vector3(sg * w, y, z)); P.append(Vector3(sg * W * (0.42 if i == 0 or i == 19 else 0.48), c, z)); P.append(Vector3(sg * W * 0.44, b, z))
+		var h := ConvexPolygonShape3D.new(); h.points = P; var n := CollisionShape3D.new(); n.shape = h; add_child(n)
 func _coque(S: Array) -> void: # sections [x avant, bas, haut, demi-largeur]
 	var P := PackedVector3Array()
 	for s: Array in S: for y: int in [1, 2]: for sg: float in [-1.0, 1.0]: P.append(Vector3(sg * s[3] * (0.94 if y == 1 else 1.0), s[y], -s[0]))
