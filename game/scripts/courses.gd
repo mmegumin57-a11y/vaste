@@ -303,12 +303,12 @@ func _public(k0: int) -> void: ## spectateurs derrière les panneaux
 	for i in nb:
 		var k := k0 + rng.randi_range(-16, 20); if not T.b and k < 1: continue
 		var s := 1.0 if rng.randf() < 0.5 else -1.0; var e: float = T.W[posmod(k, int(T.n))] + 1.35 + rng.randf_range(3.4, 6.2) + (1.6 if circuit or id == "nuit" else 0.0); var c := centre(k) + (pt(k + 1) - pt(k)) * rng.randf() + cote(k) * s * e; var q := _au_sol(c); if q == Vector3.INF: continue
-		var y := atan2(-cote(k).x * s, -cote(k).z * s) + PI; var cl := rng.randi() % Foule.MOD.size() + (floori((k - k0 + 16) / 6.0) * 16 if World.hq else 0); if not L.has(cl): L[cl] = []
+		var y := atan2(-cote(k).x * s, -cote(k).z * s) + PI; var cl := rng.randi() % Foule.MOD.size() + (floori((k - k0 + 16) / 6.0) * 32 if World.hq else 0); if not L.has(cl): L[cl] = []
 		L[cl].append([Transform3D(Basis(Vector3.UP, y + rng.randf_range(-0.5, 0.5)).scaled(Vector3.ONE * rng.randf_range(0.94, 1.05)), q), ["acclame", "applaudit", "acclame", "telephone", "attente"][rng.randi() % 5], rng.randf()])
 	for i: int in L:
-		var src: MultiMeshInstance3D = F.mm[i % 16][1].get_meta("n"); var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = F.mm[i % 16][1].mesh; m.instance_count = L[i].size()
+		var src: MultiMeshInstance3D = F.mm[i % 32][1].get_meta("n"); var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.use_colors = true; m.mesh = F.mm[i % 32][1].mesh; m.instance_count = L[i].size()
 		for j in L[i].size():
-			var a: Array = F.rg[L[i][j][1]]; m.set_instance_transform(j, L[i][j][0]); m.set_instance_custom_data(j, Color(a[0], -a[1], rng.randf(), L[i][j][2]))
+			var a: Array = F.rg[L[i][j][1]]; m.set_instance_transform(j, L[i][j][0]); m.set_instance_custom_data(j, Color(a[0], -a[1], rng.randf(), L[i][j][2])); m.set_instance_color(j, Color(0, 1, 0, 0)) # pas de geste précédent
 		var n := MultiMeshInstance3D.new()
 		n.multimesh = m; n.material_override = src.material_override; n.extra_cull_margin = 1.0; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if World.hq else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; decor.add_child(n); public_n += L[i].size()
 	var G := {} # rangs suivants : cartes très légères

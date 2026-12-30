@@ -317,7 +317,7 @@ func _incarne(a: Auto) -> void:
 	a.veh = v; v.set_meta("auto", a); if v.has_meta("pilote"): (v.get_meta("pilote") as Node3D).visible = not a.gare
 	pres_.append(a)
 func _chauffeur(v: Vehicule) -> void:
-	var im := rng.randi() % 5; var c := Perso.neuf(Foule.MOD[im], 2); c.set_meta("m", im); v.m.corps.add_child(c); c.anim = "volant"; var s: Array = v.d.siege; c.scale = Vector3.ONE * 0.92; c.position = Vector3(s[0], s[1], s[2]) - Vector3(0, c.J[0].y * 0.92 - 0.06, 0); c.couleurs({1: Color(rng.randf_range(0.02, 0.4), rng.randf_range(0.02, 0.35), rng.randf_range(0.02, 0.4))}); c.maj(9.0); v.set_meta("pilote", c)
+	var im := rng.randi() % Foule.MOD.size(); var c := Perso.neuf(Foule.MOD[im], 2); c.set_meta("m", im); v.m.corps.add_child(c); c.anim = "volant"; var s: Array = v.d.siege; c.scale = Vector3.ONE * 0.92; c.position = Vector3(s[0], s[1], s[2]) - Vector3(0, c.J[0].y * 0.92 - 0.06, 0); c.couleurs({1: Color(rng.randf_range(0.02, 0.4), rng.randf_range(0.02, 0.35), rng.randf_range(0.02, 0.4))}); c.maj(9.0); v.set_meta("pilote", c)
 func _rendre(a: Auto) -> void:
 	pres_.erase(a); var v := a.veh; a.veh = null; a.dv = []; a.rec = 0.0; if v == null or not is_instance_valid(v): return
 	if a.phys: a.phys = false; jeu.main.sol.foyers.erase(v); if a.gare: a.X = v.global_transform; a.pos = v.global_position

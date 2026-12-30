@@ -1,6 +1,9 @@
 class_name Foule extends Node3D
 ## Passants : marchent sur les trottoirs, traversent aux feux, discutent en groupe, s'écartent devant les voitures (jamais touchés).
-const MOD := ["homme", "femme", "homme2", "femme2", "homme3"]
+static var MOD: Array[String] = _modeles()
+static func _modeles() -> Array[String]: ## personnes réalistes (tools/persos/gens_reels.py) ; une sur deux au téléphone
+	var L: Array[String] = ["gf01", "gm12", "gf07", "gm01", "gf21", "gm08", "gf14", "gm04", "gf06", "gm03"]; if World.hq: L.append_array(["gf03", "gm17", "gf09", "gm06", "gf17", "gm14", "gf13", "gm22", "gf05", "gm16"])
+	return L
 const AN := {"marche": [24, 1.0], "course": [20, 1.0], "attente": [40, 2.0], "parle": [40, 2.0], "telephone": [40, 2.0], "acclame": [24, 1.0], "applaudit": [16, 1.0], "banc": [8, 1.0], "saut": [4, 1.0]}
 static var ZONES: Array = [[100, 112.05, 436, 24, 16], [2590, 7.2, 2192, 22, 14], [812, 38.05, 1268, 26, 8], [955, 5.2, 3540, 12, 5], [2262, 98.5, 1206, 26, 9], [-2703, 104, -236, 16, 8], [760, 486, -2012, 22, 14], [2800, 677.4, -2822, 16, 6], [2450, 6.2, 2578, 9, 8], [2460, 7.0, 2320, 16, 9]]
 enum { MARCHE, ATTEND, SAUTE, COURT, TRAVERSE, FLANE, STATIQUE }
@@ -25,12 +28,14 @@ func _ready() -> void:
 	if ZONES.size() < 11: ZONES.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/gens.json"))) # décors de campagne (tools/world/poser_decors.py)
 	var k := 0; for a: String in AN: rg[a] = [k, AN[a][0]]; k += AN[a][0]
 	for a: String in Humains.GESTES: rg[a] = [k, Humains.GESTES[a][0]]; k += Humains.GESTES[a][0]
+	var cuit := {}
 	for i in MOD.size():
-		var tx := _cuire(MOD[i], k); var M: Array = []
+		var sq := MOD[i][1]; if not cuit.has(sq): cuit[sq] = _cuire(MOD[i], k)
+		var tx: ImageTexture = cuit[sq]; var M: Array = [] # toutes les femmes ont le même squelette, tous les hommes aussi
 		for l in (3 if World.hq else 2):
 			var q: Dictionary = Perso.lire("%s_%d" % [MOD[i], (1 if l == 0 else 2) if World.hq else 2 + l]).surf[0]; var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.use_colors = true; m.mesh = Perso.maille(q, false); m.instance_count = 60; m.visible_instance_count = 0; m.custom_aabb = AABB(Vector3(-4500, -200, -4500), Vector3(9000, 1500, 9000)); var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.layers = 1 | (1 << 9)
-			var s := ShaderMaterial.new(); s.shader = load("res://shaders/foule.gdshader"); mats.append(s); s.set_shader_parameter("poses", tx); s.set_shader_parameter("tete", Perso.lire(MOD[i] + "_2").J[4] + Vector3(0, 0.098, -0.004)); var v := PackedVector3Array(); for c in 16: var x: Color = Perso.BASE[c]; v.append(Vector3(x.r, x.g, x.b))
-			s.set_shader_parameter("teintes", v); mi.material_override = s; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if l == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visible = false; add_child(mi); M.append(m); m.set_meta("n", mi)
+			var s := ShaderMaterial.new(); s.shader = load("res://shaders/foule.gdshader"); mats.append(s); s.set_shader_parameter("poses", tx); Perso.habiller(s, MOD[i], 0.9 if World.hq and l == 0 else 0.0)
+			mi.material_override = s; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if l == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visible = false; add_child(mi); M.append(m); m.set_meta("n", mi)
 		mm.append(M)
 	_graphe()
 func _cuire(n: String, h: int) -> ImageTexture: ## poses de toutes les animations dans une texture
