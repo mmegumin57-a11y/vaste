@@ -46,6 +46,7 @@ static var D := {}
 signal terminee(place: int)
 var jeu: Node; var T := {}; var id := ""; var niv := 1; var etat := ""; var pilotes: Array = []; var moi: Pil; var t := 0.0; var tours := 0; var pret := false; var veh_id := ""
 var decor: Node3D; var anneaux: Array = []; var fleches: MultiMesh; var prof_j: Pilote; var hud: CourseHud; var auto := false; var saute := false; var avant := {}; var envers := 0.0; var aspi := 0.0; var bouees: MultiMesh; var bq: Array = []; var resultat := {}; var tr := 0.0; var gz := 0.0; var veh_banc := ""; var seul := false; var suivi := ""; var libre_apres := false; var marques: Array = []; var public_n := 0
+const PIEGES := {"brumes": [[565, 583, 0.88]], "couronne": [[920, 942, 0.92], [1040, 1068, 0.88]], "erables": [[620, 654, 0.88]], "schuss": [[278, 308, 0.90]], "duel": [[185, 206, 0.92]], "cratere": [[624, 642, 0.92]]} # virages où les pilotes automatiques sortaient souvent : [point, point, part de la vitesse] (à refaire si le tracé change)
 static func donnees() -> Dictionary:
 	if D.is_empty(): D = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/courses.json"))
 	return D
@@ -53,7 +54,7 @@ static func trace(i: String) -> Dictionary: ## points, couloir, repères, prêts
 	var d: Dictionary = donnees()[i]; if d.has("P"): return d
 	var n: int = d.p.size() / 3; var P := PackedVector3Array(); P.resize(n); var W := PackedFloat32Array(); W.resize(n); var E := PackedFloat32Array(); E.resize(n)
 	for k in n: P[k] = Vector3(d.p[k * 3], d.p[k * 3 + 1], d.p[k * 3 + 2]) * 0.01; W[k] = float(d.w[k]) * 0.1; E[k] = float(d.e[k]) * 0.1
-	d.por = (d.por as Array).map(func(x: float) -> int: return int(x)); d.P = P; d.W = W; d.E = E; d.b = int(d.b) == 1; d.n = n; return d
+	d.por = (d.por as Array).map(func(x: float) -> int: return int(x)); d.P = P; d.W = W; d.E = E; d.b = int(d.b) == 1; d.n = n; d.piege = PIEGES.get(i, []); return d
 static func indice(v: String, p := {}) -> float: ## indice de performance 0 à 100. p : améliorations du joueur, pour l'affichage ; sans p, l'indice d'origine, qui sert à choisir les adversaires
 	var q := Vehicule.valeurs(v, p); return minf(clampf(float(q.vmax) / 420.0, 0.0, 1.2) * 42.0 + clampf(float(q.kw) / float(Catalogue.fiche(v).kg) / 0.95, 0.0, 1.05) * 33.0 + clampf(float(q.grip) / 2.45, 0.0, 1.0) * 25.0, 100.0)
 static func depart(i: String) -> Transform3D: ## ligne de départ
@@ -105,7 +106,7 @@ func _grille() -> void:
 	_classe(); var L: Array = []; for P: Pil in pilotes: L.append(P.v)
 	for P: Pil in pilotes: if P.p: P.p.autres = L
 	jeu.rivaux = []; for P: Pil in pilotes: if not P.joueur: jeu.rivaux.append(P.v)
-	prof_j = Pilote.new(); prof_j.v = moi.v; prof_j.P = T.P; prof_j.W = T.W; prof_j.E = T.E; prof_j.boucle = T.b; prof_j.niveau = 0.93 if g == "route" else (0.42 if g == "mer" else 1.9); prof_j._profil(); prof_j.actif = false; prof_j.i = moi.k; prof_j.tour = moi.tour; prof_j.sol = jeu.main.sol; prof_j.autres = L; moi.v.add_child(prof_j)
+	prof_j = Pilote.new(); prof_j.v = moi.v; prof_j.P = T.P; prof_j.W = T.W; prof_j.E = T.E; prof_j.boucle = T.b; prof_j.piege = T.piege; prof_j.niveau = 0.93 if g == "route" else (0.42 if g == "mer" else 1.9); prof_j._profil(); prof_j.actif = false; prof_j.i = moi.k; prof_j.tour = moi.tour; prof_j.sol = jeu.main.sol; prof_j.autres = L; moi.v.add_child(prof_j)
 func _couleur(r: int) -> Color: ## teintes bien différentes de celle du joueur
 	var j := Color(String((Sauve.d.poss.get(veh_id, {}) as Dictionary).get("c1", Catalogue.fiche(veh_id).c1))); var L: Array = []; for h: String in COUL: var c := Color(h); if Vector3(c.r - j.r, c.g - j.g, c.b - j.b).length() > 0.42: L.append(c)
 	return L[(r * 5 + 2) % L.size()]

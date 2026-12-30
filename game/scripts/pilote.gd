@@ -39,7 +39,7 @@ const STYLES := { # freine : force du freinage ; virage : adhérence utilisée ;
 const QUI := {"Nova": "malin", "Ilyas": "regulier", "Mei": "prudent", "Koval": "fonceur", "Adèle": "regulier", "Rocco": "fonceur", "Sato": "malin", "Inès": "coriace", "Bram": "coriace", "Lupe": "malin", "Oskar": "prudent", "Yara": "fonceur", "Django": "fonceur", "Freya": "coriace", "Tariq": "regulier", "Colette": "prudent"} # chacun garde son caractère d'une course à l'autre
 var st: Dictionary = STYLES.regulier
 static func course(ve: Vehicule, T: Dictionary, niv := 0.9, qui := "") -> Pilote: ## T : tracé préparé (points tous les 4 m, couloir)
-	var p := Pilote.new(); p.v = ve; p.P = T.P; p.W = T.W; p.E = T.E; p.boucle = T.b; p.niveau = niv; p.st = STYLES[QUI.get(qui, "regulier")]; p._profil(); ve.add_child(p); return p
+	var p := Pilote.new(); p.v = ve; p.P = T.P; p.W = T.W; p.E = T.E; p.boucle = T.b; p.niveau = niv; p.st = STYLES[QUI.get(qui, "regulier")]; p.piege = T.get("piege", []); p.soin = lerpf(1.0, 0.88, clampf((float(ve.c.kg) - 1800.0) / 1300.0, 0.0, 1.0)) if ve.genre in ["voiture", "quad"] else 1.0; p._profil(); ve.add_child(p); return p
 static func neuf(ve: Vehicule, pts: PackedVector3Array, b := false, niv := 0.9) -> Pilote:
 	var p := Pilote.new(); p.v = ve; p.P = Reseau.lisse(pts, 4.0, b); p.boucle = b; p.niveau = niv; p._profil(); ve.add_child(p); p.i = Reseau.proche(p.P, ve.global_position) if ve.is_inside_tree() else 0; return p
 var mu_ := 1.0; var hum_ := 0.0 # humidité du sol pour laquelle l'allure a été calculée
@@ -50,7 +50,7 @@ func _profil() -> void: ## vitesse possible en chaque point : adhérence en vira
 	for k in n:
 		var a := P[_k(k - 3)]; var b := P[k]; var c := P[_k(k + 3)]; var u := Vector2(b.x - a.x, b.z - a.z); var w := Vector2(c.x - b.x, c.z - b.z); var an := absf(u.angle_to(w)); var r := u.length() / maxf(an, 0.0004); A[k] = mu; ray[k] = r
 		if terrestre and not Sols._p.is_empty(): Sols.lire(b, b.y > World.height(b.x, b.z) + 1.2, v.c.off); A[k] = mu * Sols.mu * (1.0 - 0.18 * Sols.flaque) * (1.0 - 0.20 * Sols.mou) # sol mou : la voiture élargit, il faut de la marge
-		vir[k] = sqrt(A[k] * 9.81 * r); prof[k] = minf(vir[k], v.vtop * 1.2)
+		vir[k] = sqrt(A[k] * 9.81 * r) * soin * _piege(k); prof[k] = minf(vir[k], v.vtop * 1.2)
 	for tours in 2:
 		for k in range(n - 1, -1, -1):
 			var s := prof[_k(k + 1)] if k + 1 < n or boucle else (999.0 if not boucle else 0.0); var q := minf(s / vir[k], 1.0); prof[k] = minf(prof[k], sqrt(s * s + 2.0 * maxf(A[k] * 7.4 * st.freine - 9.81 * clampf((P[k].y - P[_k(k + 1)].y) * 0.25, 0.0, 0.3) * clampf((mu - A[k]) / mu * 3.0, 0.0, 1.0), 1.2) * 4.0 * sqrt(maxf(1.0 - q * q * q * q, 0.05))))
@@ -59,6 +59,16 @@ func _profil() -> void: ## vitesse possible en chaque point : adhérence en vira
 		var a := _file(k - 3); var b := _file(k); var c := _file(k + 3); var u := Vector2(b.x - a.x, b.z - a.z); var w := Vector2(c.x - b.x, c.z - b.z); prof_c[k] = minf(sqrt(A[k] * 9.81 * maxf(u.length() / maxf(absf(u.angle_to(w)), 0.0004) - W[k] * 0.5, 4.0)), prof[k])
 	for tours in 2: for k in range(n - 1, -1, -1): var s := prof_c[_k(k + 1)]; if boucle or k + 1 < n: prof_c[k] = minf(prof_c[k], sqrt(s * s + 2.0 * maxf(A[k] * 5.6 * st.freine, 1.2) * 4.0))
 var prof_c := PackedFloat32Array()
+var soin := 1.0 # prudence en virage : les lourds partent plus doucement, et chacun lève un peu le pied après une sortie
+var piege: Array = [] # virages traîtres du tracé : [premier point, dernier point, part de la vitesse]
+var appris := 1.0; var t_faute := 0.0
+func _piege(k: int) -> float:
+	var f := 1.0
+	for z: Array in piege: if k >= int(z[0]) and k <= int(z[1]): f = minf(f, float(z[2]))
+	return f
+func _apprend(dt: float) -> void: ## sorti de la piste ou contre un mur : plus prudent dans les virages suivants, puis il reprend confiance
+	t_faute -= dt; appris = minf(appris + dt * 0.0012, 1.0)
+	if t_faute <= 0.0 and elan > 3.0 and v.vit > 5.0 and (large_ > 0.9 or v.dern_f > 3.0 and Engine.get_physics_frames() * dt - v.dernier_choc < 0.1 and not cote_a_cote): t_faute = 4.0; appris = maxf(appris - 0.045, 0.80)
 var large_ := 0.0 # mètres hors du couloir
 var glis := 0.0 # écart entre la file voulue et la position réelle : la voiture vise d'autant plus à l'intérieur
 func _file(k: int) -> Vector3: return pt(k, -E[_k(k)]) # milieu de la route
@@ -87,6 +97,7 @@ func _physics_process(dt: float) -> void:
 	var vt := minf(prof[_k(i + 1 + int(v.vit * 0.02))] * mult, vmax); var f := 0.0
 	if ten > 0.0: vt = minf(vt, lerpf(vt, prof_c[_k(i + 1 + int(v.vit * 0.02))] * mult * 0.95, ten))
 	if rate > 0.0: vt *= 0.95
+	_apprend(dt); if appris < 1.0 and prof[_k(i + 1)] < v.vtop * 0.8: vt *= appris
 	if large_ > 0.3: vt = maxf(vt * (1.0 - 0.10 * minf(large_, 2.0)), 5.0) # trop large : il lève le pied pour rentrer
 	vt = minf(vt, _voie(dt, i + t0))
 	if fini: v.gaz = 0.0; v.frein = 1.0 if v.vit > 0.5 else 0.0; v.main = 0.0; return
