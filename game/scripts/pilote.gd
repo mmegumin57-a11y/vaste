@@ -103,6 +103,9 @@ func _physics_process(dt: float) -> void:
 	if fini: v.gaz = 0.0; v.frein = 1.0 if v.vit > 0.5 else 0.0; v.main = 0.0; return
 	if recule > 0.0: recule -= dt; v.gaz = 0.0; v.frein = 1.0; v.dir = -v.dir; v.main = 0.0; return
 	f = vt - v.vit; v.gaz = clampf(f * 0.5, 0.0, 1.0) * (1.0 if not mo else 1.0 - 0.7 * pow(minf(v.vit / vir[_k(i + 1)], 1.0), 4.0)); v.frein = clampf(-f * 0.22 - 0.05, 0.0, 1.0); v.main = 0.0
+	if not mo and v.genre in ["voiture", "quad"] and f < 0.8 and not W.is_empty(): # freinage anticipé : la force que demande la suite du tracé, sans attendre d'aller déjà trop vite
+		var kf := i + 1 + int(v.vit * 0.02); var p0 := prof[_k(kf)]; var p1 := prof[_k(kf + 2)]; var dec := (p0 * p0 - p1 * p1) / 16.0
+		if dec > 1.0: v.frein = clampf(v.frein + dec / (v.c.grip * 9.81) * smoothstep(0.8, -0.2, f), 0.0, 1.0); v.gaz *= 1.0 - smoothstep(0.8, 0.0, f)
 	if v.vit < 1.2 and vt > 2.9: bloque += dt
 	else: bloque = maxf(bloque - dt * 2.0, 0.0)
 	if bloque > 1.8: recule = 1.3; bloque = -1.0; set_meta("rec", get_meta("rec", 0) + 1); if get_meta("rec") > 2: set_meta("rec", 0); remettre("bloqué")
