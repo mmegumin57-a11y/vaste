@@ -163,7 +163,8 @@ func maj(dt: float) -> void:
 		tg = 0.1; gr.clear()
 		for g in gens: var k := Vector2i(floori(g.p.x / 4.0), floori(g.p.z / 4.0)); if not gr.has(k): gr[k] = []
 		for g in gens: gr[Vector2i(floori(g.p.x / 4.0), floori(g.p.z / 4.0))].append(g)
-	var nv := 14; var no := 0; var sd: Vector3 = jeu.main.atmos.sd; var lo := clampf(1.7 * Vector2(sd.x, sd.z).length() / maxf(sd.y, 0.05), 0.15, 5.0); var fs: float = 0.42 * smoothstep(0.03, 0.16, sd.y) * (1.0 - jeu.main.atmos.rain) * (1.0 - jeu.main.atmos.nightf); var bo := Basis(Vector3.UP, atan2(sd.x, sd.z)); var es := get_world_3d().direct_space_state
+	_corps(dt)
+	var nv := 14; var no := 0; var sd: Vector3 = jeu.main.atmos.sd; var lo := clampf(1.7 * Vector2(sd.x, sd.z).length() / maxf(sd.y, 0.05), 0.15, 5.0); var fs: float = 0.55 * smoothstep(0.03, 0.16, sd.y) * (1.0 - jeu.main.atmos.rain) * (1.0 - jeu.main.atmos.nightf); var bo := Basis(Vector3.UP, atan2(sd.x, sd.z)); var es := get_world_3d().direct_space_state
 	pair = (pair + 1) % 3; var rg_ := 0
 	for g in gens:
 		rg_ += 1; if not g.ver and nv > 0 and g.p.distance_squared_to(p) < 8100.0 and jeu.main.sol.pret(g.p): nv -= 1; _verifie(g)
@@ -199,6 +200,26 @@ func _saute(g: Gens, d: Vector3) -> void:
 	d.y = 0.0; d = d.normalized(); var r := PhysicsRayQueryParameters3D.create(g.p + Vector3.UP, g.p + Vector3.UP + d * 3.2, 1); if not get_world_3d().direct_space_state.intersect_ray(r).is_empty(): d = -d * 0.4
 	g.re = null; g.et = SAUTE; g.t = 0.5; g.f = d; g.an = "saut"; g.cap = atan2(-d.x, -d.z)
 var pair := 0
+var solides: Array[StaticBody3D] = []
+func _corps(dt: float) -> void: ## à pied, Rato ne traverse personne : six corps solides suivent les gens les plus proches ; bousculé, on se retourne
+	var on: bool = jeu.veh == null and jeu.joueur.visible; var p: Vector3 = jeu.joueur.global_position; var P: Array = []
+	if solides.is_empty():
+		for i in 6: var b := StaticBody3D.new(); b.collision_layer = 64; b.collision_mask = 0; b.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var c := CollisionShape3D.new(); var f := CapsuleShape3D.new(); f.radius = 0.20; f.height = 1.7; c.shape = f; c.position.y = 0.87; b.add_child(c); add_child(b); solides.append(b)
+	if on:
+		var ci := floori(p.x / 4.0); var cj := floori(p.z / 4.0)
+		for q in 9: for g: Gens in gr.get(Vector2i(ci + q % 3 - 1, cj + q / 3 - 1), []): var d := g.p.distance_to(p); if d < 3.0 and g.h > -5.0 and g.et != SAUTE: P.append([d, g])
+		P.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for i in 6: solides[i].global_position = P[i][1].p if i < P.size() else Vector3(0, -900, 0)
+	if P.is_empty() or P[0][0] > 0.62: return
+	var g: Gens = P[0][1]; var v: Vector3 = jeu.joueur.velocity; v.y = 0.0; if v.length() < 1.2: v = jeu.joueur.vouloir * 1.5
+	var w := (g.p - p) * Vector3(1, 0, 1); if v.length() < 1.0 or v.dot(w) < 0.0 or (g.re and g.re.k != Humains.FIXE) or (g.acte and g.acte.k in [Rue.BANC, Rue.JONGLE]): return
+	if g.re: # il s'efface d'un pas de côté
+		var c := v.normalized().cross(Vector3.UP); if c.dot(w) < 0.0: c = -c
+		if _passe(g.p, atan2(-c.x, -c.z), 0.3) < 0.9: c = -c
+		if _passe(g.p, atan2(-c.x, -c.z), 0.3) > 0.9: g.p += c * 1.3 * dt; g.an = "pietine"; g.ph = fposmod(g.ph + dt / 0.9, 1.0)
+		return
+	var n := w.normalized(); if _passe(g.p, atan2(-n.x, -n.z), 0.4) > 0.9: g.p += n * minf(v.length(), 2.5) * dt * 0.8
+	var e := hum._prend(g, Humains.FIXE, rng.randf_range(1.2, 2.4), p); e.an = "proteste" if v.length() > 4.0 else "attente"
 var ferme := false
 func _vert(l: Array) -> bool: ## le passage est-il ouvert aux piétons
 	if ferme: return false
