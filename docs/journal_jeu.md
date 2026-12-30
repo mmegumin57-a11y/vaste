@@ -2,6 +2,21 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 30/12/2026 : essayer une pièce avant de l'acheter (Livio, C3)
+
+- **Avant, Après** : deux boutons en bas de l'atelier montrent la voiture sans, puis avec la pièce choisie. La fiche donne les deux chiffres : « 188 → 192 km/h ». Marche aussi pour les niveaux de moteur, pneus, freins et nitro.
+- **Essayer sur piste** : la voiture part au Circuit de la Cala avec la pièce, sans la payer. Temps sec, 11 h, pas de circulation.
+- **Sur la piste** : T (ou toucher le panneau) enlève et remet la pièce en roulant. Un tableau garde le meilleur 0 à 100 km/h et le meilleur arrêt depuis 100, avant et après.
+- **Retour** : E ramène au garage, sur la même page, la pièce prête à acheter. R remet au départ, voiture réparée.
+- **Annuler l'achat** : rend la pièce et les crédits du dernier achat, une seule fois, tant qu'on n'est pas sorti du garage. Un essai sur piste ne l'efface pas.
+- **Rien ne reste de l'essai** : ni pièce, ni usure, ni dégâts, ni kilomètres, ni crédits de dérapage. L'heure, la météo et l'itinéraire reviennent.
+- **La carte n'est pas modifiée** : le circuit existait. Bateaux et avions s'essaient à leur départ habituel, sans chronos.
+- **Fait** : `piste_essai.gd` (nouveau), `Menu._actions`, `Menu._annuler`, `Menu.essayer_piste`, `Sauve.habiller(…, avec)`.
+- **Vérifié** : quitter pendant l'essai puis relire la partie ; annuler deux fois ; annuler après avoir remis une autre pièce, avec crédits illimités, après un essai ; ancienne sauvegarde ; effacer la partie en plein essai ; chute de moto, bateau, avion ; toucher simulé en rendu téléphone ; 21 courses finies ; `route`, `air`, `eau`, `bosse`.
+- **Mesuré au volant**, Mistral, moteur niveau 2 puis 3 : 6,3 puis 5,9 s, comme au banc d'essai.
+- **À savoir** : l'arrêt mesuré sur la piste peut être plus long que celui de la fiche (33 m contre 29) : la ligne droite est courte et mon pilote d'essai frôlait le muret. Les parties d'essai `essai_*.json` écrivent dans leurs propres fichiers `user://essai_….json`, jamais dans la vraie partie.
+- **Pas vérifié** : un vrai téléphone, le ressenti en jouant.
+
 ## 30/12/2026 : réglages fins des voitures (Livio, C2)
 
 - **Où** : atelier, onglet Moteur, « Réglages fins ». Gratuit, sur les 20 voitures.

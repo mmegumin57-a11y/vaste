@@ -127,7 +127,7 @@ func _derapage(v: Vehicule, dt: float) -> void:
 	elif d_pts > 0.0 and d_fin < 9.0:
 		d_fin += dt; if d_fin > 1.3: # validé
 			var n := int(d_pts); d_fin = 9.0
-			if n >= 150: var g := mini(n / 40, 250); Sauve.gagner(g); d_t.text = "Dérapage  +%d crédits" % g; var re := n > int(Sauve.d.stats.derapage); if re: Sauve.d.stats.derapage = n; d_t.text = "Record  +%d crédits" % g
+			if n >= 150 and not jeu.piste.actif: var g := mini(n / 40, 250); Sauve.gagner(g); d_t.text = "Dérapage  +%d crédits" % g; var re := n > int(Sauve.d.stats.derapage); if re: Sauve.d.stats.derapage = n; d_t.text = "Record  +%d crédits" % g
 			d_pts = 0.0; d_mult = 1; d_cote = 0.0
 	if d_pts > 60.0: d_n.text = UI.nombre(int(d_pts / 10.0) * 10); d_t.text = "Dérapage" + ("  ×%d" % d_mult if d_mult > 1 else "")
 	d_bloc.modulate.a = move_toward(d_bloc.modulate.a, 1.0 if d_pts > 60.0 and not t_sobre else 0.0, dt * (5.0 if d_pts > 60.0 else 0.7))

@@ -37,10 +37,10 @@ Les bugs et le tracé des routes passent en premier : agrandir ou décorer une r
 | B2 | Sons de moteur reconnaissables, échappement, pneus, chocs, intérieur | M |  fait, reste l'écoute par Livio et Megumin |
 | B3 | Conduite : poids, freinage, pluie, neige, terre, boue, sauts, remorques | M | fait, sauf remorques |
 | B4 | Accidents : tôle, vitres, roues arrachées, tonneaux, feu, pièces qui traînent | G | fait |
-| B5 | Motos : chute de Rato, roue arrière, roue avant, dérapage | M | |
-| B6 | Bateaux, avions, hélicoptères : même niveau de finition que les voitures | M | |
-| B7 | Usure : essence, saleté, lavage, réparation, crevaison, stations dans le monde | M | |
-| B8 | Nouveaux véhicules étranges, dans l'esprit de l'Échassier, à choisir dans les propositions restantes | G | |
+| B5 | Motos : chute de Rato, roue arrière, roue avant, dérapage | M | fait, reste les gestes au doigt sur téléphone |
+| B6 | Bateaux, avions, hélicoptères : même niveau de finition que les voitures | M | fait, reste l’atterrissage complet d’un avion en panne à essayer |
+| B7 | Usure : essence, saleté, lavage, réparation, crevaison, stations dans le monde | M | fait (voitures et motos), pas d’essence pour les bateaux et les appareils volants |
+| B8 | Nouveaux véhicules étranges, dans l'esprit de l'Échassier, à choisir dans les propositions restantes | G | commencé : la Salamandre est faite, les suivants au choix de Livio |
 
 ## C. Garage et améliorations (Livio)
 
@@ -48,7 +48,7 @@ Les bugs et le tracé des routes passent en premier : agrandir ou décorer une r
 | --- | --- | --- | --- |
 | C1 | Plus de pièces visibles : moteur, carrosserie, ailerons, jantes, échappement, intérieur | G | fait (voitures) |
 | C2 | Réglages fins : suspension, boîte, répartition des freins, pression des pneus | M |  fait (voitures) |
-| C3 | Comparer avant et après, et essayer une pièce sur piste avant de l'acheter | M | |
+| C3 | Comparer avant et après, et essayer une pièce sur piste avant de l'acheter | M | fait, à essayer par Livio |
 | C4 | Peinture : matières, motifs, stickers libres, plaques, néons, klaxon, partage | G | |
 | C5 | Plusieurs garages à acheter, où l'on se promène parmi sa collection | G | |
 | C6 | Épaves cachées dans le monde, à ramener puis à restaurer | M | |
