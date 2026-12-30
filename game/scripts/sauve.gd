@@ -6,7 +6,7 @@ static var d := {}
 static var sale := false
 static var alerte := [] # [titre, détail] à montrer au joueur si sa partie était illisible
 static func _defaut() -> Dictionary:
-	return {"v": 1, "credits": 30000, "eclats": 1600, "poss": {"mistral": {}}, "actif": "mistral", "rato": {}, "gacha": {"p5": 0, "p4": 0, "sur": false, "n": 0, "histo": []}, "records": {}, "gagne": {}, "vu": {}, "reglages": {"volume": 0.8, "musique": 0.5, "qualite": -1, "sensi": 1.0, "inverse": false, "unite": "km/h", "aide": 1.0, "trafic": 1.0, "secousses": 1.0}, "heure": 10.4, "pos": [], "stats": {"km": 0.0, "vmax": 0.0, "courses": 0, "victoires": 0, "saut": 0.0, "derapage": 0.0}, "cadeau": "", "admin": [], "infini": false, "creations": []}
+	return {"v": 1, "credits": 30000, "eclats": 1600, "poss": {"mistral": {}}, "actif": "mistral", "rato": {}, "gacha": {"p5": 0, "p4": 0, "sur": false, "n": 0, "histo": []}, "records": {}, "gagne": {}, "vu": {}, "reglages": {"volume": 0.8, "qualite": -1, "sensi": 1.0, "inverse": false, "unite": "km/h", "aide": 1.0, "trafic": 1.0, "secousses": 1.0}, "heure": 10.4, "pos": [], "stats": {"km": 0.0, "vmax": 0.0, "courses": 0, "victoires": 0, "saut": 0.0, "derapage": 0.0}, "cadeau": "", "admin": [], "infini": false, "creations": []}
 static func init() -> void:
 	if not d.is_empty(): return
 	d = _defaut()

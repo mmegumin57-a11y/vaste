@@ -1,11 +1,10 @@
 class_name Sons extends Node
-## Mixeur : moteurs en couches, pneus, vent, ambiances, bruitages, circulation, musique et radio.
+## Mixeur : moteurs en couches, pneus, vent, ambiances, bruitages, circulation. Aucune musique dans le jeu (choix de Livio).
 static var I: Sons
 static func clic() -> void: if I: I.jouer("clic", 0.5)
 static func son(n: String, v := 1.0, h := 1.0) -> void: if I: I.jouer(n, v, Vector3.INF, h) ## raccourci pour l'interface
 const D := "res://assets/audio/"
 const KLAXONS := [["Origine", ""], ["Route", "klaxon"], ["Sport", "klaxon2"], ["Camion", "camion"], ["Corne de brume", "corne"], ["Ancien", "kl_ancien"], ["Fanfare", "kl_fanfare"], ["Jouet", "kl_jouet"]] # au choix dans l'atelier ; « kl_ » : joués une fois par appui (tools/son/klaxons.py)
-const FM := [["Automatique", ""], ["Brume FM", "mus_brume"], ["Néon 100", "mus_neon"], ["Horizon", "mus_horizon"], ["Couronne", "mus_couronne"], ["Café Lofi", "mus_lofi"], ["Vitesse", "mus_course"], ["Radio éteinte", "-"]]
 const VAR := {"choc": 3, "fort": 2, "heurt": 2, "verre": 3, "tole": 3, "petarade": 3, "tonnerre": 3, "pas_dur": 3, "pas_herbe": 3, "pas_sable": 3, "pas_neige": 3, "pas_eau": 3} # plusieurs prises
 const BREF := {"klaxon": 0.42, "klaxon2": 0.5, "camion": 0.8, "corne": 1.2} # boucles coupées court
 const REPOS := {"clic": 0.03, "plouf": 0.5, "choc": 0.10, "fort": 0.35, "heurt": 0.09, "verre": 0.6, "tole": 0.16, "petarade": 0.10, "passage": 0.22, "porte_ok": 0.1, "rapport": 0.08, "decharge": 0.25} # écart minimal entre deux
@@ -17,7 +16,6 @@ const TIMBRE := {"brutus": [0.90, 5.0, 1.0], "bucheron": [0.76, 3.0, 0.45], "tit
 	"aurion": [1.08, 0.0, 1.0], "vulcan": [0.95, 4.0, 1.0], "ambre61": [0.84, 2.0, 0.5], "atlas": [0.84, 2.0, 0.3], "solane": [0.98, 0.0, 0.35], "chronos": [0.92, 3.0, 0.8], "tempest": [1.24, 0.0, 1.0],
 	"mistral": [1.06, 0.0, 0.6], "vesta": [0.96, 3.0, 1.0], "scarabee": [0.82, 5.0, 0.9], "kairos": [0.96, 3.0, 1.0], "neon86": [1.12, 1.0, 1.0], "livreur": [1.06, 0.0, 0.45], "nomade": [0.86, 4.0, 0.8], "vagabonde": [0.92, 4.0, 0.8], "quadrige": [1.12, 0.0, 1.0],
 	"criquet": [1.12, -1.0, 1.0], "mule": [0.80, 4.0, 0.6], "kryos": [0.90, 3.0, 1.0], "lumen": [1.18, 0.0, 1.0], "spectre": [1.04, 0.0, 0.7], "nautile": [0.62, 3.0, 0.25], "alize": [0.94, 0.0, 0.7], "martinet": [1.14, 1.0, 1.0], "cormoran": [0.84, 4.0, 0.8], "aero": [0.90, 2.0, 0.9], "blizzard": [1.03, 0.0, 1.0], "salamandre": [0.74, 6.0, 0.7], "colibri": [1.18, -2.0, 1.0], "condor": [0.80, 5.0, 0.8], "ecume": [1.10, 0.0, 0.7], "riviera": [0.86, 4.0, 0.7]}
-const COURSE := {"nuit": "mus_neon", "ciel": "mus_horizon", "regate": "mus_horizon", "lianes": "mus_horizon", "royale": "mus_couronne", "couronne": "mus_couronne", "brumes": "mus_horizon", "selene": "mus_couronne"}
 class Voix:
 	var p: AudioStreamPlayer3D; var q: Object; var son := ""; var v := 0.0; var reg := 0.3; var d := 0.0; var ap := 0.0; var h := 1.0
 var jeu: Jeu
@@ -33,13 +31,12 @@ var voix: Array[Voix] = []
 var der := {}
 var tt := 0.0; var tv := 0.0; var te := 0.0
 var mer := 0.0; var tun := 0.0; var tunc := false; var chute := Vector3.INF; var monde := 0.0
-var mus: Array[AudioStreamPlayer] = []; var mi := 0; var air_ := ""; var tair := 0.0; var auto_ := "mus_horizon"
 var tb: Array = [1.0, 0.0, 1.0]; var grv: AudioEffectLowShelfFilter; var aig: AudioEffectLowPassFilter
 var lp: AudioEffectLowPassFilter; var lpm: AudioEffectLowPassFilter; var rv: AudioEffectReverb
 func _enter_tree() -> void: I = self
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; process_priority = 20; REG = JSON.parse_string(FileAccess.get_file_as_string(D + "moteurs.json"))
-	for b: Array in [["Musique", "Master"], ["Monde", "Master"], ["Interface", "Master"], ["Moteurs", "Monde"], ["Ambiance", "Monde"], ["Effets", "Monde"]] + ([["MonMoteur", "Moteurs"]] if hq else []):
+	for b: Array in [["Monde", "Master"], ["Interface", "Master"], ["Moteurs", "Monde"], ["Ambiance", "Monde"], ["Effets", "Monde"]] + ([["MonMoteur", "Moteurs"]] if hq else []):
 		if AudioServer.get_bus_index(b[0]) >= 0: continue
 		AudioServer.add_bus(); var n := AudioServer.bus_count - 1; AudioServer.set_bus_name(n, b[0]); AudioServer.set_bus_send(n, b[1])
 	if hq:
@@ -50,7 +47,6 @@ func _ready() -> void:
 	for i in 8 if hq else 4: trois.append(_p3("Effets"))
 	for i in 7: var p := AudioStreamPlayer.new(); p.bus = "MonMoteur" if hq else "Moteurs"; add_child(p); M.append(p)
 	for i in 6 if hq else 3: var x := Voix.new(); x.p = _p3("Moteurs"); voix.append(x)
-	for i in 2: var p := AudioStreamPlayer.new(); p.bus = "Musique"; add_child(p); mus.append(p)
 	for n in ["clic", "porte", "rapport", "decharge", "demarre", "demarre_v8", "demarre_diesel", "demarre_bicyl", "fort1", "fort2", "klaxon", "choc1", "choc2", "choc3", "heurt1", "heurt2", "verre1", "verre2", "verre3", "tole1", "tole2", "tole3", "plouf", "passage", "bip", "depart", "pneu_cri", "pneu_roule", "vent", "nitro"]: flux(n)
 	var r: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/river.json")); var l: Array = r.p[int(r.lip)]; chute = Vector3(l[0], l[1] - 20.0, l[2])
 	jeu.main.meteo.tonnerre = func() -> void: var d := randf_range(0.5, 4.5); await get_tree().create_timer(d).timeout; jouer("tonnerre", clampf(1.15 - d * 0.17, 0.3, 1.0))
@@ -108,14 +104,13 @@ func _m_process(dt: float) -> void:
 	if kl.begins_with("kl_"): if jeu.libre and Input.is_action_just_pressed("klaxon"): jouer(kl, 0.8)
 	elif v and jeu.libre and Input.is_action_pressed("klaxon"): _b(kl if kl != "" else ("corne" if v.genre in ["bateau", "sousmarin"] else ("camion" if v.id in ["bucheron", "atlas", "livreur", "bus", "camion"] else ("klaxon2" if v.c.etoiles >= 4 else "klaxon"))), 0.55)
 	if v == null and jeu.joueur.visible and jeu.joueur.al.etat == "glisse": var vg: float = jeu.joueur.velocity.length(); _b("pneu_neige", clampf(vg * 0.055 + jeu.joueur.freine * 0.25, 0.0, 0.7), 0.85 + vg * 0.03)
-	if jeu.libre and v and Input.is_action_just_pressed("radio"): station(1)
 	for n: String in B:
 		var b: Array = B[n]; var p: AudioStreamPlayer = b[0]; b[1] = lerpf(b[1], b[2], 1.0 - exp(-dt * (22.0 if n in ["pneu_cri", "vibreur", "klaxon", "klaxon2", "camion", "corne"] else 7.0)))
 		if b[1] < 0.006:
 			if p.playing: p.stop()
 		else:
 			p.volume_linear = b[1]; p.pitch_scale = clampf(b[3], 0.3, 3.0); if not p.playing and not muet: p.play(randf() * p.stream.get_length() * 0.9)
-	_voix(dt); _musique(dt)
+	_voix(dt)
 	if hq:
 		var sous: float = jeu.main.atmos.under; tun = lerpf(tun, 1.0 if tunc else 0.0, 1.0 - exp(-dt * 5.0)); rv.wet = tun * 0.42 + 0.05 * jeu.main.meteo.W[1]; lp.cutoff_hz = lerpf(lp.cutoff_hz, 480.0 if sous > 0.5 else 20500.0, 1.0 - exp(-dt * 9.0)); var ferme: bool = v != null and jeu.cam.mode == 2 and v.genre in ["voiture", "avion", "helico", "sousmarin"] and v.id != "monoplace"; lpm.cutoff_hz = lerpf(lpm.cutoff_hz, 2600.0 if ferme else 20500.0, 1.0 - exp(-dt * 8.0))
 var gens := {} # personnes prévues par case de 32 m : [au jour, la nuit, altitude]
@@ -279,27 +274,3 @@ func _voix(dt: float) -> void: ## circulation et adversaires les plus proches
 		else: x.p.volume_linear = x.v * 0.4
 		if not x.p.playing and monde > 0.3: x.p.play(randf() * 0.9)
 		elif x.p.playing and monde < 0.02: x.p.stop()
-func station(n: int) -> void:
-	var r: Dictionary = Sauve.d.reglages; var k := posmod(int(r.get("radio", 0)) + n, FM.size()); r["radio"] = k; Sauve.note(); jeu.hud.annonce(FM[k][0], "Radio", "radio", UI.VIOLET, 1.8); jouer("clic", 0.4)
-func _musique(dt: float) -> void:
-	var m := jeu.menu; var n := ""; var v := 1.0; tair += dt
-	if m.page == "titre": n = "mus_couronne"
-	elif m.dans: n = "mus_brume" if m.page in ["invoquer", "chances"] or m.occupe else "mus_lofi"; v = 0.8
-	elif jeu.courses.etat != "": n = COURSE.get(jeu.courses.id, "mus_course"); v = 0.72 if jeu.courses.etat != "arrivee" else 0.35
-	else:
-		var k := int(Sauve.d.reglages.get("radio", 0))
-		if jeu.veh: n = FM[k][1]
-		if n == "" and tair > 45.0 or n == "" and air_ == "": # choix selon le lieu et l'heure
-			var W: PackedFloat32Array = jeu.main.meteo.W; auto_ = "mus_neon" if W[1] > 0.5 and jeu.main.atmos.nightf > 0.3 else ("mus_brume" if W[4] + W[3] + W[7] > 0.5 else ("mus_couronne" if W[5] + W[8] > 0.5 else ("mus_lofi" if W[1] > 0.5 else "mus_horizon")))
-		if n == "": n = auto_
-		if not n.begins_with("mus_"): n = "mus_brume"
-		if jeu.veh == null: v = 0.42
-		elif jeu.cam.mode != 2: v = 0.7
-	if get_tree().paused: v *= 0.5
-	if n == "-": n = ""
-	if n != air_: # fondu enchaîné
-		air_ = n; tair = 0.0; mi = 1 - mi
-		if n != "": mus[mi].stream = flux(n); mus[mi].volume_linear = 0.0; mus[mi].play(0.0)
-	for i in 2:
-		var p := mus[i]; var o := v if i == mi and n != "" else 0.0; p.volume_linear = move_toward(p.volume_linear, o, dt * (0.55 if o > 0.0 else 0.8))
-		if o == 0.0 and p.volume_linear < 0.004 and p.playing: p.stop()

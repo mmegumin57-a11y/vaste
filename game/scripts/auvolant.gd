@@ -1,6 +1,5 @@
 class_name AuVolant
-## Rato vit aux commandes : son corps encaisse les forces, il regarde où il va, tourne le volant en reprenant ses mains, passe les vitesses, se crispe avant un choc et réagit au froid, à la musique ou à la victoire.
-const TEMPO := {"mus_brume": 72.0, "mus_horizon": 100.0, "mus_neon": 122.0, "mus_course": 174.0, "mus_couronne": 84.0, "mus_lofi": 82.0}
+## Rato vit aux commandes : son corps encaisse les forces, il regarde où il va, tourne le volant en reprenant ses mains, passe les vitesses, se crispe avant un choc et réagit au froid ou à la victoire.
 var jeu: Jeu
 var v: Vehicule = null
 var c: Perso
@@ -11,7 +10,7 @@ var vp := Vector3.ZERO; var ac := Vector3.ZERO
 var yeux := Vector2.ZERO; var vue := Vector2.ZERO; var torse := 0.0 # regard voulu et regard atteint (cap, hauteur), torsion du buste
 var coup_ := {"d": 0.0, "att": 2.0, "p": Vector3.ZERO, "o": Vector2.ZERO, "v": null} # coup d'œil en cours
 var peur := 0.0; var peur_v := 0.0; var imp := 9.0; var t_ray := 0.0
-var sonne := 0.0; var colere := 0.0; var froid := 0.0; var joie := 0.0; var triste := 0.0; var rythme := 0.0; var t_ryt := 8.0; var calme := 0.0; var arret := 0.0
+var sonne := 0.0; var colere := 0.0; var froid := 0.0; var joie := 0.0; var triste := 0.0; var calme := 0.0; var arret := 0.0
 var rap := 1; var t_lev := 0.0; var une_main := 0.0
 var geste := ""; var tg := 0.0; var dg := 1.0; var t_rien := 6.0 # petit geste libre en cours
 var pris := [0.0, 0.0]; var rep := [-1.0, -1.0]; var de := [0.0, 0.0] # volant : angle tenu par chaque main (par rapport à sa place), reprise en cours, angle de départ
@@ -73,10 +72,9 @@ func maj(o: Vehicule, p: Perso, dt: float) -> void:
 	t += dt; var B := v.global_basis.orthonormalized(); var s := absf(v.vit); var fp: bool = jeu.dedans; var volant: bool = v.d.has("volant") and v.eng == null; var guidon := c.anim == "moto"; var libre: bool = v.eng == null
 	_corps(B, dt); _danger(B, s, dt); _humeur(s, dt); _regard(B, s, dt, volant)
 	# buste et tête
-	var kb := 0.55 if fp else 1.0; var fr := froid * 0.014 * sin(t * 88.0) * (0.5 + 0.5 * sin(t * 2.3)); var bt := 0.0
-	if rythme > 0.0: bt = pow(absf(sin(t * PI * _bps())), 3.0) * rythme
-	var ga := 0.35 if guidon else 1.0; var tete := Quaternion(Vector3.UP, vue.x * 0.62) * Pose.e(vue.y * 0.6 + h.z * 0.85 - h.y * 0.5 - bt * 0.13 - triste_k() * 0.42 - peur * 0.22, 0.0, -h.x * 1.3 + _sonne().x)
-	var cou := Pose.e(-b.z * 0.45 * kb * ga, 0.0, b.x * 0.75 * kb * ga) * Quaternion(Vector3.UP, vue.x * 0.38) * Pose.e(vue.y * 0.4 + h.z * 0.45 - peur * 0.12 - bt * 0.05 - triste_k() * 0.20 + _sonne().y, 0.0, -h.x * 0.6)
+	var kb := 0.55 if fp else 1.0; var fr := froid * 0.014 * sin(t * 88.0) * (0.5 + 0.5 * sin(t * 2.3))
+	var ga := 0.35 if guidon else 1.0; var tete := Quaternion(Vector3.UP, vue.x * 0.62) * Pose.e(vue.y * 0.6 + h.z * 0.85 - h.y * 0.5 - triste_k() * 0.42 - peur * 0.22, 0.0, -h.x * 1.3 + _sonne().x)
+	var cou := Pose.e(-b.z * 0.45 * kb * ga, 0.0, b.x * 0.75 * kb * ga) * Quaternion(Vector3.UP, vue.x * 0.38) * Pose.e(vue.y * 0.4 + h.z * 0.45 - peur * 0.12 - triste_k() * 0.20 + _sonne().y, 0.0, -h.x * 0.6)
 	var res := sin(t * 1.5) * 0.008
 	c.plus = {1: Pose.e((b.z * 0.55 + peur * 0.05) * kb * ga, torse * 0.45 * float(not fp), -b.x * 0.55 * kb * ga), 2: Pose.e((b.z * 0.45 + peur * 0.05 + res) * kb * ga + fr, torse * 0.55 * float(not fp), -b.x * 0.45 * kb * ga + fr * 0.6), 3: cou, 4: tete}
 	c.plus_t = Vector3(0, clampf(b.y, -0.05, 0.05) * (0.4 if fp else 1.0) + absf(fr) * 0.1, 0); c.vif = 22.0
@@ -115,10 +113,6 @@ func _humeur(s: float, dt: float) -> void:
 	var W: PackedFloat32Array = jeu.main.meteo.W; var fr := clampf(W[3] * 1.3 - 0.2, 0.0, 1.0) * (1.0 if ouvert() else 0.35); if ouvert(): fr = maxf(fr, jeu.main.atmos.rain * 0.5)
 	froid = lerpf(froid, fr if v.genre != "sousmarin" else 0.0, 1.0 - exp(-dt * 0.8)); arret = arret + dt if s < 0.6 else 0.0
 	calme = calme + dt if peur < 0.1 and absf(v.dir) < 0.12 and v.frein < 0.1 and s > 7.0 and s < 45.0 and v.derape < 0.05 else 0.0
-	t_ryt -= dt; var mus: bool = Sons.I != null and TEMPO.has(Sons.I.air_) and (jeu.courses.etat == "")
-	if t_ryt < 0.0: t_ryt = rng.randf_range(9.0, 16.0) if rythme < 0.01 else rng.randf_range(12.0, 26.0); set_meta("ryt", rythme < 0.01)
-	rythme = move_toward(rythme, 1.0 if mus and bool(get_meta("ryt", false)) and (calme > 2.0 or arret > 1.0) and peur < 0.1 and colere <= 0.0 else 0.0, dt * 0.9)
-func _bps() -> float: return float(TEMPO.get(Sons.I.air_ if Sons.I else "", 90.0)) / 60.0 * (0.5 if Sons.I and Sons.I.air_ == "mus_course" else 1.0)
 func triste_k() -> float: return smoothstep(0.0, 0.6, triste) * smoothstep(4.0, 3.4, triste)
 func _sonne() -> Vector2: var k := minf(sonne * 0.7, 1.0); return Vector2(sin(t * 5.2), cos(t * 4.1)) * 0.20 * k # la tête tourne en rond après un gros choc
 func _regard(B: Basis, s: float, dt: float, volant: bool) -> void:
@@ -180,7 +174,7 @@ func _mains(a: Array[Vector3], s: float, dt: float, volant: bool, guidon: bool) 
 	rap = v.rapport
 	if v.vit < -0.7 and volant and absf(S.x) > 0.2 and jeu.dedans == false: o[gi] = Vector3(cote * 0.20, S.y + 0.52, S.z + 0.16); ferm[gi] = 0.25; vit = 6.0 # la main sur le dossier d'à côté pour reculer
 	# conduite tranquille : une main en haut du volant, l'autre sur la cuisse
-	var tq := volant and calme > 7.0 and jeu.courses.etat == "" and rythme < 0.05; une_main = move_toward(une_main, float(tq), dt * (0.9 if tq else 3.5))
+	var tq := volant and calme > 7.0 and jeu.courses.etat == ""; une_main = move_toward(une_main, float(tq), dt * (0.9 if tq else 3.5))
 	if une_main > 0.05 and o[0] == null: o[0] = Vector3(cx - 0.13, hp + 0.15, S.z - 0.30); ferm[0] = 0.15; vit = 4.0
 	_gestes(o, ferm, s, cx, hp, S, guidon, dt)
 	if peur > 0.35: o = [null, null] if geste != "bras" else o; vit = 14.0
@@ -194,7 +188,6 @@ func _mains(a: Array[Vector3], s: float, dt: float, volant: bool, guidon: bool) 
 			if k < 0.5 or dern[g] == null: c.prises[pn][2] = minf(c.prises[pn][2], maxf(1.0 - 2.0 * k, 0.0))
 			else: c.prises[pn] = [dern[g][0], float(dern[g][1]) / c.scale.x, 2.0 * k - 1.0] + (dern[g] as Array).slice(2)
 		if k > 0.0: var d := _loc(but[g]); a[g] = a[g].lerp(d, k) + Vector3(0, sin(k * PI) * 0.045, 0); if c.os: c.os.ferm[g] = ferm[g] if k > 0.6 else (0.35 if k > 0.1 else NAN)
-	if c.os and rythme > 0.3: c.os.tape = rythme * _bps() # les doigts battent la mesure
 func _gestes(o: Array, ferm: Array, s: float, cx: float, hp: float, S: Vector3, guidon: bool, dt: float) -> void: ## colère, victoire, froid, et ce qu'on fait quand on attend
 	if v.genre in ["avion", "helico", "sousmarin"]: return # cabine étroite : il garde les mains aux commandes
 	tg += dt; var haut := ouvert() # le poing peut dépasser du toit
