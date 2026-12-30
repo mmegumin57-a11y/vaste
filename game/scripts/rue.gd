@@ -67,7 +67,7 @@ func _jongleur(q: Vector3, cle: Vector2i, zi: int, rd: RandomNumberGenerator) ->
 	for i in 3:
 		var m := MeshInstance3D.new(); var b := SphereMesh.new(); b.radius = 0.037; b.height = 0.074; b.radial_segments = 12; b.rings = 6; var w := StandardMaterial3D.new(); w.albedo_color = [Color(0.62, 0.05, 0.04), Color(0.75, 0.72, 0.66), Color(0.05, 0.12, 0.40)][i]; w.roughness = 0.6; b.material = w; m.mesh = b; F.add_child(m); s.balles.append(m)
 	for i in (9 if World.hq else 5):
-		var h := F._neuf(q); h.cle = cle; h.z = zi; h.m = rd.randi() % Foule.MOD.size(); h.et = Foule.FLANE; h.f = q; _regarde(h, s, rd.randf_range(12.0, 70.0)); h.p = h.acte.w; h.acte.ph = 1; h.cap = atan2(h.p.x - q.x, h.p.z - q.z); h.ver = true
+		var h := F._neuf(q); h.cle = cle; h.z = zi; h.m = (g.m + 1 + i * 3 % (Foule.MOD.size() - 1)) % Foule.MOD.size(); h.et = Foule.FLANE; h.f = q; _regarde(h, s, rd.randf_range(12.0, 70.0)); h.p = h.acte.w; h.acte.ph = 1; h.cap = atan2(h.p.x - q.x, h.p.z - q.z); h.ver = true
 func _regarde(g: Foule.Gens, s: Spectacle, t: float) -> void: ## rejoint le cercle, à une place libre
 	var a := Acte.new(); a.k = PUBLIC; a.sc = s; a.t = t; a.reg = s.p; var av := _av(s.g.cap); var best := 1e9; var r0 := g.p - s.p
 	for i in 13:
