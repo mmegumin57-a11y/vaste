@@ -1,0 +1,101 @@
+[
+ {
+  "w": 1
+ },
+ {
+  "code": "jeu.courses.auto = true\njeu.courses.lancer('nacre_nuit', 1, '', false)"
+ },
+ {
+  "w": 6.5
+ },
+ {
+  "code": "var v = jeu.courses.moi.v\nvar B: Basis = v.global_basis\nvar p: Vector3 = v.global_position + B.z * 16 + B.x * 5 + Vector3.UP * 4\nvar c = main.cam\nc.fixe = true\nc.set_process(false)\nc.global_position = p\nc.look_at(v.global_position - B.z * 60 + Vector3.UP * 1.0)"
+ },
+ {
+  "w": 0.4
+ },
+ {
+  "shot": "grille"
+ },
+ {
+  "code": "var c = main.cam\nc.set_process(true)\nc.fixe = false"
+ },
+ {
+  "w": 9
+ },
+ {
+  "code": "var g = jeu.courses.gp\nvar c = main.cam\nc.fixe = true\nc.set_process(false)\nvar p = g.hp\nc.global_position = p + Vector3(13, -4, 9)\nc.look_at(p)"
+ },
+ {
+  "w": 0.05
+ },
+ {
+  "shot": "helico"
+ },
+ {
+  "code": "var c = main.cam\nc.set_process(true)\nc.fixe = false"
+ },
+ {
+  "w": 9
+ },
+ {
+  "code": "var v = jeu.courses.moi.v\nvar B: Basis = v.global_basis\nvar p: Vector3 = v.global_position + B.z * 9 + B.x * 1.5 + Vector3.UP * 1.2\nvar c = main.cam\nc.fixe = true\nc.set_process(false)\nc.global_position = p\nc.look_at(v.global_position - B.z * 0 + Vector3.UP * 1.0)"
+ },
+ {
+  "w": 0.05
+ },
+ {
+  "shot": "etincelles"
+ },
+ {
+  "code": "var c = main.cam\nc.set_process(true)\nc.fixe = false"
+ },
+ {
+  "w": 4
+ },
+ {
+  "w": 6
+ },
+ {
+  "code": "var g = jeu.courses.gp\nvar c = main.cam\nc.fixe = true\nc.set_process(false)\nc.global_position = g.o + Vector3.UP * 14.0 - g.axe * 60.0 + g.lat * 16.0\nc.look_at(g.o + g.axe * 560.0 - g.lat * 190.0 + Vector3.UP * 150.0)"
+ },
+ {
+  "w": 0.4
+ },
+ {
+  "shot": "drones1"
+ },
+ {
+  "w": 16
+ },
+ {
+  "shot": "drones2"
+ },
+ {
+  "w": 17
+ },
+ {
+  "shot": "drones3"
+ },
+ {
+  "code": "var g = jeu.courses.gp\nvar c = main.cam\nc.fixe = true\nc.set_process(false)\nc.global_position = Vector3(-330, 62, 3740)\nc.look_at(Vector3(-490, 24, 3615))"
+ },
+ {
+  "w": 0.4
+ },
+ {
+  "shot": "hotel"
+ },
+ {
+  "code": "var g = jeu.courses.gp\nvar c = main.cam\nc.fixe = true\nc.set_process(false)\nc.global_position = g.o + Vector3.UP * 7.0 + g.axe * 40.0\nc.look_at(g.o - g.lat * 40.0 - g.axe * 20.0 + Vector3.UP * 9.0)\ng.fl = 1.0"
+ },
+ {
+  "w": 0.3
+ },
+ {
+  "shot": "tribune"
+ },
+ {
+  "p": "[jeu.courses.gp.fumi.size(), jeu.courses.gp.tb, jeu.courses.gp.fl]"
+ }
+]

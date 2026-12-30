@@ -2,6 +2,22 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 30/12/2026 : carte nettoyée, châteaux, télésièges et grand prix plus beaux, version V3.7 (Megumin)
+
+- **Pour le joueur** :
+  - **Carte nettoyée** : murs invisibles et restes d'anciens objets effacés, panneaux de virage retournés vers la route, plantes ôtées des murs et des dalles, épaves posées sur des plages, arbres de près revenus au sud et à l'est de la carte (ils n'y apparaissaient pas).
+  - **Châteaux et remparts** : corbeaux, parapet en surplomb, meurtrières, pied de mur évasé, bandeaux, vitraux encadrés en relief.
+  - **Télésièges et télécabines** refaits : pylônes à galets, passerelles, gares à grande poulie. Les sièges tournent autour de la poulie au lieu de sauter d'un côté à l'autre.
+  - **Grand prix de Nacre** : hélicoptère de la télévision, ballet de drones, fumigènes et flashs dans les tribunes, étincelles, lignes de lumière, hôtel dont la coque s'anime.
+  - **Nuit** : les nuages étaient presque blancs, ils sont sombres.
+- Références et suite : [RENDU.md](RENDU.md).
+- **Contrôles ajoutés** : `verif_detail.py`, `verif_invisible.py`. `nettoyer.py` passe à la fin de `tout.sh fin`, à partir des originaux de `build/v4/origine`.
+- **Erreur corrigée en route** : le nettoyage avançait les surfaces confondues au lieu de les reculer, et recommençait à chaque passage sur les routes.
+- **Vérifié** : contrôle complet, 0 défaut grave, gênant ou léger ; 21 courses sur 21 ; 32 lieux regardés à hauteur de joueur de jour et de nuit sur PC, 16 de jour et 16 de nuit en rendu du téléphone.
+- **Ce que le contrôle ne garantit pas** : environ 2 000 petites surfaces encore confondues peuvent scintiller. Les autres nombres de `verif_detail.py` (arbres en l'air ou enterrés, passants) sont des listes à trier, pas des défauts confirmés.
+- **Fluidité** : 100 images par seconde ou plus sur PC aux endroits les plus lourds (Delta, sud de la jungle), hors blocages. Des blocages d'une demi-seconde apparaissent pendant les mesures, écran éteint ; la V3.6 a les mêmes au même moment. À remesurer écran allumé. Rien d'essayé sur un vrai iPhone, et `Vaste - iPhone` n'est pas refait.
+- **À savoir** : `v3.vpak` pèse près de 100 Mo, la limite de GitHub.
+
 ## 29/12/2026 : exploration et douze grands monuments, version V3.6 (Megumin)
 
 - **Pour le joueur** :

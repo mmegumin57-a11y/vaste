@@ -197,7 +197,7 @@ func update(c: Vector3, all := false) -> void:
 		else: for i in cover.size(): if not cq.has(i): cq.append(i)
 		if not World.hq: _garde(c)
 		var R := 262.0; var ci := int((c.x + 6144.0) / 128.0); var cj := int((c.z + 6144.0) / 128.0); queue.clear()
-		for j in range(maxi(cj - 3, 0), mini(cj + 4, 64)): for i in range(maxi(ci - 3, 0), mini(ci + 4, 64)):
+		for j in range(maxi(cj - 3, 0), mini(cj + 4, 96)): for i in range(maxi(ci - 3, 0), mini(ci + 4, 96)):
 			if _cd(Vector2i(i, j), c) < R and not near.has(Vector2i(i, j)): queue.append(Vector2i(i, j))
 		queue.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _cd(a, c) < _cd(b, c))
 		for k: Vector2i in near.keys():

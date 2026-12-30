@@ -1,5 +1,5 @@
 class_name GrandPrix extends Node3D
-## Ambiance d'un grand prix (Circuit de Nacre) : cinq feux rouges au-dessus de la grille, patrouille aux fumées colorées, soleil qui se couche pendant la course, secteurs chronométrés, damier et feu d'artifice à l'arrivée.
+## Ambiance d'un grand prix (Circuit de Nacre) : cinq feux rouges au-dessus de la grille, patrouille aux fumées colorées, soleil qui se couche pendant la course, secteurs chronométrés, damier et feu d'artifice à l'arrivée. Hélicoptère de la télévision, étincelles sous les monoplaces, fumigènes et flashs dans les tribunes, ballet de drones à la nuit.
 const FUMEES := [Color(0.10, 0.46, 0.80), Color(0.95, 0.95, 0.96), Color(0.90, 0.62, 0.20), Color(0.95, 0.95, 0.96), Color(0.10, 0.46, 0.80)]
 const FIN_JOUR := 20.1 # heure atteinte vers la fin de la course : la nuit tombe, les projecteurs prennent le relais
 var co: Courses
@@ -13,6 +13,10 @@ var sect := 0; var ts := 0.0; var rec := {} # secteur → meilleur temps du plat
 var pas := {} # pilote → [secteur en cours, instant d'entrée]
 var bouquets := 0.0
 var fini := false
+var heli: Node3D; var pales: MeshInstance3D; var hp := Vector3.INF; var hv := Vector3.FORWARD # hélicoptère de la télévision, derrière la tête de course
+var flash: ShaderMaterial; var fl := 0.0 # flashs du public
+var ballet: ShaderMaterial; var nb: MultiMeshInstance3D; var tb := -1.0 # drones lumineux
+var fumi: Array = []; var tf := 0.0; var te := 0.0; var rng := RandomNumberGenerator.new() # fumigènes des tribunes, étincelles sous les monoplaces
 func _init(c: Courses) -> void: co = c; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 func _ready() -> void:
 	o = co.pt(0); axe = co.pt(4) - co.pt(-4); axe.y = 0.0; axe = axe.normalized(); lat = axe.cross(Vector3.UP); var bati: Bati = co.jeu.main.bati
@@ -25,6 +29,56 @@ func _ready() -> void:
 	for i in 5 if World.hq else 3: # patrouille
 		var n := MeshInstance3D.new(); n.mesh = Bati.part("jet"); n.material_override = bati.mat; n.visible = false; add_child(n); var f := _trainee(FUMEES[i]); n.add_child(f); var r: int = [0, 1, -1, 2, -2][i]; jets.append([n, Vector3(-9.0 * absi(r), -1.2 * absi(r), 11.0 * r), f])
 	damier = MeshInstance3D.new(); damier.mesh = Bati.part("damier"); damier.material_override = bati.mat; damier.transform = Transform3D(Basis.looking_at(-axe, Vector3.UP), co.centre(1) + lat * (float(co.T.W[0]) + 1.4) + Vector3.UP * 0.9); damier.visible = false; add_child(damier)
+	_tribunes(); _helico(bati); _drones()
+func _tribunes() -> void: ## flashs et fumigènes : pris parmi les vraies places des spectateurs
+	var P: Array = co.jeu.main.vivant.J.get("tribunes", []); if P.is_empty(): return
+	rng.seed = 11; var n := mini(P.size(), 520 if World.hq else 160); var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; var q := QuadMesh.new(); q.size = Vector2(2, 2); m.mesh = q; m.instance_count = n
+	for i in n: var e: Array = P[rng.randi() % P.size()]; m.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(e[0], e[1] + 1.5, e[2]))); m.set_instance_custom_data(i, Color(rng.randf(), 0, 0, 0))
+	flash = ShaderMaterial.new(); flash.shader = load("res://shaders/flash.gdshader"); var N := MultiMeshInstance3D.new(); N.multimesh = m; N.material_override = flash; N.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(N)
+	for k in 400: # un fumigène tous les 45 m au moins, dans les hauts des gradins
+		var e: Array = P[rng.randi() % P.size()]; var p := Vector3(e[0], e[1] + 1.9, e[2]); if e[1] < o.y + 6.0 or fumi.any(func(z: Array) -> bool: return (z[0] as Vector3).distance_to(p) < 45.0): continue
+		fumi.append([p, FUMEES[[0, 2, 0, 1][fumi.size() % 4]]]); if fumi.size() >= (9 if World.hq else 4): break
+func _helico(bati: Bati) -> void:
+	heli = Node3D.new(); heli.visible = false; add_child(heli); var n := MeshInstance3D.new(); n.mesh = Bati.part("helitv"); n.material_override = bati.mat; heli.add_child(n)
+	pales = MeshInstance3D.new(); pales.mesh = Bati.part("palestv"); pales.material_override = bati.mat; pales.position = Vector3(0, 1.62, 0); heli.add_child(pales)
+func _drones() -> void: ## trois figures : le nautile de l'île, la coupe, le casque
+	var n := 420 if World.hq else 200; var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; var q := QuadMesh.new(); q.size = Vector2(2, 2); m.mesh = q; m.instance_count = n; rng.seed = 5
+	var L: Array = [[], [], []]
+	for i in n: # nautile : spirale et cloisons
+		var u := float(i) / n; if u < 0.62: var a := pow(u / 0.62, 0.62) * TAU * 2.25; var r := 3.2 * exp(a * 0.165); L[0].append(Vector3(cos(a) * r, sin(a) * r, 0))
+		else: var j := i - int(0.62 * n); var c := j % 11; var a := TAU * 1.25 + (c + 0.5) * TAU / 11.0; var r0 := 3.2 * exp((a - TAU) * 0.165); var r1 := 3.2 * exp(a * 0.165); var k := (float(j / 11) + 0.5) / (0.38 * n / 11.0); a -= 0.30 * sin(k * PI); L[0].append(Vector3(cos(a), sin(a), 0) * lerpf(r0, r1, k))
+	var prof := [[0.0, -30.0], [13.0, -30.0], [13.0, -26.0], [3.2, -23.0], [2.4, -10.0], [10.0, -4.0], [16.0, 6.0], [18.0, 20.0], [18.6, 28.0]]; var lg := [0.0]; for i in prof.size() - 1: lg.append(lg[i] + Vector2(prof[i + 1][0] - prof[i][0], prof[i + 1][1] - prof[i][1]).length() * (4.0 + prof[i][0] + prof[i + 1][0]))
+	for i in n: # coupe : volume de révolution et deux anses
+		if i % 7 == 0: var a := rng.randf() * PI - PI * 0.5; var s := 1.0 if i % 2 else -1.0; L[1].append(Vector3(s * (16.5 + 10.0 * cos(a)), 13.0 + 10.0 * sin(a), 0)); continue
+		var d: float = (i + 0.5) / n * float(lg[-1]); var j := 0
+		while j < prof.size() - 2 and d > lg[j + 1]: j += 1
+		var k: float = (d - lg[j]) / (lg[j + 1] - lg[j]); var r := lerpf(prof[j][0], prof[j + 1][0], k); var an := i * 2.39996; L[1].append(Vector3(cos(an) * r, lerpf(prof[j][1], prof[j + 1][1], k), sin(an) * r))
+	for i in n: # casque : coque ouverte devant, visière soulignée
+		var y := 1.0 - 1.72 * (i + 0.5) / n; var an := i * 2.39996; var r := sqrt(maxf(1.0 - y * y, 0.0)); var p := Vector3(cos(an) * r * 1.12, y, sin(an) * r * 0.9); if p.x > 0.55 and y > -0.22 and y < 0.34: y = 0.34 if i % 2 else -0.22; r = sqrt(1.0 - y * y); an = lerpf(-0.95, 0.95, fmod(i * 0.618, 1.0)); p = Vector3(cos(an) * r * 1.12, y, sin(an) * r * 0.9)
+		L[2].append(p * 27.0)
+	for i in n: m.set_instance_transform(i, Transform3D(Basis(L[0][i] * 2.3, L[1][i] * 2.3, L[2][i] * 2.1), Vector3.ZERO)); m.set_instance_custom_data(i, Color(rng.randf(), 0, 0, 0))
+	ballet = ShaderMaterial.new(); ballet.shader = load("res://shaders/drones.gdshader"); ballet.set_shader_parameter("base", o + axe * 560.0 + lat * -190.0 + Vector3.UP * 175.0); ballet.set_shader_parameter("droite", lat)
+	nb = MultiMeshInstance3D.new(); nb.multimesh = m; nb.material_override = ballet; nb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; nb.custom_aabb = AABB(Vector3(-6700, -50, -6700), Vector3(13400, 900, 13400)); nb.visible = false; add_child(nb)
+func _ambiance(dt: float) -> void:
+	var nuit: float = co.jeu.main.atmos.nightf; var fete := fini or co.etat in ["intro", "feux"] or co.etat == "course" and (co.t < 14.0 or co.moi and co.moi.tour >= co.tours - 1 and co.moi.k > int(co.T.n) * 0.9)
+	fl = move_toward(fl, (1.0 if fete else 0.28) * clampf(0.12 + nuit, 0.0, 1.0), dt * 0.6); if flash: flash.set_shader_parameter("force", fl)
+	if nuit > 0.45 and tb < 0.0: tb = 0.0
+	if tb >= 0.0: tb += dt; nb.visible = true; ballet.set_shader_parameter("t", tb)
+	var ef: Effets = co.jeu.effets; var cam: Vector3 = co.jeu.main.cam.global_position; tf -= dt
+	if fete and tf < 0.0: # fumigènes : seulement ceux que l'on peut voir
+		tf = 0.22; for q: Array in fumi: if cam.distance_squared_to(q[0]) < 160000.0: ef.emettre(0, q[0], Vector3(rng.randf_range(-0.5, 0.5), 1.7, rng.randf_range(-0.5, 0.5)), 0.7, rng.randf_range(5.0, 8.0), 5.5, Color(q[1], 0.5), 0.35, 0.5)
+	te -= dt
+	if te < 0.0 and co.etat in ["course", "arrivee"]: # le fond plat frotte sur la piste à pleine vitesse
+		te = 0.035
+		for P: Courses.Pil in co.pilotes:
+			if not is_instance_valid(P.v) or P.v.au_sol < 3 or P.v.vit < 48.0 or P.v.global_position.distance_squared_to(cam) > 90000.0: continue
+			if sin(co.t * 1.7 + P.place * 2.3) + sin(co.t * 4.1 + P.place) < 0.75: continue
+			var B: Basis = P.v.global_basis; for i in 3 if World.hq else 1: ef.emettre(5, P.v.global_position + B.z * 1.7 + B.x * rng.randf_range(-0.45, 0.45) - B.y * 0.28, P.v.linear_velocity * rng.randf_range(0.45, 0.8) + B.x * rng.randf_range(-2.2, 2.2) + Vector3.UP * rng.randf_range(0.6, 3.4), 0.013, 0.0, rng.randf_range(0.22, 0.6), Color(1.0, 0.58, 0.20), -9.0, 0.8)
+	var L: Courses.Pil = null; for P: Courses.Pil in co.pilotes: if is_instance_valid(P.v) and (L == null or P.place < L.place): L = P
+	heli.visible = L != null and co.etat in ["feux", "course", "arrivee"]; if not heli.visible: return
+	var v := L.v.linear_velocity; v.y = 0.0; var d := (v.normalized() if v.length() > 6.0 else axe); hv = hv.lerp(d, minf(dt * 0.5, 1.0)).normalized(); var but := L.v.global_position - hv * 34.0 + hv.cross(Vector3.UP) * 46.0 + Vector3.UP * 58.0; if hp == Vector3.INF: hp = but
+	var av := hp; hp = hp.lerp(but, 1.0 - exp(-dt * 0.9)); var u := (hp - av) / maxf(dt, 0.001); var r := (L.v.global_position - hp); r.y = 0.0; var f := (u * Vector3(1, 0, 1) * 0.02 + r.normalized() * 0.6).normalized(); var cote := f.cross(Vector3.UP); var w := Basis(f, Vector3.UP, cote)
+	w = w.rotated(cote, -clampf(u.dot(f) * 0.0045, -0.2, 0.28)).rotated(f, clampf(u.dot(cote) * 0.0045, -0.3, 0.3)); heli.global_transform = Transform3D(heli.global_basis.orthonormalized().slerp(w.orthonormalized(), minf(dt * 1.6, 1.0)), hp); pales.rotate_y(dt * 26.0)
 func _mat(c: Color, e: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new(); m.albedo_color = c; m.roughness = 0.5; if e > 0.0: m.emission_enabled = true; m.emission = c; m.emission_energy_multiplier = e
 	if e > 0.0 and not World.hq: m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -46,6 +100,7 @@ func maj(dt: float) -> void:
 		_secteurs()
 	if co.etat == "course" and co.moi and co.moi.tour >= co.tours - 1: damier.visible = true
 	if bouquets > 0.0: bouquets -= dt
+	_ambiance(dt)
 func _secteurs() -> void:
 	var n: int = co.T.n
 	for P: Courses.Pil in co.pilotes:

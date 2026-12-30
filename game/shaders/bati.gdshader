@@ -12,6 +12,11 @@ uniform sampler2D r_nrm : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D signs : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float ouvert = 1.0; // bureaux allumés
 global uniform float heure; // heure du jeu, pour les horloges
+#ifdef HQ
+const bool PC_ = true;
+#else
+const bool PC_ = false; // téléphone : pas de lueur, une lumière trop forte y devient blanche
+#endif
 varying float ao_l; // ombre douce, pour light()
 #define AOL ao_l
 varying vec3 wp; varying vec3 wn; varying flat vec4 st; varying vec4 vc; varying float csh; varying vec2 vs; // vs : hauteur au-dessus du sol, mousse de la région
@@ -175,7 +180,7 @@ void fragment() {
 		float x = UV.x - TIME * 0.55, i_ = floor(x / 6.0), f_ = fract(x / 6.0), k_ = h1(i_ * 3.7 + 1.0), ch = step(0.5, fract(f_ * 6.0 - abs(UV.y - 0.5) * 1.1)); vec3 a_ = k_ < 0.34 ? vec3(0.02, 0.45, 0.85) : k_ < 0.67 ? vec3(0.85, 0.06, 0.35) : vec3(0.75, 0.78, 0.85); vec2 q_ = vec2((f_ - 0.5) * 6.0, UV.y - 0.5); float an_ = atan(q_.x, q_.y), et_ = smoothstep(0.02, 0.0, length(q_) - 0.22 - 0.11 * cos(an_ * 5.0)); a_ = mix(a_ * (0.35 + 0.65 * ch), vec3(1.0), et_); al = vec3(0.02); ro = 0.3; em = a_ * (0.30 + 0.45 * lumieres(wp)); }
 	else if (s == 11 || s == 27) { al = tint * 0.8; ro = 0.3; em = tint * (s == 27 ? 5.0 : 9.0 * lumieres(wp) + 0.02); }
 	else if (s == 12 && seed > 39.5 && seed < 40.5) { // losange de verre : blanc nacré le jour, coloré la nuit
-		vec3 rr = reflect(normalize(wp - INV_VIEW_MATRIX[3].xyz), n); al = mix(vec3(0.60, 0.65, 0.70), tint, 0.18); ro = 0.16; sp = 0.7; em = tint * 2.6 * lumieres(wp) + mix(sky_h.rgb, sky_z.rgb, clamp(rr.y, 0.0, 1.0)) * 0.10; }
+		vec3 rr = reflect(normalize(wp - INV_VIEW_MATRIX[3].xyz), n); al = mix(vec3(0.60, 0.65, 0.70), tint, 0.18); ro = 0.16; sp = 0.7; float forc = 1.0; vec3 li = tint * 2.6; if (abs(wp.x + 490.0) < 130.0 && abs(wp.z - 3615.0) < 90.0) { /* hôtel du circuit : la coque entière est un écran, de grandes vagues de couleur la parcourent */ if (!PC_) forc = 0.30; float x = wp.x * 0.030 + wp.y * 0.022 - wtime * 0.42, o1 = 0.5 + 0.5 * sin(x), o2 = 0.5 + 0.5 * sin(wp.x * 0.071 - wp.y * 0.09 + wtime * 0.63), tm = 0.5 + 0.5 * sin(wtime * 0.11); vec3 c1 = mix(vec3(0.05, 0.16, 1.0), vec3(0.62, 0.07, 0.85), tm), c2 = mix(vec3(0.02, 0.75, 0.80), vec3(1.0, 0.30, 0.10), tm); li = mix(c1, c2, smoothstep(0.35, 0.85, o1)) * (0.55 + 2.4 * pow(o1 * 0.65 + o2 * 0.35, 2.0)); } em = li * forc * lumieres(wp) + mix(sky_h.rgb, sky_z.rgb, clamp(rr.y, 0.0, 1.0)) * 0.10; }
 	else if (s == 12 && seed == 41.0) { al = tint * 0.35; ro = 0.3; em = pow(tint, vec3(1.35)) * (0.30 + 1.9 * lumieres(wp)); } // trait de lumière coloré : garde sa teinte la nuit
 	else if (s == 12) { al = tint * 0.3; ro = 0.3; em = tint * (0.55 + 5.0 * lumieres(wp)); }
 	else if (s == 13) { tex3(15.0, 1.9, n, a, k, dn); vec2 g = seed == 1.0 ? vec2(0.42, 0.42) : seed == 2.0 ? vec2(1.2, 0.6) : vec2(0.62, 0.62); vec2 q = wp.xz / g; q.x += floor(q.y) * (seed == 2.0 ? 0.5 : 0.0); vec2 f = abs(fract(q) - 0.5) * g; float px = max(length(dpx), length(dpy)), j = max(smoothstep(g.x * 0.5 - 0.008 - px, g.x * 0.5 - 0.003, f.x), smoothstep(g.y * 0.5 - 0.008 - px, g.y * 0.5 - 0.003, f.y)) * clamp(0.02 / px, 0.0, 1.0); al = a.rgb * 1.75 * tint * (0.82 + 0.3 * h21(floor(q))) * (0.78 + 0.45 * n1) * mix(1.0, 0.45, j); ro = k.b; }

@@ -8,4 +8,5 @@ python tools/world/verif_noye.py | tail -${NOYE:-6}
 echo "bâti sur une piste de ski ou un tracé de course : $(N=200 PYTHONIOENCODING=utf8 python tools/world/verif_obst.py traces | tee $D/traces.txt | grep OBSTACLES)"
 for v in "carte trous marches obst" "terre surface arbres" "pose riviere villages droites rues chevauche"; do for k in $v; do un $k & done; wait; done
 echo "trous dans la chaussée : $(tail -1 $D/trous.txt)"; echo "marches de plus de 10 cm : $(tail -1 $D/marches.txt)"; echo "$(tail -1 $D/gabarit.txt)"; echo "obstacles : $(tail -1 $D/obst.txt)"; head -1 $D/terre.txt; grep -h "^==" $D/carte.txt $D/surface.txt $D/pose.txt; tail -1 $D/arbres.txt; tail -1 $D/villages.txt; tail -1 $D/riviere.txt; tail -1 $D/droites.txt; grep "^TOUR" $D/tour.txt
+for k in detail invisible; do python -W ignore tools/world/verif_$k.py > $D/$k.txt 2>&1; grep -h "^==" $D/$k.txt | cut -c1-150; done # détails (plantes, herbe, passants, surfaces qui clignotent) et sols que l'on ne voit pas ; après « pose », qui range la géométrie
 python tools/world/bilan.py; r=$?; echo "détails dans $D, $((SECONDS-T0)) s"; exit $r

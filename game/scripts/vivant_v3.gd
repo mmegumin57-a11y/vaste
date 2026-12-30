@@ -95,7 +95,11 @@ func update(t: float, c: Vector3) -> void:
 	for l: Array in lifts:
 		var p: PackedVector3Array = l[1]; if c.distance_to(p[p.size() >> 1]) > 2600.0: continue
 		var mm: MultiMesh = l[0]; var L: float = l[2][-1]; var n := mm.instance_count
-		for i in n: var d := fmod(t * l[4] + 2.0 * L * i / n, 2.0 * L); var va := d < L; var s := _sur(p, l[2], d if va else 2.0 * L - d); var x: Vector3 = Vector3(s[1].x, 0, s[1].z).normalized() * (1.0 if va else -1.0); var z := Vector3(-x.z, 0, x.x); mm.set_instance_transform(i, Transform3D(Basis(-z, Vector3.UP, x) if not l[5] else Basis(x, Vector3.UP, z), s[0] + z * float(l[3])))
+		var w: float = l[3]; var tour := 2.0 * (L + PI * w) # aller, demi-tour autour de la grande poulie, retour, demi-tour
+		for i in n:
+			var d := fmod(t * l[4] + tour * i / n, tour); var va := d < L + PI * w; var e := d if va else d - L - PI * w; var s := _sur(p, l[2], minf(e, L) if va else L - minf(e, L)); var x: Vector3 = Vector3(s[1].x, 0, s[1].z).normalized() * (1.0 if va else -1.0); var a := maxf(e - L, 0.0) / w
+			if a > 0.0: x = x.rotated(Vector3.UP, a)
+			var z := Vector3(-x.z, 0, x.x); mm.set_instance_transform(i, Transform3D(Basis(-z, Vector3.UP, x) if not l[5] else Basis(x, Vector3.UP, z), s[0] + z * w))
 	if bobs and c.distance_to(glace[0][glace[0].size() >> 1]) < 1100.0:
 		var L: float = glace[1][-1]
 		for i in 3: # accélération au départ, trois bobs espacés

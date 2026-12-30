@@ -103,10 +103,10 @@ func _figurants(p: Vector3) -> void: ## groupes immobiles, toujours aux mêmes e
 	for i in ZONES.size():
 		var z: Array = ZONES[i]; var c := Vector3(z[0], z[1], z[2]); var k := Vector2i(100000 + i, 0); var d := c.distance_to(p)
 		if d > rayon + 20.0: pose_vue.erase(k); continue
-		if pose_vue.has(k) or not _pret(c): continue
+		if pose_vue.has(k) or not _pret_zone(c, z[3]): continue
 		pose_vue[k] = true; var rd := RandomNumberGenerator.new(); rd.seed = i + 5; var n := roundi(z[4] * (2.4 if World.hq else 0.9) * _taux()) if z.size() < 6 else roundi(z[4] * (1.0 if World.hq else 0.6) * lerpf(1.0, z[5], jeu.main.atmos.nightf) * (1.0 - 0.7 * jeu.main.atmos.rain))
 		while n > 0:
-			var an := rd.randf() * TAU; var r: float = sqrt(rd.randf()) * z[3] * 1.25; var q := _sol(c + Vector3(cos(an) * r, 0, sin(an) * r)); n -= 1; if q == Vector3.INF: continue
+			var an := rd.randf() * TAU; var r: float = sqrt(rd.randf()) * z[3] * 1.25; var q := _place(c + Vector3(cos(an) * r, 0, sin(an) * r)); n -= 1; if q == Vector3.INF: continue
 			if rd.randf() < 0.45: var h := _neuf(q); h.et = FLANE; h.z = i; h.cle = k; h.f = q; h.t = 0.0
 			else: n -= _groupe(q, Vector3(cos(an + 1.0), 0, sin(an + 1.0)), rd, k, i) - 1
 # --- promeneurs de campagne : ils suivent les chemins et le bord des petites routes, seuls, à deux, en courant, parfois avec un chien
@@ -149,10 +149,37 @@ func _laisses() -> void:
 func _pret(c: Vector3) -> bool: return jeu.pos().distance_to(c) < 170.0 and _sol(c) != Vector3.INF
 func _sol(q: Vector3) -> Vector3:
 	var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q + Vector3.UP * 2.6, q + Vector3.DOWN * 5.0, 1)); return r.position if not r.is_empty() and r.normal.y > 0.8 else Vector3.INF
+func _pret_zone(c: Vector3, r: float) -> bool: ## le centre d'un groupe peut être une fontaine ou un feu : un point de sol autour suffit
+	if jeu.pos().distance_to(c) >= 170.0: return false
+	for k in 5:
+		if _sol(c + (Vector3.ZERO if k == 0 else Vector3(cos(k * 1.571), 0, sin(k * 1.571)) * r * 0.6)) != Vector3.INF: return true
+	return false
+static var corps: CapsuleShape3D
+func _libre(p: Vector3) -> bool: ## la place d'un corps debout, sans mur ni meuble
+	if corps == null: corps = CapsuleShape3D.new(); corps.radius = 0.27; corps.height = 1.35
+	var q := PhysicsShapeQueryParameters3D.new(); q.shape = corps; q.transform = Transform3D(Basis.IDENTITY, p + Vector3.UP * 1.08); q.collision_mask = 1; return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+func _place(q: Vector3) -> Vector3: ## point du sol où quelqu'un peut se tenir : ni dans un mur, ni debout sur une table ou un banc
+	var s := _sol(q)
+	if s == Vector3.INF or not _libre(s): return Vector3.INF
+	var bas := 0
+	for k in 4:
+		var v := _sol(s + Vector3(cos(k * 1.571), 0, sin(k * 1.571)) * 0.9)
+		if v == Vector3.INF or v.y < s.y - 0.38: bas += 1
+	return s if bas < 3 else Vector3.INF
+func _devant(a: Vector3, b: Vector3) -> Vector3: ## but d'une promenade, raccourci avant le premier obstacle
+	var d := b - a; d.y = 0.0; var l := d.length()
+	if l < 0.6: return a
+	var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a + Vector3.UP * 0.8, a + Vector3.UP * 0.8 + d, 1))
+	if r.is_empty(): return b
+	return a + d / l * maxf(Vector2(r.position.x - a.x, r.position.z - a.z).length() - 0.6, 0.0)
 func _groupe(q: Vector3, d: Vector3, rd: RandomNumberGenerator, cle: Vector2i, z: int) -> int:
 	var x := rd.randf(); var n := 1 if x < 0.34 else (2 if x < 0.78 else 3); var a0 := rd.randf() * TAU; var cote := Vector3(-d.z, 0, d.x) * rd.randf_range(-0.6, 0.9)
 	for i in n:
-		var an := a0 + TAU * i / n; var g := _neuf(q + cote + (Vector3(sin(an), 0, cos(an)) * 0.52 if n > 1 else Vector3.ZERO)); g.et = STATIQUE; g.cle = cle; g.z = z; g.cap = an if n > 1 else rd.randf() * TAU; g.an = ("parle" if rd.randf() < 0.6 else "attente") if n > 1 else ("telephone" if rd.randf() < 0.65 else "attente"); g.s = rd.randf(); g.m = rd.randi() % MOD.size(); g.ph = rd.randf()
+		var an := a0 + TAU * i / n; var ou := q + cote + (Vector3(sin(an), 0, cos(an)) * 0.52 if n > 1 else Vector3.ZERO)
+		if z >= 0:
+			ou = _place(ou)
+			if ou == Vector3.INF: continue
+		var g := _neuf(ou); g.et = STATIQUE; g.cle = cle; g.z = z; g.cap = an if n > 1 else rd.randf() * TAU; g.an = ("parle" if rd.randf() < 0.6 else "attente") if n > 1 else ("telephone" if rd.randf() < 0.65 else "attente"); g.s = rd.randf(); g.m = rd.randi() % MOD.size(); g.ph = rd.randf()
 	return n
 func ajouter(p: Vector3, vers: Vector3) -> void: ## conducteur descendu de sa voiture
 	var g := _neuf(p); g.et = COURT; g.t = 1.2; g.f = (p - vers).normalized(); g.f.y = 0.0; g.an = "course"
@@ -259,7 +286,7 @@ func _pas(g: Gens, dt: float) -> void:
 		FLANE: # se promène dans une zone, avec des pauses
 			var w := g.f - g.p; w.y = 0.0; if w.length() < 0.5:
 				g.t -= dt; g.an = "attente"; g.ph = fposmod(g.ph + dt / 8.0, 1.0)
-				if g.t < 0.0: var z: Array = ZONES[g.z]; var an := rng.randf() * TAU; var r: float = sqrt(rng.randf()) * z[3]; g.f = Vector3(z[0] + cos(an) * r, g.p.y, z[2] + sin(an) * r); g.t = rng.randf_range(1.0, 6.0)
+				if g.t < 0.0: var z: Array = ZONES[g.z]; var an := rng.randf() * TAU; var r: float = sqrt(rng.randf()) * z[3]; g.f = _devant(g.p, Vector3(z[0] + cos(an) * r, g.p.y, z[2] + sin(an) * r)); g.t = rng.randf_range(1.0, 6.0)
 				return
 			g.cap = lerp_angle(g.cap, atan2(-w.x, -w.z), 1.0 - exp(-dt * 4.0)); g.an = "marche"; g.p += Vector3(-sin(g.cap), 0, -cos(g.cap)) * g.v * dt; g.ph = fposmod(g.ph + g.v * dt / 1.45, 1.0); g.vis -= dt
 			if g.vis < 0.0: g.vis = 0.15; var s := _sol(g.p); if s != Vector3.INF and absf(s.y - g.p.y) < 0.6: g.h = 0.0; g.p.y = s.y
