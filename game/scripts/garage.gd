@@ -175,9 +175,9 @@ func _vue_piece(n: String, s: Vector3, L: float, A: Dictionary) -> void: ## la c
 		"pneus": V = [rav, 2.2, 0.05, PI - 0.95]
 		"etrier", "freins": V = [rav + Vector3(0, 0, 0.16), 2.25, 0.10, PI - 1.16]
 		"vitres": V = [Vector3(0, s.y * 0.74, 0), 4.7, 0.13, PI - 1.02]
-		"face0", "face1": V = [Vector3(0, s.y * 0.46, 0), L * 1.02 + 1.9, 0.06, PI * 0.5 if n == "face0" else -PI * 0.5]
-		"face2": V = [Vector3(0, s.y * 0.5, 0), L * 1.02 + 2.2, 1.25, PI * 0.5]
-		"face3": V = [Vector3(0, s.y * 0.46, av * 0.8), 4.0, 0.12, PI]
+		"face0", "face1": V = [Vector3(0, s.y * 0.46, 0), L * 1.16 + 2.2, 0.06, PI * 0.5 if n == "face0" else -PI * 0.5]
+		"face2": V = [Vector3(0, s.y * 0.5, 0), 3.4, 1.45, PI * 0.5, rad_to_deg(2.0 * atan(L * 0.16))]
+		"face3": V = [Vector3(0, s.y * 0.46, av * 0.8), 4.4, 0.12, PI]
 		"face4": V = [Vector3(0, s.y * 0.5, ar * 0.8), 4.0, 0.12, 0.0]
 		"motif": V = [Vector3(0, s.y * 0.5, av * 0.2), L * 0.95 + 2.4, 0.34, PI - 0.45]
 		"neon": V = [Vector3(0, s.y * 0.36, 0), L * 1.12 + 2.7, 0.10, PI - 0.80]
@@ -191,7 +191,7 @@ func _vue_piece(n: String, s: Vector3, L: float, A: Dictionary) -> void: ## la c
 		"turbo":
 			if A.is_empty(): V = [Vector3(0, 0.42, ar * 0.9), 3.9, 0.10, 0.55]
 			else: var arr: bool = A.mo[6] == 1; var ab := Vmsh.surface("a_" + id, "nitro3").get_aabb(); but_capot = 1.0; V = [Vector3(ab.end.x - 0.20, ab.end.y - 0.10, ab.get_center().z), 2.0, 0.80, -0.30 if arr else PI + 0.45] # la bouteille est près de l’habitacle, à droite
-	if not V.is_empty(): local = V[0]; plan.r = V[1] * (maxf(s.z / 4.4, 1.0) if n not in ["neon", "garde", "motif"] + DEDANS else 1.0); plan.e = V[2]; but_yaw = V[3]; plan.f = V[4] if V.size() > 4 else 32.0; plan.v = Basis(Vector3.UP, but_yaw) * local + Vector3(0, modele.position.y if modele else 0.0, 0)
+	if not V.is_empty(): local = V[0]; plan.r = V[1] * (maxf(s.z / 4.4, 1.0) if n not in ["neon", "garde", "motif", "face0", "face1", "face2"] + DEDANS else 1.0); plan.e = V[2]; but_yaw = V[3]; plan.f = V[4] if V.size() > 4 else 32.0; plan.v = Basis(Vector3.UP, but_yaw) * local + Vector3(0, modele.position.y if modele else 0.0, 0)
 	var et := clampf(1600.0 / maxf(get_viewport().get_visible_rect().size.x, 1.0), 1.0, 1.6); plan.r *= 1.0 + (et - 1.0) * (0.5 if V.is_empty() else (0.25 if V.size() < 5 else 0.0)) # petit écran : le menu prend plus de place
 func lumiere(k: float) -> void: jour = k; b = Vector3.ONE * k
 func _process(dt: float) -> void:
@@ -214,7 +214,7 @@ func _process(dt: float) -> void:
 	if local != Vector3.INF and modele: plan.v = Basis(Vector3.UP, yaw) * local + Vector3(0, modele.position.y, 0) # la caméra reste sur la pièce, même quand on tourne la voiture
 	yaw += vyaw * dt; plateau.rotation.y = yaw; for m in [sols, dalle]: m.set_shader_parameter("caisse", Vector4(m.get_shader_parameter("caisse").x, m.get_shader_parameter("caisse").y, m.get_shader_parameter("caisse").z, yaw))
 	tamis = lerpf(tamis, 0.30 if plan.n == "neon" else 1.0, 1.0 - exp(-dt * 3.5)); if absf(tamis - 1.0) < 0.004: tamis = 1.0
-	var e: float = clampf(float(vu.e) + el - 0.13, 0.015, 1.05); var r: float = vu.r * zoom; var a: float = vu.a; var v: Vector3 = vu.v
+	var e: float = clampf(float(vu.e) + el - 0.13, 0.015, 1.05 if plan.get("n", "") != "face2" else 1.45); var r: float = vu.r * zoom; var a: float = vu.a; var v: Vector3 = vu.v
 	secousse = maxf(secousse - dt * 1.8, 0.0); var tr := Vector3(sin(tem * 71.0), sin(tem * 63.0 + 1.0), 0) * 0.035 * secousse * secousse
 	cam.position = v + Vector3(sin(a) * cos(e), sin(e), cos(a) * cos(e)) * r + tr; cam.position.y = clampf(cam.position.y, 0.16, 4.15); cam.look_at(O + v, Vector3.UP); cam.fov = vu.f; cam.h_offset = float(vu.x) * r * 0.62; cam.v_offset = float(vu.y) * r * 0.62
 	if rato and rato.visible: rato.maj(dt); rato.regard = lerpf(rato.regard, clampf(sin(tem * 0.35) * 0.5, -0.4, 0.4), dt)

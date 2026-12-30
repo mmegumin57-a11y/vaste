@@ -2,6 +2,20 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 30/12/2026 : peinture et stickers libres (Livio, C4)
+
+- **Stickers** : atelier, Peinture, « Stickers ». 22 formes et du texte, sur cinq faces : gauche, droite, dessus, avant, arrière. On glisse le sticker sur la voiture, on règle taille, largeur et rotation, on choisit la couleur, on passe dessus ou dessous. 60 au plus par voiture. Gratuit, sur les 20 voitures de l'atelier.
+- **Créations** : garder jusqu'à 20 décorations, les remettre sur une autre voiture (les stickers suivent ses proportions), revenir à celle d'avant. « Copier le code » donne une ligne de texte à envoyer ; « Coller un code » pose la décoration d'un ami.
+- **Onglet Extras** (ancien Néon) : néon, couleur des phares (la route change de couleur aussi), klaxon au choix (7 sons, dont 3 nouveaux : ancien, fanfare, jouet), plaque au texte choisi, 9 signes.
+- **Finition « Usé »** : peinture ternie, petits éclats et rouille en bas de caisse.
+- **Fait** : `deco.gd` (nouveau : dessin, plaque, codes), pages `_pg_…` de `menu.gd`, `stickers()` dans `vehicule.gdshader`, vues `face0` à `face4` de `garage.gd`, `tools/son/klaxons.py`.
+- **Comment ça marche** : tous les stickers d'une voiture sont peints sur une seule image. En ajouter ne coûte donc rien de plus en roulant.
+- **Vérifié** : PC et rendu téléphone, en photo ; sauvegarde relue ; codes coupés, abîmés ou inventés, tous refusés sans bloquer le jeu ; frappe au clavier sans déclencher de raccourci ; 21 courses finies ; `route`, `air`, `eau`, `bosse`.
+- **Mesuré** (carte graphique, à l'arrêt, avec puis sans stickers) : 6,25 et 6,23 ms sur PC, 1,95 et 1,95 ms en rendu téléphone sur ce même PC.
+- **À savoir** : motos, bateaux et avions n'ont pas de stickers ; motos et quads ont les phares et le klaxon. Le logo Rato attend G2. Les stickers ne se collent ni sur les vitres ni sur les roues. Dans le navigateur, écrire et coller un code n'ont pas été essayés.
+- **Trouvé en passant** : l'épaisseur des lettres demandée par `UI.police()` est ignorée par Godot (il faut le numéro de l'axe, voir `Deco.gras`). Tous les titres du jeu sont donc plus fins que prévu. Non corrigé : cela change tous les menus.
+- **Pas vérifié** : les nouveaux klaxons à l'oreille, un vrai téléphone, le ressenti en jouant.
+
 ## 30/12/2026 : essayer une pièce avant de l'acheter (Livio, C3)
 
 - **Avant, Après** : deux boutons en bas de l'atelier montrent la voiture sans, puis avec la pièce choisie. La fiche donne les deux chiffres : « 188 → 192 km/h ». Marche aussi pour les niveaux de moteur, pneus, freins et nitro.

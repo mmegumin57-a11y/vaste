@@ -309,10 +309,10 @@ func _p_atelier(neuf := true) -> void: ## à gauche : onglets, une liste courte,
 	if o == "Moteur" and champ == "": champ = _a_ameliorer(p)
 	if o == "Moteur" and essai.is_empty(): essai = _suivant(champ, p, true)
 	if rayon == "sticker" and choisi >= (p.get("deco", []) as Array).size(): rayon = "stickers"; champ = ""
-	G.montrer(sel); var q2 := {}; var vif := rayon in ["stickers", "sticker", "plaque"]; if G.modele.deco_vif != vif: G.modele.deco_vif = vif; Deco.poser(G.modele, p)
+	G.montrer(sel); var q2 := {}; var vif := rayon in ["stickers", "sticker", "formes", "plaque"]; if G.modele.deco_vif != vif: G.modele.deco_vif = vif; Deco.poser(G.modele, p)
 	if rayon in PAGES: essai = {}
 	if not essai.is_empty(): q2 = p.duplicate(); q2[essai.k] = essai.v; if _montree(): G.essayer(q2)
-	var vue_p: String = rayon if rayon != "" else champ; vue_p = {"fins": "caisse", "stickers": "motif", "formes": "motif", "creations": "motif", "klaxon": "lame", "phare": "lame", "plaque": "diff", "sticker": "face%d" % face}.get(rayon if rayon in PAGES else vue_p, vue_p)
+	var vue_p: String = rayon if rayon != "" else champ; vue_p = {"fins": "caisse", "stickers": "motif", "formes": "motif", "creations": "motif", "klaxon": "lame", "phare": "lame", "plaque": "face4", "sticker": "face%d" % face}.get(rayon if rayon in PAGES else vue_p, vue_p)
 	if vue_p in ["", "c1", "c2", "finition"]: vue_p = {"Moteur": "moteur", "Roues": "roues", "Carrosserie": "caisse", "Intérieur": "interieur"}.get(o, "atelier")
 	if G.plan.get("n", "") != vue_p: G.cadrer(vue_p); G._sol()
 	_haut("Atelier", f.nom); var l := 330.0 if bas() else 392.0; var y := 98.0 if bas() else 100.0; var C := UI.colonne(10); C.add_child(_barre_onglets(T, l)); C.position = Vector2(30, y); C.custom_minimum_size.x = l
@@ -359,7 +359,7 @@ func _p_atelier(neuf := true) -> void: ## à gauche : onglets, une liste courte,
 		C.add_child(b)
 	if champ != "" and o != "Moteur": _bande(p, f, l)
 	elif not rayon in PAGES: _actions(l)
-	_carte_auto(p, q2); if neuf: UI.apparait(C, 0.0)
+	if not rayon in PAGES or rayon == "fins": _carte_auto(p, q2); if neuf: UI.apparait(C, 0.0)
 func _pg_fins(L: VBoxContainer, l: float) -> void: ## réglages fins : numéro gardé, départ tout prêt, puis un curseur par réglage ; tout s'enregistre en bougeant
 	var p: Dictionary = Sauve.d.poss[sel]; var f: Dictionary = (p.get("fin", {}) as Dictionary).duplicate(); var pt := bas(); var t := _rang("Réglages fins", false, retour); t.icon = UI.region("retour"); t.expand_icon = true; t.add_theme_constant_override("icon_max_width", 22); t.add_theme_constant_override("h_separation", 10); t.add_theme_font_override("font", UI.police(800)); t.set_meta("n", "retour_liste"); L.add_child(t)
 	var cadre := func(c: Control, h := 0.0) -> void:
@@ -391,7 +391,9 @@ var defaire := {} # apparence d'avant la dernière création posée
 func _page(r: String) -> void: rayon = r; essai = {}; champ = "stick" if r == "sticker" else ""; _rafraichir(true)
 func _titre_page(L: VBoxContainer, t: String, droite: Array = []) -> void:
 	var b := _rang(t, false, retour, droite); b.icon = UI.region("retour"); b.expand_icon = true; b.add_theme_constant_override("icon_max_width", 22); b.add_theme_constant_override("h_separation", 10); b.add_theme_font_override("font", UI.police(800)); b.set_meta("n", "retour_liste"); L.add_child(b)
-func _marge(c: Control, L: VBoxContainer, bas_ := 8) -> void: var m := MarginContainer.new(); for e: Array in [["margin_left", 12], ["margin_right", 12], ["margin_bottom", bas_]]: m.add_theme_constant_override(e[0], e[1]); m.add_child(c); L.add_child(m)
+func _marge(c: Control, L: VBoxContainer, bas_ := 8) -> void:
+	var m := MarginContainer.new(); for e: Array in [["margin_left", 12], ["margin_right", 12], ["margin_bottom", bas_]]: m.add_theme_constant_override(e[0], e[1])
+	m.add_child(c); L.add_child(m)
 func _saisie(t: String, n: int, f: Callable) -> LineEdit: ## champ de texte
 	var e := LineEdit.new(); e.text = t; e.max_length = n; e.custom_minimum_size.y = 48; e.alignment = HORIZONTAL_ALIGNMENT_CENTER; e.select_all_on_focus = true; e.add_theme_font_override("font", UI.police(700)); e.add_theme_font_size_override("font_size", 21); for k: String in ["normal", "focus"]: e.add_theme_stylebox_override(k, UI.marges(UI.boite(Color(1, 1, 1, 0.12), 14, 0.0 if k == "normal" else 2.0, UI.BLANC), 12, 6))
 	e.text_changed.connect(f); e.text_submitted.connect(func(_t: String) -> void: e.release_focus()); return e

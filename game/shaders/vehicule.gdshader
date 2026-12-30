@@ -97,7 +97,12 @@ void fragment() {
 		vec3 p = mp == 0 ? clin(peinture) : (mp == 1 ? clin(peinture2) : vec3(0.80)); p = mix(p, st.rgb, st.a); float fl = 1.0 - pow(1.0 - nv, 2.0) * 0.45; al = mix(p, mix(p, vec3(p.b, p.r, p.g) * 0.8 + p * 0.4, 0.75), nacre * (1.0 - st.a) * pow(1.0 - nv, 1.4)) * mix(1.0, fl, metal);
 		float k = metal * (1.0 - smoothstep(0.00012, 0.0005, px)); if (k > 0.01) { vec3 f = h33(floor(lp * 1900.0)) - 0.5; n = normalize(n + f * 0.14 * k); al *= 1.0 + (h31(floor(lp * 1900.0)) - 0.5) * 0.30 * k; }
 		me = metal * 0.62 * (1.0 - 0.8 * st.a); ro = mix(0.42, 0.34, metal) + mat_ * 0.18; sp = 0.5; cc = 1.0 - mat_ * 0.92; cr = 0.018 + usure * 0.12;
-		float g = usure * 0.7 * smoothstep(0.50, 0.66, n1 * 0.6 + n2 * 0.5);
+		float g = 0.0;
+		if (usure > 0.0) { // peinture fatiguée : ternie sur le dessus, petits éclats en bas de caisse et à l'avant, un peu de rouille autour
+			vec2 q = abs(ln.y) > 0.6 ? lp.xz : vec2(lp.z + lp.x * 0.7, lp.y); float a1 = texture(w_noise, q * 0.9).r, a2 = texture(w_noise, q * 4.7 + 0.31).r, a3 = texture(w_noise, q * 0.31 + 0.6).r;
+			float haut = smoothstep(0.35, 0.9, ln.y), bas_ = 1.0 - smoothstep(0.18, 0.62, lp.y), nez = smoothstep(0.30, 0.50, -lp.z / deco_d.z) * 0.6, gris = dot(al, vec3(0.3, 0.6, 0.1));
+			al = mix(al, vec3(gris) * 0.75 + al * 0.35 + 0.015, usure * (0.16 + 0.34 * haut * smoothstep(0.35, 0.65, a3))); ro = mix(ro, 0.62, usure * (0.4 + 0.4 * haut)); al *= 1.0 - usure * 0.30 * bas_ * a1;
+			float ch = a2 * 0.72 + a1 * 0.28 + 0.13 * max(bas_, nez); g = usure * smoothstep(0.705, 0.725, ch); al = mix(al, vec3(0.13, 0.055, 0.025), usure * 0.75 * smoothstep(0.665, 0.705, ch) * bas_); }
 		if (dm > 0.15) { // éclats nets et rayures, là où la tôle a vraiment frotté
 			float k2 = smoothstep(0.25, 0.95, dm), ry = lp.y * 150.0 + lp.z * 9.0 + n1 * 5.0, r0 = floor(ry), e1 = texture(w_noise, vec2((lp.z + lp.x) * 0.30 + r0 * 0.371, r0 * 0.0137)).r, e2 = texture(w_noise, vec2(lp.x + lp.z, lp.y) * 2.3).r;
 			float ra_ = smoothstep(0.62, 0.70, e1 + 0.05 * k2) * (1.0 - smoothstep(0.25, 0.5, abs(fract(ry) - 0.5))) * (1.0 - smoothstep(0.004, 0.012, px)); g = max(g, k2 * max(ra_ * 0.8, smoothstep(0.76, 0.775, e2 + 0.05 * smoothstep(0.7, 1.0, dm)))); cc *= 1.0 - 0.55 * k2; ro = mix(ro, 0.5, 0.5 * k2); al *= 1.0 - 0.18 * k2 * n1; }
