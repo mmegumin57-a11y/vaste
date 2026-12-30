@@ -130,6 +130,7 @@ func monter(v: Vehicule, doux := false) -> void: ## doux : après l'animation, l
 	if Sons.I and not doux: Sons.I.jouer("porte")
 func _senti(q: float, _p: Vector3, v: Vehicule) -> void:
 	_choc_ressenti(v, q * Conduite.CAM_CHOC); if v == veh: auv.choc(q)
+	if v == veh and q > 5.0 and courses.etat == "": foule.hum.accident(_p, q, null)
 	if v == veh and q > Conduite.RALENTI: ralentir()
 	if v == veh and courses.etat == "" and q > (v.dr.seuil(EJECTE.moto) if v.dr else float(EJECTE.get(v.genre, 1e9))): ejecte(v)
 func _choc_ressenti(v: Vehicule, q: float) -> void: ## un choc ou un atterrissage secoue la caméra et fait vibrer, seulement pour le véhicule conduit
