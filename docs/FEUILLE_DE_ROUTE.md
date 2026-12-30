@@ -76,7 +76,7 @@ Les bugs et le tracé des routes passent en premier : agrandir ou décorer une r
 | E4 | Vie quotidienne : travail, courses, repas, nuit, météo | G | |
 | E5 | Police : amendes, niveaux de recherche, poursuites, barrages, planques | G | |
 | E6 | Secours : dépanneuse, ambulance, pompiers qui viennent vraiment | M | |
-| E7 | Adversaires plus propres en course, avec chacun leur style | M | |
+| E7 | Adversaires plus propres en course, avec chacun leur style | M | fait, à essayer par Livio |
 
 ## F. Activités et événements
 

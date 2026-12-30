@@ -37,7 +37,7 @@ const CAT := {
 	"vol": ["Engins volants", ["zephyr", "chronos"], "zephyr"],
 	"duel": ["Supercars", ["kryos", "selene", "vulcan", "aurion", "comete", "tempest", "neon86", "celeste", "brutus", "chronos"], "kryos"],
 }
-const NIV := [["Détente", 0.80, 0.93, 0.6], ["Normal", 0.90, 0.985, 1.0], ["Expert", 0.985, 1.02, 1.7], ["Légende", 1.06, 1.06, 2.6]] # nom, adhérence exploitée, moteur, gain
+const NIV := [["Détente", 0.825, 0.93, 0.6], ["Normal", 0.93, 0.985, 1.0], ["Expert", 1.01, 1.02, 1.7], ["Légende", 1.06, 1.06, 2.6]] # nom, adhérence exploitée, moteur, gain
 const NOMS := ["Nova", "Ilyas", "Mei", "Koval", "Adèle", "Rocco", "Sato", "Inès", "Bram", "Lupe", "Oskar", "Yara", "Django", "Freya", "Tariq", "Colette"]
 const COUL := ["b8141c", "e8b010", "1858b8", "e8e8e6", "101114", "0c7a58", "d8580c", "6a2a9a", "2aa8c8", "8a9096", "c8386a", "4a6a1c"]
 class Pil:

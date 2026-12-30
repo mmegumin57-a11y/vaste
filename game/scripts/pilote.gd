@@ -30,11 +30,11 @@ var elan := 0.0 # temps depuis le départ : chacun garde d'abord son couloir
 var fant := 0.0 # fantôme : traverse les autres voitures juste après une remise en piste
 # --- caractère ---
 const STYLES := { # freine : force du freinage ; virage : adhérence utilisée ; marge : place laissée aux autres (m) ; suit : distance derrière (m) ; ose : envie de doubler ; aspi : profite de l'aspiration ; defend : ferme la porte ; bourde : se rate sous la pression ; pluie : à l'aise sur le mouillé
-	"regulier": {nom = "Régulier", freine = 1.0, virage = 1.0, marge = 0.15, suit = 1.2, ose = 1.0, aspi = 0.8, defend = 0.0, bourde = 0.0, pluie = 1.0, depart = 0.20},
-	"fonceur": {nom = "Fonceur", freine = 1.09, virage = 0.995, marge = 0.0, suit = 0.7, ose = 1.7, aspi = 0.9, defend = 0.3, bourde = 1.0, pluie = 0.975, depart = 0.08},
-	"prudent": {nom = "Prudent", freine = 0.90, virage = 1.01, marge = 0.45, suit = 3.0, ose = 0.6, aspi = 0.6, defend = 0.0, bourde = 0.0, pluie = 1.03, depart = 0.34},
-	"malin": {nom = "Malin", freine = 0.98, virage = 1.005, marge = 0.15, suit = 0.9, ose = 1.3, aspi = 1.4, defend = 0.4, bourde = 0.15, pluie = 1.01, depart = 0.16},
-	"coriace": {nom = "Coriace", freine = 1.03, virage = 0.995, marge = 0.05, suit = 1.0, ose = 0.9, aspi = 0.8, defend = 1.0, bourde = 0.3, pluie = 1.0, depart = 0.18},
+	"regulier": {nom = "Régulier", freine = 1.0, virage = 1.012, marge = 0.15, suit = 1.2, ose = 1.0, aspi = 0.8, defend = 0.0, bourde = 0.0, pluie = 1.0, depart = 0.20},
+	"fonceur": {nom = "Fonceur", freine = 1.07, virage = 0.985, marge = 0.0, suit = 0.7, ose = 1.7, aspi = 0.9, defend = 0.3, bourde = 1.0, pluie = 0.975, depart = 0.08},
+	"prudent": {nom = "Prudent", freine = 0.92, virage = 1.02, marge = 0.45, suit = 3.0, ose = 0.6, aspi = 0.6, defend = 0.0, bourde = 0.0, pluie = 1.03, depart = 0.34},
+	"malin": {nom = "Malin", freine = 0.98, virage = 0.998, marge = 0.15, suit = 0.9, ose = 1.3, aspi = 1.4, defend = 0.4, bourde = 0.15, pluie = 1.01, depart = 0.16},
+	"coriace": {nom = "Coriace", freine = 1.03, virage = 1.003, marge = 0.05, suit = 1.0, ose = 0.9, aspi = 0.8, defend = 1.0, bourde = 0.3, pluie = 1.0, depart = 0.18},
 }
 const QUI := {"Nova": "malin", "Ilyas": "regulier", "Mei": "prudent", "Koval": "fonceur", "Adèle": "regulier", "Rocco": "fonceur", "Sato": "malin", "Inès": "coriace", "Bram": "coriace", "Lupe": "malin", "Oskar": "prudent", "Yara": "fonceur", "Django": "fonceur", "Freya": "coriace", "Tariq": "regulier", "Colette": "prudent"} # chacun garde son caractère d'une course à l'autre
 var st: Dictionary = STYLES.regulier
