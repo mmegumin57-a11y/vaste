@@ -112,3 +112,4 @@ if __name__ == '__main__':
         print('emboîtées ou minuscules', (~ut).sum()); B = B[ut]; rt = surroute(B); print('sur une chaussée (ignorés)', rt.sum()); B = B[~rt]
     k = np.floor((B[:, [0, 2]] + 4096) / 128).astype(int); o = np.lexsort((k[:, 0], k[:, 1])); B, k = B[o], k[o]; c = k[:, 1] * 64 + k[:, 0]; tete = np.searchsorted(c, np.arange(4097)).astype('<u4')
     h = lambda v: v.astype('<f4'); D = np.stack([h(B[:, 0]), h(B[:, 1]), h(B[:, 2]), h(B[:, 3]), h(B[:, 4]), h(B[:, 5]), h(B[:, 6])], 1); open(W + 'mobilier.bin', 'wb').write(tete.tobytes() + D.astype('<f4').tobytes()); q = np.diff(tete); print('boîtes', len(B), 'au plus par carré de 128 m', q.max(), 'fichier %.1f Mo' % (len(D) * 28 / 1e6))
+    import bancs; bancs.bancs() # où l'on peut s'asseoir
