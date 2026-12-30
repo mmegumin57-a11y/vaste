@@ -195,9 +195,9 @@ func _pas(g: Gens, dt: float) -> void:
 			var c := C[g.b] + g.o; var w := c - g.p; w.y = 0.0; var l := w.length(); if l < 0.6: _arrive(g); return
 			if g.et == MARCHE and g.sd != 0.0 and l > 2.0: w = w.normalized() + w.normalized().cross(Vector3.UP) * g.sd
 			g.cap = lerp_angle(g.cap, atan2(-w.x, -w.z), 1.0 - exp(-dt * 5.0)); var v: float = g.v * (1.0 + 0.35 * jeu.main.atmos.rain); g.an = "marche" # sous la pluie, on presse le pas
-			if g.et == TRAVERSE: g.t -= dt; v = 2.9 if g.t < l / 1.5 else g.v * 1.1; g.an = "course" if v > 2.5 else ("salue" if g.s > 0.45 and _merci(g) else "marche"); var m := minf(l, (C[g.a] + g.o).distance_to(g.p)); g.p.y = Y - 0.14 * smoothstep(1.6, 2.6, m)
+			if g.et == TRAVERSE: g.t -= dt; v = g.v * 1.1 if g.t > l / (g.v * 1.1) else (maxf(g.v * 1.1, 1.9) if g.t > 3.5 else 2.9); g.an = "course" if v > 2.5 else (_merci(g) if g.s > 0.45 else "marche"); var m := minf(l, (C[g.a] + g.o).distance_to(g.p)); g.p.y = Y - 0.14 * smoothstep(1.6, 2.6, m)
 			else: g.p.y = move_toward(g.p.y, Y, dt)
-			g.p += Vector3(-sin(g.cap), 0, -cos(g.cap)) * v * dt * clampf(cos(g.cap - atan2(-w.x, -w.z)), 0.2, 1.0); g.ph = fposmod(g.ph + v * dt / (1.45 if g.an == "marche" else 2.7), 1.0)
+			g.p += Vector3(-sin(g.cap), 0, -cos(g.cap)) * v * dt * clampf(cos(g.cap - atan2(-w.x, -w.z)), 0.2, 1.0); g.ph = fposmod(g.ph + v * dt / (2.7 if g.an == "course" else 1.45), 1.0)
 		ATTEND:
 			g.t -= dt; var w := C[g.b] - g.p; g.cap = lerp_angle(g.cap, atan2(-w.x, -w.z), 1.0 - exp(-dt * 4.0)); g.an = "attente"
 			if g.t < 0.0 and _vert(g.lien) and _degage(g): g.et = TRAVERSE; g.t = 13.0
@@ -219,9 +219,10 @@ func _pas(g: Gens, dt: float) -> void:
 			g.cap = lerp_angle(g.cap, atan2(-w.x, -w.z), 1.0 - exp(-dt * 4.0)); g.an = "marche"; g.p += Vector3(-sin(g.cap), 0, -cos(g.cap)) * g.v * dt; g.ph = fposmod(g.ph + g.v * dt / 1.45, 1.0); g.vis -= dt
 			if g.vis < 0.0: g.vis = 0.15; var s := _sol(g.p); if s != Vector3.INF and absf(s.y - g.p.y) < 0.6: g.h = 0.0; g.p.y = s.y
 			else: g.f = g.p
-func _merci(g: Gens) -> bool: ## le joueur s'est arrêté pour le laisser passer : un signe de la main
-	if jeu.veh == null: return false
-	var r: Vector3 = g.p - jeu.veh.global_position; return r.length_squared() < 170.0 and absf(jeu.veh.vit) < 1.0 and r.dot(-jeu.veh.global_basis.z) > 1.5
+func _merci(g: Gens) -> String: ## le joueur s'est arrêté pour le laisser passer : un signe de la main
+	if jeu.veh == null or absf(jeu.veh.vit) > 1.0: return "marche"
+	var r: Vector3 = g.p - jeu.veh.global_position; var B: Basis = jeu.veh.global_basis; if r.length_squared() > 170.0 or r.dot(-B.z) < 1.5 or absf(r.dot(B.x)) > 1.3: return "marche"
+	return "salue" if r.dot(Vector3(-sin(g.cap), 0, -cos(g.cap)).cross(Vector3.UP)) < 0.0 else "salueg"
 func _degage(g: Gens) -> bool:
 	if jeu.trafic == null: return true
 	var c := (C[g.a] + C[g.b]) * 0.5

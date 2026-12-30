@@ -2,6 +2,21 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 30/12/2026 : passants et conducteurs plus humains (demande de Livio)
+
+- **Une voiture frôle le trottoir** : les gens reculent d'un pas ou s'écartent en trottinant, s'arrêtent, se retournent, râlent ou soufflent, puis repartent. Ils ne se jettent de côté que s'il est trop tard pour marcher. Avant, tout le monde sautait puis courait.
+- **Un accident** : les passants proches le suivent des yeux, s'approchent en restant sur leur trottoir, téléphonent, filment, croisent les bras, montrent du doigt. Le conducteur percuté descend, regarde les dégâts, s'explique, téléphone si le choc est fort, puis remonte et repart. Si la voiture brûle, il s'éloigne et appelle.
+- **Les voitures derrière** : elles s'arrêtent à distance, attendent 2 à 4 s, regardent en face et contournent lentement, en reculant un peu si elles sont trop près. Deux coups de klaxon au plus.
+- **Tous les jours** : des gens marchent à deux, se croisent sans se rentrer dedans, pressent le pas sous la pluie, traversent les avenues en marchant (avant : en courant), et font parfois un signe de la main à qui s'arrête devant eux. Un geste se fond dans le suivant.
+- **Fait** : `humains.gd` (nouveau : réactions et 12 gestes), crochets dans `foule.gd`, `trafic.gd` (`_contourne`, `_reste`), `foule.gdshader` (fondu entre deux gestes), `jeu.gd`.
+- **Zone Monde** : `foule.gd` et `trafic.gd` sont à Megumin, et sa branche `agrandir-regions` change aussi `foule.gd`. Il faudra réunir les deux à la main. Presque tout est dans `humains.gd` pour que ce soit court.
+- **Mesuré** (mêmes essais avant et après) : 6 rues longées à 50 km/h, 22 sauts avant, 0 ou 1 après. Derrière un accident, attente la plus longue de 30 s avant, 4 s après.
+- **Coût** : environ 0,2 ms de calcul de plus par image pour 300 passants. En ville, 73 images/s sur PC, 144 en rendu téléphone sur ce même PC.
+- **Nouveaux essais** : `tools/jeux/pnj_*.json` (`rue`, `choc1` à `choc3`, `trottoir`, `feu`, `salut`, et les vues `gestes`, `pres`, `frole`).
+- **Pas vérifié** : le ressenti en jouant, la pluie, et le contournement sur autoroute.
+- **Déjà là avant** : sur un tronçon de montagne vers (162, −2012), des voitures de circulation se superposent. Non corrigé.
+- **Routes** : la demande de Livio sur les routes reste à faire, de préférence sur la carte agrandie de Megumin.
+
 ## 30/12/2026 : retours de Livio après essai
 
 - **Moteurs** : chacune des 20 voitures a le sien, du modèle d'origine au niveau 3. Caches, admission, turbos et couleurs changent d'une voiture à l'autre. Avant, 20 voitures se partageaient 6 moteurs et les trois mêmes couleurs.

@@ -3,7 +3,7 @@ class_name Humains extends RefCounted
 const REAGIT := 20 # état d'un passant pris en charge ici (à la suite des états de foule.gd)
 enum { FIXE, RECULE, ECART, TEMOIN, CONDUC }
 ## Gestes ajoutés à ceux de foule.gd : images, tours, durée d'un tour complet en secondes
-const GESTES := {"recule": [20, 1.0, 1.0], "pietine": [16, 1.0, 0.9], "appelle": [40, 2.0, 7.0], "filme": [32, 2.0, 7.0], "croise": [32, 2.0, 7.0], "montre": [24, 1.0, 2.6], "proteste": [32, 2.0, 2.6], "souffle": [24, 1.0, 2.4], "bouche": [32, 2.0, 7.0], "examine": [32, 2.0, 6.0], "salue": [24, 1.0, 1.0]}
+const GESTES := {"recule": [20, 1.0, 1.0], "pietine": [16, 1.0, 0.9], "appelle": [40, 2.0, 7.0], "filme": [32, 2.0, 7.0], "croise": [32, 2.0, 7.0], "montre": [24, 1.0, 2.6], "proteste": [32, 2.0, 2.6], "souffle": [24, 1.0, 2.4], "bouche": [32, 2.0, 7.0], "examine": [32, 2.0, 6.0], "salue": [24, 1.0, 1.0], "salueg": [24, 1.0, 1.0]}
 class Etat:
 	var k := 0; var t := 0.0; var w := Vector3.ZERO; var reg := Vector3.ZERO; var an := "attente"; var et := 0; var an0 := ""; var p0 := Vector3.ZERO; var cap0 := 0.0; var t0 := 0.0; var a: Trafic.Auto; var inc: Inc; var ph := 0; var suite := ""; var retard := 0.0; var v := 1.4
 class Inc:
@@ -19,7 +19,7 @@ static func pose(J: PackedVector3Array, par: PackedInt32Array, a: String, p: flo
 	match a:
 		"recule": q = Pose.calc(J, "marche", -p); for i in range(Pose.CG, Pose.PD + 1): q[0][i] = Quaternion.IDENTITY.slerp(q[0][i], 0.72)
 		"pietine": q = Pose.calc(J, "marche", p); for i in range(Pose.CG, Pose.PD + 1): q[0][i] = Quaternion.IDENTITY.slerp(q[0][i], 0.34); for b: int in [Pose.BG, Pose.BD]: q[0][b] = Quaternion.IDENTITY.slerp(q[0][b], 0.3)
-		"salue": q = Pose.calc(J, "marche", p)
+		"salue", "salueg": q = Pose.calc(J, "marche", p)
 		_: q = Pose.calc(J, "attente", p)
 	var R: Array[Quaternion] = q[0]; var T: Vector3 = q[1]; var y := J[Pose.TET].y; var e := J[Pose.BD].y; var x := absf(J[Pose.BD].x); var bas := Vector3(0, -1, 0)
 	var main := func(g: int, c: Vector3, pole: Vector3) -> void: Pose.ik(J, par, R, T, Pose.BD if g > 0 else Pose.BG, c + T, pole)
@@ -36,7 +36,8 @@ static func pose(J: PackedVector3Array, par: PackedInt32Array, a: String, p: flo
 			R[Pose.H] = Pose.e(-0.42); R[Pose.DOS] = Pose.e(-0.22); R[Pose.TOR] = Pose.e(-0.10); R[Pose.COU] = Pose.e(0.20); R[Pose.TET] = Pose.e(0.16, 0.22 * s); T.z = 0.12
 			for g in 2: var o := 3 * g; R[Pose.CG + o] = Pose.e(0.70, 0.0, (1 - 2 * g) * -0.06); R[Pose.TG + o] = Pose.e(-0.42); R[Pose.PG + o] = Pose.e(0.14)
 			T.y = 0.0; T.y = Pose.sol(J, R); var G := Pose.globales(J, par, R, T); for g: int in [-1, 1]: var c: Vector3 = G[Pose.TD if g > 0 else Pose.TG].origin + Vector3(g * 0.02, 0.10, -0.075); Pose.ik(J, par, R, T, Pose.BD if g > 0 else Pose.BG, c, Vector3(g, 0.3, 0.4))
-		"salue": main.call(1, Vector3(x + 0.12 + 0.05 * sin(p * 2.0), y - 0.01, -0.20), Vector3(0.35, -1, -0.2)); R[Pose.TET] = Pose.e(0.02, -0.2)
+		"salue", "salueg": # main levée du côté de la voiture, regard vers le conducteur
+			var c := 1 if a == "salue" else -1; main.call(c, Vector3(c * (x + 0.12 + 0.05 * sin(p * 2.0)), y - 0.01, -0.20), Vector3(c * 0.35, -1, -0.2)); R[Pose.TET] = Pose.e(0.02, c * -0.6); R[Pose.TOR] = Pose.e(0.0, c * -0.15)
 	return [R, T]
 
 # --- entrer dans une réaction, en sortir ---
@@ -84,7 +85,8 @@ func accident(p: Vector3, f: float, a: Trafic.Auto) -> void:
 	for g in F.gens:
 		var d := g.p.distance_to(p); if d > 42.0 or g.et in [Foule.SAUTE, Foule.TRAVERSE] or (g.re and g.re.k != FIXE) or F.rng.randf() > (1.0 if d < 14.0 else 0.8 if d < 26.0 else 0.4): continue
 		var reste := d < 30.0 and i.n < (9 if World.hq else 4) and F.rng.randf() < 0.7 and f > 4.0; var e := _prend(g, TEMOIN if reste else FIXE, F.rng.randf_range(16.0, 38.0) if reste else F.rng.randf_range(2.0, 5.5), p); e.inc = i; e.retard = F.rng.randf_range(0.15, 0.9) + d * 0.012; e.an = "bouche" if F.rng.randf() < 0.3 and f > 6.0 else "attente"
-		if reste: e.w = _poste(g, p, i.n); i.n += 1; e.v = g.v * F.rng.randf_range(0.95, 1.35)
+		if reste:
+			e.ph = -1; i.n += 1; e.v = g.v * F.rng.randf_range(0.95, 1.35)
 	_descend(i)
 func _poste(g: Foule.Gens, p: Vector3, n: int) -> Vector3: ## où se mettre pour regarder : au bord du trottoir, sans descendre sur la route
 	var ec := (float(n / 2 + 1) * 1.15 + F.rng.randf_range(-0.25, 0.25)) * (1.0 if n % 2 else -1.0); var b := Vector3.INF; var bd := 1e9
@@ -130,6 +132,13 @@ func _temoin(g: Foule.Gens, e: Etat, dt: float) -> void:
 	e.t -= dt; if e.t <= 0.0 or e.inc == null or not e.inc in inc: _reprend(g); return
 	var r := g.p - e.inc.p; r.y = 0.0
 	if e.inc.feu and r.length() < 13.0: _marche(g, g.p + r.normalized() * 3.0, 2.2, dt); e.w = g.p; return # ça brûle : il prend ses distances
+	if e.ph == -1: # il suit la voiture des yeux jusqu'à ce qu'elle s'arrête, puis s'approche
+		if _tourne(g, e.inc.p, dt): _geste(g, e.an, dt)
+		else: _geste(g, "pietine", dt)
+		if e.inc.t < 1.2 or (e.inc.a and e.inc.a.veh and e.inc.a.veh.linear_velocity.length() > 1.0 and e.inc.t < 6.0): return
+		e.w = _poste(g, e.inc.p, F.rng.randi() % 9); e.ph = 0
+		if e.w.distance_to(e.inc.p) > 26.0: e.k = FIXE; e.t = F.rng.randf_range(1.0, 4.0); e.inc.n -= 1 # trop loin pour s'attarder : un coup d'œil suffit
+		return
 	if e.ph == 0:
 		if _marche(g, e.w, e.v, dt): e.ph = 1; e.t0 = 0.0
 		return
