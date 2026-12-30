@@ -158,12 +158,13 @@ func _suit(g: Gens, dt: float) -> void:
 	if j < 0 or j >= P.size() or not g.lien[1][clampi(j, 0, P.size() - 1)]: g.b = -g.b; return # au bout du chemin ou devant un pont : demi-tour
 	var w := P[j] + _travers(P, j) * g.pl - g.p; w.y = 0.0; if w.length() < 1.2: g.a = j; return
 	if w.dot(P[j] - P[g.a]) < 0.0 and w.length() < 6.0: g.a = j; return
-	g.cap = lerp_angle(g.cap, atan2(-w.x, -w.z), 1.0 - exp(-dt * 3.0)); g.an = "course" if g.v > 2.4 else "marche"; g.p += Vector3(-sin(g.cap), 0, -cos(g.cap)) * g.v * dt; g.ph = fposmod(g.ph + g.v * dt / (1.45 if g.v < 2.4 else 2.7), 1.0); g.vis -= dt
+	var cw := voie(g, atan2(-w.x, -w.z), 1.7, dt); if g.blo > 3.0: g.blo = 0.0; g.b = -g.b; g.tm = 0.0; return # glissière, muret : il les longe, ou revient sur ses pas
+	g.cap = lerp_angle(g.cap, cw, 1.0 - exp(-dt * (3.0 if g.dev == 0.0 else 6.0))); g.an = "course" if g.v > 2.4 else "marche"; g.vv = move_toward(g.vv, g.v * clampf(cos(g.cap - cw), 0.3, 1.0), dt * 3.0) * frein(g); g.p += Vector3(-sin(g.cap), 0, -cos(g.cap)) * g.vv * dt; g.ph = fposmod(g.ph + g.vv * dt / (1.45 if g.v < 2.4 else 2.7), 1.0); g.vis -= dt
 	if g.vis < 0.0: g.vis = 0.12; var s := _sol(g.p); g.f.y = s.y if s != Vector3.INF and absf(s.y - g.p.y) < 1.2 else g.p.y
 	g.p.y = lerpf(g.p.y, g.f.y, 1.0 - exp(-dt * 12.0))
 func _laisses() -> void:
 	if jeu.faune == null: return
-	var T: Array = jeu.faune.laisse; T.clear(); for g in gens: if g.ch: T.append([g.ch, g.p, g.cap, g.v if g.et == PROMENE else 0.0])
+	var T: Array = jeu.faune.laisse; T.clear(); for g in gens: if g.ch: T.append([g.ch, g.p, g.cap, g.vv if g.et == PROMENE else 0.0])
 func _pret(c: Vector3) -> bool: return jeu.pos().distance_to(c) < 170.0 and _sol(c) != Vector3.INF
 func _sol(q: Vector3) -> Vector3:
 	var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q + Vector3.UP * 2.6, q + Vector3.DOWN * 5.0, 1)); return r.position if not r.is_empty() and r.normal.y > 0.8 else Vector3.INF
