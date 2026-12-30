@@ -69,7 +69,7 @@ func jouer(n: String, v := 1.0, p := Vector3.INF, h := 1.0) -> void: ## bruitage
 	if VAR.has(n): var k := (int(prise.get(n, 0)) + randi_range(1, VAR[n] - 1)) % int(VAR[n]); prise[n] = k; nf = n + str(k + 1) # jamais deux fois la même prise
 	var f := flux(nf)
 	if f == null: return
-	if p == Vector3.INF or n in ECRAN:
+	if p == Vector3.INF or n in ECRAN and not jeu.main.dedans:
 		var q := uno[0]
 		for x in uno:
 			if not x.playing: q = x; break
@@ -103,11 +103,13 @@ func _m_process(dt: float) -> void:
 	tt += dt; tv -= dt; te -= dt; var m := jeu.menu; var muet: bool = m.dans or get_tree().paused; monde = move_toward(monde, 0.0 if muet else (0.75 if m.page == "titre" else 1.0), dt * (4.0 if muet else 1.6)); AudioServer.set_bus_volume_linear(AudioServer.get_bus_index("Monde"), maxf(monde * monde * 0.84, 0.0001))
 	for n: String in B: B[n][2] = 0.0
 	if Feu.I and Feu.I.pres > 0.02: _b("brasier", clampf(Feu.I.pres * 0.85, 0.0, 0.8))
-	if te < 0.0: te = 0.35; _lieu()
+	if te < 0.0 and not jeu.main.dedans: te = 0.35; _lieu()
 	if jeu.ent and jeu.ent.tache == "lavage": _b("pluie_toit", 0.55, 1.15); _b("frotte", 0.10, 0.55)
 	elif jeu.ent and jeu.ent.tache == "plein": _b("cascade", 0.10, 2.2)
 	elif is_instance_valid(jeu.veh) and jeu.veh.creve.has(true) and jeu.veh.au_sol > 0: _b("pneu_terre", clampf(absf(jeu.veh.vit) * 0.05, 0.0, 0.6), 0.55)
-	var v: Vehicule = jeu.veh if is_instance_valid(jeu.veh) else null; _moteur(v, dt); _route(v, dt); _nature(v)
+	var v: Vehicule = jeu.veh if is_instance_valid(jeu.veh) else null
+	if jeu.inter and jeu.inter.actif: _moteur(null, dt); _salle()
+	else: _moteur(v, dt); _route(v, dt); _nature(v)
 	var kl: String = KLAXONS[clampi(int(v.m.perso.get("klaxon", 0)), 0, KLAXONS.size() - 1)][1] if v else ""
 	if kl.begins_with("kl_"):
 		if jeu.libre and Input.is_action_just_pressed("klaxon"): jouer(kl, 0.8)
@@ -124,6 +126,7 @@ func _m_process(dt: float) -> void:
 		var sous: float = jeu.main.atmos.under; tun = lerpf(tun, 1.0 if tunc else 0.0, 1.0 - exp(-dt * 5.0)); ec = lerpf(ec, ecn, 1.0 - exp(-dt * 3.0)); rv.wet = tun * 0.42 + (1.0 - tun) * minf(0.03 * jeu.main.meteo.W[1] + 0.17 * ec, 0.13); rv.room_size = lerpf(0.42, 0.72, tun); lp.cutoff_hz = lerpf(lp.cutoff_hz, 480.0 if sous > 0.5 else 20500.0, 1.0 - exp(-dt * 9.0)); var ferme: bool = v != null and jeu.cam.mode == 2 and v.genre in ["voiture", "avion", "helico", "sousmarin"] and v.id != "monoplace"; lpm.cutoff_hz = lerpf(lpm.cutoff_hz, 2600.0 if ferme else 20500.0, 1.0 - exp(-dt * 8.0))
 var gens := {} # personnes prévues par case de 32 m : [au jour, la nuit, altitude]
 var rum := 0.0
+var rst := 0.0 # clameur du stade
 func _rumeur(c: Vector3) -> void: ## murmure des marchés et des rues animées, selon le nombre de passants autour
 	if gens.is_empty():
 		var J: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/gens.json"))
@@ -134,7 +137,7 @@ func _rumeur(c: Vector3) -> void: ## murmure des marchés et des rues animées, 
 		var k := o + Vector2i(i % 5 - 2, floori(i / 5.0) - 2); if not gens.has(k): continue
 		var e: Array = gens[k]; if absf(c.y - e[2]) > 26.0: continue
 		var d := Vector2((k.x + 0.5) * 32.0 - c.x, (k.y + 0.5) * 32.0 - c.z).length(); t += lerpf(e[1], e[0], pl) * pow(clampf(1.0 - d / 84.0, 0.0, 1.0), 1.5)
-	rum = lerpf(rum, clampf((t - 3.0) / 22.0, 0.0, 1.0) * (1.0 - 0.8 * a.rain), 0.35)
+	rum = lerpf(rum, clampf((t - 3.0) / 22.0, 0.0, 1.0) * (1.0 - 0.8 * a.rain), 0.35); rst = jeu.main.vivant.stade.bruit
 func _lieu() -> void: ## mer, tunnel : mesurés trois fois par seconde
 	var c: Vector3 = jeu.cam.global_position; tunc = jeu.souterrain(c) and World.height(c.x, c.z) > c.y + 1.0; var s := 0.0; var n := 0.0
 	for r: float in [25.0, 90.0, 220.0]:
@@ -150,6 +153,9 @@ func _couche(p: AudioStreamPlayer, v: float, h: float) -> void:
 		if p.playing: p.stop()
 		return
 	p.volume_linear = v; p.pitch_scale = clampf(h, 0.3, 3.2); if not p.playing: p.play(randf() * 0.9)
+func _salle() -> void: ## rumeur d'un intérieur ; les tintements de la salle de jeu viennent de tous côtés
+	var I2: Interieur = jeu.inter; var s: String = I2.J.get("son", ""); _b("foule", {"casino": 0.34, "stade": 0.9, "marche": 0.30, "calme": 0.05}.get(s, 0.12), 1.0 if s != "calme" else 0.8)
+	if s == "casino" and tv < 0.0: tv = randf_range(0.25, 1.1); var a := randf() * TAU; jouer(["credit", "bip", "etoile", "clic"][randi() % 4], randf_range(0.10, 0.30), jeu.cam.global_position + Vector3(cos(a), 0, sin(a)) * randf_range(7.0, 22.0), randf_range(0.8, 1.7))
 func _moteur(v: Vehicule, dt: float) -> void:
 	if v != mv:
 		mv = v; frot = 0.0
@@ -240,6 +246,7 @@ func _nature(v: Vehicule) -> void:
 	_b("vent_froid", clampf(W[3] * (0.55 + 0.45 * a.rain) + float(h > 90.0) * 0.2 + smoothstep(320.0, 620.0, c.y) * 0.4, 0.0, 1.0) * (1.0 - tun) * 0.6); _b("vent", (W[2] * 0.30 + W[5] * 0.12 + W[8] * 0.2 + a.storm * 0.35 + 0.05) * pr); var dc := c.distance_to(chute); _b("cascade", pow(clampf(1.0 - dc / 420.0, 0.0, 1.0), 2.2) * 0.95 * (1.0 - tun))
 	var toit: bool = v != null and jeu.cam.mode == 2 and v.genre in ["voiture", "avion", "helico"] and v.id != "monoplace"; var pl := a.rain * (1.0 - tun) * clampf(1.0 - (h - 60.0) / 400.0, 0.2, 1.0); _b("pluie", pl * (0.20 if toit else 0.46))
 	if toit: _b("pluie_toit", pl * 0.5)
+	if rst > 0.01: _b("foule", rst * 0.8 * (1.0 - tun))
 	if jeu.courses.etat != "" and jeu.courses.T.has("P") and jeu.courses.T.g == "route":
 		var dp := c.distance_to(jeu.courses.pt(0)); _b("foule", pow(clampf(1.0 - dp / 210.0, 0.0, 1.0), 1.5) * 0.7 * (1.0 - tun))
 const CLOCHES := [Vector3(-365, 76, 504), Vector3(775, 436, -1271), Vector3(-2703, 130, -236), Vector3(760, 510, -2012)] # Val-Clair, Haut-Blé, l'académie, la citadelle

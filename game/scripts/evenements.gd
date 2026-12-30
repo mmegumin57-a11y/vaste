@@ -14,7 +14,7 @@ func _ready() -> void:
 		var m := ShaderMaterial.new(); m.shader = sh; var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = AABB(Vector3(-90, -10, -90), Vector3(180, 330, 180)); n.visible = false; add_child(n); fus.append([n, m, 99.0, false])
 	dau = MultiMesh.new(); dau.transform_format = MultiMesh.TRANSFORM_3D; dau.use_custom_data = true; dau.mesh = Vmsh.load_mesh("f_dauphin_0" if World.hq else "f_dauphin_1"); dau.instance_count = 5; dau.visible_instance_count = 0; var md := ShaderMaterial.new(); md.shader = load("res://shaders/faune.gdshader")
 	for k: Array in [["poil_a", Vector3(0.085, 0.105, 0.125)], ["poil_b", Vector3(0.075, 0.092, 0.110)], ["clair", Vector3(0.42, 0.44, 0.45)], ["sombre", Vector3(0.05, 0.06, 0.07)]]: md.set_shader_parameter(k[0], k[1])
-	nd = MultiMeshInstance3D.new(); nd.multimesh = dau; nd.material_override = md; nd.custom_aabb = AABB(Vector3(-4500, -20, -4500), Vector3(9000, 60, 9000)); nd.visible = false; add_child(nd); hors.resize(5)
+	nd = MultiMeshInstance3D.new(); nd.multimesh = dau; nd.material_override = md; nd.custom_aabb = AABB(Vector3(-6700, -20, -6700), Vector3(13400, 60, 13400)); nd.visible = false; add_child(nd); hors.resize(5)
 var sal := Vector3.INF; var salt := 0.0 # tir demandé (arrivée d'un grand prix) : lieu, durée restante
 func salve(p: Vector3, d: float) -> void: sal = p; salt = d; tf = 0.0
 func maj(dt: float) -> void: _feu(dt); _dauphins(dt)
@@ -36,7 +36,7 @@ func _dauphins(dt: float) -> void:
 		td = 2.0; if dc != Vector3.INF and dc.distance_to(cp) > 420.0: dc = Vector3.INF
 		if dc == Vector3.INF and a.nightf < 0.4 and cp.y < 160.0:
 			for i in 14:
-				var an := rng.randf() * TAU; var r := rng.randf_range(65.0, 170.0); var q := Vector3(cp.x + cos(an) * r, 0, cp.z + sin(an) * r); if absf(q.x) > 4000.0 or absf(q.z) > 4000.0 or World.in_lake(q.x, q.z): continue
+				var an := rng.randf() * TAU; var r := rng.randf_range(65.0, 170.0); var q := Vector3(cp.x + cos(an) * r, 0, cp.z + sin(an) * r); if absf(q.x) > 6050.0 or absf(q.z) > 6050.0 or World.in_lake(q.x, q.z): continue
 				var ok := true; for k in 8: var w := q + Vector3(cos(k * TAU / 8.0), 0, sin(k * TAU / 8.0)) * 46.0; if World.height(w.x, w.z) > -4.0: ok = false
 				if ok: dc = q; break
 	nd.visible = dc != Vector3.INF; if not nd.visible: return

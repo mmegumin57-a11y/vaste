@@ -59,7 +59,7 @@ func _spectacles(p: Vector3) -> void:
 			var a := rd.randf() * TAU; var q := F._sol(c + Vector3(cos(a), 0, sin(a)) * z[3] * rd.randf_range(0.35, 0.9)); if q == Vector3.INF or not _rond(q, 3.6): continue
 			_jongleur(q, Vector2i(100000 + i, 0), i, rd); return
 func _rond(q: Vector3, r: float) -> bool: ## une place dégagée et plate ?
-	for i in 8: var u := q + Vector3(cos(i * PI / 4.0), 0, sin(i * PI / 4.0)) * r; var s := F._sol(u); if s == Vector3.INF or absf(s.y - q.y) > 0.25 or F.dedans(s) or not F.hum.entre(q, u): return false
+	for i in 8: var u := q + Vector3(cos(i * PI / 4.0), 0, sin(i * PI / 4.0)) * r; var s := F._sol(u); if s == Vector3.INF or absf(s.y - q.y) > 0.25 or F.occupe_mur(s) or not F.hum.entre(q, u): return false
 	return true
 func _jongleur(q: Vector3, cle: Vector2i, zi: int, rd: RandomNumberGenerator) -> void:
 	var s := Spectacle.new(); s.p = q; s.cle = cle; var g := F._neuf(q); g.et = VIT; g.cle = cle; g.z = zi; g.ver = true; g.cap = rd.randf() * TAU; g.an = "jongle"; var a := Acte.new(); a.k = JONGLE; a.sc = s; g.acte = a; s.g = g; spec.append(s)
@@ -118,7 +118,7 @@ func envie(g: Foule.Gens) -> void: ## une occupation à portée, choisie selon c
 		var n: Vector3 = q.normal; n.y = 0.0; n = n.normalized(); var a := Acte.new(); a.reg = q.position; var centre: bool = Vector2(g.p.x - 430.0, g.p.z - 2330.0).length() < 420.0
 		if centre and r.randf() < 0.65: a.k = VITRINE; a.w = q.position + n * r.randf_range(0.75, 1.1); a.t = r.randf_range(5.0, 14.0)
 		else: a.k = MUR; a.w = q.position + n * 0.30; a.reg = q.position + n * 9.0; a.t = r.randf_range(12.0, 40.0)
-		a.w.y = g.p.y; if F.dedans(a.w + n * 0.12) or es.intersect_ray(PhysicsRayQueryParameters3D.create(a.w + Vector3.UP, a.w + Vector3.DOWN, 1)).is_empty(): continue
+		a.w.y = g.p.y; if F.occupe_mur(a.w + n * 0.12) or es.intersect_ray(PhysicsRayQueryParameters3D.create(a.w + Vector3.UP, a.w + Vector3.DOWN, 1)).is_empty(): continue
 		for h in F.gens: if h != g and h.acte and h.acte.w.distance_to(a.w) < 0.8: return
 		g.acte = a; g.et = VIT; return
 func _a_un_duo(h: Foule.Gens) -> bool: ## quelqu'un l'accompagne ?

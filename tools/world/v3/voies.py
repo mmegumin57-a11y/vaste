@@ -1,22 +1,22 @@
 # V3, étape 1 bis : autoroute en boucle, bretelles, nouvelles liaisons, pistes et sentiers (tâches A3, A4 et A5 de docs/FEUILLE_DE_ROUTE.md).
 #   python tools/world/v3/voies.py            (après relief.py, avant infra.mjs)
-# Lit le relief et les routes de relief.py (build/v3/h4096_relief.f32, neuf_relief.u8, routes_relief.json), les tracés de tools/world/v3/voies.json et de liaisons.json (chemins.mjs).
-# Écrit build/v3/w/h4096.f32, build/v3/neuf.u8, tools/world/v3/routes.json et build/v3/voies_plan.json (échangeurs, aires, péages : autoroute.mjs les construit).
+# Lit le relief et les routes de relief.py (build/v4/h4096_relief.f32, neuf_relief.u8, routes_relief.json), les tracés de tools/world/v3/voies.json et de liaisons.json (chemins.mjs).
+# Écrit build/v4/w/h4096.f32, build/v4/neuf.u8, tools/world/v3/routes.json et build/v4/voies_plan.json (échangeurs, aires, péages : autoroute.mjs les construit).
 import patient
 import json, math, os, sys
 import numpy as np
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')); sys.path[:0] = ['tools/world/v3', 'tools/world']
 from bruit import spline, ss, fbm
 from riviere import RV, bord, grille
-M = 4096; H = np.fromfile('build/v3/h4096_relief.f32', np.float32).reshape(M, M).astype(np.float64); NEUF = np.fromfile('build/v3/neuf_relief.u8', np.uint8).reshape(M, M); L = json.load(open('build/v3/routes_relief.json', encoding='utf8')); log = lambda s: print('  ' + s)
-PLAN = json.load(open('tools/world/v3/voies.json', encoding='utf8')); DO, DR = np.load('build/v3/cache_dist.npy'); LAC = np.fromfile('game/assets/world/lake.bin', 'u1').reshape(512, 512) > 0; LAVE = np.fromfile('build/v3/lave4.f32', np.float32).reshape(2048, 2048) if os.path.exists('build/v3/lave4.f32') else np.zeros((2048, 2048), np.float32)
-ROUTES = {r['id']: r for r in json.load(open('build/v3/base/roads.json', encoding='utf8'))}; ROUTES.update({r['id']: r for r in L}) # tracé fini des routes existantes
-def lit(A, x, z, c=2.): n = A.shape[0]; u = np.clip((np.asarray(x) + 4096) / c, 0, n - 1.01); v = np.clip((np.asarray(z) + 4096) / c, 0, n - 1.01); i, j = u.astype(int), v.astype(int); a, b = u - i, v - j; return (A[j, i] * (1 - a) + A[j, i + 1] * a) * (1 - b) + (A[j + 1, i] * (1 - a) + A[j + 1, i + 1] * a) * b
+M = 6144; H = np.fromfile('build/v4/h4096_relief.f32', np.float32).reshape(M, M).astype(np.float64); NEUF = np.fromfile('build/v4/neuf_relief.u8', np.uint8).reshape(M, M); L = json.load(open('build/v4/routes_relief.json', encoding='utf8')); log = lambda s: print('  ' + s)
+PLAN = json.load(open('tools/world/v3/voies.json', encoding='utf8')); DO, DR = np.load('build/v4/cache_dist.npy'); LAC = np.fromfile('game/assets/world/lake.bin', 'u1').reshape(768, 768) > 0; LAC |= np.fromfile('build/v4/lacs.u8', 'u1').reshape(768, 768) > 0 if os.path.exists('build/v4/lacs.u8') else False; LAVE = np.fromfile('build/v4/lave4.f32', np.float32).reshape(3072, 3072) if os.path.exists('build/v4/lave4.f32') else np.zeros((3072, 3072), np.float32)
+ROUTES = {r['id']: r for r in json.load(open('build/v4/base/roads.json', encoding='utf8'))}; ROUTES.update({r['id']: r for r in L}) # tracé fini des routes existantes
+def lit(A, x, z, c=2.): n = A.shape[0]; u = np.clip((np.asarray(x) + 6144) / c, 0, n - 1.01); v = np.clip((np.asarray(z) + 6144) / c, 0, n - 1.01); i, j = u.astype(int), v.astype(int); a, b = u - i, v - j; return (A[j, i] * (1 - a) + A[j, i + 1] * a) * (1 - b) + (A[j + 1, i] * (1 - a) + A[j + 1, i + 1] * a) * b
 RIVE = grille() # distance au bord de la rivière
 for r in ROUTES.values(): # une route d'avant qui enjambe la rivière : un pont, même là où un remblai la barrait
-    n_ = [i for i, p in enumerate(r['p']) if len(p) > 3 and not p[3] and p[1] - float(H[int((p[2] + 4096) / 2), int((p[0] + 4096) / 2)]) > 1.5 and RIVE[int((p[2] + 4096) / 4), int((p[0] + 4096) / 4)] < 45]
+    n_ = [i for i, p in enumerate(r['p']) if len(p) > 3 and not p[3] and p[1] - float(H[int((p[2] + 6144) / 2), int((p[0] + 6144) / 2)]) > 1.5 and RIVE[int((p[2] + 6144) / 4), int((p[0] + 6144) / 4)] < 45]
     for i in n_: r['p'][i][3] = 'bridge'
-def eau(x, z): d_, y_, _ = bord(x, z, 4.); return np.where(d_ < 1.5, y_, np.where(LAC[np.clip(((np.asarray(z) + 4096) / 16).astype(int), 0, 511), np.clip(((np.asarray(x) + 4096) / 16).astype(int), 0, 511)], 26., 0.))
+def eau(x, z): d_, y_, _ = bord(x, z, 4.); return np.where(d_ < 1.5, y_, np.where(LAC[np.clip(((np.asarray(z) + 6144) / 16).astype(int), 0, 767), np.clip(((np.asarray(x) + 6144) / 16).astype(int), 0, 767)], 26., 0.))
 def repere(P, boucle=False): # tangente et droite en chaque point (x, z)
     d = (np.roll(P, -1, 0) - np.roll(P, 1, 0)) if boucle else np.gradient(P, axis=0); t = d / np.maximum(1e-6, np.linalg.norm(d, axis=1))[:, None]; return t, np.stack([-t[:, 1], t[:, 0]], 1)
 def absc(P): return np.r_[0, np.cumsum(np.hypot(*np.diff(P[:, [0, -1]], axis=0).T))]
@@ -78,7 +78,7 @@ def terrasser(P3, K, larg, deblai=.95, remblai=.55, R=64, acc=2.2): # note, auto
         if k == 'tunnel' and k2 == 'tunnel': continue
         if k2 == 'tunnel': k2 = k # jusqu'au pied de l'entrée du tunnel
         elif k == 'tunnel': k = k2
-        pont_ = bool(k and k2); q = (36 if pont_ else R) + larg / 2 + acc; i0, i1 = [int(np.clip((v + 4096) // 2, 0, M - 1)) for v in (min(a[0], b[0]) - q, max(a[0], b[0]) + q + 2)]; j0, j1 = [int(np.clip((v + 4096) // 2, 0, M - 1)) for v in (min(a[2], b[2]) - q, max(a[2], b[2]) + q + 2)]; X, Z = np.arange(i0, i1)[None] * 2. - 4096, np.arange(j0, j1)[:, None] * 2. - 4096; dx, dz = b[0] - a[0], b[2] - a[2]; t = np.clip(((X - a[0]) * dx + (Z - a[2]) * dz) / (dx * dx + dz * dz + 1e-9), 0, 1)
+        pont_ = bool(k and k2); q = (36 if pont_ else R) + larg / 2 + acc; i0, i1 = [int(np.clip((v + 6144) // 2, 0, M - 1)) for v in (min(a[0], b[0]) - q, max(a[0], b[0]) + q + 2)]; j0, j1 = [int(np.clip((v + 6144) // 2, 0, M - 1)) for v in (min(a[2], b[2]) - q, max(a[2], b[2]) + q + 2)]; X, Z = np.arange(i0, i1)[None] * 2. - 6144, np.arange(j0, j1)[:, None] * 2. - 6144; dx, dz = b[0] - a[0], b[2] - a[2]; t = np.clip(((X - a[0]) * dx + (Z - a[2]) * dz) / (dx * dx + dz * dz + 1e-9), 0, 1)
         d = np.hypot(X - a[0] - dx * t, Z - a[2] - dz * t) - larg / 2 - acc; s = np.s_[j0:j1, i0:i1]
         if pont_: CAP[s] = np.minimum(CAP[s], np.where(d < 34, a[1] + (b[1] - a[1]) * t - .25 + .95 * np.maximum(0, d), 9e3)); continue # sous un pont, rien n'est remblayé, mais la colline ne dépasse pas du tablier
         m = (d < D1[s]) & (d < R); PO[s] = np.where(m, R, PO[s]); D1[s] = np.where(m, d, D1[s]); # PO : portée du terrassement ; le talus rejoint le sol avant elle, sinon il laisse un mur droit au bord du carré calculé
@@ -86,11 +86,11 @@ def terrasser(P3, K, larg, deblai=.95, remblai=.55, R=64, acc=2.2): # note, auto
 def talus(): # déblais et remblais en pente, avec un peu de relief ; les routes et les bâtiments existants gardent leur sol
     global H
     n = 0
-    for j in range(0, M, 512):
-        for i in range(0, M, 512):
-            s = np.s_[j:j + 512, i:i + 512]; d = D1[s]
+    for j in range(0, M, 768):
+        for i in range(0, M, 768):
+            s = np.s_[j:j + 768, i:i + 768]; d = D1[s]
             if not ((d < 60).any() or (CAP[s] < 8e3).any()): continue
-            X, Z = np.meshgrid(np.arange(i, i + 512) * 2. - 4096, np.arange(j, j + 512) * 2. - 4096); h = H[s]; e = np.maximum(0, d); g = e * (1 + .35 * fbm(X / 23, Z / 23, 3, 61)); ha = Y1[s] - .15 + CS[s] * g * (.75 + .25 * ss(0, 16, e)); ba = Y1[s] - .15 - FS[s] * g; po = PO[s]; n_ = np.where(d < po, np.clip(h, np.minimum(ba, ha), ha), h); n2 = np.minimum(h, CAP[s]); lib = ss(3, 14, np.minimum(lit(DO, X.ravel(), Z.ravel(), 4.), AU[s].ravel() if AU is not None else 99)).reshape(X.shape); f = np.where(po > 60, ss(60, 44, e), ss(0, 1, (po * .93 - e) / (po * .58))); ri_ = lit(RIVE, X.ravel(), Z.ravel(), 4.).reshape(X.shape); f = np.where(n_ > h, f * ss(-1.5, 3, ri_), f); g_ = h + (n_ - h) * lib * f; # aucun remblai dans la rivière
+            X, Z = np.meshgrid(np.arange(i, i + 768) * 2. - 6144, np.arange(j, j + 768) * 2. - 6144); h = H[s]; e = np.maximum(0, d); g = e * (1 + .35 * fbm(X / 23, Z / 23, 3, 61)); ha = Y1[s] - .15 + CS[s] * g * (.75 + .25 * ss(0, 16, e)); ba = Y1[s] - .15 - FS[s] * g; po = PO[s]; n_ = np.where(d < po, np.clip(h, np.minimum(ba, ha), ha), h); n2 = np.minimum(h, CAP[s]); lib = ss(3, 14, np.minimum(lit(DO, X.ravel(), Z.ravel(), 4.), AU[s].ravel() if AU is not None else 99)).reshape(X.shape); f = np.where(po > 60, ss(60, 44, e), ss(0, 1, (po * .93 - e) / (po * .58))); ri_ = lit(RIVE, X.ravel(), Z.ravel(), 4.).reshape(X.shape); f = np.where(n_ > h, f * ss(-1.5, 3, ri_), f); g_ = h + (n_ - h) * lib * f; # aucun remblai dans la rivière
             g_ = np.where(n2 < h, np.minimum(g_, h + (n2 - h) * lib), g_); m = np.abs(g_ - h) > .05; H[s] = g_; NEUF[s] |= m.astype(np.uint8); n += m.sum()
     log('terrassements : %.2f km²' % (n * 4e-6))
 def route(id, nom, t, w, P3, K, **k): L.append(dict(id=id, name=nom, t=t, w=w, p=[[round(float(v), 2) for v in p] + [str(q)] for p, q in zip(P3, K)], v3=1, voie=1, **k)); ROUTES[id] = L[-1]
@@ -110,11 +110,11 @@ for r in list(ROUTES.values()): # passe à plus de 8 m au-dessus ou au-dessous d
     R = np.array([p[:3] for p in r['p']], float)
     for i, j, x, z in croisements(P, R[:, [0, 2]]): y = np.interp(j, np.arange(len(R)), R[:, 1]); gene.append((x, z, LB / 2 + r['w'] / 2 + 12, y, 8.4)); log('croise %-13s en (%.0f, %.0f), à %.0f m' % (r['id'], x, z, y))
 yb = profil(P, LB, .078, boucle=True, gene=gene + [(*q[:2], 60, q[2], q[3] if len(q) > 3 else 8.4) for q in B.get('gene', [])]); KB = genres(P, yb, LB, True); PB = np.c_[P[:, 0], yb, P[:, 1]]; SB = absc(PB); bilan('Grande Boucle', PB, KB)
-json.dump(dict(p=PB.round(2).tolist(), k=KB.tolist()), open('build/v3/boucle.json', 'w'))
+json.dump(dict(p=PB.round(2).tolist(), k=KB.tolist()), open('build/v4/boucle.json', 'w'))
 if len(sys.argv) > 1 and sys.argv[1] == 'boucle': # prépare aussi la carte des obstacles lue par chemins.mjs : distance (m) à ce qui est déjà bâti, au pas de 8 m
     import struct
     from bruit import edt
-    o = np.zeros((1024, 1024), bool)
+    o = np.zeros((1536, 1536), bool)
     for nom in ('v3', 'monuments', 'decors'):
         b = open('game/assets/world/%s.vpak' % nom, 'rb').read()
         for k in range(struct.unpack_from('<I', b, 4)[0]):
@@ -123,16 +123,16 @@ if len(sys.argv) > 1 and sys.argv[1] == 'boucle': # prépare aussi la carte des 
             p = np.frombuffer(b, np.float32, nv * 3, off).reshape(-1, 3); T = p[np.frombuffer(b, np.uint32, ni, off + nv * 40).reshape(-1, 3)]; l = np.linalg.norm(T - np.roll(T, 1, 1), axis=2).max(1)
             for n_, m in ((1, l < 8), (4, (l >= 8) & (l < 32)), (24, l >= 32)): # grands triangles : points tous les 8 m environ
                 if not m.any(): continue
-                g_ = np.array([(a / n_, c / n_) for a in range(n_ + 1) for c in range(n_ + 1 - a)]); q = (T[m][:, None, 0] + g_[None, :, :1] * (T[m][:, None, 1] - T[m][:, None, 0]) + g_[None, :, 1:] * (T[m][:, None, 2] - T[m][:, None, 0])).reshape(-1, 3); h_ = q[:, 1] - lit(H, q[:, 0], q[:, 2]); q = q[(h_ > .6) & (h_ < 9)]; o[np.clip((q[:, 2] + 4096) / 8, 0, 1023).astype(int), np.clip((q[:, 0] + 4096) / 8, 0, 1023).astype(int)] = True
+                g_ = np.array([(a / n_, c / n_) for a in range(n_ + 1) for c in range(n_ + 1 - a)]); q = (T[m][:, None, 0] + g_[None, :, :1] * (T[m][:, None, 1] - T[m][:, None, 0]) + g_[None, :, 1:] * (T[m][:, None, 2] - T[m][:, None, 0])).reshape(-1, 3); h_ = q[:, 1] - lit(H, q[:, 0], q[:, 2]); q = q[(h_ > .6) & (h_ < 9)]; o[np.clip((q[:, 2] + 6144) / 8, 0, 1535).astype(int), np.clip((q[:, 0] + 6144) / 8, 0, 1535).astype(int)] = True
     from verif_pose import STY
-    lv = np.zeros((2048, 2048), np.float32); b = open('game/assets/world/monuments.vpak', 'rb').read() # altitude du dessus des coulées de lave, au pas de 4 m
+    lv = np.zeros((3072, 3072), np.float32); b = open('game/assets/world/monuments.vpak', 'rb').read() # altitude du dessus des coulées de lave, au pas de 4 m
     for k in range(struct.unpack_from('<I', b, 4)[0]):
         i, cx, cz, nv, ni, off, *_ = struct.unpack_from('<IiiIIIffI', b, 8 + k * 36)
         if i == 3 or not ni: continue
         p = np.frombuffer(b, np.float32, nv * 3, off).reshape(-1, 3); t = np.frombuffer(b, np.uint32, ni, off + nv * 40).reshape(-1, 3); T = p[t[np.frombuffer(b, np.uint8, nv * 4, off + nv * 36).reshape(-1, 4)[:, 0][t[:, 0]] == STY.index('LAVA')]]
         if not len(T): continue
-        T = T[np.linalg.norm(T - np.roll(T, 1, 1), axis=2).max(1) < 40]; g_ = np.array([(a / 4, c / 4) for a in range(5) for c in range(5 - a)]); q = (T[:, None, 0] + g_[None, :, :1] * (T[:, None, 1] - T[:, None, 0]) + g_[None, :, 1:] * (T[:, None, 2] - T[:, None, 0])).reshape(-1, 3); np.maximum.at(lv, (np.clip(((q[:, 2] + 4096) / 4).round(), 0, 2047).astype(int), np.clip(((q[:, 0] + 4096) / 4).round(), 0, 2047).astype(int)), q[:, 1])
-    lv.tofile('build/v3/lave4.f32'); np.minimum(edt(o, 8.), DO[::2, ::2]).astype(np.float32).tofile('build/v3/gene8.f32'); lac = np.zeros((1024, 1024), np.uint8); lac[:] = np.kron(LAC, np.ones((2, 2))); lac.tofile('build/v3/lac8.u8'); json.dump([dict(id=r['id'], t=r['t'], w=r['w'], p=[[round(float(v), 1) for v in p[:3]] + [p[3] if len(p) > 3 else ''] for p in r['p']]) for r in ROUTES.values()], open('build/v3/routes_avant.json', 'w')); sys.exit()
+        T = T[np.linalg.norm(T - np.roll(T, 1, 1), axis=2).max(1) < 40]; g_ = np.array([(a / 4, c / 4) for a in range(5) for c in range(5 - a)]); q = (T[:, None, 0] + g_[None, :, :1] * (T[:, None, 1] - T[:, None, 0]) + g_[None, :, 1:] * (T[:, None, 2] - T[:, None, 0])).reshape(-1, 3); np.maximum.at(lv, (np.clip(((q[:, 2] + 6144) / 4).round(), 0, 3071).astype(int), np.clip(((q[:, 0] + 6144) / 4).round(), 0, 3071).astype(int)), q[:, 1])
+    lv.tofile('build/v4/lave4.f32'); np.minimum(edt(o, 8.), DO[::2, ::2]).astype(np.float32).tofile('build/v4/gene8.f32'); lac = np.zeros((1536, 1536), np.uint8); lac[:] = np.kron(LAC, np.ones((2, 2))); lac.tofile('build/v4/lac8.u8'); json.dump([dict(id=r['id'], t=r['t'], w=r['w'], p=[[round(float(v), 1) for v in p[:3]] + [p[3] if len(p) > 3 else ''] for p in r['p']]) for r in ROUTES.values()], open('build/v4/routes_avant.json', 'w')); sys.exit()
 # un point tous les 10 m : la courbe la plus serrée fait 190 m de rayon
 route('boucle', B['nom'], 'hwy', LB, np.vstack([PB[:-1:2], PB[:1]]), np.r_[KB[:-1:2], KB[:1]], dc=1); terrasser(PB, KB, LB); NEUFS = []; ECH = []; INTERDITS = {}
 TR = json.load(open('tools/world/v3/traces.json')); LI = {q['id']: q for q in json.load(open('tools/world/v3/liaisons.json', encoding='utf8'))}
@@ -158,7 +158,7 @@ for id, q in LI.items():
     for i, j, x, z in croisements(P, PB[:, [0, 2]]): g.append((x, z, 30, float(np.interp(j, np.arange(len(PB)), PB[:, 1])), 8.6))
     lv = np.nonzero(lit(LAVE, P[:, 0], P[:, 1], 4.) > 0)[0] if terre else []; LV = []
     for s_ in (np.split(lv, np.nonzero(np.diff(lv) > 6)[0] + 1) if len(lv) else []): # coulée de lave : la piste passe dessus, sur un pont
-        y_ = max(float(LAVE[np.clip(int(round((b_ + 4096) / 4)) + dj, 0, 2047), np.clip(int(round((a_ + 4096) / 4)) + di, 0, 2047)]) for a_, b_ in P[s_] for dj in (-1, 0, 1) for di in (-1, 0, 1)); c_ = P[s_].mean(0); LV.append((c_, absc(P[s_[0]:s_[-1] + 1])[-1] / 2 + 9)); g.append((*c_, LV[-1][1], y_ - 6, 7.6)); log('%s passe la lave en (%.0f, %.0f), à %.0f m' % (id, *c_, y_))
+        y_ = max(float(LAVE[np.clip(int(round((b_ + 6144) / 4)) + dj, 0, 3071), np.clip(int(round((a_ + 6144) / 4)) + di, 0, 3071)]) for a_, b_ in P[s_] for dj in (-1, 0, 1) for di in (-1, 0, 1)); c_ = P[s_].mean(0); LV.append((c_, absc(P[s_[0]:s_[-1] + 1])[-1] / 2 + 9)); g.append((*c_, LV[-1][1], y_ - 6, 7.6)); log('%s passe la lave en (%.0f, %.0f), à %.0f m' % (id, *c_, y_))
     fo = []
     for r in list(ROUTES.values()): # traverse les autres routes à leur hauteur, ou dessous si elles passent sur un pont
         if r['id'] == 'boucle' or 'y' in q: continue
@@ -249,7 +249,7 @@ for e in PLAN['echangeurs']:
 # ---------- 3 bis. gare de péage et aires de repos : plates-formes au bord de l'autoroute
 PE = PLAN['peage']; SP = PE['s']
 for d in np.arange(-170, 170, 6.): f = float(ss(170, 95, abs(d + 3))); a, b = sur(SP + d)[0], sur(SP + d + 6)[0]; terrasser(np.array([a, b]), ['', ''], LB + 2 * PE['large'] * f, .95, .55, 44, 3.)
-RONDS = []; AIRES = []; GN = np.fromfile('build/v3/gene8.f32', np.float32).reshape(1024, 1024); AUTRES = [np.array([p[:3] for p in r['p']], float)[:, [0, 2]] for r in ROUTES.values() if r['id'] != 'boucle']
+RONDS = []; AIRES = []; GN = np.fromfile('build/v4/gene8.f32', np.float32).reshape(1536, 1536); AUTRES = [np.array([p[:3] for p in r['p']], float)[:, [0, 2]] for r in ROUTES.values() if r['id'] != 'boucle']
 def libre(p): return min(float(np.min(np.hypot(R[:, 0] - p[0], R[:, 1] - p[2]))) for R in AUTRES)
 for id, nom in PLAN['aires'].items():
     z = PLAN['sites_aires'][id]; best = None; lp = z.get('large', 46)
@@ -278,10 +278,10 @@ for q in PLAN.get('ronds', []):
         r['p'] = [[round(float(v), 2) for v in p] + [str(z)] for p, z in zip(Q, K_)]
     A = -np.arange(0, 49) / 48 * 2 * np.pi; C = np.c_[cx + r_ * np.cos(A), np.full(49, y0), cz + r_ * np.sin(A)]; route(q['id'], q['nom'], 'road', w_, C, [''] * 49, rond=1, sens=1); L.insert(0, L.pop()); c1 = np.array([[cx - .5, y0, cz], [cx + .5, y0, cz]]); terrasser(c1, ['', ''], 2 * r_ + w_, .8, .5, 50, 3.); RONDS.append(dict(id=q['id'], nom=q['nom'], c=[round(float(cx), 2), round(float(y0), 2), round(float(cz), 2)], r=r_, w=w_)); log('%s en (%.0f, %.0f), %d branches : %s' % (q['nom'], cx, cz, len(PR), ', '.join(r['id'] for r, *_ in PR)))
 # ---------- 4. relief
-rt = np.zeros((2048, 2048), bool)
+rt = np.zeros((3072, 3072), bool)
 for r in ROUTES.values(): # les routes d'avant gardent leur sol
     if r['id'] == 'boucle' or r['id'] in LI or r.get('br') or r.get('rond'): continue
-    p_ = np.array([[float(v) for v in p[:3]] for p in r['p']]); a_ = absc(p_); e_ = np.arange(0, a_[-1], 3.); k_ = np.array([p[3] if len(p) > 3 else '' for p in r['p']]); st = np.isin(k_[np.clip(np.searchsorted(a_, e_) - 1, 0, len(k_) - 1)], ['bridge', 'tunnel', 'causeway', 'suspension', 'great', 'arch']); e_ = e_[~st]; rt[np.clip(((np.interp(e_, a_, p_[:, 2]) + 4096) / 4).astype(int), 0, 2047), np.clip(((np.interp(e_, a_, p_[:, 0]) + 4096) / 4).astype(int), 0, 2047)] = True
+    p_ = np.array([[float(v) for v in p[:3]] for p in r['p']]); a_ = absc(p_); e_ = np.arange(0, a_[-1], 3.); k_ = np.array([p[3] if len(p) > 3 else '' for p in r['p']]); st = np.isin(k_[np.clip(np.searchsorted(a_, e_) - 1, 0, len(k_) - 1)], ['bridge', 'tunnel', 'causeway', 'suspension', 'great', 'arch']); e_ = e_[~st]; rt[np.clip(((np.interp(e_, a_, p_[:, 2]) + 6144) / 4).astype(int), 0, 3071), np.clip(((np.interp(e_, a_, p_[:, 0]) + 6144) / 4).astype(int), 0, 3071)] = True
 from bruit import edt
 X4 = np.maximum(0, edt(rt) - 7); AU = np.kron(X4, np.ones((2, 2), np.float32)); talus()
 for r in L: # bout de tunnel resté sous terre (le sol appartient à une route voisine) : le tunnel continue
@@ -295,4 +295,4 @@ for r in L: # une piste restée au-dessus du sol (coulée de lave, abord d'un b�
     if r['t'] != 'dirt': continue
     p_ = np.array([p[:3] for p in r['p']], float); v_ = p_[:, 1] - lit(H, p_[:, 0], p_[:, 2]) > 1.1; v_[1:-1] |= v_[:-2] | v_[2:]; v_[[0, -1]] = False
     for k_ in np.nonzero(v_)[0]: r['p'][k_][3] = 'bridge'
-H.astype(np.float32).tofile('build/v3/w/h4096.f32'); NEUF.tofile('build/v3/neuf.u8'); json.dump(L, open('tools/world/v3/routes.json', 'w', encoding='utf8', newline='\n'), ensure_ascii=False, separators=(',', ':')); json.dump(dict(ech=ECH, L=LT, peage=PE, aires=AIRES, ronds=RONDS, haubans=B.get('haubans', [])), open('build/v3/voies_plan.json', 'w', encoding='utf8'), ensure_ascii=False); json.dump(INTERDITS, open('build/v3/interdits.json', 'w')); print('voies : %d routes ajoutées, %.1f km' % (len(L), sum(absc(np.array([p[:3] for p in r['p']], float))[-1] for r in L) / 1000))
+H.astype(np.float32).tofile('build/v4/w/h4096.f32'); NEUF.tofile('build/v4/neuf.u8'); json.dump(L, open('tools/world/v3/routes.json', 'w', encoding='utf8', newline='\n'), ensure_ascii=False, separators=(',', ':')); json.dump(dict(ech=ECH, L=LT, peage=PE, aires=AIRES, ronds=RONDS, haubans=B.get('haubans', [])), open('build/v4/voies_plan.json', 'w', encoding='utf8'), ensure_ascii=False); json.dump(INTERDITS, open('build/v4/interdits.json', 'w')); print('voies : %d routes ajoutées, %.1f km' % (len(L), sum(absc(np.array([p[:3] for p in r['p']], float))[-1] for r in L) / 1000))

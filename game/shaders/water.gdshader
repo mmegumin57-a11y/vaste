@@ -41,7 +41,7 @@ vec2 pente(vec2 p, float a, float t, float fp) { vec2 sl = vec2(0.0); for (int i
 void vertex() { MONTS(VERTEX);
 	vec2 p = VERTEX.xz;
 	if (flow < 0.5 && amp > 0.3) { float s = MODEL_MATRIX[0].x, q = s / grid; vec2 o = MODEL_MATRIX[3].xz, g = floor((p - o) / q + 0.5); p = o + g * q; float d = distance(cam_pos, vec3(p.x, level, p.y)), r = s * lodk; p -= fract(g * 0.5) * 2.0 * q * clamp((d - r * 0.66) / (r * 0.27), 0.0, 1.0); }
-	dph = (flow > 0.5 ? VERTEX.y : level) - wh(p); vec2 sl; float a = amp * swell * mix(0.10, 1.0, smoothstep(0.5, 11.0, dph)) * smoothstep(5200.0, 900.0, distance(cam_pos.xz, p)); if (abs(p.x) > 4090.0 || abs(p.y) > 4090.0) dph = 60.0; vec3 w = gerst(p, a, wtime, sl); w.xz *= smoothstep(0.3, 4.0, dph);
+	dph = (flow > 0.5 ? VERTEX.y : level) - wh(p); vec2 sl; float a = amp * swell * mix(0.10, 1.0, smoothstep(0.5, 11.0, dph)) * smoothstep(5200.0, 900.0, distance(cam_pos.xz, p)); if (abs(p.x) > 6138.0 || abs(p.y) > 6138.0) dph = 60.0; vec3 w = gerst(p, a, wtime, sl); w.xz *= smoothstep(0.3, 4.0, dph);
 	VERTEX = vec3(p.x + w.x, (flow > 0.5 ? VERTEX.y : level) + w.y, p.y + w.z); wp = VERTEX; NORMAL = vec3(0.0, 1.0, 0.0);
 }
 float prof(vec2 uv, mat4 ip) {
@@ -64,6 +64,7 @@ void fragment() {
 	vec2 of = sl * vec2(1.0, -1.0) * 0.055 / (1.0 + dist * 0.012), ruv = clamp(SCREEN_UV + of, vec2(0.002), vec2(0.998)); float zd = prof(ruv, INV_PROJECTION_MATRIX); if (zd < vz) { ruv = SCREEN_UV; zd = prof(ruv, INV_PROJECTION_MATRIX); } float th = max(zd - vz, 0.0) * sc; if (flow < 0.5) th = mix(max(th, 170.0), th, smoothstep(0.0, 460.0, 4096.0 - max(abs(p.x), abs(p.y)))); /* le fond s'arrête au bord du monde : l'eau devient profonde avant, sans ligne droite */ float dv = min(th * max(V.y, 0.06), max(dph, 0.0) + 0.2);
 	float sh = cloud_shadow(wp); vec3 inl = sun_col * max(sun_dir.y, 0.0) * sh * 0.85 + sky_amb * 1.1;
 	vec3 abso = absorb, scatt = scat; if (flow > 0.5) { float m = smoothstep(0.2, 10.0, wp.y); abso = mix(vec3(0.40, 0.085, 0.062), absorb, m); scatt = mix(vec3(0.0028, 0.0140, 0.0215), scat, m); } // à l'embouchure, la rivière prend peu à peu la couleur de la mer
+	if (level > 20.0) { float vr = val_rose(wp.xz); abso = mix(abso, vec3(0.30, 0.052, 0.036), vr); scatt = mix(scatt, vec3(0.0060, 0.0330, 0.0430), vr); } // lac turquoise du Val des Pétales
 	vec3 bg = cscr(textureLod(scr, ruv, 0.0).rgb, expo_ecran), tr = exp(-abso * (th * 0.75 + dv * 0.8)); float ca = min(texture(wtex, (p + sl * 2.0) / 5.3 + t * 0.021).a, texture(wtex, (p.yx - sl) / 6.9 - t * 0.017).a); bg *= 1.0 + ca * 3.2 * smoothstep(7.0, 0.2, dv) * smoothstep(0.02, 0.5, dv) * sh * min(1.0, sun_col.g) * k2;
 	vec3 body = scatt * inl * (1.0 - exp(-th * 0.22)) * (1.0 + 2.2 * (flow > 0.5 ? 0.0 : max(wp.y - level, 0.0)) * pow(max(dot(-V, sun_dir), 0.0), 3.0)) , under = bg * tr + body * 3.1;
 	float fr = 0.02 + 0.98 * pow(1.0 - nv, 5.0) / (1.0 + 2.4 * rough_w * smoothstep(10.0, 420.0, dist)); vec3 R = reflect(-V, N); R.y = abs(R.y); vec3 re = mix(sky_h.rgb, sky_z.rgb, pow(R.y, 0.45));

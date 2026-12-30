@@ -4,6 +4,7 @@ var main: Node3D
 var essai := Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("--jeu=") or a.begins_with("--course=")) # partie rejouée par un outil d'essai
 var cam: CamJeu
 var joueur: Joueur
+var inter: Interieur # salles « à part » derrière les portes
 var echelles: Echelles
 var veh: Vehicule
 var mien: Vehicule
@@ -25,6 +26,8 @@ var trafic: Trafic
 var foule: Foule
 var faune: Faune
 var evenements: Evenements
+var alentours: Alentours
+var spectacles: Spectacles
 var courses: Courses
 var piste: PisteEssai # essai d'une pièce avant l'achat
 var occupe := false # une activité (course, garage) a la main
@@ -47,11 +50,14 @@ func _ready() -> void:
 	for r: Array in [["garage", J.garage.door, UI.BLEU, true], ["etoile", J.soleil, UI.OR, false], ["etoile", J.astro, UI.VIOLET, false], ["etoile", J.fort, UI.ROUGE, false], ["avion", J.piste.a, Color(0.35, 0.40, 0.48), false], ["drapeau", [2450, 7, 2105], Color(0.12, 0.13, 0.16), false], ["drapeau", [-130, 5, 3560], Color(0.12, 0.13, 0.16), false], ["neige", [30, 408, -2480], UI.BLEU, false], ["neige", [-700, 720, -2800], UI.BLEU, false], ["ancre", [2060, -44, 3600], UI.BLEU, false], ["ancre", [2760, -150, 3764], UI.BLEU, false], ["ancre", [3240, -122, 3500], UI.BLEU, false], ["etoile", [1960, 106, 800], UI.OR, false], ["etoile", [3130, 101, 15], UI.ROUGE, false]]: reperes.append({"i": r[0], "p": Vector2(r[1][0], r[1][2]), "c": r[2], "bord": r[3]})
 	var g: Array = J.garage.spawn; main.sol.force(Vector3(g[0], g[1], g[2])); joueur.placer(Vector3(g[0] + 3.2, g[1] + 0.2, g[2] + 2.0), PI); livrer(Sauve.d.actif, Vector3(g[0], g[1] + 0.5, g[2]), PI); cam.suivre(joueur); souris(true)
 	Mes.etape("jeu : véhicule")
-	trafic = Trafic.new(); trafic.jeu = self; main.add_child(trafic); foule = Foule.new(); foule.jeu = self; main.add_child(foule); courses = Courses.new(); courses.jeu = self; main.add_child(courses); piste = PisteEssai.new(); piste.jeu = self; add_child(piste); auv = AuVolant.new(self); faune = Faune.new(); faune.jeu = self; main.add_child(faune); evenements = Evenements.new(); evenements.jeu = self; main.add_child(evenements); autres = [trafic, foule, faune, evenements, courses, ent]; menu = Menu.new(); menu.jeu = self; add_child(menu); var so := Sons.new(); so.jeu = self; add_child(so); appliquer_reglages(); var ba := Balises.new(); ba.jeu = self; main.add_child(ba)
+	trafic = Trafic.new(); trafic.jeu = self; main.add_child(trafic); foule = Foule.new(); foule.jeu = self; main.add_child(foule); inter = Interieur.new(self); main.add_child(inter); courses = Courses.new(); courses.jeu = self; main.add_child(courses); piste = PisteEssai.new(); piste.jeu = self; add_child(piste); auv = AuVolant.new(self); faune = Faune.new(); faune.jeu = self; main.add_child(faune); evenements = Evenements.new(); evenements.jeu = self; main.add_child(evenements); alentours = Alentours.new(); alentours.jeu = self; main.add_child(alentours); spectacles = Spectacles.new(); spectacles.jeu = self; main.add_child(spectacles); autres = [trafic, foule, faune, evenements, alentours, spectacles, courses, ent]; menu = Menu.new(); menu.jeu = self; add_child(menu); var so := Sons.new(); so.jeu = self; add_child(so); appliquer_reglages(); var ba := Balises.new(); ba.jeu = self; main.add_child(ba)
 	Mes.etape("jeu : trafic, menu, sons")
 	if Cmd.tactile: tactile = Tactile.new(); tactile.jeu = self; add_child(tactile)
 	if not essai or "--titre" in OS.get_cmdline_user_args(): menu.titre()
+func _saison() -> void: ## saison choisie dans les réglages, ou qui avance toute seule : deux jours de jeu chacune, en partant de l'été
+	var c := int(Sauve.d.reglages.get("saison", 0)); main.meteo.saison = c - 1 if c > 0 else posmod(1 + int(Sauve.d.get("jours", 0)) / 2, 4)
 func appliquer_reglages() -> void: ## réglages choisis par le joueur
+	_saison()
 	var r: Dictionary = Sauve.d.reglages; Cmd.inverse = r.inverse; var q: Qualite = main.qualite
 	if int(r.qualite) != (q.niv if not q.auto else -1): q.appliquer(int(r.qualite))
 	q.ips = bool(r.get("ips", false)); cam.k_sec = float(r.secousses); trafic.cible_n = int(q.trafic() * float(r.trafic)); Conduite.pilotage = int(r.get("pilotage", 2 if float(r.aide) < 0.25 else 1)); if veh: veh.aide = Conduite.AIDE_CONTRE[Conduite.pilotage]
@@ -299,7 +305,8 @@ func _process(dt: float) -> void:
 	if libre: _touches()
 	else: cam.arriere = false
 	Mes.deb()
-	for m: Node in autres: m.maj(dt); Mes.fin(m.get_script().get_global_name())
+	inter.maj(dt)
+	for m: Node in autres: if not inter.actif or m == foule: m.maj(dt); Mes.fin(m.get_script().get_global_name())
 	gt += dt
 	if but != Vector3.INF:
 		var p := pos()
@@ -311,6 +318,7 @@ func _process(dt: float) -> void:
 	t_msg -= dt
 	if t_msg < 0.0 and hud.sous.text != "": hud.sous.text = ""
 	Mes.deb(); hud.maj(dt); Mes.fin("hud")
+	if not occupe and float(Sauve.d.heure) > 20.0 and main.atmos.tod < 4.0: Sauve.d["jours"] = int(Sauve.d.get("jours", 0)) + 1; _saison() # minuit passé
 	if not occupe: Sauve.d.heure = main.atmos.tod; Sauve.note() # l'écran titre et les courses imposent leur propre heure
 	t_sauve += dt
 	if t_sauve > 60.0: t_sauve = 0.0; Sauve.ecrire()
@@ -322,6 +330,7 @@ func _touches() -> void:
 	if emb.actif():
 		hud.proposer("", ""); if Input.is_action_just_pressed("action") and Engine.get_process_frames() - menu.ferme_f >= 3: emb.passer()
 		return
+	if inter.actif: _touches_salle(); return
 	if veh == null: c = proche() if not joueur.occupe() else null; le = joueur.echelle_pres() if not c else {}; hud.proposer("E", ("Conduire · " + str(c.c.nom)) if c else (("Descendre par l’échelle" if le.haut else "Monter à l’échelle") if le else ""))
 	elif peut_voler and veh.linear_velocity.length() < 60.0: hud.proposer("F", "Décoller" if not veh.en_vol else "Rouler")
 	elif veh and veh.eng and veh.eng.invite() != "": hud.proposer("F", veh.eng.invite())
@@ -354,8 +363,15 @@ func _vues() -> void: ## touches qui marchent partout, même pendant un essai su
 	if Input.is_action_just_pressed("voler") and veh:
 		if veh.c.vol and veh.genre != "motovolante": veh.voler(not veh.en_vol)
 		elif veh.eng: veh.eng.action()
+func _touches_salle() -> void: ## dans un intérieur : sortir, jouer, regarder
+	var q: Array = inter.invite() if not joueur.occupe() else []; hud.proposer(q[0] if q else "", q[1] if q else "")
+	if Engine.get_process_frames() - menu.ferme_f < 3: return
+	if Input.is_action_just_pressed("menu"): menu.ouvrir("pause"); return
+	if Input.is_action_just_pressed("action") and q: inter.agir(q[2]); return
+	if Input.is_action_just_pressed("camera"): cam.mode = (cam.mode + 1) % 3; cam.coupe = true
 func _activite(peut_voler: bool) -> String: ## départ de course ou porte du garage à portée : renvoie son nom
 	if courses.etat != "" or occupe: return ""
+	if veh == null: var po: Array = inter.porte_pres(pos()); if not po.is_empty(): hud.proposer("E", "Entrer · " + str(po[5])); return "salle"
 	var p := pos(); var g: Array = Lieux.mon().garage.door; var d := Vector2(p.x - float(g[0]), p.z - float(g[2])).length(); var lent := veh == null or veh.linear_velocity.length() < 22.0
 	if d > 16.0: porte_ok = true
 	if d < 7.0 and porte_ok and lent and absf(p.y - float(g[1])) < 6.0: porte_ok = false; menu.entrer_garage(); return ""
@@ -366,6 +382,7 @@ func _activite(peut_voler: bool) -> String: ## départ de course ou porte du gar
 	return ""
 func _entrer(l: String) -> void:
 	if l == "garage": menu.entrer_garage(); return
+	if l == "salle": inter.entrer(inter.porte_pres(pos())); return
 	menu.c_id = l; menu.c_vid = ""; menu.ouvrir("courses")
 func _notification(q: int) -> void:
 	if q == NOTIFICATION_WM_CLOSE_REQUEST or q == NOTIFICATION_APPLICATION_PAUSED or q == NOTIFICATION_APPLICATION_FOCUS_OUT: Sauve.ecrire()

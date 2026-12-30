@@ -9,21 +9,21 @@ def entieres(b, BO, garde, H, loin=5, voir=False): # H : relief (pas de 2 m)
     for k in range(struct.unpack_from('<I', b, 4)[0]):
         i, cx, cz, nv, ni, off, *_ = struct.unpack_from('<IiiIIIffI', b, 8 + k * 36)
         if i == 3 or not ni: continue
-        p = np.frombuffer(b, np.float32, nv * 3, off).reshape(-1, 3); T = np.frombuffer(b, np.uint32, ni, off + nv * 40).reshape(-1, 3); c = p[T].mean(1); q = F[((c[:, 2] + 4096) / 8).astype(int).clip(0, M // 4 - 1), ((c[:, 0] + 4096) / 8).astype(int).clip(0, M // 4 - 1)]; j = np.nonzero(q)[0]
+        p = np.frombuffer(b, np.float32, nv * 3, off).reshape(-1, 3); T = np.frombuffer(b, np.uint32, ni, off + nv * 40).reshape(-1, 3); c = p[T].mean(1); q = F[((c[:, 2] + 6144) / 8).astype(int).clip(0, M // 4 - 1), ((c[:, 0] + 6144) / 8).astype(int).clip(0, M // 4 - 1)]; j = np.nonzero(q)[0]
         if len(j): V.append(p[T[j]]); K.append(np.stack([np.full(len(j), k), j], 1))
-    V, K = np.concatenate(V).astype(float), np.concatenate(K); c = V.mean(1); g = BO[((c[:, 2] + 4096) / 2).astype(int).clip(0, M - 1), ((c[:, 0] + 4096) / 2).astype(int).clip(0, M - 1)]
+    V, K = np.concatenate(V).astype(float), np.concatenate(K); c = V.mean(1); g = BO[((c[:, 2] + 6144) / 2).astype(int).clip(0, M - 1), ((c[:, 0] + 6144) / 2).astype(int).clip(0, M - 1)]
     ok = np.ones(len(V), bool); pres = np.zeros(len(V), bool)
     for x, z, r in garde: pres |= np.hypot(c[:, 0] - x, c[:, 2] - z) < r
     e1, e2 = V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]; L = np.maximum(np.maximum(np.linalg.norm(e1, axis=1), np.linalg.norm(e2, axis=1)), np.linalg.norm(e1 - e2, axis=1)); m = np.clip(np.ceil(L / .5).astype(int), 1, 60); A = []
     for mm in np.unique(m): # cases de 0,6 m traversées par chaque triangle
         t = np.nonzero((m == mm) & ok)[0]; ij = np.array([(i, j) for i in range(mm + 1) for j in range(mm + 1 - i)]) / mm
-        for q in np.array_split(t, len(t) * len(ij) // 2000000 + 1): X = V[q, 0][:, None] + e1[q][:, None] * ij[None, :, :1] + e2[q][:, None] * ij[None, :, 1:]; k = np.floor((X + [4096, 400, 4096]) / .6).astype(np.int64); A.append(np.stack([np.repeat(q, len(ij)), ((k[..., 0] << 14 | k[..., 2]) << 13 | k[..., 1]).ravel()], 1))
+        for q in np.array_split(t, len(t) * len(ij) // 2000000 + 1): X = V[q, 0][:, None] + e1[q][:, None] * ij[None, :, :1] + e2[q][:, None] * ij[None, :, 1:]; k = np.floor((X + [6144, 400, 6144]) / .6).astype(np.int64); A.append(np.stack([np.repeat(q, len(ij)), ((k[..., 0] << 14 | k[..., 2]) << 13 | k[..., 1]).ravel()], 1))
     A = np.unique(np.concatenate(A), axis=0); tr, ce = A[:, 0], np.unique(A[:, 1], return_inverse=True)[1]; lab = np.arange(len(V)); nc = ce.max() + 1
     while True: # deux triangles dans la même case font partie du même bâtiment
         w = np.full(nc, len(V)); np.minimum.at(w, ce, lab[tr]); n = lab.copy(); np.minimum.at(n, tr, w[ce]); n = n[n]
         if (n == lab).all(): break
         lab = n
-    s = np.unique(lab[g & ok]); q = np.isin(lab, s) & ~g & ok; rem = np.zeros(len(V), bool); R, REM = {}, {}; bas = V[:, :, 1].min(1) - H[((c[:, 2] + 4096) / 2).astype(int).clip(0, M - 1), ((c[:, 0] + 4096) / 2).astype(int).clip(0, M - 1)]
+    s = np.unique(lab[g & ok]); q = np.isin(lab, s) & ~g & ok; rem = np.zeros(len(V), bool); R, REM = {}, {}; bas = V[:, :, 1].min(1) - H[((c[:, 2] + 6144) / 2).astype(int).clip(0, M - 1), ((c[:, 0] + 6144) / 2).astype(int).clip(0, M - 1)]
     for a in s: # rangs de culture, clôtures : trop longs pour une maison, on n'ôte que ce qui est en hauteur
         t = lab == a; v = V[t]
         if (t & pres).any() and (t & g).sum() < .4 * t.sum(): q &= ~t; rem |= t & g; continue

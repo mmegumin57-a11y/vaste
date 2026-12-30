@@ -38,7 +38,7 @@ func _ready() -> void:
 			c = Vector2i.MAX
 			for q in Reseau.lisse(p, 40.0): var g := Vector2i(floori(q.x / 128.0), floori(q.z / 128.0)); if g != c: c = g; ech[g].append([n, l, q])
 	for id: String in CIV: mm[id] = [_lot(id, 30), _lot(id, 44, false), _lot(id, 24), _lot(id, 110, false)]
-	flq = MultiMesh.new(); flq.transform_format = MultiMesh.TRANSFORM_3D; var pl := PlaneMesh.new(); pl.size = Vector2(7.5, 17.0); flq.mesh = pl; flq.instance_count = 90; flq.visible_instance_count = 0; flq.custom_aabb = AABB(Vector3(-4500, -200, -4500), Vector3(9000, 1500, 9000)); var fi := MultiMeshInstance3D.new(); fi.multimesh = flq; var fm := ShaderMaterial.new(); fm.shader = load("res://shaders/flaque.gdshader"); fi.material_override = fm; fi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(fi)
+	flq = MultiMesh.new(); flq.transform_format = MultiMesh.TRANSFORM_3D; var pl := PlaneMesh.new(); pl.size = Vector2(7.5, 17.0); flq.mesh = pl; flq.instance_count = 90; flq.visible_instance_count = 0; flq.custom_aabb = AABB(Vector3(-6700, -200, -6700), Vector3(13400, 1500, 13400)); var fi := MultiMeshInstance3D.new(); fi.multimesh = flq; var fm := ShaderMaterial.new(); fm.shader = load("res://shaders/flaque.gdshader"); fi.material_override = fm; fi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(fi)
 	for p: Array in Reseau.V.parking:
 		if rng.randf() > 0.66: continue
 		var a := Auto.new(); a.gare = true; a.id = _tire([20, 18, 15, 11, 6, 0, 7, 6, 6, 5, 0, 0, 0, 1.2, 1.2, 1.0]); a.c = _coul(a.id); a.L = Modele.data()[a.id].l; a.pos = Vector3(p[0], Reseau.V.y, p[1]); a.X = Transform3D(Basis(Vector3.UP, p[2] + (PI if rng.randf() < 0.12 else 0.0) + rng.randfn() * 0.012), a.pos); a.dir = -a.X.basis.z; var g := Vector2i(floori(p[0] / 64.0), floori(p[1] / 64.0))
@@ -47,7 +47,7 @@ func _ready() -> void:
 func _bon(l: Array) -> bool: return l[2] == "" or Reseau.R[l[2]].t in ["hwy", "road"]
 func _lot(id: String, n: int, ombre := true) -> MultiMesh:
 	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = Vmsh.load_mesh(("t_" if ombre else "u2_") + id); m.instance_count = n; m.visible_instance_count = 0
-	m.custom_aabb = AABB(Vector3(-4500, -200, -4500), Vector3(9000, 1500, 9000)); var i := MultiMeshInstance3D.new(); i.multimesh = m; var s := ShaderMaterial.new(); s.shader = load("res://shaders/trafic.gdshader"); if peaux.is_empty(): peaux = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/peaux.json"))
+	m.custom_aabb = AABB(Vector3(-6700, -200, -6700), Vector3(13400, 1500, 13400)); var i := MultiMeshInstance3D.new(); i.multimesh = m; var s := ShaderMaterial.new(); s.shader = load("res://shaders/trafic.gdshader"); if peaux.is_empty(): peaux = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/peaux.json"))
 	var pe: Array = peaux[id]; s.set_shader_parameter("peaux", Donnees.tex("res://assets/models/peaux.png")); s.set_shader_parameter("cell", Vector2(int(pe[0]) % 4 * 512, int(pe[0]) / 4 * 256)); s.set_shader_parameter("b0", Vector3(pe[1], pe[2], pe[3])); s.set_shader_parameter("b1", Vector3(pe[4], pe[5], pe[6])); i.material_override = s; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ombre else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.visible = false; add_child(i); m.set_meta("n", i); return m
 func _nb(m: MultiMesh, n: int) -> void: m.visible_instance_count = n; (m.get_meta("n") as Node3D).visible = n > 0
 func _tire(w: Array) -> String:

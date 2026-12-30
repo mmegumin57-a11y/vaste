@@ -1,4 +1,4 @@
-# V3 : emplacements et mesures des nouvelles zones (partagés par le relief et les bâtiments ; build/v3/plan.json en est la copie lue par Node).
+# V3 : emplacements et mesures des nouvelles zones (partagés par le relief et les bâtiments ; build/v4/plan.json en est la copie lue par Node).
 ILE = dict(x0=-880, z0=3165, y=4.6, # tracé réel tourné d'un quart de tour : x = nord, z = est
     bassin=[(470, 150), (492, 238), (405, 330), (345, 352), (262, 392), (222, 388), (300, 290), (375, 212), (432, 160)], chenal=[(330, 270), (262, 215), (190, 150), (120, 60)],
     paddock=[(560, 215), (712, 232), (742, 640), (720, 700), (610, 700), (560, 520)], acces=[(1868, 262), (1800, 330), (1790, 420), (1740, 480), (1600, 505), (1450, 520), (1300, 560), (1180, 640), (1060, 712), (930, 742), (820, 735), (735, 690), (680, 640)])

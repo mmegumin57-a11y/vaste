@@ -1,8 +1,9 @@
 # Grandes surfaces lumineuses chaudes (portes, baies, fenêtres) : passées en « fenêtre habitée » (graine > 200 dans bati.gdshader), sinon elles font des blocs aveuglants la nuit. Les vraies lampes (petites) et les projecteurs (blancs) ne changent pas. Appelé par v3/assembler.py fin.
+import sys, os; sys.path.insert(0, 'tools/world'); from paquets import NEUFS
 import struct
 import numpy as np
 W = 'game/assets/world/'
-def adoucir(noms=('monuments', 'v3', 'v3n', 'v3o', 'vie', 'vie2', 'vie3', 'vie4'), aire=.5):
+def adoucir(noms=('monuments', 'v3', 'v3n', 'v3o', 'vie', 'vie2', 'vie3', 'vie4', *NEUFS), aire=.5):
     n = 0
     for f in noms:
         b = bytearray(open(W + f + '.vpak', 'rb').read()); c = 0

@@ -11,7 +11,7 @@ var refl: Array[MultiMeshInstance3D] = [] # téléphone : traînées sur sol mou
 
 func _ready() -> void:
 	P = Donnees.lire("res://assets/world/lamps.bin").to_float32_array(); var n := P.size() / 4; var q := QuadMesh.new(); q.size = Vector2.ONE; var m := ShaderMaterial.new(); m.shader = load("res://shaders/lampe.gdshader"); q.material = m; var by := {}; var mr: ShaderMaterial
-	for i in n: var k := Vector2i(int((P[i * 4] + 4096.0) / 1024.0), int((P[i * 4 + 2] + 4096.0) / 1024.0)); by[k] = by.get(k, []) + [i]; var c := Vector2i(int((P[i * 4] + 4096.0) / 64.0), int((P[i * 4 + 2] + 4096.0) / 64.0)); cells[c] = cells.get(c, []) + [i]
+	for i in n: var k := Vector2i(int((P[i * 4] + 6144.0) / 1024.0), int((P[i * 4 + 2] + 6144.0) / 1024.0)); by[k] = by.get(k, []) + [i]; var c := Vector2i(int((P[i * 4] + 6144.0) / 64.0), int((P[i * 4 + 2] + 6144.0) / 64.0)); cells[c] = cells.get(c, []) + [i]
 	for k: Vector2i in by:
 		var L: Array = by[k]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = q; mm.instance_count = L.size(); for j in L.size(): var i: int = L[j]; mm.set_instance_transform(j, Transform3D(Basis(), Vector3(P[i * 4], P[i * 4 + 1], P[i * 4 + 2]))); mm.set_instance_custom_data(j, Color(P[i * 4 + 3], 0, 0, fmod(P[i * 4] * 7.13 + P[i * 4 + 2] * 3.7, 1.0)))
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.extra_cull_margin = 40.0; add_child(mi); halos.append(mi)
@@ -29,7 +29,7 @@ func update(c: Vector3, night: float, mouille := 0.0) -> void: ## les lumières 
 	if night < 0.03:
 		for l in near: l.visible = false
 		return
-	var L := []; var cx := int((c.x + 4096.0) / 64.0); var cz := int((c.z + 4096.0) / 64.0)
+	var L := []; var cx := int((c.x + 6144.0) / 64.0); var cz := int((c.z + 6144.0) / 64.0)
 	for j in range(-1, 2): for i in range(-1, 2): for k: int in cells.get(Vector2i(cx + i, cz + j), []): if P[k * 4 + 3] < 2.5: L.append([c.distance_squared_to(Vector3(P[k * 4], P[k * 4 + 1], P[k * 4 + 2])), k])
 	L.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for i in near.size():

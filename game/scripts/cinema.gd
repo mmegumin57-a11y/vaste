@@ -8,7 +8,7 @@ var so := 0.0
 var ts := 0.0
 var vu := 0.0
 var vo := 0.0
-const T := {"jour": [Vector3(0.90, 0.97, 1.09), Vector3(1.04, 1.01, 0.95), 0.34, 0.30], "or": [Vector3(0.82, 0.93, 1.19), Vector3(1.10, 1.00, 0.84), 0.46, 0.40], "nuit": [Vector3(0.86, 0.95, 1.15), Vector3(1.05, 1.00, 0.92), 0.30, 0.34], "pluie": [Vector3(0.88, 0.98, 1.10), Vector3(1.00, 1.00, 1.01), 0.40, 0.16]}
+const T := {"jour": [Vector3(0.90, 0.97, 1.09), Vector3(1.04, 1.01, 0.95), 0.34, 0.30], "or": [Vector3(0.82, 0.93, 1.19), Vector3(1.10, 1.00, 0.84), 0.46, 0.40], "nuit": [Vector3(0.86, 0.95, 1.15), Vector3(1.05, 1.00, 0.92), 0.30, 0.34], "pluie": [Vector3(0.88, 0.98, 1.10), Vector3(1.00, 1.00, 1.01), 0.40, 0.16], "val": [Vector3(0.80, 0.98, 1.17), Vector3(0.99, 0.99, 1.04), 0.40, 0.34]}
 func _ready() -> void:
 	layer = -1; m = ShaderMaterial.new(); m.shader = load("res://shaders/cinema.gdshader" if World.hq else "res://shaders/cinema_tel.gdshader"); var r := ColorRect.new(); r.material = m; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(r)
 func maj(dt: float) -> void:
@@ -16,6 +16,7 @@ func maj(dt: float) -> void:
 	var sz := Vector2(get_viewport().get_visible_rect().size); var y := a.sd.y; var w := {"or": smoothstep(0.36, 0.10, y) * smoothstep(-0.13, -0.02, y), "nuit": smoothstep(0.0, -0.12, y)}; w["jour"] = maxf(1.0 - w["or"] - w["nuit"], 0.0); var o := Vector3.ZERO; var h := Vector3.ZERO; var k := 0.0; var v := 0.0; var s := 0.0
 	for n: String in w: var q: Array = T[n]; o += q[0] * w[n]; h += q[1] * w[n]; k += q[2] * w[n]; v += q[3] * w[n]; s += w[n]
 	var p := clampf(a.rain * 1.4, 0.0, 1.0) * 0.8; var P: Array = T["pluie"]; m.set_shader_parameter("asp", sz.x / maxf(sz.y, 1.0)); o = (o / s).lerp(P[0], p); h = (h / s).lerp(P[1], p); k = lerpf(k / s, P[2], p); v = lerpf(v / s, P[3], p)
+	if a.val > 0.0: P = T["val"]; o = o.lerp(P[0], a.val); h = h.lerp(P[1], a.val); k = lerpf(k, P[2], a.val); v = lerpf(v, P[3], a.val)
 	if World.hq: m.set_shader_parameter("ombre", o); m.set_shader_parameter("haute", h); m.set_shader_parameter("contraste", k); m.set_shader_parameter("vib", v); m.set_shader_parameter("img", float(Engine.get_frames_drawn() % 8))
 	else: _table(o, h, k, v)
 	# soleil : visible à l'écran et non masqué

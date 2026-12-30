@@ -12,7 +12,7 @@ def buf(n):
 def morceaux(n):
     b = buf(n + '.vpak')
     for k in range(struct.unpack_from('<I', b, 4)[0]):
-        i, cx, cz, nv, ni, off, lo, hi, sz = struct.unpack_from('<IiiIIIffI', b, 8 + k * 36); yield k, i, cx * sz - 4096, cz * sz - 4096, sz, nv, ni, off
+        i, cx, cz, nv, ni, off, lo, hi, sz = struct.unpack_from('<IiiIIIffI', b, 8 + k * 36); yield k, i, cx * sz - 6144, cz * sz - 6144, sz, nv, ni, off
 def pts(n, nv, off): return np.frombuffer(buf(n + '.vpak'), np.float32, nv * 3, off).reshape(-1, 3)
 def proj(rid, x, z): # distance au tracé, écart signé, abscisse, hauteur
     P = np.array([p[:3] for p in IX[rid]['p']], float); a = P[:-1]; d = P[1:] - a; l = np.hypot(d[:, 0], d[:, 2]); sc = np.r_[0, np.cumsum(l)]; best = np.full(len(x), 1e9); lat = np.zeros(len(x)); S = np.zeros(len(x)); Y = np.zeros(len(x))
@@ -35,12 +35,12 @@ def relever(rid, S, DY, voisine=None, r0=5., r1=22., borne=None):
         e = 8 + k * 36 + 24; lo, hi = struct.unpack_from('<ff', buf('infra.vpak'), e); struct.pack_into('<ff', buf('infra.vpak'), e, min(lo, float(q[:, 1].min())), max(hi, float(q[:, 1].max())))
     def champ(x, z, h): # effet sur le sol et ce qui y est posé
         d, _, s, y = proj(rid, x, z); t = np.clip((d - r0) / (r1 - r0), 0, 1); return f(s) * (1 - t * t * (3 - 2 * t)) * (np.abs(h - y) < 9)
-    for n, N in (('height_hi.bin', 4096), ('height_lo.bin', 2048)):
-        c = 8192 / N; H = np.frombuffer(buf(n), np.uint16).reshape(N, N).copy(); i0, i1 = int((x0 + 4096) / c), int((x1 + 4096) / c) + 1; j0, j1 = int((z0 + 4096) / c), int((z1 + 4096) / c) + 1; X, Z = np.meshgrid(np.arange(i0, i1) * c - 4096, np.arange(j0, j1) * c - 4096); h = H[j0:j1, i0:i1] / 65535 * 1600 - 310; dy = champ(X.ravel(), Z.ravel(), h.ravel()).reshape(h.shape)
+    for n, N in (('height_hi.bin', 6144), ('height_lo.bin', 3072)):
+        c = 12288 / N; H = np.frombuffer(buf(n), np.uint16).reshape(N, N).copy(); i0, i1 = int((x0 + 6144) / c), int((x1 + 6144) / c) + 1; j0, j1 = int((z0 + 6144) / c), int((z1 + 6144) / c) + 1; X, Z = np.meshgrid(np.arange(i0, i1) * c - 6144, np.arange(j0, j1) * c - 6144); h = H[j0:j1, i0:i1] / 65535 * 1600 - 310; dy = champ(X.ravel(), Z.ravel(), h.ravel()).reshape(h.shape)
         if borne: d = proj(rid, X.ravel(), Z.ravel())[0].reshape(h.shape); dy = borne(X, Z, h + dy, d) - h
         H[j0:j1, i0:i1] = np.where(np.abs(dy) > .01, np.round((h + dy + 310) / 1600 * 65535), H[j0:j1, i0:i1]).astype(np.uint16); buf(n)[:] = H.tobytes()
-    T = buf('trees.bin'); A = np.frombuffer(T, np.uint8, len(T) - 4097 * 4, 4097 * 4).reshape(-1, 12).copy(); U = A.copy().view(np.uint16); x, y, z = U[:, 0] / 8 - 4096, U[:, 1] / 65535 * 1600 - 310, U[:, 2] / 8 - 4096; g = np.nonzero((x > x0) & (x < x1) & (z > z0) & (z < z1))[0]
-    if len(g): dy = champ(x[g], z[g], y[g]); U[g, 1] = np.round((y[g] + dy + 310) / 1600 * 65535).astype(np.uint16); T[4097 * 4:] = U.tobytes()
+    T = buf('trees.bin'); A = np.frombuffer(T, np.uint8, len(T) - 9217 * 4, 9217 * 4).reshape(-1, 12).copy(); U = A.copy().view(np.uint16); x, y, z = U[:, 0] * .1875 - 6144, U[:, 1] / 65535 * 1600 - 310, U[:, 2] * .1875 - 6144; g = np.nonzero((x > x0) & (x < x1) & (z > z0) & (z < z1))[0]
+    if len(g): dy = champ(x[g], z[g], y[g]); U[g, 1] = np.round((y[g] + dy + 310) / 1600 * 65535).astype(np.uint16); T[9217 * 4:] = U.tobytes()
     s, _ = absc(rid)
     for p, v in zip(IX[rid]['p'], f(s)): p[1] = round(p[1] + float(v), 2)
     print(' ', rid, 'sommets relevés', tot, 'plantes', len(g), 'max +%.2f m' % max(DY))

@@ -76,6 +76,7 @@ func lacet(k: int) -> float: var d := pt(k + 2) - pt(k - 1); return atan2(-d.x, 
 var gp: GrandPrix # ambiance de grand prix, seulement au circuit de Nacre
 var jeton := 0 # chaque lancement invalide les attentes du précédent
 func lancer(i: String, n := 1, vid := "", intro := true) -> void:
+	if jeu.inter.actif: jeu.inter.fermer()
 	jeton += 1; var j := jeton; etat = "prep"; id = i; niv = n; var c: Dictionary = C[i]; var cat: Array = CAT[c.cat]; veh_id = vid if vid != "" else String(cat[2]); pret = not Sauve.d.poss.has(veh_id); jeu.main_au_joueur(false); jeu.occupe = true; await jeu.hud.fondu(1.0, 0.25); if j != jeton: return
 	if avant.is_empty(): avant = {"tod": jeu.main.atmos.tod, "actif": Sauve.d.actif}
 	_nettoie(); T = trace(i); tours = int(c.tours); etat = "prep"; t = 0.0; resultat = {}; saute = false; envers = 0.0; jeu.trafic.suspendre(true); jeu.main.atmos.tod = c.h; jeu.main.meteo.imposer(c.m, 1e6); jeu.main.meteo.brusque(); jeu.itineraire(Vector3.INF); _decor(); _grille(); _gps(); jeu.main.cam.coupe = true; hud.debut()
@@ -285,7 +286,7 @@ func _decor() -> void:
 		_public(k0); if not T.b: _public(int(T.f))
 	elif g == "mer":
 		var B := Decor.new(); var o := Color(0.86, 0.20, 0.03, 1); var w := Color(0.92, 0.92, 0.90, 1); B.tournee([[0.0, -0.5, o], [1.25, -0.4, o], [1.35, 0.1, o], [1.15, 0.9, o], [1.15, 0.9, w], [0.95, 1.7, w], [0.95, 1.7, o], [0.62, 2.9, o], [0.30, 3.3, o], [0.0, 3.35, o]], 20); bouees = MultiMesh.new(); bouees.transform_format = MultiMesh.TRANSFORM_3D; bouees.mesh = B.maille(); for k: int in [0] + Array(d.por): for s: float in [-1.0, 1.0]: bq.append(centre(k) + cote(k) * s * 17.0)
-		bouees.instance_count = bq.size(); for i in bq.size(): bouees.set_instance_transform(i, Transform3D(Basis.IDENTITY, bq[i])); var mi := MultiMeshInstance3D.new(); mi.multimesh = bouees; mi.layers = 1 | (1 << 9); mi.custom_aabb = AABB(Vector3(-4500, -50, -4500), Vector3(9000, 200, 9000)); decor.add_child(mi)
+		bouees.instance_count = bq.size(); for i in bq.size(): bouees.set_instance_transform(i, Transform3D(Basis.IDENTITY, bq[i])); var mi := MultiMeshInstance3D.new(); mi.multimesh = bouees; mi.layers = 1 | (1 << 9); mi.custom_aabb = AABB(Vector3(-6700, -50, -6700), Vector3(13400, 200, 13400)); decor.add_child(mi)
 	else:
 		for i in 3:
 			var A := Decor.new(); A.anneau(17.0 if id == "ciel" else 10.5, 0.42, Color(1.0, 0.62, 0.18) if i == 0 else Color(0.30, 0.70, 1.0), 7.0 if i == 0 else 3.0); var n := A.noeud(false); n.layers = 1 | (1 << 9); decor.add_child(n); anneaux.append(n)
@@ -330,7 +331,7 @@ func _public(k0: int) -> void: ## spectateurs derrière les panneaux
 	for g: int in G: var cg: MultiMeshInstance3D = Cartes.neuf(G[g], k0 + g, 0.0, 420.0); decor.add_child(cg); poses.append(cg); public_n += (G[g] as Array).size()
 	_reposer(poses)
 func _init_fleches() -> void:
-	var q := PlaneMesh.new(); q.size = Vector2(1.7, 2.9); fleches = MultiMesh.new(); fleches.transform_format = MultiMesh.TRANSFORM_3D; fleches.use_custom_data = true; fleches.mesh = q; fleches.instance_count = 34; fleches.visible_instance_count = 0; var n := MultiMeshInstance3D.new(); n.multimesh = fleches; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.layers = 1 << 5; n.custom_aabb = AABB(Vector3(-4500, -200, -4500), Vector3(9000, 1500, 9000)); var m := ShaderMaterial.new(); m.shader = load("res://shaders/trajectoire.gdshader"); m.render_priority = 2; n.material_override = m; decor.add_child(n)
+	var q := PlaneMesh.new(); q.size = Vector2(1.7, 2.9); fleches = MultiMesh.new(); fleches.transform_format = MultiMesh.TRANSFORM_3D; fleches.use_custom_data = true; fleches.mesh = q; fleches.instance_count = 34; fleches.visible_instance_count = 0; var n := MultiMeshInstance3D.new(); n.multimesh = fleches; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.layers = 1 << 5; n.custom_aabb = AABB(Vector3(-6700, -200, -6700), Vector3(13400, 1500, 13400)); var m := ShaderMaterial.new(); m.shader = load("res://shaders/trajectoire.gdshader"); m.render_priority = 2; n.material_override = m; decor.add_child(n)
 func _fleches() -> void: ## trajectoire conseillée devant le joueur
 	if fleches == null: return
 	var on: bool = T.g == "route" and etat in ["feux", "course"] and Sauve.d.reglages.get("ligne", true) and niv < 3 and prof_j != null and id != "duel"; if not on: fleches.visible_instance_count = 0; return

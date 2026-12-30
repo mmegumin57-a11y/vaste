@@ -5,13 +5,16 @@ static func _modeles() -> Array[String]: ## personnes réalistes (tools/persos/g
 	var L: Array[String] = ["gf01", "gm12", "gf07", "gm01", "gf21", "gm08", "gf14", "gm04", "gf06", "gm03"]; if RenderingServer.get_current_rendering_method() != "gl_compatibility": L.append_array(["gf03", "gm17", "gf09", "gm06", "gf17", "gm14", "gf13", "gm22", "gf05", "gm16"])
 	return L
 const AN := {"marche": [24, 1.0], "course": [20, 1.0], "attente": [40, 2.0], "parle": [40, 2.0], "telephone": [40, 2.0], "acclame": [24, 1.0], "applaudit": [16, 1.0], "banc": [8, 1.0], "saut": [4, 1.0]}
+## Gestes des intérieurs, préparés à la première entrée dans une salle : images, tours, accélération (0.5 : deux fois plus vite)
+const AN2 := {"garde": [16, 1.0, 0.0], "croupier": [32, 2.0, 0.0], "mise": [32, 2.0, 0.0], "boit": [32, 1.0, 0.0], "photo": [16, 1.0, 0.0], "sert": [32, 1.0, 0.5], "chante": [24, 1.0, 0.0], "joie": [16, 1.0, 0.5], "danse": [16, 1.0, 0.5], "accoude": [32, 2.0, 0.0], "joue": [32, 2.0, 0.0], "misea": [32, 2.0, 0.0], "joiea": [16, 1.0, 0.5], "boitassis": [32, 1.0, 0.0]}
 static var ZONES: Array = [[100, 112.05, 436, 24, 16], [2590, 7.2, 2192, 22, 14], [812, 38.05, 1268, 26, 8], [955, 5.2, 3540, 12, 5], [2262, 98.5, 1206, 26, 9], [-2703, 104, -236, 16, 8], [760, 486, -2012, 22, 14], [2800, 677.4, -2822, 16, 6], [2450, 6.2, 2578, 9, 8], [2460, 7.0, 2320, 16, 9]]
-enum { MARCHE, ATTEND, SAUTE, COURT, TRAVERSE, FLANE, STATIQUE }
+enum { MARCHE, ATTEND, SAUTE, COURT, TRAVERSE, FLANE, STATIQUE, RONDE, PROMENE }
 class Gens:
 	var re: Humains.Etat = null; var sy := 0.0; var duo: Gens = null; var sd := 0.0; var tv := 0.0 # réaction en cours (humains.gd) ; sol sous les pieds ; la personne qu'il accompagne ; pas de côté
 	var an_ := ""; var q0 := Color(0, 1, 0, 0); var q1 := Color(0, 1, 0, 0); var fo := 0.0 # geste d'avant, fondu avec le nouveau
 	var m := 0; var s := 0.0; var p := Vector3.ZERO; var cap := 0.0; var v := 1.35; var ph := 0.0; var et := 0; var a := -1; var b := -1; var o := Vector3.ZERO; var t := 0.0; var an := "marche"; var f := Vector3.ZERO; var h := 0.0; var cle := Vector2i.MAX; var z := -1; var lien: Array = []; var vis := 0.0
 	var acte: Rue.Acte = null; var te := 0.0; var vv := 0.0; var dev := 0.0; var cote := 1.0; var tm := 0.0; var blo := 0.0; var ver := false; var lum := 1.0; var tl := 0.0; var rep := Vector3.ZERO # occupation (rue.gd) ; prochaine envie ; vitesse réelle ; détour autour d'un obstacle ; temps bloqué ; place vérifiée ; au soleil ; écart entre voisins
+	var ch: Faune.Bete = null; var pl := 0.0 # promeneur : son chien, son écart au milieu du chemin
 var mats: Array[ShaderMaterial] = [] # pour leur dire où sont les phares du joueur
 var jeu: Node
 var hum: Humains
@@ -32,22 +35,21 @@ func _ready() -> void:
 	if ZONES.size() < 11: ZONES.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/gens.json"))) # décors de campagne (tools/world/poser_decors.py)
 	var k := 0; for a: String in AN: rg[a] = [k, AN[a][0]]; k += AN[a][0]
 	for a: String in Humains.GESTES: rg[a] = [k, Humains.GESTES[a][0]]; k += Humains.GESTES[a][0]
-	var cuit := {}
+	var cuit := {}; var base := AN.duplicate(); base.merge(Humains.GESTES)
 	for i in MOD.size():
-		var sq := MOD[i][1]; if not cuit.has(sq): cuit[sq] = _cuire(MOD[i], k)
+		var sq := MOD[i][1]; if not cuit.has(sq): cuit[sq] = _cuire(MOD[i], k, base)
 		var tx: ImageTexture = cuit[sq]; var M: Array = [] # toutes les femmes ont le même squelette, tous les hommes aussi
 		for l in (3 if World.hq else 2):
-			var q: Dictionary = Perso.lire("%s_%d" % [MOD[i], (1 if l == 0 else 2) if World.hq else 2 + l]).surf[0]; var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.use_colors = true; m.mesh = Perso.maille(q, false); m.instance_count = 60; m.visible_instance_count = 0; m.custom_aabb = AABB(Vector3(-4500, -200, -4500), Vector3(9000, 1500, 9000)); var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.layers = 1 | (1 << 9)
+			var q: Dictionary = Perso.lire("%s_%d" % [MOD[i], (1 if l == 0 else 2) if World.hq else 2 + l]).surf[0]; var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.use_colors = true; m.mesh = Perso.maille(q, false); m.instance_count = 170 if World.hq else 90; m.visible_instance_count = 0; m.custom_aabb = AABB(Vector3(-6600, -300, -6600), Vector3(13200, 4600, 13200)); var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.layers = 1 | (1 << 9)
 			var s := ShaderMaterial.new(); s.shader = load("res://shaders/foule.gdshader"); mats.append(s); s.set_shader_parameter("poses", tx); Perso.habiller(s, MOD[i], 0.9 if World.hq and l == 0 else 0.0)
 			mi.material_override = s; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if l == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visible = false; add_child(mi); M.append(m); m.set_meta("n", mi)
 		mm.append(M)
-	ombres = MultiMesh.new(); ombres.transform_format = MultiMesh.TRANSFORM_3D; ombres.use_custom_data = true; ombres.use_colors = true; var pl := PlaneMesh.new(); pl.size = Vector2.ONE; var so := ShaderMaterial.new(); so.shader = load("res://shaders/ombre_gens.gdshader"); so.render_priority = -2; pl.material = so; ombres.mesh = pl; ombres.instance_count = 160; ombres.visible_instance_count = 0; ombres.custom_aabb = AABB(Vector3(-4500, -200, -4500), Vector3(9000, 1500, 9000))
-	var mo := MultiMeshInstance3D.new(); mo.multimesh = ombres; mo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mo); _graphe()
+	ombres = MultiMesh.new(); ombres.transform_format = MultiMesh.TRANSFORM_3D; ombres.use_custom_data = true; ombres.use_colors = true; var pl := PlaneMesh.new(); pl.size = Vector2.ONE; var so := ShaderMaterial.new(); so.shader = load("res://shaders/ombre_gens.gdshader"); so.render_priority = -2; pl.material = so; ombres.mesh = pl; ombres.instance_count = 160; ombres.visible_instance_count = 0; ombres.custom_aabb = AABB(Vector3(-6600, -300, -6600), Vector3(13200, 4600, 13200))
+	var mo := MultiMeshInstance3D.new(); mo.multimesh = ombres; mo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mo); _graphe(); _chemins()
 func hanche(g: Gens) -> float: return hY.get(MOD[g.m][1], 0.92) * taille(g)
 static func taille(g: Gens) -> float: return 0.94 + 0.11 * fposmod(g.s * 17.3, 1.0)
-func _cuire(n: String, h: int) -> ImageTexture: ## poses de toutes les animations dans une texture
+func _cuire(n: String, h: int, T_: Dictionary) -> ImageTexture: ## poses de toutes les animations dans une texture
 	var d := Perso.lire(n + "_2"); var J: PackedVector3Array = d.J; hY[n[1]] = J[Pose.CG].y; var par: PackedInt32Array = d.par; var nb := J.size(); var D := PackedFloat32Array(); D.resize(nb * 3 * 4 * h); var o := 0
-	var T_ := AN.duplicate(); T_.merge(Humains.GESTES)
 	for a: String in T_:
 		var N: int = T_[a][0]; var P: float = T_[a][1] * TAU
 		for i in N:
@@ -125,6 +127,43 @@ func _figurants(p: Vector3) -> void: ## groupes immobiles, toujours aux mêmes e
 			var an := rd.randf() * TAU; var r: float = sqrt(rd.randf()) * z[3] * 1.25; var q := _sol(c + Vector3(cos(an) * r, 0, sin(an) * r)); n -= 1; if q == Vector3.INF: continue
 			if rd.randf() < 0.45: var h := _neuf(q); h.et = FLANE; h.z = i; h.cle = k; h.f = q; h.t = 0.0
 			else: n -= _groupe(q, Vector3(cos(an + 1.0), 0, sin(an + 1.0)), rd, k, i) - 1
+# --- promeneurs de campagne : ils suivent les chemins et le bord des petites routes, seuls, à deux, en courant, parfois avec un chien
+const PRO := Vector2i(99999, 0)
+var che := {} # case de 64 m → [[tracé, point]]
+var pmax := 7
+func _chemins() -> void:
+	if not World.hq: pmax = 3
+	for r: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/roads.json")):
+		if r.has("dc") or r.has("br") or r.has("rond") or float(r.w) > 9.6 or r.id in ["circuit", "record", "val_tunnel"]: continue
+		var P := PackedVector3Array(); var libre := PackedByteArray(); for q: Array in r.p: P.append(Vector3(q[0], q[1], q[2])); libre.append(1 if q.size() < 4 or str(q[3]) in ["", "0", "<null>"] else 0)
+		var e: float = 0.45 if r.has("sent") else float(r.w) * 0.5 + (-0.5 if r.t == "dirt" else 0.55); var t := [P, libre, e]
+		for i in P.size() - 1: 
+			if not libre[i]: continue
+			var k := Vector2i(floori(P[i].x / 64.0), floori(P[i].z / 64.0)); if not che.has(k): che[k] = []
+			(che[k] as Array).append([t, i])
+func _promeneurs(p: Vector3, partout: bool) -> void:
+	pose_vue[PRO] = true; var n := 0; for g in gens: if g.cle == PRO: n += 1
+	var but := roundi(pmax * _taux() * (0.35 if World.biome(p.x, p.z) == 1 else 1.0)); for essai in (30 if partout else 4):
+		if n >= but: return
+		var an := rng.randf() * TAU; var r := rng.randf_range(14.0 if partout else 55.0, rayon); var K: Array = che.get(Vector2i(floori((p.x + cos(an) * r) / 64.0), floori((p.z + sin(an) * r) / 64.0)), []); if K.is_empty(): continue
+		var c: Array = K[rng.randi() % K.size()]; var P: PackedVector3Array = c[0][0]; var q := P[c[1]]; var d := q.distance_to(p); if d > rayon or d < 12.0 or (not partout and (d < 45.0 or (d < 100.0 and jeu.cam.is_position_in_frustum(q)))): continue
+		var x := rng.randf(); var sens := 1 if rng.randf() < 0.5 else -1; var cote := 1.0 if rng.randf() < 0.5 else -1.0; var v := rng.randf_range(1.1, 1.5); var court := x > 0.80
+		for i in (2 if x < 0.42 else 1):
+			var file: bool = float(c[0][2]) > 3.2; var pl := cote * (float(c[0][2]) - (0.75 if i == 1 and not file else 0.0)); var de := (P[clampi(int(c[1]) + sens, 0, P.size() - 1)] - q).normalized() * (-1.15 if i == 1 and file else 0.0); var s := _sol(q + de + _travers(P, c[1]) * pl); if s == Vector3.INF or s.y < World.water_y(s.x, s.z) + 0.1: break
+			var g := _neuf(s); g.cle = PRO; g.et = PROMENE; g.lien = c[0]; g.a = c[1]; g.b = sens; g.pl = pl; g.v = (2.9 if court else v); g.an = "course" if court else "marche"; g.o = Vector3.ZERO; n += 1; var w := P[clampi(g.a + sens, 0, P.size() - 1)] - q; g.cap = atan2(-w.x, -w.z)
+			if i == 0 and x > 0.30 and rng.randf() < 0.45 and jeu.faune: g.ch = Faune.chiot(s, rng.randf())
+func _travers(P: PackedVector3Array, i: int) -> Vector3: var d := P[mini(i + 1, P.size() - 1)] - P[maxi(i - 1, 0)]; d.y = 0.0; return d.normalized().cross(Vector3.UP)
+func _suit(g: Gens, dt: float) -> void:
+	var P: PackedVector3Array = g.lien[0]; var j := g.a + g.b
+	if j < 0 or j >= P.size() or not g.lien[1][clampi(j, 0, P.size() - 1)]: g.b = -g.b; return # au bout du chemin ou devant un pont : demi-tour
+	var w := P[j] + _travers(P, j) * g.pl - g.p; w.y = 0.0; if w.length() < 1.2: g.a = j; return
+	if w.dot(P[j] - P[g.a]) < 0.0 and w.length() < 6.0: g.a = j; return
+	g.cap = lerp_angle(g.cap, atan2(-w.x, -w.z), 1.0 - exp(-dt * 3.0)); g.an = "course" if g.v > 2.4 else "marche"; g.p += Vector3(-sin(g.cap), 0, -cos(g.cap)) * g.v * dt; g.ph = fposmod(g.ph + g.v * dt / (1.45 if g.v < 2.4 else 2.7), 1.0); g.vis -= dt
+	if g.vis < 0.0: g.vis = 0.12; var s := _sol(g.p); g.f.y = s.y if s != Vector3.INF and absf(s.y - g.p.y) < 1.2 else g.p.y
+	g.p.y = lerpf(g.p.y, g.f.y, 1.0 - exp(-dt * 12.0))
+func _laisses() -> void:
+	if jeu.faune == null: return
+	var T: Array = jeu.faune.laisse; T.clear(); for g in gens: if g.ch: T.append([g.ch, g.p, g.cap, g.v if g.et == PROMENE else 0.0])
 func _pret(c: Vector3) -> bool: return jeu.pos().distance_to(c) < 170.0 and _sol(c) != Vector3.INF
 func _sol(q: Vector3) -> Vector3:
 	var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q + Vector3.UP * 2.6, q + Vector3.DOWN * 5.0, 1)); return r.position if not r.is_empty() and r.normal.y > 0.8 else Vector3.INF
@@ -144,7 +183,46 @@ func _coin_proche(p: Vector3) -> int:
 	var b := -1; var bd := 1e9; var g := Vector2i(floori(p.x / 64.0), floori(p.z / 64.0))
 	for j in 9: for l: Array in cel.get(g + Vector2i(j % 3 - 1, floori(j / 3.0) - 1), []): for i: int in l: var d := C[i].distance_squared_to(p); if d < bd: bd = d; b = i
 	return b
+# --- salles (interieur.gd) ---
+var dedans := false; var plein := false; var gardes: Array[Gens] = []; var tables: Array = []
+func salle(G: Array, F: Array, o: Vector3) -> void: ## remplace les passants de la rue par les habitués d'une salle ; listes vides : retour à la rue
+	gens.clear(); pose_vue.clear(); der = Vector3.INF; dedans = not (G.is_empty() and F.is_empty()); jeu.traversent.clear()
+	if not dedans: return
+	if not plein:
+		plein = true; var k := 0; var T := AN.duplicate(); T.merge(Humains.GESTES); for a: String in T: k += T[a][0]
+		for a: String in AN2: T[a] = AN2[a]; rg[a] = [k, AN2[a][0] + AN2[a][2]]; k += AN2[a][0]
+		var cuit := {}; for i in MOD.size():
+			var sq := MOD[i][1]; if not cuit.has(sq): cuit[sq] = _cuire(MOD[i], k, T)
+			var tx: ImageTexture = cuit[sq]; for m: MultiMesh in mm[i]: ((m.get_meta("n") as GeometryInstance3D).material_override as ShaderMaterial).set_shader_parameter("poses", tx)
+	var rd := RandomNumberGenerator.new(); rd.seed = 7 + G.size()
+	for i in G.size():
+		if not World.hq and i % 3 == 2 and int(G[i][5]) == 0: continue # un peu moins de monde sur téléphone
+		var q: Array = G[i]; var g := _neuf(o + Vector3(q[0], q[1], q[2])); g.cap = q[3]; g.an = q[4]; g.et = STATIQUE; g.cle = Vector2i.ZERO; g.m = rd.randi() % MOD.size(); g.s = float(q[5]) + rd.randf() * 0.96; g.ph = rd.randf()
+	for i in F.size():
+		for j in (3 if World.hq else 1):
+			var C2: Array = F[i]; var l := []; for q: Array in C2: l.append(o + Vector3(q[0], 0, q[1]))
+			var k := rd.randi() % l.size(); var g := _neuf((l[k] as Vector3).lerp(l[(k + 1) % l.size()], rd.randf())); g.et = RONDE; g.lien = l; g.a = (k + 1) % l.size(); g.b = 1; g.o = Vector3(rd.randf_range(-0.7, 0.7), 0, rd.randf_range(-0.7, 0.7)); g.s = (3.0 if j == 2 else (4.0 if rd.randf() < 0.55 else 0.0)) + rd.randf() * 0.96; g.v = rd.randf_range(0.85, 1.25); g.t = 0.0
+func proches(p: Vector3, n: int) -> Array: ## les pieds des n personnes debout les plus proches (ombres au sol)
+	var B := []; for g in gens: var d := g.p.distance_squared_to(p); if d < 200.0: B.append([d, g.p])
+	B.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0]); return B.slice(0, n).map(func(x: Array) -> Vector3: return x[1])
+func _ronde(g: Gens, dt: float) -> void: ## tour de la salle, avec des arrêts, en contournant le joueur
+	if g.t > 0.0: g.t -= dt; g.an = "attente"; g.ph = fposmod(g.ph + dt / 8.0, 1.0); return
+	var w: Vector3 = g.lien[g.a] + g.o - g.p; w.y = 0.0; if w.length() < 0.5: g.a = (g.a + 1) % g.lien.size(); g.t = rng.randf_range(1.5, 6.0) if rng.randf() < 0.35 else 0.0; return
+	var j: Vector3 = g.p - jeu.joueur.global_position; j.y = 0.0; var d := j.length(); if d < 1.3: w = w.normalized() + j / maxf(d, 0.1) * (1.6 - d) * 1.4 + Vector3(j.z, 0, -j.x) / maxf(d, 0.1) * 0.7
+	g.cap = lerp_angle(g.cap, atan2(-w.x, -w.z), 1.0 - exp(-dt * 4.0)); g.an = "marche"; g.p += Vector3(-sin(g.cap), 0, -cos(g.cap)) * g.v * dt; g.ph = fposmod(g.ph + g.v * dt / 1.45, 1.0)
+func _dessine_salle() -> void: ## les habitués d'une salle, sans ce qui est hors champ
+	var cp: Vector3 = jeu.cam.global_position; var av: Vector3 = -jeu.cam.global_basis.z; var nb: Array = []; var mx := 170 if World.hq else 70; var loin := 110.0 if World.hq else 42.0; var pres := 12.0 if World.hq else 7.0; for k in MOD.size(): nb.append([0, 0, 0])
+	for g in gens:
+		var d := g.p.distance_to(cp); if d < 0.55 or d > loin or d > 4.0 and av.dot(g.p + Vector3.UP - cp) < d * 0.35: continue
+		var l := 0 if d < pres else 1; var N: Array = nb[g.m]; if N[l] >= mx: continue
+		var m: MultiMesh = mm[g.m][l]; var a: Array = rg[g.an]; m.set_instance_transform(N[l], Transform3D(Basis(Vector3.UP, g.cap).scaled(Vector3.ONE * taille(g)), g.p + Vector3.UP * g.h)); m.set_instance_custom_data(N[l], Color(a[0], -a[1] if g.et == STATIQUE else a[1], g.ph, g.s)); m.set_instance_color(N[l], Color(0, 1, 0, 0)); N[l] += 1
+	ombres.visible_instance_count = 0
+	for k in MOD.size():
+		for l: int in mm[k].size(): mm[k][l].visible_instance_count = nb[k][l]; (mm[k][l].get_meta("n") as Node3D).visible = nb[k][l] > 0
 func maj(dt: float) -> void:
+	if dedans:
+		dt = minf(dt, 0.1); for g in gens: if g.et == RONDE: _ronde(g, dt)
+		_dessine_salle(); return
 	var p: Vector3 = jeu.pos(); dt = minf(dt, 0.1); var tp := der == Vector3.INF or der.distance_to(p) > 150.0; der = p; tn -= dt; var i := 0; var nm := 0; hum.maj(dt)
 	if tp: gens.clear(); pose_vue.clear(); rue.maj(0.0, p, true); for k in 260: _naitre(p, true); if gens.size() >= n_max * _taux(): break
 	if tn < 0.0 or tp:
@@ -154,7 +232,7 @@ func maj(dt: float) -> void:
 			elif g.cle == Vector2i.MAX: nm += 1
 			i -= 1
 		if nm < n_max * _taux(): for k in 6: _naitre(p, false)
-		_figurants(p)
+		_figurants(p); _promeneurs(p, tp)
 	if not tp: rue.maj(dt, p, false)
 	var D: Array = []; if jeu.veh: var v: Vehicule = jeu.veh; D.append([v.global_position, v.linear_velocity, v.global_basis, v.d.l * 0.5, v.d.la * 0.5, false])
 	if jeu.trafic: for a: Trafic.Auto in jeu.trafic.pres_: if a.veh and (a.phys or a.v > 3.0): D.append([a.pos, a.veh.linear_velocity if a.phys else a.dir * a.v, a.X.basis, a.L * 0.5, a.veh.d.la * 0.5, not a.phys])
@@ -163,7 +241,7 @@ func maj(dt: float) -> void:
 		tg = 0.1; gr.clear()
 		for g in gens: var k := Vector2i(floori(g.p.x / 4.0), floori(g.p.z / 4.0)); if not gr.has(k): gr[k] = []
 		for g in gens: gr[Vector2i(floori(g.p.x / 4.0), floori(g.p.z / 4.0))].append(g)
-	_corps(dt)
+	_corps(dt); _laisses()
 	var nv := 14; var no := 0; var sd: Vector3 = jeu.main.atmos.sd; var lo := clampf(1.7 * Vector2(sd.x, sd.z).length() / maxf(sd.y, 0.05), 0.15, 5.0); var fs: float = 0.55 * smoothstep(0.03, 0.16, sd.y) * (1.0 - jeu.main.atmos.rain) * (1.0 - jeu.main.atmos.nightf); var bo := Basis(Vector3.UP, atan2(sd.x, sd.z)); var es := get_world_3d().direct_space_state
 	pair = (pair + 1) % 3; var rg_ := 0
 	for g in gens:
@@ -233,7 +311,7 @@ func _suit_duo(g: Gens, dt: float) -> bool: ## marche à côté de l'autre
 	if h.et == ATTEND or w.length() < 0.06: g.an = h.an; g.cap = lerp_angle(g.cap, h.cap, 1.0 - exp(-dt * 4.0)); g.ph = fposmod(g.ph + (h.v * dt / 1.45 if h.et != ATTEND else 0.0), 1.0); return true
 	var v := minf(w.length() / 0.35, 3.0 if h.an == "course" else 1.9); var cm := atan2(-w.x, -w.z); if _passe(g.p, cm, 0.3) < 0.9: g.dev = 1.0; g.tm = 0.6; cm = voie_(g.p, cm); w = Vector3(-sin(cm), 0, -cos(cm)) * w.length()
 	g.cap = lerp_angle(g.cap, lerp_angle(h.cap, atan2(-w.x, -w.z), clampf(w.length() * 0.6, 0.0, 0.7)), 1.0 - exp(-dt * 6.0)); g.p += w.normalized() * minf(v * dt, w.length()); g.p.y = h.p.y; g.an = h.an; g.ph = fposmod(g.ph + v * dt / (1.45 if g.an == "marche" else 2.7), 1.0); return true
-func dedans(q: Vector3) -> bool: ## quelqu'un debout ici toucherait-il un mur ou un meuble ?
+func occupe_mur(q: Vector3) -> bool: ## quelqu'un debout ici toucherait-il un mur ou un meuble ?
 	forme.shape = corps; forme.transform.origin = q + Vector3.UP * 0.98; forme.collision_mask = 1; return not get_world_3d().direct_space_state.intersect_shape(forme, 1).is_empty()
 func perche(q: Vector3) -> bool: ## debout sur une table, un banc, une caisse ? le sol tombe tout autour
 	var n := 0; for i in 6: var s := _sol(q + Vector3(cos(i * PI / 3.0), 0, sin(i * PI / 3.0)) * (0.7 if i % 2 else 1.3)); if s != Vector3.INF and s.y < q.y - 0.25: n += 1
@@ -243,9 +321,9 @@ static var boule: CapsuleShape3D = _capsule(0.22, 1.1)
 static func _capsule(r: float, h: float) -> CapsuleShape3D: var c := CapsuleShape3D.new(); c.radius = r; c.height = h; return c
 var forme := PhysicsShapeQueryParameters3D.new()
 func _verifie(g: Gens) -> void: ## placé avant que le décor soit là : on le sort des murs et des meubles
-	g.ver = true; if g.et == REAGIT_ or not (dedans(g.p) or perche(g.p)): return
+	g.ver = true; if g.et == REAGIT_ or not (occupe_mur(g.p) or perche(g.p)): return
 	for i in range(1, 15):
-		var q := g.p + Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * (0.5 + i * 0.17); var s := _sol(q); if s == Vector3.INF or absf(s.y - g.p.y) > (1.1 if g.z >= 0 else 0.4) or dedans(s) or perche(s): continue
+		var q := g.p + Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * (0.5 + i * 0.17); var s := _sol(q); if s == Vector3.INF or absf(s.y - g.p.y) > (1.1 if g.z >= 0 else 0.4) or occupe_mur(s) or perche(s): continue
 		g.p.x = q.x; g.p.z = q.z; if g.z >= 0: g.p.y = s.y
 		if g.et == FLANE: g.f = g.p
 		return
@@ -265,7 +343,7 @@ func voie(g: Gens, c: float, l: float, dt: float) -> float: ## cap à suivre pou
 		for s: float in [g.cote, -g.cote]:
 			var v := _passe(g.p, c + a * s, 1.25); if v > 0.96: g.dev = a * s; g.cote = s; g.blo += g.tm * (0.25 if a < 1.2 else 1.0); return c + g.dev
 			if v > bv: bv = v; best = a * s
-	g.dev = best; g.blo += g.tm * 2.0; if dedans(g.p): g.ver = false # coincé dans quelque chose
+	g.dev = best; g.blo += g.tm * 2.0; if occupe_mur(g.p): g.ver = false # coincé dans quelque chose
 	return c + g.dev
 func frein(g: Gens) -> float: return 1.0 if g.dev == 0.0 or _passe(g.p, g.cap, 0.30) > 0.9 else 0.0 ## pendant un détour : il finit de tourner avant d'avancer
 var gr := {}; var tg := 0.0 # voisinage : carré de 4 m → passants, refait dix fois par seconde
@@ -309,11 +387,13 @@ func _pas(g: Gens, dt: float) -> void:
 		COURT:
 			g.t -= dt; g.cap = lerp_angle(g.cap, atan2(-g.f.x, -g.f.z), 1.0 - exp(-dt * 8.0)); g.an = "course"; g.ph = fposmod(g.ph + 4.2 * dt / 2.7, 1.0); var q := g.p + Vector3(-sin(g.cap), 0, -cos(g.cap)) * 4.2 * dt
 			g.vis -= dt; if g.vis < 0.0: g.vis = 0.2; if not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(g.p + Vector3.UP, g.p + Vector3.UP + g.f * 1.6, 1)).is_empty(): g.f = g.f.rotated(Vector3.UP, 1.2)
-			g.p = q; if g.z >= 0: var s := _sol(g.p); if s != Vector3.INF: g.p.y = s.y
+			g.p = q; if g.z >= 0 or g.cle == PRO: var s := _sol(g.p); if s != Vector3.INF: g.p.y = s.y
 			if g.t < 0.0:
+				if g.cle == PRO: g.et = PROMENE; g.vis = 0.0; return
 				if g.z >= 0: g.et = FLANE; g.f = g.p; g.t = 0.0
 				else: var c := _coin_proche(g.p); if c >= 0: g.a = c; g.b = c; g.et = MARCHE; g.cle = Vector2i.MAX
 				if g.z < 0 and g.et != MARCHE: g.p.y = -900.0
+		PROMENE: _suit(g, dt)
 		FLANE: # se promène dans une zone, avec des pauses
 			var w := g.f - g.p; w.y = 0.0; if w.length() < 0.5:
 				g.t -= dt; g.vv = 0.0; g.an = "attente"; g.ph = fposmod(g.ph + dt / 8.0, 1.0)

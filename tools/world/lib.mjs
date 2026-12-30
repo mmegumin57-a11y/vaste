@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import os from 'node:os';
 
-export const WORLD = 8192, HALF = 4096;
+export const WORLD = 12288, HALF = 6144;
 
 // ---------- maths
 export const clamp = (x, a, b) => x < a ? a : x > b ? b : x;

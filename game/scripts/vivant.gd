@@ -16,6 +16,9 @@ var soleil: MeshInstance3D
 var lave: OmniLight3D
 var v3: Node3D
 var ab: Node3D
+var val: Node3D
+var terres: Node3D
+var stade: Node3D
 
 func _v(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 func _part(n: String, pos: Vector3, vis := 0.0) -> MeshInstance3D:
@@ -38,7 +41,7 @@ func setup(b: Bati) -> void:
 	dir = _part("dirigeable", Vector3(430, 400, 2350)); dir.scale = Vector3.ONE * 1.15
 	for i in 3: avions.append(_part("avion", Vector3(0, 900, 0)))
 	var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/soleil.gdshader"); sm.set_shader_parameter("leaf_a", Donnees.tex("res://assets/textures/soleil_a.png")); sm.set_shader_parameter("bark_a", Donnees.tex("res://assets/textures/bark_a.png")); sm.set_shader_parameter("bark_n", Donnees.tex("res://assets/textures/bark_n.png")); soleil = MeshInstance3D.new(); soleil.mesh = Vmsh.load_mesh("soleil"); soleil.material_override = sm; soleil.position = _v(J.soleil); soleil.extra_cull_margin = 20.0; add_child(soleil)
-	v3 = preload("res://scripts/vivant_v3.gd").new(); add_child(v3); v3.setup(b, J); ab = preload("res://scripts/abysse.gd").new(); add_child(ab)
+	v3 = preload("res://scripts/vivant_v3.gd").new(); add_child(v3); v3.setup(b, J); ab = preload("res://scripts/abysse.gd").new(); add_child(ab); val = preload("res://scripts/val.gd").new(); add_child(val); terres = preload("res://scripts/terres.gd").new(); add_child(terres); stade = preload("res://scripts/stade.gd").new(); add_child(stade)
 	_tribune(); _phare(); _volcan(); _faune(); _feuilles()
 func _tribune() -> void: ## spectateurs du circuit, par travées de 22 m
 	var A: Array = J.get("tribune", []); var g := {}; var rd := RandomNumberGenerator.new(); rd.seed = 9
@@ -50,11 +53,13 @@ func _phare() -> void:
 	beam = Node3D.new(); beam.position = _v(J.phare); add_child(beam); var m := ShaderMaterial.new(); m.shader = load("res://shaders/faisceau.gdshader")
 	for s in 2:
 		var c := CylinderMesh.new(); c.top_radius = 26.0; c.bottom_radius = 0.6; c.height = 520.0; c.radial_segments = 24; c.rings = 1; c.cap_top = false; c.cap_bottom = false; var st := SurfaceTool.new(); st.create_from(c, 0); var mi := MeshInstance3D.new(); mi.mesh = c; mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.transform = Transform3D(Basis(Vector3.BACK, PI * 0.5 if s == 0 else -PI * 0.5), Vector3(-260 if s == 0 else 260, 0, 0)); beam.add_child(mi)
+var vap: Array = [] # téléphone : matières des fumées, sans éclairage, donc assombries la nuit
 func _fumee(p: Vector3, col: Color, sz: float, h: float, n: int, life: float) -> GPUParticles3D:
 	var g := GPUParticles3D.new(); g.amount = n if World.hq else n / 2; g.lifetime = life; g.preprocess = life; g.position = p; g.visibility_aabb = AABB(Vector3(-h, -20, -h), Vector3(h * 2.0, h * 1.6, h * 2.0)); g.fixed_fps = 20
 	var pm := ParticleProcessMaterial.new(); pm.direction = Vector3(0.25, 1, 0.1); pm.spread = 14.0; pm.gravity = Vector3(1.2, 0.0, 0.5); pm.initial_velocity_min = h / life * 0.8; pm.initial_velocity_max = h / life * 1.25; pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE; pm.emission_sphere_radius = sz * 0.6; pm.scale_min = 0.7; pm.scale_max = 1.3; pm.angle_min = -180; pm.angle_max = 180; pm.angular_velocity_min = -5; pm.angular_velocity_max = 5
 	var cv := Curve.new(); cv.add_point(Vector2(0, 0.35)); cv.add_point(Vector2(1, 1)); var ct := CurveTexture.new(); ct.curve = cv; pm.scale_curve = ct; var gr := Gradient.new(); gr.set_color(0, Color(col, 0.0)); gr.set_color(1, Color(col, 0.0)); gr.add_point(0.12, Color(col, col.a)); gr.add_point(0.6, Color(col, col.a * 0.55)); var gt := GradientTexture1D.new(); gt.gradient = gr; pm.color_ramp = gt; g.process_material = pm
-	var q := QuadMesh.new(); q.size = Vector2.ONE * sz * 3.2; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX if World.hq else BaseMaterial3D.SHADING_MODE_UNSHADED; m.vertex_color_use_as_albedo = true; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; m.albedo_texture = _bouffee(); m.disable_receive_shadows = true; q.material = m; g.draw_pass_1 = q; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g); return g
+	var q := QuadMesh.new(); q.size = Vector2.ONE * sz * 3.2; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX if World.hq else BaseMaterial3D.SHADING_MODE_UNSHADED; m.vertex_color_use_as_albedo = true; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; m.albedo_texture = _bouffee(); m.disable_receive_shadows = true; q.material = m; g.draw_pass_1 = q; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g); if not World.hq: vap.append([m])
+	return g
 static var _bf: ImageTexture
 static func _bouffee() -> ImageTexture:
 	if _bf: return _bf
@@ -85,7 +90,7 @@ func _faune() -> void:
 		var sx: Array = [J.epave, J.cite, [2874, 0, 3228]][i % 3]; var pres := i < 45; var x := r.randf_range(2380, 3380) if not pres else float(sx[0]) + r.randf_range(-70, 70); var z := r.randf_range(2620, 3450) if not pres else float(sx[2]) + r.randf_range(-70, 70); var h := World.height(x, z)
 		if h > -3.0 or h < -16.0: continue
 		var gros := i % 13 == 5; _groupe(fm, mf, [Vector3(x, lerpf(h + 0.9, -1.4, r.randf()), z), 3 if gros else (44 if i % 4 == 0 else 22), r.randf_range(9.0, 15.0) if gros else r.randf_range(2.0, 6.5), 0.12 if gros else r.randf_range(0.22, 0.5), r.randf_range(2.0, 3.1) if gros else r.randf_range(0.22, 0.75), Color(0.13, 0.17, 0.20) if gros else fc[i % 5]], r, 95.0)
-	ab.setup(J, self, fm, mf)
+	ab.setup(J, self, fm, mf); val.setup(J, self, fm, mf); terres.setup(J, self); stade.setup(J)
 func _groupe(mesh: Mesh, m: Material, b: Array, r: RandomNumberGenerator, vis := 1300.0) -> void:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.use_colors = true; mm.mesh = mesh; mm.instance_count = b[1]; var sg := 1.0 if r.randf() < 0.5 else -1.0
 	for i: int in b[1]: mm.set_instance_transform(i, Transform3D(Basis(), Vector3(r.randf_range(-1, 1), r.randf_range(-1, 1), r.randf_range(-1, 1)) * Vector3(b[2] * 0.35, b[2] * 0.22, b[2] * 0.35))); mm.set_instance_custom_data(i, Color(b[2] * r.randf_range(0.55, 1.2), r.randf(), b[3] * r.randf_range(0.8, 1.2) * sg, b[4] * r.randf_range(0.8, 1.2))); mm.set_instance_color(i, b[5])
@@ -98,8 +103,9 @@ func _feuilles() -> void: # pluie de feuilles d'or autour de l'arbre
 func _sur(d: float) -> Vector3: # point du câble à la fraction d
 	var f := clampf(d, 0.0, 0.9999) * (tp.size() - 1); var i := int(f); return tp[i].lerp(tp[i + 1], f - i)
 func update(t: float, night: float) -> void:
+	for v: Array in vap: var k := lerpf(1.0, 0.09, night); (v[0] as StandardMaterial3D).albedo_color = Color(k, k, k * 1.08)
 	var cam := get_viewport().get_camera_3d()
-	if cam: v3.update(t, cam.global_position); ab.update(cam.global_position)
+	if cam: v3.update(t, cam.global_position); ab.update(cam.global_position); val.update(t, cam.global_position); terres.update(t, cam.global_position)
 	for r: Array in rot: r[0].basis = r[1] * Basis(r[2], fmod(t * r[3], TAU))
 	var a := t * 0.045; roue.basis = Basis(Vector3.RIGHT, a)
 	for i in nac.size(): var q := a + i * TAU / 20.0; nac[i].position = hub + Vector3(0, cos(q) * 35.0, sin(q) * 35.0)

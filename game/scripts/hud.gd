@@ -153,6 +153,10 @@ func maj(dt: float) -> void:
 		jauge.visible = Entretien.roule(v) and not t_course and (v.ess < 0.25 or jeu.ent.tache == "plein")
 		if jauge.visible: (jauge.get_child(1) as Label).text = "%d %%" % int(ceilf(v.ess * 100.0)); jauge.modulate = Color.WHITE if v.ess >= Entretien.RESERVE else Color(1.0, 0.62, 0.30)
 		nitro.visible = v.a_nitro; nj.anchor_right = v.nitro; nj.modulate = Color(1.6, 1.3, 0.8) if v.pousse else Color.WHITE
+	var da: bool = jeu.inter.actif; if bas_g.visible == da and not t_sobre: bas_g.visible = not da # pas de carte dans une salle
+	if da:
+		if fmod(t, 0.3) < dt: heure.text = "%02d:%02d" % [int(jeu.main.atmos.tod), int(fmod(jeu.main.atmos.tod, 1.0) * 60.0)]; argent.text = UI.nombre(Sauve.d.credits); ecl.text = UI.nombre(Sauve.d.eclats)
+		return
 	var p: Vector3 = jeu.pos(); var s: float = v.linear_velocity.length() if v else 0.0; var vol := v != null and (v.en_vol or v.genre in ["avion", "helico", "jetpack", "soucoupe"]); mini.ech = lerpf(mini.ech, (300.0 if v else 210.0) + minf(s, 90.0) * (11.5 if not vol else 24.0), 1.0 - exp(-dt * 1.3)); mini.angle = lerp_angle(mini.angle, -jeu.cap_cam(), 1.0 - exp(-dt * 8.0)); mini.centre = Vector2(p.x, p.z) + Vector2(0, -0.20 * mini.ech).rotated(mini.angle); im += 1; if World.hq or im & 1: mini.rafraichir() # décalée vers l'avant : on voit mieux ce qui arrive
 	tg -= dt; if tg < 0.0: tg = 0.3; _guide(p)
 	if fmod(t, 0.3) < dt:

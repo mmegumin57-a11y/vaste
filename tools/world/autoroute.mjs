@@ -12,7 +12,7 @@ export const VOIES = { bord: 1.05, ligne: 4.85, rive: 8.45 }; // distances à l'
 export function chaussee(G, { a, b, at, strip, lerpF, hw, tun, ferme, cote }) { // un tronçon : a et b, deux repères de la route ; ferme(u) : rien d'autre au bord ; cote : chaussées à dessiner
   const y = u => .03 * (1 - Math.abs(u) / hw);
   for (const s of cote) {
-    const du = () => s * 1.25; s > 0 ? strip('road', a, b, 0, hw, .03, 0, S.ASPHALT, NEUF, { seed: 2, p1: 72, p2: tun ? 2 : 0, du }) : strip('road', a, b, -hw, 0, 0, .03, S.ASPHALT, NEUF, { seed: 2, p1: 72, p2: tun ? 2 : 0, du });
+    const du = () => s * 1.25, p1 = ferme(s * (hw + .5)) ? 72 : 250; /* pas de poussière de bas-côté le long d'une bretelle */ s > 0 ? strip('road', a, b, 0, hw, .03, 0, S.ASPHALT, NEUF, { seed: 2, p1, p2: tun ? 2 : 0, du }) : strip('road', a, b, -hw, 0, 0, .03, S.ASPHALT, NEUF, { seed: 2, p1, p2: tun ? 2 : 0, du });
     const plein = (u, w) => strip('road', a, b, s * u - w / 2, s * u + w / 2, y(u) + .014, y(u) + .014, S.PAINT, BL), tirets = (u, w, on, per, L = 'road') => { for (let q = Math.floor(a.s / per) * per; q < b.s; q += per) { const x0 = Math.max(q, a.s), x1 = Math.min(q + on, b.s); if (x1 - x0 < .05) continue; const l = b.s - a.s; strip(L, lerpF(a, b, (x0 - a.s) / l), lerpF(a, b, (x1 - a.s) / l), s * u - w / 2, s * u + w / 2, y(u) + .02, y(u) + .02, S.PAINT, BL); } };
     plein(VOIES.bord, .22); tirets(VOIES.ligne, .16, 3, 13); if (ferme(s * (hw + .5))) tirets(VOIES.rive, .24, 39, 52); else tirets(VOIES.rive, .42, 3, 7);
   }

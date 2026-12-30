@@ -1,9 +1,10 @@
 # Cherche ce qui flotte : morceaux qui ne touchent ni le sol ni un autre ouvrage, et bas de murs ou de plateformes ouverts au-dessus du sol. Lancer : PYTHONIOENCODING=utf8 python tools/world/verif_pose.py [paquet…]
 # Détail complet dans build/audit/pose.json.
+import sys, os; sys.path.insert(0, 'tools/world'); from paquets import NEUFS
 import json, os, struct, sys
 import numpy as np
 from verif_carte import W, sol, eau
-NOMS = ['infra', 'voies', 'ville', 'monuments', 'decors', 'v3', 'v3n', 'v3o', 'vie', 'vie2', 'vie3', 'vie4']; STY = 'ASPHALT PAINT YELLOW GRAVEL CONCRETE METAL STONE FACADE GLASS SHOP ROOF LAMP NEON PAVING SANDSTONE BASALT WOOD PAINTED TILES BRICK MARBLE GOLD SNOWROCK GRASS WATER BONE LIMESTONE TUNNELLAMP SIGN FEU MIRROR PANEL GOTHIC LAVA THATCH TISSU'.split()
+NOMS = ['infra', 'voies', 'ville', 'monuments', 'decors', 'v3', 'v3n', 'v3o', 'vie', 'vie2', 'vie3', 'vie4', *NEUFS]; STY = 'ASPHALT PAINT YELLOW GRAVEL CONCRETE METAL STONE FACADE GLASS SHOP ROOF LAMP NEON PAVING SANDSTONE BASALT WOOD PAINTED TILES BRICK MARBLE GOLD SNOWROCK GRASS WATER BONE LIMESTONE TUNNELLAMP SIGN FEU MIRROR PANEL GOTHIC LAVA THATCH TISSU'.split()
 def charger(): # sommets, triangles, matière, paquet
     P, I, M, Q = [], [], [], []; n = 0
     for q, f in enumerate(NOMS):
@@ -26,9 +27,9 @@ def racines(n, A, B): # composantes connexes
 class Grille: # triangles rangés par cases de 4 m, pour lancer des rayons vers le bas
     C = 4.
     def __init__(s, P, I):
-        V = P[I]; lo = np.floor((V[:, :, [0, 2]].min(1) + 4096) / s.C).astype(int); hi = np.floor((V[:, :, [0, 2]].max(1) + 4096) / s.C).astype(int); nx = hi[:, 0] - lo[:, 0] + 1; nz = hi[:, 1] - lo[:, 1] + 1; c = nx * nz; t = np.repeat(np.arange(len(I)), c); r = np.arange(c.sum()) - np.repeat(np.cumsum(c) - c, c); k = (lo[t, 1] + r // nx[t]) * 4096 + lo[t, 0] + r % nx[t]; o = np.argsort(k, kind='stable'); s.t = t[o]; s.k = k[o]; s.V = V
+        V = P[I]; lo = np.floor((V[:, :, [0, 2]].min(1) + 6144) / s.C).astype(int); hi = np.floor((V[:, :, [0, 2]].max(1) + 6144) / s.C).astype(int); nx = hi[:, 0] - lo[:, 0] + 1; nz = hi[:, 1] - lo[:, 1] + 1; c = nx * nz; t = np.repeat(np.arange(len(I)), c); r = np.arange(c.sum()) - np.repeat(np.cumsum(c) - c, c); k = (lo[t, 1] + r // nx[t]) * 6144 + lo[t, 0] + r % nx[t]; o = np.argsort(k, kind='stable'); s.t = t[o]; s.k = k[o]; s.V = V
     def dessous(s, X, h=.05, sauf=None, groupe=False): # hauteur de la surface la plus haute sous chaque point (y + h)
-        k = np.floor((X[:, 2] + 4096) / s.C).astype(int) * 4096 + np.floor((X[:, 0] + 4096) / s.C).astype(int); a = np.searchsorted(s.k, k, 'left'); n = np.searchsorted(s.k, k, 'right') - a; R = np.full(len(X), -1e9)
+        k = np.floor((X[:, 2] + 6144) / s.C).astype(int) * 6144 + np.floor((X[:, 0] + 6144) / s.C).astype(int); a = np.searchsorted(s.k, k, 'left'); n = np.searchsorted(s.k, k, 'right') - a; R = np.full(len(X), -1e9)
         for q in np.array_split(np.arange(len(X)), max(1, int(n.sum() // 4e6) + 1)):
             i = np.repeat(q, n[q]); r = np.arange(n[q].sum()) - np.repeat(np.cumsum(n[q]) - n[q], n[q]); t = s.t[a[i] + r]; A, B, C = s.V[t, 0], s.V[t, 1], s.V[t, 2]; x, z = X[i, 0], X[i, 2]; d = (B[:, 2] - C[:, 2]) * (A[:, 0] - C[:, 0]) + (C[:, 0] - B[:, 0]) * (A[:, 2] - C[:, 2]); ok = np.abs(d) > 1e-6; d = np.where(ok, d, 1); u = ((B[:, 2] - C[:, 2]) * (x - C[:, 0]) + (C[:, 0] - B[:, 0]) * (z - C[:, 2])) / d; v = ((C[:, 2] - A[:, 2]) * (x - C[:, 0]) + (A[:, 0] - C[:, 0]) * (z - C[:, 2])) / d; y = u * A[:, 1] + v * B[:, 1] + (1 - u - v) * C[:, 1]; ok &= (u > -.01) & (v > -.01) & (u + v < 1.01) & (y < X[i, 1] + h)
             if sauf is not None: ok &= (s.g[t] != sauf) if groupe else (t != sauf[i])
@@ -48,7 +49,7 @@ def ecart(V, A, l, u): # distance d'un groupe à ce qui l'entoure (son support, 
     if np.isin(k(ca[:, None] + D[None]), cb).any(): return .25 # à moins d'un demi-mètre environ : il est accroché
     a = a[np.linspace(0, len(a) - 1, min(len(a), 700)).astype(int)]; b = b[np.linspace(0, len(b) - 1, min(len(b), 9000)).astype(int)]; return min(float(np.sqrt(((q[:, None] - b[None]) ** 2).sum(-1).min())) for q in np.array_split(a, len(a) // 200 + 1))
 def tuile(a): # une tuile de 1024 m, avec 60 m de marge
-    tx, tz = a; P, I, M, Q = (np.load('build/audit/%s.npy' % k, mmap_mode='r') for k in 'PIMQ'); G = np.load('build/audit/G.npy', mmap_mode='r'); x0, z0 = tx * 1024 - 4096, tz * 1024 - 4096
+    tx, tz = a; P, I, M, Q = (np.load('build/audit/%s.npy' % k, mmap_mode='r') for k in 'PIMQ'); G = np.load('build/audit/G.npy', mmap_mode='r'); x0, z0 = tx * 1024 - 6144, tz * 1024 - 6144
     I = np.array(I[(G[:, 0] > x0 - 60) & (G[:, 0] < x0 + 1084) & (G[:, 1] > z0 - 60) & (G[:, 1] < z0 + 1084)])
     if not len(I): return [], []
     u, inv = np.unique(I, return_inverse=True); P, M, Q = np.array(P[u], float), np.array(M[u]), np.array(Q[u]); I = inv.reshape(-1, 3); r = np.round((P - [x0 - 200, -200, z0 - 200]) * 50).astype(np.int64); _, w = np.unique((r[:, 0] << 42) | (r[:, 2] << 21) | r[:, 1], return_inverse=True); J = w[I]; ok = (J[:, 0] != J[:, 1]) & (J[:, 1] != J[:, 2]) & (J[:, 0] != J[:, 2]); I, J = I[ok], J[ok]; n = int(w.max()) + 1

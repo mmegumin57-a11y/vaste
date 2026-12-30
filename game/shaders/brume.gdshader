@@ -14,7 +14,7 @@ const int NB = 16;
 #else
 const int NB = 6;
 #endif
-vec4 ch(vec2 p) { return textureLod(champ, (p + W_HALF) / 8192.0, 0.0); }
+vec4 ch(vec2 p) { return textureLod(champ, (p + W_HALF) / 12288.0, 0.0); }
 void fragment() {
 	float z = textureLod(depth_tex, SCREEN_UV, 0.0).r;
 #ifdef HQ

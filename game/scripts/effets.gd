@@ -20,7 +20,7 @@ func _ready() -> void:
 	ph = SpotLight3D.new(); ph.spot_range = 130.0; ph.spot_angle = 36.0; ph.spot_angle_attenuation = 0.9; ph.spot_attenuation = 0.42; ph.light_energy = 0.0; ph.light_color = Color(1.0, 0.95, 0.86); ph.shadow_enabled = World.hq; ph.shadow_bias = 0.06; ph.light_specular = 0.6; ph.visible = false; add_child(ph); if World.hq: ph.light_projector = _faisceau()
 	if not World.hq: ph.spot_angle = 46.0; ph.spot_angle_attenuation = 5.0; ph.spot_attenuation = 0.30 # pas de projecteur sur téléphone : cône au bord fondu, incliné vers la route
 func _mm(n: int, sh: String, me: Mesh, ly: int) -> MultiMesh:
-	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = me; m.instance_count = n; m.custom_aabb = AABB(Vector3(-4500, -300, -4500), Vector3(9000, 3500, 9000)); for i in n: m.set_instance_custom_data(i, Color(-999, 1, 0, 0))
+	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = me; m.instance_count = n; m.custom_aabb = AABB(Vector3(-6700, -300, -6700), Vector3(13400, 3500, 13400)); for i in n: m.set_instance_custom_data(i, Color(-999, 1, 0, 0))
 	var i := MultiMeshInstance3D.new(); i.multimesh = m; var s := ShaderMaterial.new(); s.shader = load(sh); s.render_priority = 0 if ly == 1 else 1; i.material_override = s; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.layers = ly; add_child(i); return m
 static func _faisceau() -> Texture2D: # deux faisceaux : longue portée au centre, nappe large devant la voiture, léger halo au-dessus de la coupure
 	var n := 256; var im := Image.create_empty(n, n, true, Image.FORMAT_RGB8)
@@ -134,7 +134,7 @@ func _vehicule(suivi: Array, dt: float) -> void:
 		var T: Array = v.d.get("tuyeres", [[-0.35, v.d.h * 0.30, v.d.l * 0.5], [0.35, v.d.h * 0.30, v.d.l * 0.5]]) if v.genre != "bateau" else []
 		for a: Array in T: emettre(6, v.global_transform * Vector3(a[0], a[1], a[2]), vel + B.z * 7.0 + _a(0.25), 0.13, 0.30, 0.10, Color(0.35, 0.55, 1.0, 0.9), 0.0, 1.0)
 	if tic and (v.degats > 0.35 or v.fuite > 0.0 or v.brule > 0.0) and v.genre == "voiture" and v.eng == null: feu.maj(v, s, vel)
-	elif tic and v.degats > 0.55 and v.moteur_on and rng.randf() < v.degats * 0.35: emettre(0, v.global_transform * Vector3(0, v.d.h * 0.7, -v.d.l * 0.36), vel * 0.7 + Vector3.UP * 1.2 + _a(0.3), 0.25, 1.9, 1.6, Color(0.20, 0.20, 0.21, 0.45 * v.degats), 0.9)
+	elif tic and v.degats > 0.55 and v.moteur_on and rng.randf() < v.degats * 0.35: emettre(0, v.global_transform * Vector3(0, v.d.h * 0.7, -v.d.l * 0.36), vel * 0.7 + Vector3.UP * 1.2 + _a(0.3), 0.14, 1.3, 1.5, Color(0.13, 0.13, 0.13, 0.34 * v.degats), 1.3)
 	elif feu.suivi.has(v) and float(feu.suivi[v].b) > 0.0: feu.maj(v, s, vel) # réparée : la peinture revient
 func torche(q: Vector3, vise: Vector3, on: bool, dt: float) -> void: ## lampe du plongeur, dans le sens du regard
 	ph.light_energy = lerpf(ph.light_energy, 46.0 * (1.0 if World.hq else 0.14) if on else 0.0, 1.0 - exp(-dt * 8.0)); ph.visible = ph.light_energy > 0.05
@@ -144,4 +144,5 @@ func _gens(p: Vector3, d: Vector3, e: float) -> void: ## les passants tout près
 func phares(v: Vehicule, nuit: float, dt: float) -> void: ## éclaire devant le véhicule du joueur
 	var on: bool = is_instance_valid(v) and v.moteur_on and v.m.feu > 0.1; ph.light_energy = lerpf(ph.light_energy, (14.0 + 96.0 * nuit) * (1.0 if World.hq else 0.14) * (1.0 - 0.46 * (v.m.casse.x + v.m.casse.y)) if on else 0.0, 1.0 - exp(-dt * 10.0)); ph.visible = ph.light_energy > 0.05 and is_instance_valid(v); if not ph.visible: jeu.main.meteo.phare(Vector3.ZERO, Vector3.FORWARD, 0.0); _gens(Vector3.ZERO, Vector3.FORWARD, 0.0); return
 	ph.light_color = Color(1.0, 0.95, 0.86) * v.m.phare
+	ph.light_volumetric_fog_energy = lerpf(1.0, 0.16, clampf(jeu.main.atmos.rain * 2.0, 0.0, 1.0)) # sous la pluie, le faisceau blanchissait tout le paysage
 	var X := v.get_global_transform_interpolated(); ph.global_transform = Transform3D(X.basis.orthonormalized() * Basis(Vector3.RIGHT, -0.078 if World.hq else -0.200), X * Vector3(0, maxf(v.d.h * 0.55, 0.62) + (1.25 if World.hq else 0.75), -v.d.l * 0.5 - 0.15 if v.genre != "avion" else -v.d.l * 0.45)); jeu.main.meteo.phare(ph.global_position, -X.basis.z.normalized(), 6.0 * ph.light_energy / (110.0 if World.hq else 15.4)); _gens(ph.global_position, -X.basis.z.normalized(), ph.light_energy / (110.0 if World.hq else 15.4))

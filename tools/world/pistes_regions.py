@@ -3,7 +3,7 @@ import json, os
 import numpy as np
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); W = 'game/assets/world/'
 BIOMES = ['Plaines d’Émeline', 'Port-Solane', 'Mer d’Ambre', 'Couronne Blanche', 'Lac Sélène', 'Hautes-Dorées', 'Côte Céladon', 'Sylve d’Émeraude', 'Terres de Cendre'] # même ordre que world.gd
-B = np.fromfile(W + 'surf.bin', np.uint8)[:262144].reshape(512, 512); bi = lambda x, z: B[np.clip(((z + 4096) / 16).astype(int), 0, 511), np.clip(((x + 4096) / 16).astype(int), 0, 511)]
+B = np.fromfile(W + 'surf.bin', np.uint8)[:262144].reshape(512, 512); bi = lambda x, z: B[np.clip(((z + 6144) / 16).astype(int), 0, 511), np.clip(((x + 6144) / 16).astype(int), 0, 511)]
 R = json.load(open(W + 'roads.json', encoding='utf8')); P = {r['id']: np.array([p[:3] for p in r['p']], float) for r in R}; O = {}; bouts = []
 for r in R:
     if r['t'] not in ('dirt', 'track'): continue

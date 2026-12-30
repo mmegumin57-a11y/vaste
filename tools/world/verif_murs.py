@@ -3,10 +3,10 @@ import json, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from verif_pose import charger
-M = 4096
+M = 6144
 def relief(n='hi'): V = np.fromfile('game/assets/world/height_%s.bin' % n, np.uint16); k = int(len(V) ** .5); return V.reshape(k, k).astype(np.float64) / 65535 * 1600 - 310
 def hauteur(H, x, z): # comme le jeu : deux triangles par carré de 2 m
-    k = len(H); u, v = (x + 4096) * k / 8192, (z + 4096) * k / 8192; i, j = np.clip(u.astype(int), 0, k - 2), np.clip(v.astype(int), 0, k - 2); a, b = u - i, v - j; return (H[j, i] * (1 - a) + H[j, i + 1] * a) * (1 - b) + (H[j + 1, i] * (1 - a) + H[j + 1, i + 1] * a) * b
+    k = len(H); u, v = (x + 6144) * k / 12288, (z + 6144) * k / 12288; i, j = np.clip(u.astype(int), 0, k - 2), np.clip(v.astype(int), 0, k - 2); a, b = u - i, v - j; return (H[j, i] * (1 - a) + H[j, i + 1] * a) * (1 - b) + (H[j + 1, i] * (1 - a) + H[j + 1, i + 1] * a) * b
 def murs(): # triangles de pierre raides et hauts des routes : points répartis sur la face, normale vers la chaussée
     P, I, Mt, Q = charger(); T = P[I[(Mt[I[:, 0]] == 6) & (Q[I[:, 0]] == 0)]].astype(float); n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); a = np.linalg.norm(n, axis=1); ok = (a > .4) & (np.abs(n[:, 1]) < .75 * a) & (np.abs(n[:, 1]) > .05 * a) & (np.ptp(T[:, :, 1], axis=1) > 1.2); return T[ok], a[ok] / 2
 def percees(H, T, A): # part de chaque triangle couverte par la terre

@@ -27,7 +27,7 @@ func _eau_visible(m: Camera3D) -> bool: ## quelques points d'eau devant la camé
 	for i in 9:
 		var a := a0 + (i - 4) * 0.165; var d := Vector2(cos(a), sin(a))
 		for r: float in [14.0, 40.0, 90.0, 180.0, 340.0, 620.0, 1100.0, 1900.0]:
-			var x := o.x + d.x * r; var z := o.z + d.y * r; if absf(x) > 4090.0 or absf(z) > 4090.0 or World.height(x, z) < -0.2 or World.in_lake(x, z):
+			var x := o.x + d.x * r; var z := o.z + d.y * r; if absf(x) > 6138.0 or absf(z) > 6138.0 or World.height(x, z) < -0.2 or World.in_lake(x, z):
 				var y := World.LAKE_Y if World.in_lake(x, z) else 0.0; if o.y < y: return true
 				if es.intersect_ray(PhysicsRayQueryParameters3D.create(o, Vector3(x, y + 1.0, z), 1)).is_empty(): return true
 				break
@@ -60,15 +60,15 @@ func onde(p: Vector3, f: float) -> void: ## un anneau part de ce point (x, z, in
 func nageur(p: Vector3, o: bool) -> void: for m: ShaderMaterial in [ocean, lakem]: m.set_shader_parameter("nageur", Vector3(p.x, p.z, float(o)))
 func _lake() -> void:
 	var v := {} # maillage par blocs de 256 m
-	for j in 512: for i in 512:
-		if World.lake[j * 512 + i]:
+	for j in 768: for i in 768:
+		if World.lake[j * 768 + i]:
 			var k := Vector2i(i >> 4, j >> 4) if World.hq else Vector2i.ZERO
 			if not v.has(k): v[k] = []
 			v[k].append(Vector2i(i, j))
 	for k: Vector2i in v:
 		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for c: Vector2i in v[k]:
-			var x := c.x * 16.0 - 4096.0; var z := c.y * 16.0 - 4096.0; st.set_normal(Vector3.UP)
+			var x := c.x * 16.0 - 6144.0; var z := c.y * 16.0 - 6144.0; st.set_normal(Vector3.UP)
 			for q: Vector2 in [Vector2(0, 0), Vector2(16, 0), Vector2(16, 16), Vector2(0, 0), Vector2(16, 16), Vector2(0, 16)]: st.add_vertex(Vector3(x + q.x, World.LAKE_Y, z + q.y))
 		st.index(); var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = lakem; mi.layers = 2; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 
@@ -145,9 +145,9 @@ func _lots(c: Vector3) -> void:
 	Vue.remplir(lot, b, 12, AABB(Vector3(-16384, -4, -16384), Vector3(32768, 8, 32768)))
 func _sel(lv: int, ix: int, iz: int) -> void:
 	var s := 64.0 * (1 << lv); var x := ix * s - 16384.0; var z := iz * s - 16384.0
-	if lv <= 6 and x >= -4096.0 and x < 4096.0 and z >= -4096.0 and z < 4096.0:
-		var n := 128 >> lv; var o := 0; for l in lv: o += (128 >> l) * (128 >> l) * 2
-		if World.minmax[o + (int((z + 4096.0) / s) * n + int((x + 4096.0) / s)) * 2] > 1.2: return
+	if lv <= 5 and x >= -6144.0 and x < 6144.0 and z >= -6144.0 and z < 6144.0:
+		var n := 192 >> lv; var o := 0; for l in lv: o += (192 >> l) * (192 >> l) * 2
+		if World.minmax[o + (int((z + 6144.0) / s) * n + int((x + 6144.0) / s)) * 2] > 1.2: return
 	if lv > 0:
 		var dx := maxf(maxf(x - cam.x, cam.x - x - s), 0.0); var dz := maxf(maxf(z - cam.z, cam.z - z - s), 0.0); var r := s * 0.5 * 3.0
 		if dx * dx + cam.y * cam.y + dz * dz < r * r:

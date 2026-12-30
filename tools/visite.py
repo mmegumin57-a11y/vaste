@@ -5,8 +5,8 @@ import json, os, math, struct
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); J = os.path.join(R, 'tools', 'jeux'); PTS = os.path.join(J, 'visite_points.json')
 NOMS = ['plaines', 'ville', 'desert', 'neige', 'lac', 'plateau', 'plage', 'jungle', 'volcan']
 def choisir():
-    surf = open(os.path.join(R, 'game/assets/world/surf.bin'), 'rb').read(262144); L = [[] for _ in NOMS]
-    bio = lambda x, z: surf[min(max(int((z + 4096) / 16), 0), 511) * 512 + min(max(int((x + 4096) / 16), 0), 511)]
+    surf = open(os.path.join(R, 'game/assets/world/surf.bin'), 'rb').read(589824); L = [[] for _ in NOMS]
+    bio = lambda x, z: surf[min(max(int((z + 6144) / 16), 0), 767) * 768 + min(max(int((x + 6144) / 16), 0), 767)]
     for r in json.load(open(os.path.join(R, 'game/assets/world/roads.json'), encoding='utf8')):
         if r['t'] not in ('hwy', 'road', 'pave', 'dirt', 'track'): continue
         p = r['p']

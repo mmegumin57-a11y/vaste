@@ -32,6 +32,7 @@ func _pas(s: Dictionary, out: String) -> void:
 		await _code(s.off); print("AB %-22s normal %5.1f ms, sans %5.1f ms : coût %.1f ms" % [s.n, T[0] / N[0] / 1e3, T[1] / N[1] / 1e3, (T[0] / N[0] - T[1] / N[1]) / 1e3])
 	if s.has("p"): print("  %s = %s" % [s.p, _eval(s.p)])
 	if s.has("tod"): main.atmos.tod = s.tod
+	if s.has("saison"): main.meteo.saison = int(s.saison); main.meteo.update(main.cam.global_position, 0.1, true)
 	if s.has("meteo"): main.meteo.imposer(s.meteo); main.meteo.brusque()
 	if s.has("tp"):
 		var q := Vector3(s.tp[0], 0, s.tp[1]); q.y = maxf(World.height(q.x, q.z), World.water_y(q.x, q.z)) + s.get("h", 0.3); main.sol.force(q); await get_tree().physics_frame
