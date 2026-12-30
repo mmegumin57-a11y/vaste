@@ -24,20 +24,24 @@ func depart() -> Array: ## [position, cap]
 func lancer(v: String, q: Dictionary) -> void:
 	actif = true; id = v; piece = q.duplicate(); origine = Sauve.perso(v).duplicate(true); essaye = origine.duplicate(true); essaye[q.k] = q.v; apres = true; temps = [[-1.0, -1.0], [-1.0, -1.0]]
 	var m: Node3D = jeu.main; memo = {"tod": m.atmos.tod, "etat": m.meteo.etat, "reste": m.meteo.reste, "but": jeu.but}
-	jeu.occupe = true; jeu.itineraire(Vector3.INF); jeu.trafic.suspendre(true); m.atmos.tod = 11.0; m.meteo.imposer("clair"); m.meteo.brusque(); recommencer(); _panneau()
+	jeu.occupe = true; jeu.itineraire(Vector3.INF); jeu.trafic.suspendre(true); m.atmos.tod = 11.0; m.meteo.imposer("clair"); m.meteo.brusque(); recommencer(); _place(false); _panneau()
 func recommencer() -> void: ## véhicule neuf au départ : c'est aussi la réparation
-	var d := depart(); jeu.main.sol.force(d[0]); var v: Vehicule = jeu.mettre_au_volant(id, d[0], d[1], perso()); v.ess = 1.0; v.secours = true; v.sale = 0.0; Entretien.peindre(v); _annuler(); jeu.cam.coupe = true
+	var d := depart(); jeu.main.sol.force(d[0]); var v: Vehicule = jeu.mettre_au_volant(id, d[0], d[1], perso()); v.ess = 1.0; v.secours = true; v.sale = 0.0; Entretien.peindre(v); _annuler(); _muet(); jeu.cam.coupe = true
+func _muet() -> void: ## le nom du véhicule n'a pas à s'annoncer à chaque retour au départ
+	for c: Node in jeu.hud.pile.get_children(): c.queue_free()
+func _place(o: bool) -> void: ## téléphone : le panneau prend la place du nom du lieu et des crédits
+	if Cmd.tactile: for c: Control in [jeu.hud.lieu, jeu.hud.rue, jeu.hud.h_lieu, jeu.hud.pill]: c.visible = o
 func finir() -> void: ## efface l'essai et remet le monde comme avant, avec le vrai véhicule du joueur devant le garage
 	if not actif: return
 	actif = false; if is_instance_valid(panneau): panneau.queue_free()
 	if jeu._ral: jeu._ral.kill(); Engine.time_scale = 1.0
 	var m: Node3D = jeu.main; m.atmos.tod = memo.tod; m.meteo.imposer(memo.etat, memo.reste); m.meteo.brusque(); jeu.trafic.suspendre(false)
-	var a: String = Sauve.d.actif; var d := Menu.place(a); m.sol.force(d[0]); jeu.mettre_au_volant(a, d[0], d[1]); jeu.itineraire(memo.but)
+	var a: String = Sauve.d.actif; var d := Menu.place(a); m.sol.force(d[0]); jeu.mettre_au_volant(a, d[0], d[1]); jeu.itineraire(memo.but); _muet(); _place(true)
 func basculer() -> void: ## avec ou sans la pièce, sans s'arrêter
 	if not is_instance_valid(jeu.veh): return
 	apres = not apres; Sauve.habiller(jeu.veh, id, perso()); _annuler(); Sons.clic(); _peindre()
 func touches() -> void: ## commandes propres à l'essai
-	jeu.hud.proposer("E", "Retour au garage")
+	jeu.hud.proposer("E", "Retour au garage" if not Cmd.tactile or (jeu.veh == null or absf(jeu.veh.vit) < 12.0) else "") # téléphone : en roulant, il reste le bouton de sortie
 	if Engine.get_process_frames() - jeu.menu.ferme_f < 3: return
 	if Input.is_action_just_pressed("action") or Input.is_action_just_pressed("garage"): jeu.menu.entrer_garage()
 	elif Input.is_action_just_pressed("menu"): jeu.menu.ouvrir("pause")
@@ -63,19 +67,20 @@ func _noter(i: int, x: float) -> void: ## garde le meilleur essai
 
 # --- affichage ---
 func _panneau() -> void:
-	panneau = UI.verre(22, 16, 12); jeu.hud.racine.add_child(panneau); panneau.mouse_filter = Control.MOUSE_FILTER_IGNORE; panneau.position = Vector2(224, 76) if Cmd.tactile else Vector2(24, 20); _peindre()
+	panneau = UI.verre(22, 16, 12); jeu.hud.racine.add_child(panneau); panneau.mouse_filter = Control.MOUSE_FILTER_IGNORE; panneau.position = Vector2(224, 14) if Cmd.tactile else Vector2(24, 20); _peindre()
 func _peindre() -> void: ## nom de la pièce, puis deux colonnes : avant et après ; la colonne blanche est ce qui est monté
 	if not is_instance_valid(panneau): return
 	for c in panneau.get_children(): panneau.remove_child(c); c.queue_free()
 	var g := GridContainer.new(); g.columns = 3; g.add_theme_constant_override("h_separation", 10); g.add_theme_constant_override("v_separation", 5); var tete := UI.ligne(8)
 	if not Cmd.tactile: var k := PanelContainer.new(); k.add_theme_stylebox_override("panel", UI.marges(UI.boite(UI.BLANC, 8), 9, 1)); k.add_child(UI.texte("T", 16, 700, UI.NOIR)); tete.add_child(k)
-	tete.add_child(UI.texte("Changer" if not Cmd.tactile else "Toucher pour changer", 15, 500, UI.GRIS)); g.add_child(tete)
+	tete.add_child(UI.texte("Changer" if not Cmd.tactile else "Touche pour changer", 15, 500, UI.GRIS)); g.add_child(tete)
 	for i in 2:
 		var on := i == int(apres); var b := PanelContainer.new(); b.add_theme_stylebox_override("panel", UI.marges(UI.boite(Color(1, 1, 1, 0.94 if on else 0.10), 11), 12, 3)); var t := UI.texte(["Avant", "Après"][i], 16, 700, UI.NOIR if on else UI.BLANC); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; b.add_child(t); g.add_child(b)
 	if Catalogue.fiche(id).genre in ["voiture", "moto", "quad"]:
 		for i in 2:
 			g.add_child(UI.texte(["0 à 100 km/h", "Arrêt depuis 100"][i], 16, 500))
 			for j in 2:
-				var x: float = temps[j][i]; var o: float = temps[0][i]; var c := UI.BLANC if j == 0 or o < 0.0 or x < 0.0 or absf(x - o) < 0.05 else UI.VERT if x < o else UI.ORANGE
+				var x: float = temps[j][i]; var o: float = temps[0][i]; var c := UI.BLANC if j == 0 or o < 0.0 or x < 0.0 or is_equal_approx(snappedf(x, [0.1, 1.0][i]), snappedf(o, [0.1, 1.0][i])) else UI.VERT if x < o else UI.ORANGE
 				var t := UI.texte("–" if x < 0.0 else (("%.1f s" if i == 0 else "%.0f m") % x).replace(".", ","), 17, 700, c); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; g.add_child(t)
-	panneau.add_child(UI.colonne(7, [UI.colonne(-1, [UI.texte(piece.nom, 20, 700), UI.texte("À l’essai, pas encore achetée", 14, 500, UI.GRIS)]), g])); panneau.reset_size()
+	var t := UI.colonne(-1, [UI.texte(piece.nom, 20 if not Cmd.tactile else 17, 700)]); if not Cmd.tactile: t.add_child(UI.texte("À l’essai, pas encore achetée", 14, 500, UI.GRIS))
+	panneau.add_child(UI.colonne(7 if not Cmd.tactile else 4, [t, g])); panneau.reset_size()
