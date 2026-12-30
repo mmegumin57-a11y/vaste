@@ -59,6 +59,7 @@ func _profil() -> void: ## vitesse possible en chaque point : adhérence en vira
 		var a := _file(k - 3); var b := _file(k); var c := _file(k + 3); var u := Vector2(b.x - a.x, b.z - a.z); var w := Vector2(c.x - b.x, c.z - b.z); prof_c[k] = minf(sqrt(A[k] * 9.81 * maxf(u.length() / maxf(absf(u.angle_to(w)), 0.0004) - W[k] * 0.5, 4.0)), prof[k])
 	for tours in 2: for k in range(n - 1, -1, -1): var s := prof_c[_k(k + 1)]; if boucle or k + 1 < n: prof_c[k] = minf(prof_c[k], sqrt(s * s + 2.0 * maxf(A[k] * 5.6 * st.freine, 1.2) * 4.0))
 var prof_c := PackedFloat32Array()
+var large_ := 0.0 # mètres hors du couloir
 var glis := 0.0 # écart entre la file voulue et la position réelle : la voiture vise d'autant plus à l'intérieur
 func _file(k: int) -> Vector3: return pt(k, -E[_k(k)]) # milieu de la route
 func _k(k: int) -> int: return posmod(k, P.size()) if boucle else clampi(k, 0, P.size() - 1)
@@ -86,6 +87,7 @@ func _physics_process(dt: float) -> void:
 	var vt := minf(prof[_k(i + 1 + int(v.vit * 0.02))] * mult, vmax); var f := 0.0
 	if ten > 0.0: vt = minf(vt, lerpf(vt, prof_c[_k(i + 1 + int(v.vit * 0.02))] * mult * 0.95, ten))
 	if rate > 0.0: vt *= 0.95
+	if large_ > 0.3: vt = maxf(vt * (1.0 - 0.10 * minf(large_, 2.0)), 5.0) # trop large : il lève le pied pour rentrer
 	vt = minf(vt, _voie(dt, i + t0))
 	if fini: v.gaz = 0.0; v.frein = 1.0 if v.vit > 0.5 else 0.0; v.main = 0.0; return
 	if recule > 0.0: recule -= dt; v.gaz = 0.0; v.frein = 1.0; v.dir = -v.dir; v.main = 0.0; return
@@ -113,6 +115,11 @@ func _voie(dt: float, ici: float) -> float: ## huit fois par seconde : prend le 
 	var L: float = v.d.l; var large: float = float(v.d.la) + 0.55 + st.marge; var k := _k(i + 2); var g := -4.0; var dr := 4.0; var mieux := couloir; var cm := 1e9
 	var ax := P[_k(i + 1)] - P[_k(i - 1)]; ax.y = 0.0; var lm := (v.global_position - P[_k(i)]).dot(ax.normalized().cross(Vector3.UP)) # où je suis vraiment
 	if not W.is_empty(): g = -W[k] - E[k]; dr = W[k] - E[k]
+	var vis := file_c - E[_k(i)] if ten > 0.5 else ecart_c; var net: float = float(v.d.la) + 0.3
+	for n in V: # quelqu'un devant dans mon passage : rester derrière sans toucher
+		if n.x < L * 0.75 or n.x > 70.0: continue
+		var de := minf(absf(vis - n.y), absf(lm - n.y)); var li: float = n.x - L - st.suit - v.vit * 0.03
+		if de < net: v_voie = minf(v_voie, maxf(n.z + (minf(li * 1.6, sqrt(9.0 * li)) if li > 0.0 else maxf(li * 1.6, -5.0)), 3.0))
 	if not prof_c.is_empty() and couloir == 0.0: # quelqu'un à ma hauteur : je garde ma file et je lui laisse la sienne, jusqu'à la sortie du virage
 		var lo := -W[k]; var hi := W[k]; var mo := lm + E[_k(i)]
 		for n in V:
@@ -122,7 +129,10 @@ func _voie(dt: float, ici: float) -> float: ## huit fois par seconde : prend le 
 			else: lo = maxf(lo, minf(maxf(na, -W[k]) + large, (na + mo + large) * 0.5)); lo = maxf(lo, large - W[k])
 			if n.x > 0.0 and absf(n.y - lm) < large - 0.35 and n.x > L * 0.45: v_voie = minf(v_voie, maxf(n.z - 0.6 - (1.5 if n.x < L + 0.3 else 0.0), 3.0)) # je n'ai que le nez à côté de lui : je ne force pas le passage
 			if W[k] * 2.0 < large and n.x > 0.0: v_voie = minf(v_voie, maxf(n.z - 2.0, 3.0)) # pas la place à deux : celui de derrière cède
-		if cote_a_cote: file = (lo + hi) * 0.5 if lo > hi else clampf(mo, lo, hi); return v_voie
+		if cote_a_cote:
+			file = clampf((lo + hi) * 0.5 if lo > hi else clampf(mo, lo, hi), -W[k], W[k])
+			if lo > hi + 0.2: for n in V: if n.x > 0.0 and n.x < L * 1.5 and absf(n.y - lm) < large + 0.4: v_voie = minf(v_voie, maxf(n.z - 2.5, 3.0)) # trop serrés : le dernier lève le pied
+			return v_voie
 	for c: float in COULOIRS + [ecart_c, couloir]:
 		if c < g or c > dr: continue
 		var cout: float = (0.55 * absf(c - couloir) + 0.75 * absf(c - ecart_c)) / st.ose
@@ -135,8 +145,6 @@ func _voie(dt: float, ici: float) -> float: ## huit fois par seconde : prend le 
 	ecart = mieux; presse = maxf(presse - 0.08, 0.0)
 	for n in V:
 		if n.x < -L * 0.7 and n.x > -L - 6.0 and absf(n.y - lm) < 2.5: presse += 0.12
-		if n.x > L * 0.7 and n.x < 60.0 and (absf(ecart_c - n.y) < large - 0.35 or absf(lm - n.y) < large - 0.35): # pas la place de doubler : rester derrière sans toucher
-			var li: float = n.x - L - st.suit - v.vit * 0.03; v_voie = minf(v_voie, maxf(n.z + (minf(li * 1.6, sqrt(9.0 * li)) if li > 0.0 else li * 1.6), 3.0))
 	if st.bourde > 0.0 and presse > 6.0 and rate <= 0.0 and v.vit > 18.0 and prof[k] < v.vit + 6.0 and prof[k] < v.vtop * 0.7: # talonné, il élargit et perd un peu de temps
 		presse = 0.0; if randf() < st.bourde * 0.35: rate = 1.6
 	return v_voie
@@ -146,8 +154,11 @@ var cote_a_cote := false
 var file := 0.0; var file_c := 0.0; var ten := 0.0 # file tenue de front, mesurée depuis le milieu de la route
 func _ecarts(dt: float) -> void:
 	rate -= dt
-	if ten > 0.0 and v.genre != "moto": var a := P[_k(i)]; var d := P[_k(i + 1)] - P[_k(i - 1)]; d.y = 0.0; glis = lerpf(glis, clampf(((v.global_position - a).dot(d.normalized().cross(Vector3.UP)) + E[_k(i)] - file_c) * 1.3, -3.0, 3.0), 1.0 - exp(-dt * 8.0))
-	else: glis = 0.0
+	large_ = 0.0
+	if not prof_c.is_empty() and v.genre != "moto":
+		var a := P[_k(i)]; var d := P[_k(i + 1)] - P[_k(i - 1)]; d.y = 0.0; var ou := (v.global_position - a).dot(d.normalized().cross(Vector3.UP)) + E[_k(i)]; var vise := lerpf(ecart_c + E[_k(i)], file_c, ten)
+		vise = clampf(vise, -W[_k(i)], W[_k(i)]); glis = lerpf(glis, clampf((ou - vise) * lerpf(0.6, 1.3, ten), -3.0, 3.0), 1.0 - exp(-dt * 8.0)) if elan > 2.0 else 0.0
+		large_ = maxf(absf(ou) - W[_k(i)], 0.0) if absf(ou - vise) > 0.6 else 0.0
 	if cote_a_cote:
 		if ten <= 0.0: file_c = ecart_c + E[_k(i)]
 		ten = minf(ten + dt * 4.0, 1.0); file_c = move_toward(file_c, file, dt * 3.0); ecart_c = file_c - E[_k(i)]
@@ -156,7 +167,7 @@ func _ecarts(dt: float) -> void:
 		var a := 0.0; for o: Vehicule in autres: if o != v and is_instance_valid(o) and o.global_position.distance_squared_to(v.global_position) < 2100.0: var q := v.global_transform.affine_inverse() * o.global_position; if q.z < -4.0 and absf(q.x) < 1.9 and absf(q.y) < 2.5: a = maxf(a, 1.0 + (q.z + 4.0) / 42.0 * 0.7)
 		if a > 0.0: v.apply_central_force(-v.global_basis.z * v.mass * 1.2 * st.aspi * a * v.gaz)
 var ie := 0.0 # correction intégrale de l'écart latéral (moto)
-func ptm(k: int) -> Vector3: return pt(k, (ecart_c if ten <= 0.0 else lerpf(ecart_c, file_c - E[_k(k)] - glis, ten)) - (E[_k(k)] * rentre if not E.is_empty() else 0.0)) # la moto penchée et les véhicules larges gardent de la marge à la corde
+func ptm(k: int) -> Vector3: return pt(k, (ecart_c if ten <= 0.0 else lerpf(ecart_c, file_c - E[_k(k)], ten)) - glis - (E[_k(k)] * rentre if not E.is_empty() else 0.0)) # la moto penchée et les véhicules larges gardent de la marge à la corde
 var rentre := 0.05
 func _moto() -> void: ## suit la trajectoire en commandant l'accélération latérale (l'inclinaison)
 	var s := maxf(v.vit, 6.0); var a := ptm(i); var b := ptm(i + 1); var t := b - a; t.y = 0.0; t = t.normalized(); var r := t.cross(Vector3.UP); var ey := (v.global_position - a).dot(r); var lv := v.linear_velocity; var tv := atan2(lv.dot(r), maxf(lv.dot(t), 2.0))

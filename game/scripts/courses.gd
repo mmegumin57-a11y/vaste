@@ -357,18 +357,18 @@ func _portes(_dt: float) -> void:
 		moi.porte = k
 
 # --- essai automatique ---
-var mes := {"touche": 0, "fort": 0, "mur": 0, "hors": 0.0, "passe": 0}; var mes_c := {}; var mes_l: Array = []; var mes_o: Array = []
+var mes := {"touche": 0, "fort": 0, "mur": 0, "hors": 0.0, "passe": 0}; var mes_c := {}; var mes_l: Array = []; var mes_o: Array = []; var mes_h := {}
 func _mesure(dt: float) -> void: ## propreté de la course : touchettes entre voitures, murs, secondes hors piste, dépassements
 	if T.g != "route": return
 	var L: Array = pilotes.filter(func(P: Pil) -> bool: return is_instance_valid(P.v) and P.fin < 0.0)
 	for P: Pil in L:
 		if P.p and P.p.rail: continue
-		var q := P.v.global_position - centre(P.k); var lat := q.dot(cote(P.k)); if absf(lat) > float(T.W[posmod(P.k, int(T.n))]) + 0.8: mes.hors += dt
+		var q := P.v.global_position - centre(P.k); var lat := q.dot(cote(P.k)); if absf(lat) > float(T.W[posmod(P.k, int(T.n))]) + 0.8: mes.hors += dt; var hk := "%s %d" % [P.nom, P.k / 5 * 5]; mes_h[hk] = [mes_h.get(hk, [0.0])[0] + dt, snappedf(lat, 0.1), snappedf(float(T.W[posmod(P.k, int(T.n))]), 0.1), int(P.v.vit * 3.6), int(P.p.prof[P.k] * 3.6) if P.p else 0]
 		for b: Node3D in P.v.get_colliding_bodies():
 			var auto_: bool = b is Vehicule; if auto_ and b.get_instance_id() < P.v.get_instance_id(): continue
 			if not auto_ and (P.v.dern_f < 2.5 or Engine.get_physics_frames() * dt - P.v.dernier_choc > 0.05): continue
 			var c := "%d-%d" % [P.v.get_instance_id(), b.get_instance_id() if auto_ else 0]; var av: float = mes_c.get(c, -9.0); mes_c[c] = t; if t - av < 0.8: continue
-			if not auto_: mes.mur += 1; mes_l.append([P.k, "mur", P.nom, int(P.v.vit * 3.6)]); continue
+			if not auto_: mes.mur += 1; mes_l.append([P.k, "mur", P.nom, P.v.id, int(P.v.vit * 3.6)]); continue
 			var dv: float = ((b as Vehicule).linear_velocity - P.v.linear_velocity).length(); mes.touche += 1; if dv > 3.0: mes.fort += 1
 			var o := P.v.global_transform.affine_inverse() * b.global_position; mes_l.append([P.k, "côte" if absf(o.z) < 3.2 else "file", int(P.v.vit * 3.6), snappedf(dv, 0.1), int(t)])
 			if not OS.has_environment("DETAIL"): continue
@@ -397,5 +397,5 @@ func banc(i: String, n := 1, vit := 4.0, nt := 0) -> void: ## le véhicule du jo
 	for P: Pil in L:
 		var q := P.p if P.p else prof_j; s += "%d.%s %s%s%s | " % [P.place, P.nom, UI.chrono(temps_final(P)), "" if P.fin >= 0.0 else "~", (" [remis %d]" % q.rattrapages) if q.rattrapages > 0 else ""]
 	if seul: print("  suivi : ", suivi)
-	var fins: Array = L.filter(func(P: Pil) -> bool: return not P.joueur).map(func(P: Pil) -> float: return temps_final(P)); print("MESURE %-10s touche %d fort %d mur %d hors %.1f passe %d remis %d ecart %.1f" % [i, mes.touche, mes.fort, mes.mur, mes.hors, mes.passe, L.reduce(func(a: int, P: Pil) -> int: return a + (P.p if P.p else prof_j).rattrapages, 0), (fins.max() - fins.min()) if not fins.is_empty() else 0.0]); if OS.has_environment("DETAIL"): print("DETAIL ", i, " ", mes_l)
+	var fins: Array = L.filter(func(P: Pil) -> bool: return not P.joueur).map(func(P: Pil) -> float: return temps_final(P)); print("MESURE %-10s touche %d fort %d mur %d hors %.1f passe %d remis %d ecart %.1f" % [i, mes.touche, mes.fort, mes.mur, mes.hors, mes.passe, L.reduce(func(a: int, P: Pil) -> int: return a + (P.p if P.p else prof_j).rattrapages, 0), (fins.max() - fins.min()) if not fins.is_empty() else 0.0]); if OS.has_environment("DETAIL"): print("DETAIL ", i, " ", mes_l.filter(func(z: Array) -> bool: return z[1] == "mur")); print("DETAIL hors ", i, " ", mes_h)
 	print("  remises : ", Pilote.journal); print(s + "vitesse moy %.0f km/h, %d s réelles" % [(float(T.L) * maxi(tours, 1)) / maxf(moi.fin if moi.fin > 0.0 else t, 1.0) * 3.6, (Time.get_ticks_msec() - t0) / 1000])
