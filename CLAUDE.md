@@ -10,7 +10,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 - **Version iPhone** : page web complète, jouée au doigt dans un navigateur réglé comme un iPhone. **Jamais essayée sur un vrai iPhone** : c'est la première chose à faire.
 - **Règles pour rendre le monde vivant** (reproches des joueurs, idées à suivre) : `docs/INSPIRATIONS.md`, à lire avant d'ajouter un lieu.
 - **Rendre les structures plus belles** (références, ce qui est fait, la suite) : `docs/RENDU.md`.
-- **Monde de 12 km** (branche `agrandir-regions`) : Val des Pétales, Champs de Cendre, Désert de Sel, Rizières de Céladon, Delta de la Sylve, Landes d'Argent ; casino, stade, musée, opéra, saisons. Refait sur le PC de Jules seulement (`build/v4`). Version jouable : V3.7 (V3.6 plus la carte nettoyée, les châteaux, les télésièges et le grand prix refaits, branche `exploration`).
+- **Monde de 12 km** (branche `agrandir-regions`) : Val des Pétales, Champs de Cendre, Désert de Sel, Rizières de Céladon, Delta de la Sylve, Landes d'Argent ; casino, stade, musée, opéra, saisons. Refait sur le PC de Jules seulement (`build/v4`). Version jouable : V3.8 (V3.7 plus les immeubles de Port-Solane en relief, branche `exploration`).
 - **Carte V3** : autoroute en boucle, pistes, domaine skiable, circuit de Nacre, désert agrandi, océan profond, structures dans tous les biomes. Tout est dans `docs/V3.md`.
 - **Adresse publique** : https://mmegumin57-a11y.github.io/vaste-iphone/ (dépôt `vaste-iphone`). `bash tools/en_ligne.sh` la met à jour, avec l'accord de la personne.
 - **La suite** : les tâches prêtes, partagées en deux zones, sont dans `docs/EQUIPE.md`. Si la personne ne sait pas par quoi commencer, propose-lui la première tâche libre de sa zone.
@@ -75,6 +75,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Modeler le terrain autour des douze grands monuments (`grands.json`), puis les bâtir | `bash tools/world/v3/tout.sh socles`, `MONDE=build/v4/w node tools/world/v3/terres_bat.mjs grands`, puis `attraits`, `secrets` et `tout.sh fin tel` (voir `docs/EXPLORATION.md`) |
 | Nettoyer la carte (surfaces qui clignotent, plantes mal posées, terre sur les dalles, goudron sous les ponts, restes d'objets) : déjà fait à la fin de `tout.sh fin` | `PYTHONUTF8=1 python -W ignore tools/world/nettoyer.py`, puis `python tools/alleger.py geo tel` |
 | Contrôler les petits détails et les sols solides que l'on ne voit pas (déjà dans `tout_verifier.sh`) | `python -W ignore tools/world/verif_detail.py`, `python -W ignore tools/world/verif_invisible.py` |
+| Refaire les immeubles de Port-Solane, puis contrôler que rien ne gêne les portes et les piliers des boutiques | `python -W ignore tools/world/v3/ville.py`, `python -W ignore tools/world/v3/portes.py` (suite dans `docs/RENDU.md`) |
 | Contrôler les arbres et rochers sur les routes | `python tools/world/verif_arbres.py` |
 | Contrôler que rien n'est posé sur une rue de Port-Solane, et que deux structures ne se rentrent pas dedans (déjà dans `tout_verifier.sh`) | `python tools/world/verif_rues.py`, `python tools/world/verif_chevauche.py` |
 | Se promener à hauteur de joueur dans 32 lieux, quatre regards chacun | `bash tools/jeu.sh tools/jeux/visite_joueur_jour0.json` (puis `jour1`, `nuit0`, `nuit1`) |

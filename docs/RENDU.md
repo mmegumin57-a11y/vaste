@@ -18,6 +18,8 @@ Tout reste inventé : on reprend les principes, jamais un nom, un logo ou un bâ
 - **Hôtel de verre au-dessus du circuit** : environ 5 000 losanges de verre, chacun avec sa lampe, commandés comme les points d'un écran ; la coque entière devient une image qui bouge ([Arup](https://arup.com/projects/y/yas-hotel), [Architect Magazine](https://architectmagazine.com/awards/al-design-awards/2010-al-design-awards-yas-marina-hotel-abu-dhabi-united-arab-emirates_o)).
 - **Façades de jeux** : modeler seulement ce qui accroche la lumière ou fait une ombre, laisser le reste à la matière ; trois tailles de détail : grandes masses, moulures et fenêtres, puis petits éléments vus de près ([Tripo](https://tripo3d.ai/blog/explore/how-to-make-a-building-facade-3d-model), [Level Design Book](https://book.leveldesignbook.com/process/env-art/texturing)).
 
+- **Fenêtres et rez-de-chaussée réels** : l'appui de fenêtre dépasse du mur et jette une ombre ; le creux des fenêtres et les joints donnent l'échelle d'un grand mur ([Architectural Record](https://www.architecturalrecord.com/articles/18222-designing-cleaner-panel-facades-why-exterior-trim-details-matter)). Une boutique ancienne, c'est deux piliers, une corniche au-dessus et le plus de vitre possible entre les deux ([guide des façades de Pittsburgh](https://www.ura.org/media/W1siZiIsIjIwMjYvMDQvMTMvN2t3MjFodDd2cF9VUkFfRmFjYWRlX0Rlc2lnbl9HdWlkZWxpbmVzX0FwcmlsXzIwMjYucGRmIl1d/URA%20Facade%20Design%20Guidelines_April%202026.pdf)).
+
 ## Ce qui est fait (30/12/2026)
 
 La matière des bâtiments (`bati.gdshader`) avait déjà salissures, mousse, coulures et neige. Ce qui manquait, c'était des **formes**. Tout passe par quelques fonctions communes : une amélioration profite à tous les châteaux d'un coup.
@@ -29,9 +31,13 @@ La matière des bâtiments (`bati.gdshader`) avait déjà salissures, mousse, co
 | Télésièges et télécabines : pylônes, galets, passerelles, gares à grande poulie ; les sièges tournent autour de la poulie | `tools/world/v3/remontees.mjs`, `vivant_v3.gd` |
 | Grand prix : hélicoptère, drones, fumigènes, flashs, étincelles, lignes de lumière, coque de l'hôtel animée | `grandprix.gd`, `flash.gdshader`, `drones.gdshader`, `ile.mjs`, `bati.gdshader` |
 | Nuages sombres la nuit | `ciel.gdshaderinc` |
+| Toutes les fenêtres peintes (ville, villages, tours) : appui et linteau en relief, ombre du soleil dans le creux et sous les moulures, calculées par la matière, sans une forme de plus | `osol` et le bloc « relief » de `bati.gdshader` |
+| Immeubles de Port-Solane : corniches moulurées, petits blocs sous le toit, pierres d'angle, piliers entre les boutiques, portes d'immeuble, consoles sous les balcons, lucarnes vitrées, cheminées coiffées | `profil`, `corniche`, `harpes`, `shopfront`, `pierre`, `moyen` (`tools/world/batir.mjs`) |
 
-**Limite à surveiller** : `v3.vpak` pèse près de 100 Mo, et GitHub refuse un fichier plus lourd. Ne plus ajouter de relief dans ce paquet sans en retirer ou le couper en deux.
+**Refaire Port-Solane** : `python -W ignore tools/world/v3/ville.py`, puis `python -W ignore tools/world/v3/portes.py` (il doit dire « 0 gêne » ; sinon relancer les deux), copier `build/v4/base/ville.vpak` dans `build/v4/origine/`, puis `bash tools/world/v3/tout.sh fin tel`. Le relief ajouté ne tire jamais au hasard : rues, arbres, lampes et enseignes restent au même endroit.
+
+**Limite à surveiller** : `v3.vpak` pèse près de 100 Mo et `ville.vpak` 94 Mo, et GitHub refuse un fichier plus lourd. Ne plus ajouter de relief dans ce paquet sans en retirer ou le couper en deux.
 
 ## La suite
 
-Les immeubles de Port-Solane, puis les villages, région par région : balcons, corniches, toits habités, rez-de-chaussée.
+Les villages, région par région (portes, toits, cheminées), puis les hôtels du front de mer et les tours du centre, encore simples de près.

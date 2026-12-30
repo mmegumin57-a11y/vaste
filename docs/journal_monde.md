@@ -2,6 +2,18 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 30/12/2026 : immeubles de Port-Solane en relief, version V3.8 (Megumin)
+
+- **Pour le joueur** :
+  - **Fenêtres** : appui et linteau en relief, ombre du soleil dans le creux, partout où il y a des façades (ville, tours, villages), sur PC et sur téléphone.
+  - **Immeubles** : corniches moulurées, pierres d'angle aux coins de rue, consoles sous les longs balcons, lucarnes avec une vraie fenêtre, cheminées coiffées.
+  - **Rez-de-chaussée** : piliers entre les boutiques, 138 portes d'immeuble (jambages, deux vantaux, imposte vitrée, une marche).
+- Rues, arbres, lampes, enseignes et échelles : inchangés, vérifié à l'octet près. Aucune corniche ne dépasse plus que l'ancien bandeau.
+- **Contrôle ajouté** : `tools/world/v3/portes.py` compare chaque porte et chaque pilier avec tous les objets de la carte. 12 portes et 198 piliers gênaient quelque chose : déplacés ou retirés, 0 gêne à la fin.
+- **Vérifié** : contrôle complet, 0 défaut grave, gênant ou léger ; 486 km de routes en voiture sans défaut ; 21 courses sur 21 ; 19 vues de la ville de jour et de nuit, 6 vues de près sur PC et en rendu du téléphone.
+- **Fluidité** : 0 à 0,5 ms de plus par image que la V3.7 dans quatre rues (`tools/jeux/perf_ville.json`). Mesuré pendant qu'une autre partie tournait sur le même PC : les chiffres bruts (50 à 75 images par seconde) sont à refaire au calme.
+- **Reste à faire** : hôtels du front de mer, tours du centre et villages ont les fenêtres en relief, mais pas encore de nouvelles formes. `ville.vpak` pèse 94 Mo (GitHub refuse au-delà de 100). `Vaste - iPhone` n'est pas refait.
+
 ## 30/12/2026 : carte nettoyée, châteaux, télésièges et grand prix plus beaux, version V3.7 (Megumin)
 
 - **Pour le joueur** :
