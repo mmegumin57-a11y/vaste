@@ -159,10 +159,18 @@ func maj(dt: float) -> void:
 	var D: Array = []; if jeu.veh: var v: Vehicule = jeu.veh; D.append([v.global_position, v.linear_velocity, v.global_basis, v.d.l * 0.5, v.d.la * 0.5, false])
 	if jeu.trafic: for a: Trafic.Auto in jeu.trafic.pres_: if a.veh and (a.phys or a.v > 3.0): D.append([a.pos, a.veh.linear_velocity if a.phys else a.dir * a.v, a.X.basis, a.L * 0.5, a.veh.d.la * 0.5, not a.phys])
 	ta -= dt; jeu.traversent.clear(); var cp: Vector3 = jeu.cam.global_position; var nb: Array = []; for k in MOD.size(): nb.append([0, 0, 0])
+	tg -= dt; if tg < 0.0 or tp:
+		tg = 0.1; gr.clear()
+		for g in gens: var k := Vector2i(floori(g.p.x / 4.0), floori(g.p.z / 4.0)); if not gr.has(k): gr[k] = []
+		for g in gens: gr[Vector2i(floori(g.p.x / 4.0), floori(g.p.z / 4.0))].append(g)
 	var nv := 14; var no := 0; var sd: Vector3 = jeu.main.atmos.sd; var lo := clampf(1.7 * Vector2(sd.x, sd.z).length() / maxf(sd.y, 0.05), 0.15, 5.0); var fs: float = 0.42 * smoothstep(0.03, 0.16, sd.y) * (1.0 - jeu.main.atmos.rain) * (1.0 - jeu.main.atmos.nightf); var bo := Basis(Vector3.UP, atan2(sd.x, sd.z)); var es := get_world_3d().direct_space_state
+	pair = (pair + 1) % 3; var rg_ := 0
 	for g in gens:
-		if not g.ver and nv > 0 and g.p.distance_squared_to(p) < 8100.0 and jeu.main.sol.pret(g.p): nv -= 1; _verifie(g)
-		_danger(g, D); _pas(g, dt); if g.et == TRAVERSE or (g.re and g.h > -100.0 and (g.re.k == Humains.CONDUC or g.re.et == TRAVERSE)): jeu.traversent.append([g.p, Vector3(-sin(g.cap), 0, -cos(g.cap)) * (g.v if g.et == TRAVERSE else 0.0)])
+		rg_ += 1; if not g.ver and nv > 0 and g.p.distance_squared_to(p) < 8100.0 and jeu.main.sol.pret(g.p): nv -= 1; _verifie(g)
+		_danger(g, D)
+		if g.et != STATIQUE and (g.et == SAUTE or g.p.distance_squared_to(cp) < 3600.0): _pas(g, dt)
+		elif g.et != STATIQUE and (rg_ + pair) % 3 == 0: _pas(g, dt * 3.0) # au-delà de 60 m, une image sur trois suffit
+		if g.et == TRAVERSE or (g.re and g.h > -100.0 and (g.re.k == Humains.CONDUC or g.re.et == TRAVERSE)): jeu.traversent.append([g.p, Vector3(-sin(g.cap), 0, -cos(g.cap)) * (g.v if g.et == TRAVERSE else 0.0)])
 		var d := g.p.distance_to(cp); if d < 0.55: continue
 		var l := 0 if d < 12.0 else 1; var N: Array = nb[g.m]; if N[l] >= 60: continue
 		var m: MultiMesh = mm[g.m][l]; var e := taille(g); m.set_instance_transform(N[l], Transform3D(Basis(Vector3.UP, g.cap).scaled(Vector3.ONE * e), g.p + Vector3.UP * g.h)); var a: Array = rg[g.an]; var cu := Color(a[0], -a[1] if g.et == STATIQUE or g.et == ATTEND else a[1], g.ph, g.s); m.set_instance_custom_data(N[l], cu)
@@ -190,6 +198,7 @@ func _danger(g: Gens, D: Array) -> void:
 func _saute(g: Gens, d: Vector3) -> void:
 	d.y = 0.0; d = d.normalized(); var r := PhysicsRayQueryParameters3D.create(g.p + Vector3.UP, g.p + Vector3.UP + d * 3.2, 1); if not get_world_3d().direct_space_state.intersect_ray(r).is_empty(): d = -d * 0.4
 	g.re = null; g.et = SAUTE; g.t = 0.5; g.f = d; g.an = "saut"; g.cap = atan2(-d.x, -d.z)
+var pair := 0
 var ferme := false
 func _vert(l: Array) -> bool: ## le passage est-il ouvert aux piétons
 	if ferme: return false
@@ -205,16 +214,19 @@ func _suit_duo(g: Gens, dt: float) -> bool: ## marche à côté de l'autre
 	g.cap = lerp_angle(g.cap, lerp_angle(h.cap, atan2(-w.x, -w.z), clampf(w.length() * 0.6, 0.0, 0.7)), 1.0 - exp(-dt * 6.0)); g.p += w.normalized() * minf(v * dt, w.length()); g.p.y = h.p.y; g.an = h.an; g.ph = fposmod(g.ph + v * dt / (1.45 if g.an == "marche" else 2.7), 1.0); return true
 func dedans(q: Vector3) -> bool: ## quelqu'un debout ici toucherait-il un mur ou un meuble ?
 	forme.shape = corps; forme.transform.origin = q + Vector3.UP * 0.98; forme.collision_mask = 1; return not get_world_3d().direct_space_state.intersect_shape(forme, 1).is_empty()
+func perche(q: Vector3) -> bool: ## debout sur une table, un banc, une caisse ? le sol tombe tout autour
+	var n := 0; for i in 6: var s := _sol(q + Vector3(cos(i * PI / 3.0), 0, sin(i * PI / 3.0)) * (0.7 if i % 2 else 1.3)); if s != Vector3.INF and s.y < q.y - 0.25: n += 1
+	return n >= 3
 static var corps: CapsuleShape3D = _capsule(0.19, 1.3)
 static var boule: CapsuleShape3D = _capsule(0.22, 1.1)
 static func _capsule(r: float, h: float) -> CapsuleShape3D: var c := CapsuleShape3D.new(); c.radius = r; c.height = h; return c
 var forme := PhysicsShapeQueryParameters3D.new()
 func _verifie(g: Gens) -> void: ## placé avant que le décor soit là : on le sort des murs et des meubles
-	g.ver = true; if g.et == REAGIT_ or not dedans(g.p): return
+	g.ver = true; if g.et == REAGIT_ or not (dedans(g.p) or perche(g.p)): return
 	for i in range(1, 15):
-		var q := g.p + Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * (0.5 + i * 0.17); if dedans(q): continue
-		var s := _sol(q); if s == Vector3.INF or absf(s.y - g.p.y) > 0.4: continue
-		g.p.x = q.x; g.p.z = q.z; if g.et == FLANE: g.f = g.p
+		var q := g.p + Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * (0.5 + i * 0.17); var s := _sol(q); if s == Vector3.INF or absf(s.y - g.p.y) > (1.1 if g.z >= 0 else 0.4) or dedans(s) or perche(s): continue
+		g.p.x = q.x; g.p.z = q.z; if g.z >= 0: g.p.y = s.y
+		if g.et == FLANE: g.f = g.p
 		return
 	g.p.y = -900.0
 const REAGIT_ := Humains.REAGIT
@@ -225,7 +237,7 @@ func voie_(p: Vector3, c: float) -> float: ## direction libre la plus proche de 
 	return c + PI
 func voie(g: Gens, c: float, l: float, dt: float) -> float: ## cap à suivre pour aller vers c sans toucher un mur ni un meuble ; garde le même côté tant qu'il contourne
 	g.tm -= dt; if g.tm > 0.0: return c + g.dev
-	var d2 := g.p.distance_squared_to(jeu.pos()); g.tm = 0.16 if d2 < 1600.0 else 0.4; if d2 > 8100.0: g.dev = 0.0; return c
+	var d2 := g.p.distance_squared_to(jeu.pos()); g.tm = 0.18 if d2 < 1600.0 else 0.45; if d2 > 6400.0: g.dev = 0.0; return c
 	if _passe(g.p, c, l) > 0.96: g.dev = move_toward(g.dev, 0.0, 0.5); g.blo = maxf(g.blo - 0.3, 0.0); return c + g.dev
 	var best := 0.0; var bv := -1.0
 	for a: float in [0.35, 0.7, 1.05, 1.4, 1.85]:
@@ -235,11 +247,13 @@ func voie(g: Gens, c: float, l: float, dt: float) -> float: ## cap à suivre pou
 	g.dev = best; g.blo += g.tm * 2.0; if dedans(g.p): g.ver = false # coincé dans quelque chose
 	return c + g.dev
 func frein(g: Gens) -> float: return 1.0 if g.dev == 0.0 or _passe(g.p, g.cap, 0.30) > 0.9 else 0.0 ## pendant un détour : il finit de tourner avant d'avancer
+var gr := {}; var tg := 0.0 # voisinage : carré de 4 m → passants, refait dix fois par seconde
 func _evite(g: Gens, dt: float) -> void: ## contourne les gens arrêtés, ceux d'en face, le joueur à pied et sa voiture garée
 	g.tv -= dt; if g.tv > 0.0: return
 	g.tv = rng.randf_range(0.2, 0.3); g.sd = 0.0; if g.p.distance_squared_to(jeu.pos()) > 1600.0: return # de loin, ça ne se voit pas
 	var f := ((C[g.b] + g.o if g.et == MARCHE else g.f) - g.p) * Vector3(1, 0, 1); f = f.normalized() if f.length() > 0.8 else Vector3(-sin(g.cap), 0, -cos(g.cap)); var r := f.cross(Vector3.UP); var but := 0.0; var bd := 3.4; g.rep = Vector3.ZERO; var som := 0.0; var nb := 0
-	for h in gens: # vu depuis sa route, pas depuis son cap du moment : il garde son détour jusqu'à les avoir dépassés
+	var ci := floori(g.p.x / 4.0); var cj := floori(g.p.z / 4.0); var K: Array = []; for q in 9: K.append_array(gr.get(Vector2i(ci + q % 3 - 1, cj + q / 3 - 1), []))
+	for h: Gens in K: # vu depuis sa route, pas depuis son cap du moment : il garde son détour jusqu'à les avoir dépassés
 		if h == g or h == g.duo or h.duo == g or absf(h.p.x - g.p.x) > 3.4 or absf(h.p.z - g.p.z) > 3.4: continue
 		var w := h.p - g.p; var d2 := w.x * w.x + w.z * w.z; if d2 < 0.55 and absf(w.y) < 1.5: g.rep += Vector3(-w.x, 0, -w.z).normalized() * (0.75 - sqrt(d2)) * 1.8 if d2 > 0.0001 else r * 0.5
 		var s := w.dot(f); var l := w.dot(r); if s < -0.15 or absf(l) > 0.85: continue
