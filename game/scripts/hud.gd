@@ -163,6 +163,7 @@ func maj(dt: float) -> void:
 		if fmod(t, 0.3) < dt: heure.text = "%02d:%02d" % [int(jeu.main.atmos.tod), int(fmod(jeu.main.atmos.tod, 1.0) * 60.0)]; argent.text = UI.nombre(Sauve.d.credits); ecl.text = UI.nombre(Sauve.d.eclats)
 		return
 	var p: Vector3 = jeu.pos(); var s: float = v.linear_velocity.length() if v else 0.0; var vol := v != null and (v.en_vol or v.genre in ["avion", "helico", "jetpack", "soucoupe"]); var ce := (380.0 if v else 260.0) + minf(s, 90.0) * (11.5 if not vol else 24.0); if g_dv < 260.0 and s > 4.0: ce *= lerpf(0.66, 1.0, clampf(g_dv / 260.0 * 1.4 - 0.4, 0.0, 1.0)) # large en ligne droite, serrée avant un virage
+	if t_course and not vol: ce *= 0.62 # en course : assez près pour distinguer les adversaires
 	mini.ech = lerpf(mini.ech, clampf(ce * zoom * lerpf(1.0, 1.75, mini.grande), 140.0, 9000.0), 1.0 - exp(-dt * (6.0 if t_mol > 0.0 else 1.6))); t_mol -= dt; mini.pente = lerpf(mini.pente, clampf(lerpf(0.97, 0.90, mini.grande) + minf(s, 40.0) * 0.0012, 0.0, 1.05), 1.0 - exp(-dt * 3.0)); mini.angle = lerp_angle(mini.angle, -jeu.cap_cam(), 1.0 - exp(-dt * 8.0)); mini.centre = Vector2(p.x, p.z) + Vector2(0, -0.17 * mini.ech).rotated(mini.angle); im += 1; if World.hq or im & 1: mini.rafraichir() # décalée vers l'avant : on voit mieux ce qui arrive
 	tg -= dt; if tg < 0.0: tg = 0.3; _guide(p)
 	if fmod(t, 0.3) < dt:

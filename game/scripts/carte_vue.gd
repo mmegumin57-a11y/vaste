@@ -27,7 +27,7 @@ func _ready() -> void:
 	vue = SubViewport.new(); vue.own_world_3d = true; vue.render_target_update_mode = SubViewport.UPDATE_DISABLED; vue.msaa_3d = Viewport.MSAA_4X; vue.handle_input_locally = false; vue.positional_shadow_atlas_size = 0; add_child(vue)
 	env = Environment.new(); env.background_mode = Environment.BG_COLOR; env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED; env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	cam = Camera3D.new(); cam.fov = rad_to_deg(atan(OUV) * 2.0); cam.environment = env; vue.add_child(cam); cam.current = true
-	var sol := PlaneMesh.new(); sol.size = Vector2(90000, 90000); _forme(sol, _mat("carte_sol", 0))
+	var sol := PlaneMesh.new(); sol.size = Vector2(90000, 90000); var ms := _mat("carte_sol", 0); ms.set_shader_parameter("lacs", M.lacs); _forme(sol, ms)
 	for r: Array in [["pistes", 1, 0.8, 1.0, Color(0.294, 0.290, 0.271), Color(0.078, 0.094, 0.157)], ["pistes", 2, 0.8, 0.0, Color(0.886, 0.753, 0.549), Color(0.66, 0.50, 0.32)], ["routes", 3, 1.1, 1.0, Color(0.294, 0.290, 0.271), Color(0.078, 0.094, 0.157)], ["routes", 4, 1.1, 0.0, Color.WHITE, Color(1.0, 0.808, 0.502)]]:
 		var m := _mat("carte_route", r[1]); m.set_shader_parameter("mini", r[2]); m.set_shader_parameter("bord", r[3]); m.set_shader_parameter("jour", Vector3(r[4].r, r[4].g, r[4].b)); m.set_shader_parameter("soir", Vector3(r[5].r, r[5].g, r[5].b)); _forme(M[r[0]], m)
 	immeubles = Node3D.new(); ombres = Node3D.new(); vue.add_child(ombres); vue.add_child(immeubles); var mb := _mat("carte_bati", 0); var mo := _mat("carte_ombre", 5)
@@ -35,6 +35,7 @@ func _ready() -> void:
 	var g2 := _mat("carte_gps2", 7); g2.set_shader_parameter("opa", 0.62); var g1 := _mat("carte_gps", 6); g1.next_pass = g2; trajet = _forme(null, g1)
 	img = TextureRect.new(); img.texture = vue.get_texture(); img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; img.stretch_mode = TextureRect.STRETCH_SCALE; img.mouse_filter = Control.MOUSE_FILTER_IGNORE; UI.plein(img); add_child(img); var mi := ShaderMaterial.new(); mi.shader = load("res://shaders/carte.gdshader"); mi.set_shader_parameter("plein", 0.0 if ronde else 1.0); img.material = mi
 	dessus = Control.new(); dessus.mouse_filter = Control.MOUSE_FILTER_IGNORE; UI.plein(dessus); add_child(dessus); dessus.draw.connect(_dessine)
+func _process(_dt: float) -> void: if not ronde: rafraichir() # plein écran : en continu, un dessin demandé une seule fois après une pause peut être sauté
 func _mat(n: String, p: int) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % n); m.render_priority = p; mats.append(m); return m
 func _forme(m: Mesh, mat: Material, ou: Node = null) -> MeshInstance3D: var i := MeshInstance3D.new(); i.mesh = m; i.material_override = mat; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.extra_cull_margin = 60.0; (ou if ou else vue).add_child(i); return i
 # --- formes, construites une seule fois
@@ -53,7 +54,9 @@ static func _formes() -> void:
 		var a := Reseau.N[int(e[0])]; var b := Reseau.N[int(e[1])]; var p := Vector2(a.x, a.z); var q := Vector2(b.x, b.z); var d := (q - p).normalized() * float(e[2]) * 0.4; _tracer(D[1], PackedVector2Array([p - d, q + d]), float(e[2]) * 0.42)
 		if e.size() > 3 and str(e[3]) != "": vus_n.get_or_add(str(e[3]), []).append((p + q) * 0.5)
 	for n: String in vus_n: for i in range(0, (vus_n[n] as Array).size(), 2): noms_rues.append([n, vus_n[n][i]])
-	M = {"pistes": _maille(D[0]), "routes": _maille(D[1]), "bati": []}; var C := {}
+	M = {"pistes": _maille(D[0]), "routes": _maille(D[1]), "bati": []}; var C := {}; var B := PackedByteArray(); B.resize(768 * 768)
+	for i in B.size(): if World.lake[i] > 0: B[i] = 255
+	M.lacs = ImageTexture.create_from_image(Image.create_from_data(768, 768, false, Image.FORMAT_R8, B))
 	for b: Array in JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/plan.json")):
 		var P := PackedVector2Array(); for i in range(2, b.size(), 2): P.append(Vector2(b[i], b[i + 1]))
 		var T := Geometry2D.triangulate_polygon(P); if T.is_empty(): continue
@@ -118,17 +121,18 @@ func _pion(n: String, p: Vector2, c: Color, t: float, bord := true) -> void:
 	dessus.draw_circle(e, t * 0.62, Color(0, 0, 0, 0.35), true, -1.0, true); dessus.draw_circle(e, t * 0.56, c, true, -1.0, true); dessus.draw_texture_rect(UI.region(n), Rect2(e - Vector2.ONE * t * 0.36, Vector2.ONE * t * 0.72), false)
 func _dessine() -> void:
 	if jeu == null: return
-	var t := (lerpf(22.0, 27.0, grande) if World.hq else 19.0) if ronde else 34.0; var vers: bool = jeu.but != Vector3.INF
+	var t := (lerpf(22.0, 27.0, grande) if World.hq else 19.0) if ronde else 34.0 * clampf(6500.0 / ech, 0.66, 1.0); var vers: bool = jeu.but != Vector3.INF
 	if not ronde or grande > 0.5: _noms()
-	for r: Dictionary in jeu.reperes: _pion(r.i, r.p, r.c, t, r.get("bord", false) and not vers and not jeu.occupe) # avec un objectif ou en course, plus rien d'autre au bord
+	var course: bool = ronde and jeu.hud.t_course
+	if not course: for r: Dictionary in jeu.reperes: _pion(r.i, r.p, r.c, t, r.get("bord", false) and not vers and not jeu.occupe) # avec un objectif, plus rien d'autre au bord ; en course, seulement les adversaires
 	if ronde: _nord()
 	if is_instance_valid(jeu.mien) and jeu.mien != jeu.veh: _pion("voiture", Vector2(jeu.mien.global_position.x, jeu.mien.global_position.z), UI.ACCENT, t)
 	if vers: _pion("epingle", Vector2(jeu.but.x, jeu.but.z), Color(0.69, 0.294, 1.0), t * 1.3)
-	for o: Node3D in jeu.rivaux: if is_instance_valid(o): _rival(ecran(Vector2(o.global_position.x, o.global_position.z)), t)
-	var p: Vector3 = jeu.pos(); var e := ecran(Vector2(p.x, p.z)); if ronde: t *= 1.25
+	for o: Node3D in jeu.rivaux: if is_instance_valid(o): _rival(ecran(Vector2(o.global_position.x, o.global_position.z)), t * 0.72)
+	var p: Vector3 = jeu.pos(); var e := ecran(Vector2(p.x, p.z)); if ronde: t *= 1.25 if not course else 1.05
 	if not Rect2(Vector2.ZERO, size).has_point(e): return
 	var a: float = jeu.cap() + angle; var ap := lerpf(1.0, 0.72, clampf(pente, 0.0, 1.0)); var F := func(q: Vector2, k: float) -> Vector2: return e + (q * k).rotated(-a) * Vector2(1.0, ap)
-	for i in 4: dessus.draw_set_transform(e, 0.0, Vector2(1.0, ap)); dessus.draw_circle(Vector2.ZERO, t * (0.55 + 0.17 * i), Color(0.69, 0.294, 1.0, 0.13), true, -1.0, true)
+	for i in (4 if not course else 0): dessus.draw_set_transform(e, 0.0, Vector2(1.0, ap)); dessus.draw_circle(Vector2.ZERO, t * (0.55 + 0.17 * i), Color(0.69, 0.294, 1.0, 0.13), true, -1.0, true)
 	dessus.draw_set_transform(Vector2.ZERO)
 	for z: Array in [[1.35, Color(0, 0, 0, 0.35)], [1.20, Color.WHITE], [0.84, UI.BLEU]]: var k: float = t * 0.46 * z[0]; dessus.draw_colored_polygon(PackedVector2Array([F.call(Vector2(0, -1.15), k), F.call(Vector2(0.80, 0.85), k), F.call(Vector2(0, 0.45), k), F.call(Vector2(-0.80, 0.85), k)]), z[1])
 func _rival(e: Vector2, t: float) -> void:
@@ -137,7 +141,7 @@ func _rival(e: Vector2, t: float) -> void:
 func _nord() -> void: ## petit N au bord, du côté du nord
 	var K := _cadre().grow(3.0); var d := Vector2(0, -1).rotated(-angle); var u := K.size * 0.5; var e := K.get_center() + d * minf(u.x / maxf(absf(d.x), 0.001), u.y / maxf(absf(d.y), 0.001)); var f := UI.police(700); dessus.draw_circle(e, 9.5, Color(0.04, 0.05, 0.07, 0.85), true, -1.0, true); dessus.draw_string(f, e + Vector2(-9.5, 4.6), "N", HORIZONTAL_ALIGNMENT_CENTER, 19, 13, Color(1, 1, 1, 0.92))
 func _noms() -> void: ## noms des lieux, puis des rues quand on est assez près ; jamais deux l'un sur l'autre
-	var K := _cadre() if ronde else Rect2(Vector2(20, 90), size - Vector2(40, 180)); var pris: Array[Rect2] = []; var tp := 14 if ronde else 19; var L: Array = []; var ta := 27.0 if ronde else 36.0
+	var K := _cadre() if ronde else Rect2(Vector2(20, 90), size - Vector2(40, 180)); var pris: Array[Rect2] = []; var tp := 14 if ronde else 19; var L: Array = []; var ta := 27.0 if ronde else 36.0 * clampf(6500.0 / ech, 0.66, 1.0)
 	for r: Dictionary in jeu.reperes: var e := ecran(r.p); if K.has_point(e): pris.append(Rect2(e - Vector2.ONE * ta * 0.5, Vector2.ONE * ta))
 	if jeu.but != Vector3.INF: pris.append(Rect2(ecran(Vector2(jeu.but.x, jeu.but.z)) - Vector2.ONE * ta * 0.6, Vector2.ONE * ta * 1.2))
 	var pj: Vector3 = jeu.pos(); pris.append(Rect2(ecran(Vector2(pj.x, pj.z)) - Vector2.ONE * ta * 0.6, Vector2.ONE * ta * 1.2))
