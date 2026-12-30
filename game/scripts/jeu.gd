@@ -153,7 +153,7 @@ func mettre_au_volant(id: String, p: Vector3, yaw: float, avec := {}) -> Vehicul
 	if is_instance_valid(mien): retirer(mien)
 	mien = creer(id, p, yaw); Sauve.habiller(mien, id, avec); Entretien.lire(mien); joueur.visible = false; monter(mien); return mien
 func asseoir_pilote(v: Vehicule, n: int) -> void: ## pilote adverse
-	var c := Perso.neuf(Foule.MOD[n % 5], 1 if World.hq else 2, 0); var k: Color = COMBI[n % COMBI.size()]; c.couleurs({1: k, 2: k.darkened(0.25)}); _asseoir(v, c); v.set_meta("pilote", c); if v.genre in ["moto", "motovolante"]: pil.append(v)
+	var c := Perso.neuf(Foule.MOD[n % Foule.MOD.size()], 1 if World.hq else 2, 0); var k: Color = COMBI[n % COMBI.size()]; c.couleurs({1: k, 2: k.darkened(0.25)}); _asseoir(v, c); v.set_meta("pilote", c); if v.genre in ["moto", "motovolante"]: pil.append(v)
 const COMBI := [Color(0.42, 0.03, 0.04), Color(0.03, 0.10, 0.34), Color(0.03, 0.03, 0.035), Color(0.55, 0.55, 0.54), Color(0.50, 0.30, 0.02), Color(0.03, 0.24, 0.16)]
 func _asseoir(v: Vehicule, cond_: Perso = null) -> void:
 	if cond_ == null:
