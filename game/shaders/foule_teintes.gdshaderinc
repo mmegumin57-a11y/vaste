@@ -6,3 +6,10 @@ void teintes_gens(float g, out vec3 haut, out vec3 pant, out vec3 peau, out vec3
 	vec3 C[6] = vec3[6](vec3(0.012, 0.010, 0.009), vec3(0.034, 0.018, 0.010), vec3(0.080, 0.042, 0.020), vec3(0.32, 0.21, 0.10), vec3(0.28, 0.27, 0.26), vec3(0.14, 0.045, 0.018));
 	int sk = int(h1(g * 3.7 + 0.3) * 4.999); haut = H[int(h1(g * 7.1 + 0.1) * 13.999)] * (0.85 + 0.3 * h1(g * 2.9)); pant = P[int(h1(g * 5.3 + 0.7) * 6.999)]; peau = S[sk]; chev = C[sk > 2 ? int(h1(g * 9.1) * 1.999) : int(h1(g * 9.1) * 5.999)];
 }
+// Tenues des intérieurs : 1 croupier, 2 garde, 3 barman, 4 soirée, 5 blouse, 6 cuisinier, 7 danse, 8 à 12 football
+void tenue(int k, float g, inout vec3 haut, inout vec3 pant) {
+	vec3 S[8] = vec3[8](vec3(0.010), vec3(0.012, 0.018, 0.045), vec3(0.16, 0.010, 0.022), vec3(0.62, 0.60, 0.56), vec3(0.010, 0.060, 0.045), vec3(0.42, 0.30, 0.16), vec3(0.070, 0.020, 0.085), vec3(0.030, 0.032, 0.036));
+	if (k == 1) { haut = vec3(0.14, 0.008, 0.016); pant = vec3(0.010); } else if (k == 2) { haut = vec3(0.011, 0.011, 0.013); pant = vec3(0.010); } else if (k == 3) { haut = vec3(0.66, 0.65, 0.62); pant = vec3(0.012); }
+	else if (k == 4) { haut = S[int(h1(g * 7.3 + 0.2) * 7.999)]; pant = h1(g * 4.1) > 0.75 ? haut * 0.8 : S[int(h1(g * 2.7) * 1.999)]; } else if (k == 5) { haut = vec3(0.64, 0.68, 0.70); pant = vec3(0.60, 0.63, 0.66); } else if (k == 6) { haut = vec3(0.70); pant = vec3(0.030, 0.034, 0.042); } else if (k == 7) { haut = h1(g * 3.3) > 0.5 ? vec3(0.55, 0.34, 0.08) : vec3(0.42, 0.012, 0.035); pant = haut * 0.7; }
+	else if (k == 8) { haut = vec3(0.030, 0.42, 0.72); pant = vec3(0.70); } else if (k == 9) { haut = vec3(0.72, 0.045, 0.24); pant = vec3(0.022, 0.026, 0.075); } else if (k == 10) { haut = vec3(0.70, 0.60, 0.05); pant = vec3(0.012); } else if (k == 11) { haut = vec3(0.06, 0.46, 0.12); pant = haut; } else if (k == 12) { haut = vec3(0.78, 0.28, 0.03); pant = haut; } // stade : deux équipes, arbitres, gardiens
+}

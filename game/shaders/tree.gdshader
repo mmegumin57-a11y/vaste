@@ -26,6 +26,10 @@ varying float fade;
 varying vec3 tint;
 varying float csh;
 varying float snw;
+uniform float caduc = 0.0; // perd ses feuilles : roux en automne, clairsemé en hiver
+varying vec2 sz;
+uniform float cerisier = 0.0; // érables du Val des Pétales : des cerisiers en fleurs
+varying vec2 rose;
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz; float d = distance(cam_pos, o); bool sh = PROJECTION_MATRIX[3][3] > 0.5; { float fi = sh ? 0.0 : 1.0 - clamp((d - lod.x) / (lod.y - lod.x), 0.0, 1.0), fo = clamp((d - (sh ? OMB_A : lod.z)) / (sh ? 8.0 : lod.w - lod.z), 0.0, 1.0); fade = bake > 0.0 ? 0.0 : fi > fo ? -fi : fo; }
 #ifndef HQ
@@ -40,7 +44,7 @@ void vertex() {
 #endif
 	}
 #ifndef OMBRE
-	float r = fract(sin(dot(floor(o.xz), vec2(12.9898, 78.233))) * 43758.5453); tint = mix(tint_a, tint_b, r) * (0.86 + 0.28 * fract(r * 57.0)) * mix(vec3(1.0), reg_sol(o.xz).rgb, 0.7); csh = cloud_shadow(o) * OMBRE_MONT(o); snw = snowy * smoothstep(250.0, 390.0, o.y); if (bake > 0.0) { tint = vec3(1.0); snw = 0.0; }
+	float r = fract(sin(dot(floor(o.xz), vec2(12.9898, 78.233))) * 43758.5453); tint = mix(tint_a, tint_b, r) * (0.86 + 0.28 * fract(r * 57.0)) * mix(vec3(1.0), reg_sol(o.xz).rgb, 0.7); csh = cloud_shadow(o) * OMBRE_MONT(o); snw = snowy * smoothstep(250.0, 390.0, o.y); rose = vec2(cerisier > 0.5 ? val_rose(o.xz) : 0.0, r); sz = vec2(0.0); if (saison.x + saison.y + saison.z > 0.01) { vec3 sa = sais(o.xz); sz = vec2(max(sa.y, sa.x * 0.6), sa.x) * caduc; snw = max(snw, sa.x * 0.85); rose.x = max(rose.x, caduc * sa.z * step(0.74, r) * 0.92); } if (bake > 0.0) { tint = vec3(1.0); snw = 0.0; sz = vec2(0.0); rose.x = 0.0; }
 #endif
 }
 #ifdef OMBRE
@@ -69,9 +73,9 @@ void fragment() {
 		if (op < 0.40) discard; // téléphone : tri avant tout le reste du calcul
 #endif
 		vec4 k = texture(leaf_n, UV);
-		al = a.rgb * tint * (0.88 + 0.24 * COLOR.a); ro = 0.62; tr = k.b * 0.9; ao *= mix(0.62, 1.0, k.a); if (!FRONT_FACING && dot(n, VIEW) < 0.0) n = n; vec3 dn = vec3(k.rg * 2.0 - 1.0, 0.0); n = normalize(n + dn * 0.55); if (snw > 0.0) { float upn = (INV_VIEW_MATRIX * vec4(n, 0.0)).y; al = mix(al, vec3(0.74, 0.79, 0.87), snw * smoothstep(0.62, 0.95, upn * 0.55 + k.a * 0.42 + (texture(w_noise, UV * 9.0).a - 0.5) * 0.35) * 0.85); }
+		if (COLOR.a < sz.y * 0.74) discard; al = a.rgb * tint * (0.88 + 0.24 * COLOR.a); if (sz.x > 0.01) al = mix(al, roux(a.rgb, fract(rose.y + COLOR.a * 0.22)) * mix(vec3(1.0), vec3(0.42, 0.50, 0.90), sz.y), max(sz.x, sz.y)); if (rose.x > 0.0) al = mix(al, fleurs(a.rgb, rose.y), rose.x); ro = 0.62; tr = k.b * 0.9; ao *= mix(0.62, 1.0, k.a); if (!FRONT_FACING && dot(n, VIEW) < 0.0) n = n; vec3 dn = vec3(k.rg * 2.0 - 1.0, 0.0); n = normalize(n + dn * 0.55); if (snw > 0.0) { float upn = (INV_VIEW_MATRIX * vec4(n, 0.0)).y; al = mix(al, vec3(0.74, 0.79, 0.87), snw * smoothstep(0.62, 0.95, upn * 0.55 + k.a * 0.42 + (texture(w_noise, UV * 9.0).a - 0.5) * 0.35) * 0.85); }
 	}
-	ALBEDO = cecr(al * mix(0.72, 1.0, ao) * mix(1.0, 0.72, wet)); EMISSION = cecr(al * lamp_light((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 0.7) * (0.16 + 0.44 * ao * ao)); NORMAL = n; ROUGHNESS = mix(ro, 0.35, wet * 0.6); SPECULAR = UV.y > 50.0 ? 0.2 : 0.10; AO = ao; ao_l = AO; AO_LIGHT_AFFECT = 0.55; BACKLIGHT = vec3(0.0, tr, csh);
+	ALBEDO = cecr(al * mix(0.72, 1.0, ao) * mix(1.0, 0.72, wet)); EMISSION = cecr(al * lamp_light((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 0.7) * (0.16 + 0.44 * ao * ao)); NORMAL = n; ROUGHNESS = mix(ro, 0.35, wet * 0.6); SPECULAR = UV.y > 50.0 ? 0.2 : 0.10; AO = ao; ao_l = AO; AO_LIGHT_AFFECT = 0.55; BACKLIGHT = vec3(rose.x, tr, csh); // r : fleurs, la lumière qui les traverse est rosée
 	if (bake > 0.0) { ALBEDO = cecr(vec3(0.0)); EMISSION = cecr(bake > 1.5 ? (mat3(INV_VIEW_MATRIX) * n) * 0.5 + 0.5 : al * mix(0.60, 1.0, ao)); }
 }
 #include "res://shaders/foliage_light.gdshaderinc"

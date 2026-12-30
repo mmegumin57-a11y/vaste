@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import * as m from './outils.mjs';
 const { G, U, V, S, H, pick, lerp, ax, nz, lathe, along, roads, UP, reserver, route } = m;
 const ECO = 241, SP = ['oak', 'oakb', 'birch', 'maple', 'mapleb', 'kapok', 'jungle', 'pin', 'acacia', 'spruce', 'spruceb', 'palm', 'palmb'];
-const A = new Map(); { const b = fs.readFileSync(new URL('../../../build/v3/base/trees.bin', import.meta.url)); for (let o = 4097 * 4; o + 12 <= b.length; o += 12) { const e = b[o + 6]; if (e > 12) continue; const x = b.readUInt16LE(o) / 8 - 4096, z = b.readUInt16LE(o + 4) / 8 - 4096, k = Math.floor(x / 16) + ':' + Math.floor(z / 16); let L = A.get(k); if (!L) A.set(k, L = []); L.push([x, z, e]); } }
+const A = new Map(); { const b = fs.readFileSync(new URL('../../../build/v4/base/trees.bin', import.meta.url)); for (let o = 9217 * 4; o + 12 <= b.length; o += 12) { const e = b[o + 6]; if (e > 12) continue; const x = b.readUInt16LE(o) * .1875 - 6144, z = b.readUInt16LE(o + 4) * .1875 - 6144, k = Math.floor(x / 16) + ':' + Math.floor(z / 16); let L = A.get(k); if (!L) A.set(k, L = []); L.push([x, z, e]); } }
 const autour = (x, z, r) => { const O = [], i = Math.floor(x / 16), j = Math.floor(z / 16), n = Math.ceil(r / 16); for (let u = -n; u <= n; u++) for (let v = -n; v <= n; v++) for (const t of A.get((i + u) + ':' + (j + v)) || []) if (Math.hypot(t[0] - x, t[1] - z) < r) O.push(t); return O; };
 const bio = (x, z) => { const o = m.cel(x, z) * 9; let b = 0; for (let k = 1; k < 9; k++) if (m.BW[o + k] > m.BW[o + b]) b = k; return b; };
 const sol = (x, z, dy = 0) => [x, H(x, z) + dy, z];

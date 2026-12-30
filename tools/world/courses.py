@@ -5,10 +5,10 @@ import numpy as np
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 W = 'game/assets/world/'
 R = {r['id']: r for r in json.load(open(W + 'roads.json', encoding='utf8'))}; V = json.load(open(W + 'ville.json', encoding='utf8')); M = json.load(open(W + 'monuments.json', encoding='utf8'))
-H = np.fromfile(W + 'height_lo.bin', '<u2').reshape(2048, 2048).astype(np.float64) / 65535 * 1600 - 310
-LAC = np.kron(np.fromfile(W + 'lake.bin', 'u1').reshape(512, 512), np.ones((4, 4), 'u1'))
+H = np.fromfile(W + 'height_lo.bin', '<u2').reshape(3072, 3072).astype(np.float64) / 65535 * 1600 - 310
+LAC = np.kron(np.fromfile(W + 'lake.bin', 'u1').reshape(768, 768), np.ones((4, 4), 'u1'))
 def haut(x, z):
-    u = np.clip((np.asarray(x) + 4096) / 4, 0, 2046.999); v = np.clip((np.asarray(z) + 4096) / 4, 0, 2046.999); i = u.astype(int); j = v.astype(int); a = u - i; b = v - j
+    u = np.clip((np.asarray(x) + 6144) / 4, 0, 3070.999); v = np.clip((np.asarray(z) + 6144) / 4, 0, 3070.999); i = u.astype(int); j = v.astype(int); a = u - i; b = v - j
     return (H[j, i] * (1 - a) + H[j, i + 1] * a) * (1 - b) + (H[j + 1, i] * (1 - a) + H[j + 1, i + 1] * a) * b
 def lisse(P, pas, boucle=False):
     P = np.array(P, float); Q = np.vstack([P, P[:1]]) if boucle else P; d = np.linalg.norm(np.diff(Q, axis=0), axis=1); ok = np.r_[True, d > 1e-3]; Q = Q[ok]; s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]; n = max(4, int(round(s[-1] / pas))); t = np.linspace(0, s[-1], n + 1)[:-1] if boucle else np.linspace(0, s[-1], n + 1)
@@ -87,7 +87,7 @@ def mer(ctrl, boucle=True, marge=5, fond=1.7):
     nav = (-H[::2, ::2] > fond) & (LAC[::2, ::2] == 0); cl = nav.astype(int); E = nav.copy()
     for _ in range(12):
         F = E.copy(); F[1:] &= E[:-1]; F[:-1] &= E[1:]; F[:, 1:] &= E[:, :-1]; F[:, :-1] &= E[:, 1:]; E = F; cl += E
-    c = lambda x, z: (int((z + 4096) / 8), int((x + 4096) / 8)); K = ctrl + ctrl[:1] if boucle else ctrl; out = []
+    c = lambda x, z: (int((z + 6144) / 8), int((x + 6144) / 8)); K = ctrl + ctrl[:1] if boucle else ctrl; out = []
     for p, q in zip(K, K[1:]):
         A = c(*p); B = c(*q); D = {A: 0}; P = {}; Q = [(0, A)]
         while Q:
@@ -96,17 +96,17 @@ def mer(ctrl, boucle=True, marge=5, fond=1.7):
             for dj in (-1, 0, 1):
                 for di in (-1, 0, 1):
                     v = (u[0] + dj, u[1] + di)
-                    if v == u or not (0 <= v[0] < 1024 and 0 <= v[1] < 1024) or cl[v] < 2: continue
+                    if v == u or not (0 <= v[0] < 1536 and 0 <= v[1] < 1536) or cl[v] < 2: continue
                     g = D[u] + math.hypot(dj, di) * (1 + max(0, marge - cl[v]) * 1.5)
                     if g < D.get(v, 1e18): D[v] = g; P[v] = u; heapq.heappush(Q, (g + math.dist(v, B), v))
         r = [B]
         while r[-1] != A: r.append(P[r[-1]])
         out += r[::-1][:-1]
-    P = np.array([[i * 8 - 4092, 0, j * 8 - 4092] for j, i in out], float); P = lisse(P, 6, boucle)
+    P = np.array([[i * 8 - 6140, 0, j * 8 - 6140] for j, i in out], float); P = lisse(P, 6, boucle)
     for it in range(400):
         Q = P + .5 * ((np.roll(P, 4, 0) + np.roll(P, -4, 0)) / 2 - P)
         if not boucle: Q[:4] = P[:4]; Q[-4:] = P[-4:]
-        ii = ((Q[:, 2] + 4096) / 8).astype(int); jj = ((Q[:, 0] + 4096) / 8).astype(int); ok = cl[ii, jj] >= 4; P[ok] = Q[ok]
+        ii = ((Q[:, 2] + 6144) / 8).astype(int); jj = ((Q[:, 0] + 6144) / 8).astype(int); ok = cl[ii, jj] >= 4; P[ok] = Q[ok]
     return lisse(P, 4, boucle)
 def rom(C, boucle, pas=4):
     C = np.array(C, float); n = len(C); o = []
@@ -116,7 +116,7 @@ def rom(C, boucle, pas=4):
     if not boucle: o.append(C[-1])
     return lisse(o, pas, boucle)
 def canyon(): # suit le fond du canyon puis la côte
-    A = (int((-900 + 4096) / 8), int((1850 + 4096) / 8)); B = (int((-880 + 4096) / 8), int((3640 + 4096) / 8)); h = H[::2, ::2]; D = {A: 0}; P = {}; Q = [(0, A)]
+    A = (int((-900 + 6144) / 8), int((1850 + 6144) / 8)); B = (int((-880 + 6144) / 8), int((3640 + 6144) / 8)); h = H[::2, ::2]; D = {A: 0}; P = {}; Q = [(0, A)]
     while Q:
         f, u = heapq.heappop(Q)
         if u == B: break
@@ -126,7 +126,7 @@ def canyon(): # suit le fond du canyon puis la côte
             if g < D.get(v, 1e18): D[v] = g; P[v] = u; heapq.heappush(Q, (g, v))
     r = [B]
     while r[-1] != A: r.append(P[r[-1]])
-    c = np.array([[i * 8 - 4092, 0, j * 8 - 4092] for j, i in r[::-1]], float); c = np.vstack([c, [[3760, 0, -700], [3800, 0, -350], [3790, 0, 60], [3770, 0, 420], [3700, 0, 760]]]); c = lisse(c, 8)
+    c = np.array([[i * 8 - 6140, 0, j * 8 - 6140] for j, i in r[::-1]], float); c = np.vstack([c, [[3760, 0, -700], [3800, 0, -350], [3790, 0, 60], [3770, 0, 420], [3700, 0, 760]]]); c = lisse(c, 8)
     for _ in range(160): c[1:-1] = c[1:-1] * .5 + .25 * (c[:-2] + c[2:])
     P2 = lisse(c, 4); y = np.maximum(haut(P2[:, 0], P2[:, 2]), 0)
     for _ in range(6): y = np.maximum(y, .5 * (np.roll(y, 5) + np.roll(y, -5)))
@@ -148,7 +148,7 @@ ajoute('ciel', rom([(-1700, 135, -60), (-2030, 120, 150), (-2330, 145, 210), (-2
 # --- V3
 na = route('nacre'); na = na[:-1] if math.dist(na[0][:3], na[-1][:3]) < 2 else na; ajoute('nacre', na, True); ajoute('nacre_nuit', na, True)
 ajoute('pyramides', route('pyramides')[:-36], False, 16, 14) # le bout de la route sert à freiner
-PI_ = json.load(open('build/v3/pistes.json'))['bleue']; ajoute('schuss', [[q[0], q[1] + .1, q[2], PI_['l'] / 2 - 8] for q in PI_['p']][3:-2], False, 14, 9)
+PI_ = json.load(open('build/v4/pistes.json'))['bleue']; ajoute('schuss', [[q[0], q[1] + .1, q[2], PI_['l'] / 2 - 8] for q in PI_['p']][3:-2], False, 14, 9)
 a = np.array(M['piste']['a']); b = np.array(M['piste']['b']); u = (b - a) / np.linalg.norm(b - a); ajoute('duel', [[*(a + u * 20), 9], [*(b - u * 10), 9]], False, 12, 82)
 O = {}; ims = {}
 SEG = [(np.array([q[:3] for q in r['p']], float), r['w'] / 2) for r in R.values()]
@@ -190,8 +190,8 @@ for i, s in S.items():
     pan = [q for q in pan if libre(q[0], q[1], q[2], Q)]; fre = [q for q in fre if libre(q[0], q[1], q[2], Q)]
     O[i] = dict(p=r_(Q), e=r_(e, 10), w=r_(de, 10), b=int(b), d=dep, f=fin, L=round(L), g=g, por=por, pan=[r_(q) for q in pan], fre=[r_(q[:4]) + [q[4]] for q in fre], bar=[r_(q) for q in s['bar']])
     print(f"{i:9s} {g:5s} {'boucle' if b else 'sprint'} {L:6.0f} m, {n} points, virage mini {1 / max(np.abs(rayon(Q, b)).max(), 1e-6):5.0f} m, {len(pan)} chevrons, {len(fre)} panneaux, {len(por)} portiques, {len(s['bar'])} barrières")
-json.dump(O, open(W + 'courses.json', 'w'), separators=(',', ':')); print('courses.json', os.path.getsize(W + 'courses.json') // 1024, 'Ko')
+json.dump(O, open(W + 'courses.json', 'w'), separators=(',', ':')); print('courses.json', os.path.getsize(W + 'courses.json') // 1_024, 'Ko')
 from PIL import Image, ImageDraw
-I = Image.open('build/course_plan.png').convert('RGB') if os.path.exists('build/course_plan.png') else Image.new('RGB', (1500, 1500), (30, 34, 40)); d = ImageDraw.Draw(I); f = 1500 / 8192; col = [(255, 60, 60), (60, 255, 90), (90, 200, 255), (255, 230, 60), (255, 120, 255), (255, 160, 40)]
-for k, (i, o) in enumerate(O.items()): p = np.array(o['p']).reshape(-1, 3) / 100; d.line([((x + 4096) * f, (z + 4096) * f) for x, y, z in p], fill=col[k % 6], width=3); q = p[o['d']]; d.text(((q[0] + 4096) * f + 6, (q[2] + 4096) * f), i, fill=(255, 255, 255)); d.ellipse([(q[0] + 4096) * f - 4, (q[2] + 4096) * f - 4, (q[0] + 4096) * f + 4, (q[2] + 4096) * f + 4], fill=(255, 255, 255))
+I = Image.open('build/course_plan.png').convert('RGB') if os.path.exists('build/course_plan.png') else Image.new('RGB', (1500, 1500), (30, 34, 40)); d = ImageDraw.Draw(I); f = 1500 / 12288; col = [(255, 60, 60), (60, 255, 90), (90, 200, 255), (255, 230, 60), (255, 120, 255), (255, 160, 40)]
+for k, (i, o) in enumerate(O.items()): p = np.array(o['p']).reshape(-1, 3) / 100; d.line([((x + 6144) * f, (z + 6144) * f) for x, y, z in p], fill=col[k % 6], width=3); q = p[o['d']]; d.text(((q[0] + 6144) * f + 6, (q[2] + 6144) * f), i, fill=(255, 255, 255)); d.ellipse([(q[0] + 6144) * f - 4, (q[2] + 6144) * f - 4, (q[0] + 6144) * f + 4, (q[2] + 6144) * f + 4], fill=(255, 255, 255))
 I.save('build/courses.png')

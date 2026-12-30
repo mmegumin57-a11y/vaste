@@ -47,6 +47,7 @@ static func calc(J: PackedVector3Array, a: String, p: float, k := {}) -> Array:
 			R[TET] = e(0.02, 0.15 * sin(p)); R[DOS] = e(-0.03 + 0.01 * s)
 		"telephone": R[BD] = e(0.62, 0.0, 0.06); R[AD] = Quaternion(Vector3.UP, 0.45) * e(1.50); R[COU] = e(-0.16); R[TET] = e(-0.24 + 0.02 * s, 0.06); R[BG] = e(-0.02, 0.0, -0.09); R[AG] = e(0.18); R[H] = e(0.0, 0.0, 0.03 * sin(p * 0.5)); R[CG] = e(0.04, 0, -0.04); R[CD] = e(0.02, 0, 0.05)
 		"parle": R[BD] = e(0.35 + 0.18 * s, 0.0, 0.14 + 0.05 * c); R[AD] = Quaternion(Vector3.UP, 0.2 * c) * e(1.15 + 0.35 * sin(p * 2.0)); R[BG] = e(0.18 - 0.08 * c, 0.0, -0.10); R[AG] = e(0.75 + 0.18 * sin(p * 2.0 + 1.0)); R[TET] = e(0.05 * sin(p * 3.0), 0.16 * s); R[DOS] = e(-0.02, 0.06 * s); R[CG] = e(0.05, 0, -0.06); R[CD] = e(-0.03, 0, 0.06)
+		"garde", "croupier", "mise", "boit", "photo", "sert", "chante", "joie", "danse", "accoude", "joue", "misea", "joiea", "boitassis": _salle(a, p, s, c, R); fl = not a in ["accoude", "joue", "misea", "joiea", "boitassis"]; T.y = 0.045 * absf(s) if a == "danse" else 0.0; T.x = 0.05 * c if a == "danse" else 0.0
 		_: # attente
 			R[BG] = e(-0.03 + 0.015 * s, 0.0, -0.10); R[BD] = e(-0.03 + 0.015 * s, 0.0, 0.10); R[AG] = e(0.22); R[AD] = e(0.24); R[DOS] = e(-0.01 + 0.012 * s); R[TOR] = e(-0.01 + 0.010 * s); R[TET] = e(0.02, 0.18 * sin(p * 0.37)); R[CG] = e(0.03, 0.10, -0.05); R[CD] = e(-0.02, -0.10, 0.05); R[TG] = e(-0.05); R[TD] = e(-0.03); T.x = 0.012 * sin(p * 0.5)
 	if fl: T.y += sol(J, R)
@@ -69,3 +70,25 @@ static func ik(J: PackedVector3Array, par: PackedInt32Array, R: Array[Quaternion
 	if main_ is Quaternion: R[a + 2] = q2.inverse() * (main_ as Quaternion)
 static func _rot(u: Vector3, v: Vector3, _r: Vector3, base: Quaternion) -> Quaternion: # rotation la plus courte depuis l'orientation du parent
 	var w := base * u; return (Quaternion(w, v) if w.dot(v) > -0.9999 else Quaternion(Vector3.UP, PI)) * base
+## Gestes des intérieurs (casino, boutiques) : debout, attablé, accoudé, au jeu
+static func _salle(a: String, p: float, s: float, c: float, R: Array[Quaternion]) -> void:
+	var U := func(v: float) -> Quaternion: return Quaternion(Vector3.UP, v)
+	if a in ["accoude", "joue", "misea", "joiea", "boitassis"]: # assis : cuisses à plat, genoux pliés
+		var hi := a in ["accoude", "joue"]; for g in 2: var o := 3 * g; R[CG + o] = e(1.22 if hi else 1.5, 0.0, (1 - 2 * g) * -0.12); R[TG + o] = e(-1.30 if hi else -1.5); R[PG + o] = e(0.12)
+	else: R[CG] = e(0.03, 0.08, -0.06); R[CD] = e(-0.02, -0.08, 0.06); R[TG] = e(-0.05); R[TD] = e(-0.04)
+	R[DOS] = e(-0.02 + 0.010 * s); R[TET] = e(0.0, 0.14 * sin(p * 0.5)); R[BG] = e(-0.02, 0.0, -0.10); R[AG] = e(0.24); R[BD] = e(-0.02, 0.0, 0.10); R[AD] = e(0.24)
+	match a:
+		"garde": for g in 2: var o := 3 * g; R[BG + o] = e(0.20, 0.0, (1 - 2 * g) * -0.06); R[AG + o] = U.call((2 * g - 1) * 0.92) * e(0.82)
+		"croupier": R[BD] = e(0.58 + 0.12 * s, 0.0, 0.10); R[AD] = U.call(0.10 + 0.45 * s) * e(0.88 + 0.12 * c); R[BG] = e(0.46, 0.0, -0.10); R[AG] = U.call(-0.45) * e(0.95); R[DOS] = e(-0.10); R[COU] = e(-0.10); R[TET] = e(-0.16, 0.26 * sin(p * 0.5))
+		"mise": R[H] = e(-0.06); R[DOS] = e(-0.16); R[BD] = e(0.72 + 0.14 * s, 0.0, 0.06); R[AD] = U.call(0.15) * e(0.62 - 0.16 * s); R[BG] = e(0.50, 0.0, -0.14); R[AG] = U.call(-0.25) * e(0.72); R[COU] = e(-0.02); R[TET] = e(-0.10, 0.18 * sin(p * 0.5))
+		"boit", "boitassis": var k := smoothstep(0.1, 0.8, s); R[BD] = e(0.34 + 0.52 * k, 0.0, 0.10); R[AD] = U.call(0.30 + 0.42 * k) * e(1.32 + 0.78 * k); R[TET] = e(0.02 + 0.12 * k, 0.10 * sin(p * 0.5) * (1.0 - k)); if a == "boitassis": R[BG] = e(0.52, 0, -0.08); R[AG] = e(0.90)
+		"photo": R[BD] = e(1.02, 0.0, 0.05); R[AD] = U.call(0.50) * e(0.98 + 0.03 * s); R[BG] = e(1.02, 0.0, -0.05); R[AG] = U.call(-0.50) * e(0.98 + 0.03 * s); R[TET] = e(0.05, 0.05 * s)
+		"sert": var k := 0.08 * sin(p * 6.0); R[BD] = e(0.72 + k, 0.0, 0.16); R[AD] = U.call(0.55) * e(1.42 + k); R[BG] = e(0.62 + k, 0.0, -0.14); R[AG] = U.call(-0.62) * e(1.32 + k); R[TET] = e(0.02, 0.22 * s)
+		"chante": R[BD] = e(0.86, 0.0, 0.10); R[AD] = U.call(0.42) * e(1.52); R[BG] = e(0.70 + 0.55 * s, 0.0, -0.55 - 0.25 * c); R[AG] = e(0.45 + 0.2 * c); R[DOS] = e(0.03 + 0.05 * s, 0.0, 0.05 * c); R[TET] = e(0.10 + 0.06 * s, 0.18 * c)
+		"joie": var k := absf(sin(p)); R[BD] = e(1.9 + 0.7 * k, 0.0, 0.22); R[AD] = e(1.3 - 0.7 * k); R[BG] = e(0.5 + 0.2 * k, 0.0, -0.16); R[AG] = e(1.4); R[CG] = e(0.10 + 0.14 * (1.0 - k), 0.0, -0.08); R[TG] = e(-0.14 - 0.24 * (1.0 - k)); R[PG] = e(0.06 + 0.10 * (1.0 - k)); R[CD] = e(0.08 + 0.14 * (1.0 - k), 0.0, 0.08); R[TD] = e(-0.14 - 0.24 * (1.0 - k)); R[PD] = e(0.06 + 0.10 * (1.0 - k)); R[TET] = e(0.10)
+		"joiea": var k := absf(sin(p)); for g in 2: var o := 3 * g; R[BG + o] = e(2.0 + 0.6 * k, 0.0, (1 - 2 * g) * -0.32); R[AG + o] = e(1.1 - 0.6 * k)
+		"danse": # deux temps : le poids passe d'une jambe à l'autre, les bras suivent
+			R[H] = e(0.0, 0.22 * s, 0.10 * c); R[DOS] = e(-0.02, -0.14 * s, -0.10 * c); R[TOR] = e(0.02, -0.16 * s, -0.06 * c); R[TET] = e(0.04, 0.10 * s, 0.06 * c); for g in 2: var q := p + PI * g; var o := 3 * g; var l := maxf(0.0, sin(q)); R[CG + o] = e(0.16 + 0.55 * l, 0.0, (1 - 2 * g) * -0.10); R[TG + o] = e(-0.24 - 0.85 * l); R[PG + o] = e(0.08 + 0.20 * l); R[BG + o] = e(1.5 + 0.9 * sin(q), 0.0, (1 - 2 * g) * -0.55); R[AG + o] = e(0.8 + 0.4 * cos(q))
+		"accoude": R[H] = e(-0.10); R[DOS] = e(-0.24); R[TOR] = e(-0.08); R[COU] = e(0.16); R[TET] = e(0.12, 0.34 * sin(p * 0.5)); R[BG] = e(0.92, 0.0, -0.10); R[AG] = U.call(-0.75) * e(0.98); R[BD] = e(0.92 + 0.03 * s, 0.0, 0.10); R[AD] = U.call(0.70) * e(1.02 + 0.10 * s)
+		"misea": R[DOS] = e(-0.12); R[BG] = e(0.62, 0.0, -0.12); R[AG] = U.call(-0.40) * e(0.98); R[BD] = e(0.78 + 0.10 * s, 0.0, 0.08); R[AD] = U.call(0.25) * e(0.80 - 0.12 * s); R[COU] = e(-0.06); R[TET] = e(-0.10, 0.22 * sin(p * 0.5))
+		"joue": var k := smoothstep(0.72, 0.96, sin(p)); R[DOS] = e(-0.10); R[BD] = e(0.80 + 0.06 * k, 0.0, 0.02); R[AD] = U.call(0.18) * e(0.66 - 0.10 * k); R[BG] = e(0.46, 0.0, -0.08); R[AG] = e(0.95); R[COU] = e(0.02); R[TET] = e(0.04, 0.05 * s)

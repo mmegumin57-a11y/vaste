@@ -1,5 +1,5 @@
 """Coupe un aller-retour inutile : la Piste des Lianes descendait 290 m dans un cul-de-sac puis remontait sur elle-même, les deux chaussées l'une dans l'autre.
-Appelé par relief.py. Seul, corrige build/v3/w/roads.json sans refaire le relief : python tools/world/v3/replis.py"""
+Appelé par relief.py. Seul, corrige build/v4/w/roads.json sans refaire le relief : python tools/world/v3/replis.py"""
 import json, numpy as np
 COUPES = {'piste_jungle': ((-2817.3, 2675.3), (-2782.1, 2669.6))} # dernier point gardé avant le repli, premier point gardé après
 def couper(r):
@@ -11,5 +11,5 @@ def couper(r):
         t = k / n; c = p * (2 * t ** 3 - 3 * t * t + 1) + t0 * (t ** 3 - 2 * t * t + t) + q * (3 * t * t - 2 * t ** 3) + t1 * (t ** 3 - t * t); c[1] = p[1] + (q[1] - p[1]) * t; N.append([round(float(v), 2) for v in c] + [''])
     r['p'] = P[:i + 1] + N + P[j:]; print('  %s : repli de %d points coupé, %d points de raccord' % (r['id'], j - i, len(N))); return True
 if __name__ == '__main__':
-    f = 'build/v3/w/roads.json'; R = json.load(open(f, encoding='utf8'))
+    f = 'build/v4/w/roads.json'; R = json.load(open(f, encoding='utf8'))
     if sum([couper(r) for r in R]): json.dump(R, open(f, 'w', encoding='utf8'), ensure_ascii=False)

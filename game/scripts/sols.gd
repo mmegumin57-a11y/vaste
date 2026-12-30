@@ -11,6 +11,8 @@ const T := [
 	[0.80, 0.97, 0.024, 0.014, 0.55, 0.013, 1.7, 0.006], # piste
 	[0.95, 0.97, 0.012, 0.012, 0.05, 0.005, 0.9, 0.000], # pavés
 ]
+const DEMI := 6144.0; const COTE := 3072; const NB := 768 # carte de 12 km : demi-côté (m), carrés de 4 m, carrés de 16 m de bio.bin
+static var RIZ := PackedVector2Array([Vector2(3120, 1900), Vector2(3480, 1700), Vector2(3900, 1640), Vector2(4260, 1480), Vector2(4700, 1700), Vector2(5020, 1880), Vector2(5260, 2320), Vector2(5000, 2640), Vector2(4860, 2960), Vector2(4420, 2900), Vector2(4180, 3060), Vector2(3900, 2780), Vector2(3720, 2500), Vector2(3260, 2320)]) # Rizières de Céladon : vertes, donc de l'herbe (tools/world/v3/terres.json)
 const PLUIE_ROUTE := 0.24 # adhérence perdue sur route mouillée
 const GLACE := 0.40 # adhérence perdue sur une plaque de verglas
 const TASSEE := [0.60, 0.84] # adhérence de la neige tassée des routes de montagne : véhicule de route, tout-terrain
@@ -24,7 +26,7 @@ static var _p := PackedByteArray() # pistes et pavés, par carrés de 4 m
 static var _bio: PackedByteArray; static var _br: PackedByteArray; static var _nb := 512
 static func init() -> void:
 	if not _p.is_empty(): return
-	_p.resize(2048 * 2048); _bio = Donnees.lire("res://assets/world/bio.bin")
+	_p.resize(COTE * COTE); _bio = Donnees.lire("res://assets/world/bio.bin")
 	var im: Image = (World.tex.noise as Texture2D).get_image(); if im.is_compressed(): im.decompress()
 	im.clear_mipmaps(); im.convert(Image.FORMAT_RGBA8); _nb = im.get_width(); _br = im.get_data()
 	for id: String in Reseau.R:
@@ -34,10 +36,10 @@ static func init() -> void:
 	for id: String in Reseau.R: # une route goudronnée qui croise une piste garde son goudron
 		var r: Dictionary = Reseau.R[id]; if r.t in ["dirt", "pave"]: continue
 		for q: Vector3 in r.p: if _p[_case(q.x, q.z)] != 0: _tampon(q, r.w * 0.5, ROUTE)
-static func _case(x: float, z: float) -> int: return clampi(int((z + 4096.0) * 0.25), 0, 2047) * 2048 + clampi(int((x + 4096.0) * 0.25), 0, 2047)
+static func _case(x: float, z: float) -> int: return clampi(int((z + DEMI) * 0.25), 0, COTE - 1) * COTE + clampi(int((x + DEMI) * 0.25), 0, COTE - 1)
 static func _tampon(c: Vector3, r: float, k: int) -> void:
-	for j in range(floori((c.z - r + 4096.0) * 0.25), floori((c.z + r + 4096.0) * 0.25) + 1): for i in range(floori((c.x - r + 4096.0) * 0.25), floori((c.x + r + 4096.0) * 0.25) + 1):
-		if i >= 0 and j >= 0 and i < 2048 and j < 2048 and Vector2(i * 4.0 - 4094.0 - c.x, j * 4.0 - 4094.0 - c.z).length() < r + 1.0: _p[j * 2048 + i] = k
+	for j in range(floori((c.z - r + DEMI) * 0.25), floori((c.z + r + DEMI) * 0.25) + 1): for i in range(floori((c.x - r + DEMI) * 0.25), floori((c.x + r + DEMI) * 0.25) + 1):
+		if i >= 0 and j >= 0 and i < COTE and j < COTE and Vector2(i * 4.0 - (DEMI - 2.0) - c.x, j * 4.0 - (DEMI - 2.0) - c.z).length() < r + 1.0: _p[j * COTE + i] = k
 static func _bruit(x: float, z: float, e: float, c: int) -> float: # même image de bruit que les routes : les flaques de la conduite sont celles que l'on voit
 	var fx := fposmod(x / e, 1.0) * _nb - 0.5; var fz := fposmod(z / e, 1.0) * _nb - 0.5; var ix := floori(fx); var iz := floori(fz); fx -= ix; fz -= iz; var x0 := posmod(ix, _nb); var x1 := posmod(ix + 1, _nb); var a := posmod(iz, _nb) * _nb; var b := posmod(iz + 1, _nb) * _nb
 	return lerpf(lerpf(_br[(a + x0) * 4 + c], _br[(a + x1) * 4 + c], fx), lerpf(_br[(b + x0) * 4 + c], _br[(b + x1) * 4 + c], fx), fz) / 255.0
@@ -45,12 +47,13 @@ static func nature(p: Vector3, dur := false) -> int:
 	var k := _p[_case(p.x, p.z)] if not _p.is_empty() else 0
 	if k != 0: return k
 	if dur or World.route(p.x, p.z) < 0.3: return ROUTE
-	var b := World.biome(p.x, p.z); return SABLE if b == 2 or b == 6 else NEIGE if b == 3 and p.y > 300.0 else HERBE
+	var b := World.biome(p.x, p.z); if b == 6 and p.x > 3100.0 and p.y > 2.5 and Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), RIZ): return HERBE
+	return SABLE if b == 2 or b == 6 else NEIGE if b == 3 and p.y > 300.0 else HERBE
 static func lire(p: Vector3, dur: bool, off: float, force := -1) -> int: ## remplit type, mu, res, mou, flaque, neige, boue ; renvoie la nature du sol
 	type = force if force >= 0 else nature(p, dur); var t: Array = T[type]; mu = lerpf(t[0], t[1], off); res = lerpf(t[2], t[3], off); mou = t[4]; flaque = 0.0; neige = 0.0; boue = 0.0
 	if type == ROUTE or type == PAVES or type == PISTE:
 		if p.y > 250.0 and not _bio.is_empty() and force < 0: # neige tassée
-			neige = smoothstep(0.35, 0.85, _bio[(clampi(int((p.z + 4096.0) / 16.0), 0, 511) * 512 + clampi(int((p.x + 4096.0) / 16.0), 0, 511)) * 4] / 255.0)
+			neige = smoothstep(0.35, 0.85, _bio[(clampi(int((p.z + DEMI) / 16.0), 0, NB - 1) * NB + clampi(int((p.x + DEMI) / 16.0), 0, NB - 1)) * 4] / 255.0)
 			if neige > 0.0 and World.en_tunnel(p): neige = 0.0
 			if neige > 0.0: neige *= lerpf(0.42, 1.0, smoothstep(-3.6, -0.6, World.route(p.x, p.z))) if type != PISTE else 1.0 # les roues dégagent le milieu, la neige reste sur les bords
 			if neige > 0.0: mu = lerpf(mu, lerpf(TASSEE[0], TASSEE[1], off), neige); mou = lerpf(mou, 0.6, neige); res += 0.012 * neige; mu *= 1.0 - GLACE * World.verglas(p)

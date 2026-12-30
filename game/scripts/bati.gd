@@ -18,7 +18,7 @@ func _ready() -> void:
 	mat = ShaderMaterial.new(); mat.shader = load("res://shaders/bati.gdshader"); mat.set_shader_parameter("g_alb", Donnees.tex("res://assets/textures/ground_albedo.png")); mat.set_shader_parameter("g_nrm", Donnees.tex("res://assets/textures/ground_normal.png")); mat.set_shader_parameter("signs", Donnees.tex("res://assets/textures/signs.png")); mat.set_shader_parameter("r_alb", Donnees.tex("res://assets/textures/route_a.png")); mat.set_shader_parameter("r_nrm", Donnees.tex("res://assets/textures/route_n.png")); scale_view = 1.0 if World.hq else 0.42
 	var ft := "res://assets/m/tel.vpz"
 	if not World.hq and FileAccess.file_exists(ft): open(FileAccess.get_file_as_bytes(ft), true); _secteurs(); _mer(); return
-	for f: String in ["infra", "voies", "ville", "monuments", "decors", "v3", "v3n", "vie", "vie2", "vie3", "vie4"]: var q := Donnees.paquet(f); if FileAccess.file_exists(q): open(FileAccess.get_file_as_bytes(q), q.ends_with(".vpz"))
+	for f: String in ["infra", "voies", "ville", "monuments", "decors", "v3", "v3n", "vie", "vie2", "vie3", "vie4", "voies2", "val", "cendre", "sel", "celadon", "delta", "landes", "cite", "stade", "haltes", "neige"]: var q := Donnees.paquet(f); if FileAccess.file_exists(q): open(FileAccess.get_file_as_bytes(q), q.ends_with(".vpz"))
 	_mer()
 # --- mer profonde : paquet à part, affiché seulement quand la caméra est dans l’eau ou juste au-dessus ---
 var m0 := 0 # premier morceau de ce paquet
@@ -42,7 +42,7 @@ func _secteurs() -> void:
 	for i in E.size():
 		var e: Array = E[i]
 		if e[0] == 0 or e[0] == 4:
-			var k := Vector2i(floori((e[1] + 4096.5) / 1024.0), floori((e[2] + 4096.5) / 1024.0)); if not sect.has(k): sect[k] = [-1, [], false, false]
+			var k := Vector2i(floori((e[1] + 6144.5) / 1024.0), floori((e[2] + 6144.5) / 1024.0)); if not sect.has(k): sect[k] = [-1, [], false, false]
 			if e[0] == 4: sect[k][0] = i; _build(i)
 			else: sect[k][1].append(i)
 		elif e[0] != 3:
@@ -52,7 +52,7 @@ func _maj_tel(c: Vector3, all: bool) -> void:
 	if c.distance_squared_to(last) > 400.0 or all:
 		last = c; queue.clear(); var D := {}
 		for k: Vector2i in sect:
-			var q: Array = sect[k]; var x := k.x * 1024.0 - 4096.0; var z := k.y * 1024.0 - 4096.0; var d := Vector2(maxf(maxf(x - c.x, c.x - x - 1024.0), 0.0), maxf(maxf(z - c.z, c.z - z - 1024.0), 0.0)).length()
+			var q: Array = sect[k]; var x := k.x * 1024.0 - 6144.0; var z := k.y * 1024.0 - 6144.0; var d := Vector2(maxf(maxf(x - c.x, c.x - x - 1024.0), 0.0), maxf(maxf(z - c.z, c.z - z - 1024.0), 0.0)).length()
 			if d < 620.0: q[2] = true
 			elif d > 720.0 and q[2]:
 				q[2] = false; q[3] = false; if q[0] >= 0: live[q[0]].visible = true
@@ -77,7 +77,7 @@ func open(b: PackedByteArray, z := false) -> void:
 	var k := raw.size(); raw.append(b); comp.append(z)
 	for i in b.decode_u32(4):
 		var o := 8 + i * 36; var sz := float(b.decode_u32(o + 32)); var id := b.decode_u32(o); var cx := b.decode_s32(o + 4); var cz := b.decode_s32(o + 8); if id == 3: var key := Vector2i(cx, cz); coll[key] = coll.get(key, []) + [E.size()]
-		E.append([id, cx * sz - 4096.0, cz * sz - 4096.0, sz, b.decode_u32(o + 12), b.decode_u32(o + 16), b.decode_u32(o + 20), b.decode_float(o + 24), b.decode_float(o + 28), k])
+		E.append([id, cx * sz - 6144.0, cz * sz - 6144.0, sz, b.decode_u32(o + 12), b.decode_u32(o + 16), b.decode_u32(o + 20), b.decode_float(o + 24), b.decode_float(o + 28), k])
 func faces(key: Vector2i) -> PackedVector3Array: ## triangles de collision d'une cellule de 128 m
 	var r := PackedVector3Array()
 	for i: int in coll.get(key, []): var e: Array = E[i]; r.append_array(_bloc(e, e[4] * 12).to_vector3_array())

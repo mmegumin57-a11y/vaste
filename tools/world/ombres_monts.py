@@ -1,13 +1,13 @@
 """Heures de soleil : pour chaque point de la carte (cases de 16 m), l'heure où le soleil passe au-dessus du relief et celle où il disparaît derrière.
 Le téléphone n'a d'ombres portées que jusqu'à 170 m ; grâce à cette carte, une montagne met quand même toute sa vallée à l'ombre (shaders/monts.gdshaderinc).
-Sortie : game/assets/world/monts.bin, 512 x 512 x 4 octets : lever et coucher (de 5 h à 19 h), altitude du sol, 255.   python tools/world/ombres_monts.py"""
+Sortie : game/assets/world/monts.bin, 768 x 768 x 4 octets : lever et coucher (de 5 h à 19 h), altitude du sol, 255.   python tools/world/ombres_monts.py"""
 import os, time
 import numpy as np
-os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); W = 'game/assets/world/'; N = 512; C = 8192 / N; H0, H1 = 5., 19.
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); W = 'game/assets/world/'; N = 768; C = 12288 / N; H0, H1 = 5., 19.
 def soleil(h): # même course que sun_vec() dans atmos.gd
     a = (h - 12) / 12 * np.pi; la, de = np.radians(38), np.radians(9); v = np.array([-np.sin(a) * np.cos(de), np.sin(la) * np.sin(de) + np.cos(la) * np.cos(de) * np.cos(a), np.cos(de) * np.sin(la) * np.cos(a) - np.sin(de) * np.cos(la)]); return v / np.linalg.norm(v)
 def faire():
-    t0 = time.time(); G = np.fromfile(W + 'height_hi.bin', np.uint16).reshape(4096, 4096).astype(np.float32) / 65535 * 1600 - 310; B = G.reshape(N, 8, N, 8); sol = B.mean((1, 3)); haut = np.maximum(B.max((1, 3)) * .7 + sol * .3, 0); sol = np.maximum(sol, 0)
+    t0 = time.time(); G = np.fromfile(W + 'height_hi.bin', np.uint16).reshape(6144, 6144).astype(np.float32) / 65535 * 1600 - 310; B = G.reshape(N, 8, N, 8); sol = B.mean((1, 3)); haut = np.maximum(B.max((1, 3)) * .7 + sol * .3, 0); sol = np.maximum(sol, 0)
     P = np.pad(haut, 1, mode='edge'); z, x = np.meshgrid(np.arange(N, dtype=np.float32), np.arange(N, dtype=np.float32), indexing='ij'); D = 30 * 1.16 ** np.arange(34); D = D[D < 3600]; T = np.arange(H0, H1 + .01, .2); L = np.zeros((len(T), N, N), np.float32)
     for k, h in enumerate(T):
         s = soleil(h); o = np.hypot(s[0], s[2])

@@ -1,5 +1,6 @@
 # Fabrique les données légères des versions exportées : géométrie arrondie et compressée (.z, .vpz) et textures réduites pour le téléphone (assets/m).
 # Lancer : python tools/alleger.py [geo] [tex] [tel]   (sans argument : tout)
+import sys, os; sys.path.insert(0, 'tools/world'); from paquets import NEUFS
 import os, sys, struct, subprocess, shutil, re, time
 import numpy as np
 from multiprocessing import Pool
@@ -48,17 +49,17 @@ func _init() -> void:
 '''
 def prep(p):
     b = open(p, 'rb').read(); e = p.rsplit('.', 1)[1]; r = vmsh(b) if e == 'vmsh' else vprs(b) if e == 'vprs' else vpak(b) if e == 'vpak' else b; assert len(r) == len(b), p
-    d = T + os.path.basename(p); open(d, 'wb').write(r); z = p[:-5] + '.vpz' if e == 'vpak' and len(b) > 5e6 else p + '.z'; return d, z, len(b)
+    d = T + os.path.relpath(p, A).replace(os.sep, '-').replace('/', '-'); open(d, 'wb').write(r); z = p[:-5] + '.vpz' if e == 'vpak' and len(b) > 5e6 and '/world/' in p else p + '.z'; return d, z, len(b)
 def geo():
     t = time.time(); shutil.rmtree(T, ignore_errors=True); os.makedirs(T); open(T + 'project.godot', 'w').write('config_version=5\n[application]\nconfig/name="leger"\n[compression]\nformats/zstd/compression_level=17\nformats/zstd/long_distance_matching=false\n'); open(T + 'z.gd', 'w', encoding='utf8').write(GD)
-    F = [os.path.join(r, f).replace('\\', '/') for r, _, fs in os.walk(A) for f in fs if f.endswith(('.vmsh', '.vprs', '.vpak', '.bin')) and not (f == 'height_hi.bin' and False)]
+    F = [os.path.join(r, f).replace('\\', '/') for r, _, fs in os.walk(A) for f in fs if f.endswith(('.vmsh', '.vprs', '.vpak', '.bin', '.lum')) and not (f == 'height_hi.bin' and False)]
     with Pool(8) as P: R = P.map(prep, F, 4)
     R.sort(key=lambda q: -q[2]); n = 6; lots = [[] for _ in range(n)]; ch = [0] * n
     for q in R: i = ch.index(min(ch)); lots[i].append(q); ch[i] += q[2]
     ps = []
     for i, l in enumerate(lots): open(T + f'l{i}.txt', 'w').write('\n'.join('%s|%s' % (os.path.abspath(a), os.path.abspath(b)) for a, b, _ in l)); ps.append(subprocess.Popen([GODOT, '--headless', '--path', os.path.abspath(T), '-s', 'z.gd', '--', os.path.abspath(T + f'l{i}.txt')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
     assert all(p.wait(timeout=400) == 0 for p in ps), 'compression en échec'; S = {}
-    for a, b, s in R: e = a.rsplit('.', 1)[1] if s < 5e6 or not a.endswith('.vpak') else os.path.basename(a); q = S.setdefault(e, [0, 0]); q[0] += s; q[1] += os.path.getsize(b)
+    for a, b, s in R: e = a.rsplit('.', 1)[1] if s < 5e6 or not a.endswith('.vpak') else a.rsplit('-', 1)[-1]; q = S.setdefault(e, [0, 0]); q[0] += s; q[1] += os.path.getsize(b)
     for e, (a, b) in sorted(S.items(), key=lambda q: -q[1][1]): print('  %-16s %7.1f Mo → %6.1f Mo' % (e, a / 1e6, b / 1e6))
     print('  total %.1f → %.1f Mo, %.0f s' % (sum(q[0] for q in S.values()) / 1e6, sum(q[1] for q in S.values()) / 1e6, time.time() - t)); shutil.rmtree(T, ignore_errors=True)
 DEMI = ['textures/ground_albedo', 'textures/ground_normal', 'textures/impostor_a', 'textures/impostor_n', 'textures/route_a', 'textures/route_n', 'world/normal', 'world/splat0', 'world/splat1', 'world/soil', 'world/macro', 'models/gens_p', 'models/gens_n', 'decor/images', 'decor/plateau']
@@ -104,14 +105,14 @@ def serrer(q, F): # ne garde que les sommets utilisés
     u, inv = np.unique(F, return_inverse=True); return [a[u] for a in q[:5]] + [inv.reshape(-1, 3).astype('<i4')]
 def forets(D): # forêts lointaines : secteurs de 1024 m, arbres mélangés avec leur rang (au loin, seuls les premiers sont dessinés, un peu plus grands)
     b = open(A + 'world/veg_far.bin', 'rb').read(); o = 0; S = {}; r = np.random.default_rng(7)
-    for c in range(256):
-        n = struct.unpack_from('<I', b, o)[0]; o += 4; S.setdefault(((c // 16) >> 1) * 8 + ((c % 16) >> 1), []).append(np.frombuffer(b, '<f4', n * 16, o).reshape(-1, 16)); o += n * 64
+    for c in range(576):
+        n = struct.unpack_from('<I', b, o)[0]; o += 4; S.setdefault(((c // 24) >> 1) * 12 + ((c % 24) >> 1), []).append(np.frombuffer(b, '<f4', n * 16, o).reshape(-1, 16)); o += n * 64
     with open(D + 'veg_loin.bin', 'wb') as f:
-        for k in range(64):
+        for k in range(144):
             a = np.concatenate(S[k]).copy(); a = a[r.permutation(len(a))]; a[:, 15] = (np.arange(len(a)) + .5) / max(len(a), 1); f.write(struct.pack('<Iff', len(a), a[:, 7].min() if len(a) else 0, a[:, 7].max() if len(a) else 0) + a.astype('<f4').tobytes())
 def tel():
     t = time.time(); D = 'build/leger_tel/'; os.makedirs(D, exist_ok=True); open(D + 'project.godot', 'w').write('config_version=5\n[application]\nconfig/name="tel"\n[compression]\nformats/zstd/compression_level=17\n'); C = {}
-    for f in ('infra', 'voies', 'ville', 'monuments', 'decors', 'v3', 'v3n', 'vie', 'vie2', 'vie3', 'vie4'): lire_vpak(A + f'world/{f}.vpak', C)
+    for f in ('infra', 'voies', 'ville', 'monuments', 'decors', 'v3', 'v3n', 'vie', 'vie2', 'vie3', 'vie4', *NEUFS): lire_vpak(A + f'world/{f}.vpak', C)
     R = {}; G = {}
     for (id_, cx, cz, sz), L in C.items():
         q = reunir(L); lo, hi = min(e[1] for e in L), max(e[2] for e in L); R[(id_, cx, cz, sz)] = (q, lo, hi)

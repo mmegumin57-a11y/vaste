@@ -18,12 +18,12 @@ def groupes(m): # composantes connexes, par remplissage
         G.append(np.array(g))
     return G
 if __name__ == '__main__':
-    H = np.fromfile('build/v3/w/hfinal1.f32', np.float32).reshape(4096, 4096); M, D = ravins(H)
-    if len(sys.argv) > 1: B = np.fromfile(sys.argv[1], np.float32).reshape(4096, 4096); M &= ~dilater(ravins(B, creux=6.)[0], 2)
+    H = np.fromfile('build/v4/w/hfinal1.f32', np.float32).reshape(6144, 6144); M, D = ravins(H)
+    if len(sys.argv) > 1: B = np.fromfile(sys.argv[1], np.float32).reshape(6144, 6144); M &= ~dilater(ravins(B, creux=6.)[0], 2)
     M &= H[::2, ::2] > 1.; R = []
     for g in groupes(dilater(M, 1)):
         g = g[M[g[:, 0], g[:, 1]]]; a = len(g) * 16
         if a < 250: continue
-        z, x = g[:, 0], g[:, 1]; R.append((a, float(D[z, x].max()), x.mean() * 4 - 4096, z.mean() * 4 - 4096, np.ptp(x) * 4 + 4, np.ptp(z) * 4 + 4))
+        z, x = g[:, 0], g[:, 1]; R.append((a, float(D[z, x].max()), x.mean() * 4 - 6144, z.mean() * 4 - 6144, np.ptp(x) * 4 + 4, np.ptp(z) * 4 + 4))
     R.sort(reverse=True); print('ravins étroits :', len(R))
     for r in R[:40]: print('  %5d m²  creux %3.0f m  en (%5.0f, %5.0f)  étendue %d x %d m' % r)

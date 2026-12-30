@@ -20,6 +20,18 @@ var ds := 0.0 # distance parcourue, aller puis retour
 var dv := 0.0
 var barre: Array[Vector3] = [] # milieu de chaque voie, sous les barrières
 var ferme := 0.0 # 0 : col ouvert, 1 : barrières baissées
+var glace := []; var bobs: MultiMesh # piste de bobsleigh
+var elan := []; var recep := Vector3.ZERO; var saut: MultiMesh # tremplin : élan, bas de la réception
+func _sauteur(i: int, u: float) -> void: ## élan sur la rampe, vol penché en avant, réception, freinage au bas de la pente
+	var L: float = elan[1][-1]; var te := sqrt(2.0 * L / 6.5); var o := Transform3D(Basis.from_scale(Vector3.ONE * 0.001), elan[0][0]); var lip: Vector3 = elan[0][-1]; var h := Vector3(recep.x - lip.x, 0, recep.z - lip.z).normalized()
+	if u < te: var s := _sur(elan[0], elan[1], 3.25 * u * u); o = Transform3D(Basis.looking_at(s[1], Vector3.UP), s[0])
+	else:
+		var v := 24.0; var k := u - te; var y := lip.y - 0.6 * k - 3.6 * k * k; var q := lip + h * v * k; var sol := World.height(q.x, q.z); var fin := Vector2(recep.x - lip.x, recep.z - lip.z).length() + 12.0
+		if y > sol: var pi := clampf(k * 1.2, 0.0, 1.0) * 0.62 * smoothstep(0.0, 5.0, y - sol); o = Transform3D(Basis.looking_at(h, Vector3.UP).rotated(h.cross(Vector3.UP), -pi), Vector3(q.x, y, q.z)) # penché sur les skis
+		elif v * k < fin + 40.0:
+			var d := minf(v * k, fin + 0.0); var r := v * k - 80.0; if r > 0.0: d = 80.0 + (fin - 80.0) * (1.0 - exp(-r / (fin - 80.0)))
+			q = lip + h * d; var a := World.height(q.x, q.z); var b := World.height(q.x + h.x * 2.0, q.z + h.z * 2.0); o = Transform3D(Basis.looking_at((h * 2.0 + Vector3.UP * (b - a)).normalized(), Vector3.UP), Vector3(q.x, a, q.z))
+	saut.set_instance_transform(i, o)
 func _part(n: String, vis := 0.0) -> MeshInstance3D:
 	var m := MeshInstance3D.new(); m.mesh = Bati.part(n); m.material_override = bati.mat; m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; m.visibility_range_end = vis; add_child(m); return m
 func _multi(n: String, nb: int, box: AABB, coul := false) -> MultiMesh:
@@ -38,6 +50,8 @@ func setup(b: Bati, J: Dictionary) -> void:
 	for k: String in P:
 		var q := _ligne(P[k].p); var n := 26 if World.hq else 10; var mm := _multi("skieur", n, q[2], true); pistes.append([mm, q[0], q[1], float(P[k].l), n])
 		for i in n: mm.set_instance_color(i, [Color(0.9, 0.16, 0.12), Color(0.1, 0.36, 0.8), Color(0.98, 0.72, 0.1), Color(0.95, 0.95, 0.97), Color(0.1, 0.6, 0.42), Color(0.5, 0.18, 0.6), Color(1.0, 0.42, 0.1)][r.randi() % 7])
+	if J.has("bob"): glace = _ligne(J.bob); bobs = _multi("bob", 3, glace[2])
+	if J.has("tremplin"): var T: Array = J.tremplin; elan = _ligne(T.slice(0, -1)); var f: Array = T[-1]; recep = Vector3(f[0], f[1], f[2]); saut = _multi("skieur", 2, (elan[2] as AABB).expand(recep).grow(30.0), true); for i in 2: saut.set_instance_color(i, [Color(0.95, 0.35, 0.05), Color(0.10, 0.45, 0.85)][i])
 	if J.has("ver"):
 		vc = Vector3(J.ver.c[0], 0, J.ver.c[2]); vr = J.ver.r; vl = J.ver.l
 		for i in int(J.ver.n): ver.append(_part("ver0" if i == 0 else "ver1", 3000.0))
@@ -82,6 +96,13 @@ func update(t: float, c: Vector3) -> void:
 		var p: PackedVector3Array = l[1]; if c.distance_to(p[p.size() >> 1]) > 2600.0: continue
 		var mm: MultiMesh = l[0]; var L: float = l[2][-1]; var n := mm.instance_count
 		for i in n: var d := fmod(t * l[4] + 2.0 * L * i / n, 2.0 * L); var va := d < L; var s := _sur(p, l[2], d if va else 2.0 * L - d); var x: Vector3 = Vector3(s[1].x, 0, s[1].z).normalized() * (1.0 if va else -1.0); var z := Vector3(-x.z, 0, x.x); mm.set_instance_transform(i, Transform3D(Basis(-z, Vector3.UP, x) if not l[5] else Basis(x, Vector3.UP, z), s[0] + z * float(l[3])))
+	if bobs and c.distance_to(glace[0][glace[0].size() >> 1]) < 1100.0:
+		var L: float = glace[1][-1]
+		for i in 3: # accélération au départ, trois bobs espacés
+			var u := fmod(t + i * 17.0, 51.0); var d := u * u * 0.9 if u < 10.5 else 99.2 + (u - 10.5) * 19.0; var s := _sur(glace[0], glace[1], clampf(d, 2.0, L - 2.0)); var a := _sur(glace[0], glace[1], clampf(d + 5.0, 2.5, L - 1.0)); var f: Vector3 = (s[1] + a[1]).normalized(); var x := f.cross(Vector3.UP).normalized(); var vi: Vector3 = a[1]; var pe := clampf(-vi.dot(x) * 1.6, -0.75, 0.75) # penché dans le virage
+			var B := Basis.looking_at(f, Vector3.UP).rotated(f, -pe); bobs.set_instance_transform(i, Transform3D(B.scaled(Vector3.ONE * (1.0 if d < L - 3.0 else 0.001)), s[0] - x * sin(pe) * 0.9 + Vector3.UP * (0.02 + 0.55 * pe * pe)))
+	if saut and c.distance_to(elan[0][-1]) < 900.0:
+		for i in 2: _sauteur(i, fmod(t + i * 13.0, 26.0))
 	for l: Array in pistes:
 		var p: PackedVector3Array = l[1]; if c.distance_to(p[p.size() >> 1]) > 1100.0: continue
 		var mm: MultiMesh = l[0]; var L: float = l[2][-1]

@@ -618,3 +618,13 @@ Réglages, Partie, « Mode admin » : prête les 43 véhicules. Le couper ne ret
 - **Vérifié** : partie complète (`tools/jeux/entretien.json`), 9 portiques vus en photo, sans argent, réglage coupé, sauvegarde, toucher du doigt simulé, chocs, motos, dérapage, 21 courses sur 21, rendus PC et téléphone. Fluidité identique avec ou sans portique : environ 107 images/s sur ce PC, 245 en rendu téléphone.
 - **Reste** : bateaux, avions et hélicoptères n'ont pas d'essence. Les sons (lavage, tuyau, pneu à plat) réutilisent ceux du jeu et n'ont pas été écoutés. Changer la roue se fait en fondu, sans geste de Rato.
 - **Vu pour la zone Monde** : en rendu téléphone, des herbes et des fougères poussent à travers le bitume de l'Aire des Érables.
+
+## 30/12/2026 : tout réuni, la carte de 12 km et le jeu (Livio)
+
+- **Pour le joueur** : une seule version contient tout. La carte de 12 km de Megumin (six nouvelles terres, casino, stade, musée, opéra, saisons, animaux, promeneurs) et le travail de Livio (passants réalistes, menus « Grand prix », adversaires, sons, lave, entretien).
+- **Passants** : les personnes réalistes remplissent aussi les salles et la campagne, avec leurs tenues (croupiers, gardes, soirée). Les joueurs du stade gardent l'ancien modèle, le seul en short.
+- **Corrigé au passage** : les promeneurs contournent les glissières au lieu de les traverser (9 sur 127 dedans avant, 0 après). La roue du casino était mélangée avec la grande roue sur téléphone et dans les versions exportées : deux fichiers portaient le même nom dans `alleger.py`.
+- **Refait pour 12 km** : `mobilier.bin` et `bancs.json` (128 985 objets solides, 1 552 bancs), `lave.json`, données du téléphone. `mobilier.py`, `bancs.py` et `sol.gd` comptent maintenant 96 carrés de large.
+- **Fichiers communs touchés** : `foule.gd`, `stade.gd`, `jeu.gd`, `sons.gd`, `foule.gdshader`, `gens.gdshader`. Pas de musique, choix de Livio. Le monde n'a pas été régénéré.
+- **Vérifié** : 21 courses sur 21 ; route, air, eau, bosses, chocs ; contrôle de la carte, 486 km de routes sans défaut ; rue, casino, stade et campagne en photo sur PC et en rendu téléphone ; version PC exportée et lancée. PC : 70 à 138 images par seconde selon le lieu (jungle : 53 à 59 à l'arrivée, puis 70 quand la qualité s'ajuste).
+- **Reste, pour la zone Monde** : 11 bannières de la citadelle semblent flotter (`docs/DEFAUTS_CARTE.md`). `vues.py` marche maintenant aussi quand Windows a son propre `bash`.

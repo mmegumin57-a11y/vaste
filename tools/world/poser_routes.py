@@ -1,15 +1,15 @@
 # Reporte dans la carte livrée les routes refaites par infra.mjs, sans régénérer le reste : relief, minmax, normales, plantes, lampes, rampe de l'Arbre-Soleil.
-# 1) copier h4096.f32, roads.json, rdist2048.f32, river.json de build/world vers build/monde_essai/w  2) MONDE=build/monde_essai/w SORTIE=build/monde_essai/o node tools/world/infra.mjs
+# 1) copier h4096.f32, roads.json, rdist2048.f32, river.json de build/v4/monde vers build/monde_essai/w  2) MONDE=build/monde_essai/w SORTIE=build/monde_essai/o node tools/world/infra.mjs
 # 3) python tools/world/poser_routes.py [ecrire] : AVANT = hfinal0.f32 fait par l'infra.mjs d'avant (build/monde_essai/hfinal0_v1.f32)
 import json, os, shutil, struct, subprocess, sys
 import numpy as np
 from PIL import Image
 import poser_ville as pv # aussi : dossier de travail à la racine du projet
-Image.MAX_IMAGE_PIXELS = None; W = 'game/assets/world/'; E = 'build/monde_essai/'; M = 4096
+Image.MAX_IMAGE_PIXELS = None; W = 'game/assets/world/'; E = 'build/monde_essai/'; M = 6144
 def relief(): return np.fromfile(W + 'height_hi.bin', np.uint16).reshape(M, M) / 65535 * 1600 - 310
 def ecart(S): # nouveau sol - sol livré : nouvelle assise des routes + ce que les monuments et la ville y avaient ajouté
-    a, b = (np.fromfile(E + f, np.float32).reshape(M, M).astype(float) for f in ('hfinal0_v1.f32', 'w/hfinal0.f32')); g = np.arange(M) * 2. - 4096; X, Z = np.meshgrid(g, g); e = S - a; A, B = ({r['id']: r for r in json.load(open(f, encoding='utf8'))} for f in (W + 'roads.json', E + 'o/roads.json')); pres = np.zeros((M, M), bool); garde = (np.abs(X - 760) < 268) & (Z < -1829) & (Z > -2350) | (np.hypot(X + 2760, Z + 260) < 100)
-    def cercle(c, x, z, r): i0, i1, j0, j1 = int((x - r + 4096) / 2), int((x + r + 4096) / 2) + 2, int((z - r + 4096) / 2), int((z + r + 4096) / 2) + 2; c[j0:j1, i0:i1] |= np.hypot(X[j0:j1, i0:i1] - x, Z[j0:j1, i0:i1] - z) < r
+    a, b = (np.fromfile(E + f, np.float32).reshape(M, M).astype(float) for f in ('hfinal0_v1.f32', 'w/hfinal0.f32')); g = np.arange(M) * 2. - 6144; X, Z = np.meshgrid(g, g); e = S - a; A, B = ({r['id']: r for r in json.load(open(f, encoding='utf8'))} for f in (W + 'roads.json', E + 'o/roads.json')); pres = np.zeros((M, M), bool); garde = (np.abs(X - 760) < 268) & (Z < -1829) & (Z > -2350) | (np.hypot(X + 2760, Z + 260) < 100)
+    def cercle(c, x, z, r): i0, i1, j0, j1 = int((x - r + 6144) / 2), int((x + r + 6144) / 2) + 2, int((z - r + 6144) / 2), int((z + r + 6144) / 2) + 2; c[j0:j1, i0:i1] |= np.hypot(X[j0:j1, i0:i1] - x, Z[j0:j1, i0:i1] - z) < r
     for k, r in B.items():
         s = 0
         for n, (p, q) in enumerate(zip(A[k]['p'], r['p'])):
@@ -18,9 +18,9 @@ def ecart(S): # nouveau sol - sol livré : nouvelle assise des routes + ce que l
             if k == 'academie' and s > 780: cercle(garde, q[0], q[2], 27)
     e[pres & (e < 0)] = 0; G = np.where(garde, S, b + e); G.astype(np.float32).tofile(E + 'w/hfinal.f32'); print(subprocess.run([sys.executable, '-W', 'ignore', 'tools/world/degager.py', 'ecrire'], env={**os.environ, 'MONDE': E + 'w'}, capture_output=True, text=True).stdout[-900:]); d = np.fromfile(E + 'w/hfinal.f32', np.float32).reshape(M, M) - S; d[np.abs(d) < .025] = 0; return d
 def lire(d, x, z):
-    u, v = (np.asarray(x) + 4096) / 2, (np.asarray(z) + 4096) / 2; i, j = np.clip(u.astype(int), 0, M - 2), np.clip(v.astype(int), 0, M - 2); s, t = u - i, v - j; return (d[j, i] * (1 - s) + d[j, i + 1] * s) * (1 - t) + (d[j + 1, i] * (1 - s) + d[j + 1, i + 1] * s) * t
+    u, v = (np.asarray(x) + 6144) / 2, (np.asarray(z) + 6144) / 2; i, j = np.clip(u.astype(int), 0, M - 2), np.clip(v.astype(int), 0, M - 2); s, t = u - i, v - j; return (d[j, i] * (1 - s) + d[j, i + 1] * s) * (1 - t) + (d[j + 1, i] * (1 - s) + d[j + 1, i + 1] * s) * t
 def ecrire_sol(H, d): # relief, normales, minmax, plantes
-    G = H + d; U = np.fromfile(W + 'height_hi.bin', np.uint16).reshape(M, M); m = d != 0; U[m] = np.clip(np.round((G[m] + 310) / 1600 * 65535), 0, 65535).astype(np.uint16); U.tofile(W + 'height_hi.bin'); U[::2, ::2].astype(np.uint16).tofile(W + 'height_lo.bin') if (np.fromfile(W + 'height_lo.bin', np.uint16).reshape(2048, 2048) == np.where(m, 0, U)[::2, ::2])[~m[::2, ::2]].all() else sys.exit('height_lo ne suit pas height_hi')
+    G = H + d; U = np.fromfile(W + 'height_hi.bin', np.uint16).reshape(M, M); m = d != 0; U[m] = np.clip(np.round((G[m] + 310) / 1600 * 65535), 0, 65535).astype(np.uint16); U.tofile(W + 'height_hi.bin'); U[::2, ::2].astype(np.uint16).tofile(W + 'height_lo.bin') if (np.fromfile(W + 'height_lo.bin', np.uint16).reshape(3072, 3072) == np.where(m, 0, U)[::2, ::2])[~m[::2, ::2]].all() else sys.exit('height_lo ne suit pas height_hi')
     G = U / 65535 * 1600 - 310; g = m | np.roll(m, 1, 0) | np.roll(m, -1, 0) | np.roll(m, 1, 1) | np.roll(m, -1, 1); dx, dz = np.gradient(G, 2., axis=1), np.gradient(G, 2., axis=0); l = 1 / np.sqrt(dx * dx + dz * dz + 1); N = np.array(Image.open(W + 'normal.png').convert('RGB')); N[g, 0] = np.round(127.5 - 127.5 * (dx * l)[g]); N[g, 1] = np.round(127.5 - 127.5 * (dz * l)[g]); Image.fromarray(N).save(W + 'normal.png')
     A = np.fromfile(W + 'minmax.bin', np.float32); q = 128; B = A[:q * q * 2].reshape(q, q, 2).copy(); O = []
     for j, i in {(a // 32 - u, e // 32 - w) for a, e in zip(*np.nonzero(m)) for u in ((0, 1) if a % 32 == 0 else (0,)) for w in ((0, 1) if e % 32 == 0 else (0,))}: v = G[max(j, 0) * 32:j * 32 + 33, max(i, 0) * 32:i * 32 + 33]; B[max(j, 0), max(i, 0)] = min(B[max(j, 0), max(i, 0), 0], v.min()), max(B[max(j, 0), max(i, 0), 1], v.max())
@@ -48,7 +48,7 @@ if __name__ == '__main__':
         v = dy[c[j]:c[j + 1]]
         if v.any(): p[:, 1] += v.astype(np.float32); b[off:off + len(p) * 12] = p.tobytes(); e = 8 + k * 36 + 24; lo, hi = struct.unpack_from('<ff', b, e); struct.pack_into('<ff', b, e, min(lo, float(p[:, 1].min())), max(hi, float(p[:, 1].max())))
     open(W + n + '.vpak', 'wb').write(b); ecrire_sol(H, d)
-    a = np.fromfile('build/world/lamps_road.f32', np.float32).reshape(-1, 4); e = np.fromfile(E + 'o/lamps.bin', np.float32).reshape(-1, 4); K = np.fromfile(W + 'lamps.bin', np.float32).reshape(-1, 4)
+    a = np.fromfile('build/v4/monde/lamps_road.f32', np.float32).reshape(-1, 4); e = np.fromfile(E + 'o/lamps.bin', np.float32).reshape(-1, 4); K = np.fromfile(W + 'lamps.bin', np.float32).reshape(-1, 4)
     for s in a: j = np.hypot(K[:, 0] - s[0], K[:, 2] - s[2]).argmin(); f = np.hypot(e[:, 0] - s[0], e[:, 2] - s[2]).argmin(); K[j, 1] = e[f, 1] if np.hypot(e[f, 0] - s[0], e[f, 2] - s[2]) < .1 else K[j, 1]
     g = (np.abs(np.abs(K[:, 0] - 760) - 9.3) < .6) & (K[:, 2] < -1862) & (K[:, 2] > -1975); K[g, 1] += np.maximum(0, rampe(K[g, 2], True) - rampe(K[g, 2], False)).astype(np.float32); K.tofile(W + 'lamps.bin'); print('lampes de la rampe', int(g.sum()))
     for f in ('infra.vpak', 'roads.json'): shutil.copy(E + 'o/' + f, W + f)

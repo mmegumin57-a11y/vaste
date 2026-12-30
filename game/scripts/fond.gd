@@ -106,8 +106,8 @@ func maj(p: Vector3, at: Atmos) -> void:
 	for l in L:
 		var T: float = l.tile; var R: float = l.far; var want := {}; var n := ceili(R / T); var ci := floori(p.x / T); var cj := floori(p.z / T); if not actif: n = -1
 		for j in range(cj - n, cj + n + 1): for i in range(ci - n, ci + n + 1):
-			var dx := maxf(maxf(i * T - p.x, p.x - (i + 1) * T), 0.0); var dz := maxf(maxf(j * T - p.z, p.z - (j + 1) * T), 0.0); if dx * dx + dz * dz > R * R or absf(i * T) > 4060.0 or absf(j * T) > 4060.0: continue
-			var a := clampi(int((i * T + T * 0.5 + 4096.0) / 64.0), 0, 127); var b := clampi(int((j * T + T * 0.5 + 4096.0) / 64.0), 0, 127); if World.minmax[(b * 128 + a) * 2] < -0.8 and not World.in_lake(i * T, j * T): want[Vector2i(i, j)] = [World.minmax[(b * 128 + a) * 2], World.minmax[(b * 128 + a) * 2 + 1], dx * dx + dz * dz]
+			var dx := maxf(maxf(i * T - p.x, p.x - (i + 1) * T), 0.0); var dz := maxf(maxf(j * T - p.z, p.z - (j + 1) * T), 0.0); if dx * dx + dz * dz > R * R or absf(i * T) > 6108.0 or absf(j * T) > 6108.0: continue
+			var a := clampi(int((i * T + T * 0.5 + 6144.0) / 64.0), 0, 191); var b := clampi(int((j * T + T * 0.5 + 6144.0) / 64.0), 0, 191); if World.minmax[(b * 192 + a) * 2] < -0.8 and not World.in_lake(i * T, j * T): want[Vector2i(i, j)] = [World.minmax[(b * 192 + a) * 2], World.minmax[(b * 192 + a) * 2 + 1], dx * dx + dz * dz]
 		for k: Vector2i in l.live.keys():
 			if not want.has(k): var m0: MultiMeshInstance3D = l.live[k]; m0.visible = false; l.pool.append(m0); l.live.erase(k)
 		for k: Vector2i in want:

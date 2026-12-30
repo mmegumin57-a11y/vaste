@@ -1,27 +1,27 @@
-# V3, étape 1 : nouveau relief et nouvelles routes. Part toujours de la V2 corrigée (build/v3/base, build/v3/h4096_base.f32), donc relançable.
-# Écrit build/v3/h4096_relief.f32, build/v3/w/roads.json, build/v3/neuf_relief.u8 (zones refaites), build/v3/bio.npy (régions) et build/v3/routes_relief.json (routes ajoutées) ; voies.py y ajoute ensuite l'autoroute, les liaisons et les pistes.
+# V3, étape 1 : nouveau relief et nouvelles routes. Part toujours de la V2 corrigée (build/v4/base, build/v4/h4096_base.f32), donc relançable.
+# Écrit build/v4/h4096_relief.f32, build/v4/w/roads.json, build/v4/neuf_relief.u8 (zones refaites), build/v4/bio.npy (régions) et build/v4/routes_relief.json (routes ajoutées) ; voies.py y ajoute ensuite l'autoroute, les liaisons et les pistes.
 import json, math, os, sys
 import numpy as np
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')); sys.path.insert(0, 'tools/world/v3')
 from bruit import bruit, dedans, dist, edt, fbm, spline, ss
 from sites import ABYSSE, CHATEAU, CAPITALE, ILE, PERCHOIRS, SITES, TERRASSES
-M = 4096; H0 = np.fromfile('build/v3/h4096_base.f32', np.float32).reshape(M, M); S0 = np.fromfile('build/v3/base/height_hi.bin', np.uint16).reshape(M, M) / 65535 * 1600 - 310; H = H0.copy().astype(np.float64); BIO = {}; NEUF = np.zeros((M, M), np.uint8); L = []; log = lambda s: print('  ' + s)
-R0 = {r['id']: r for r in json.load(open('build/v3/roads_base.json', encoding='utf8'))}; RF = {r['id']: r for r in json.load(open('build/v3/base/roads.json', encoding='utf8'))}
+M = 6144; H0 = np.fromfile('build/v4/h4096_base.f32', np.float32).reshape(M, M); S0 = np.fromfile('build/v4/base/height_hi.bin', np.uint16).reshape(M, M) / 65535 * 1600 - 310; H = H0.copy().astype(np.float64); BIO = {}; NEUF = np.zeros((M, M), np.uint8); L = []; log = lambda s: print('  ' + s)
+R0 = {r['id']: r for r in json.load(open('build/v4/roads_base.json', encoding='utf8'))}; RF = {r['id']: r for r in json.load(open('build/v4/base/roads.json', encoding='utf8'))}
 from replis import couper
 for r in R0.values(): couper(r)
-OC = np.fromfile('build/v3/occupe.u8', np.uint8).reshape(2048, 2048) > 0; rm = np.zeros((2048, 2048), bool)
+OC = np.fromfile('build/v4/occupe.u8', np.uint8).reshape(3072, 3072) > 0; rm = np.zeros((3072, 3072), bool)
 for r in RF.values():
     for a, b in zip(r['p'][:-1], r['p'][1:]):
-        for t in (0, .5): rm[int((a[2] + (b[2] - a[2]) * t + 4096) / 4), int((a[0] + (b[0] - a[0]) * t + 4096) / 4)] = True
-c_ = 'build/v3/cache_dist.npy'; DO, DR = np.load(c_) if os.path.exists(c_) else (edt(OC), edt(rm)); np.save(c_, np.stack([DO, DR])) # distances aux objets et aux routes de la V2 (m)
-def fen(x0, x1, z0, z1): i0, i1, j0, j1 = [int(np.clip((v + 4096) // 2, 0, M)) for v in (x0, x1, z0, z1)]; X, Z = np.meshgrid(np.arange(i0, i1) * 2. - 4096, np.arange(j0, j1) * 2. - 4096); return np.s_[j0:j1, i0:i1], X, Z
-def agr(A, s): j, i = s; u = np.clip(np.arange(i.start, i.stop) / 2, 0, 2046.99); v = np.clip(np.arange(j.start, j.stop) / 2, 0, 2046.99); a, b = u.astype(int), v.astype(int); u, v = (u - a)[None], (v - b)[:, None]; g = lambda q, p: A[np.ix_(b + q, a + p)]; return (g(0, 0) * (1 - u) + g(0, 1) * u) * (1 - v) + (g(1, 0) * (1 - u) + g(1, 1) * u) * v
+        for t in (0, .5): rm[int((a[2] + (b[2] - a[2]) * t + 6144) / 4), int((a[0] + (b[0] - a[0]) * t + 6144) / 4)] = True
+c_ = 'build/v4/cache_dist.npy'; DO, DR = np.load(c_) if os.path.exists(c_) else (edt(OC), edt(rm)); np.save(c_, np.stack([DO, DR])) # distances aux objets et aux routes de la V2 (m)
+def fen(x0, x1, z0, z1): i0, i1, j0, j1 = [int(np.clip((v + 6144) // 2, 0, M)) for v in (x0, x1, z0, z1)]; X, Z = np.meshgrid(np.arange(i0, i1) * 2. - 6144, np.arange(j0, j1) * 2. - 6144); return np.s_[j0:j1, i0:i1], X, Z
+def agr(A, s): j, i = s; u = np.clip(np.arange(i.start, i.stop) / 2, 0, 3070.99); v = np.clip(np.arange(j.start, j.stop) / 2, 0, 3070.99); a, b = u.astype(int), v.astype(int); u, v = (u - a)[None], (v - b)[:, None]; g = lambda q, p: A[np.ix_(b + q, a + p)]; return (g(0, 0) * (1 - u) + g(0, 1) * u) * (1 - v) + (g(1, 0) * (1 - u) + g(1, 1) * u) * v
 def flou(a, r):
     for ax in (0, 1):
         for _ in range(2): c = np.cumsum(np.concatenate([np.repeat(np.take(a, [0], ax), r + 1, ax), a, np.repeat(np.take(a, [-1], ax), r, ax)], ax), ax); n = a.shape[ax]; a = (np.take(c, range(2 * r + 1, 2 * r + 1 + n), ax) - np.take(c, range(0, n), ax)) / (2 * r + 1) if False else (np.take(c, np.arange(n) + 2 * r, ax) - np.take(c, np.arange(n) - 0, ax) + 0 * a) / (2 * r)
     return a
 def route(id, nom, t, w, P, **k): L.append(dict(id=id, name=nom, t=t, w=w, p=[[round(float(v), 2) for v in p[:3]] + [str(p[3]) if len(p) > 3 else ''] for p in P], **k))
-def sol(x, z): u, v = (x + 4096) / 2, (z + 4096) / 2; i, j = int(u), int(v); a, b = u - i, v - j; return float((H[j, i] * (1 - a) + H[j, i + 1] * a) * (1 - b) + (H[j + 1, i] * (1 - a) + H[j + 1, i + 1] * a) * b)
+def sol(x, z): u, v = (x + 6144) / 2, (z + 6144) / 2; i, j = int(u), int(v); a, b = u - i, v - j; return float((H[j, i] * (1 - a) + H[j, i + 1] * a) * (1 - b) + (H[j + 1, i] * (1 - a) + H[j + 1, i + 1] * a) * b)
 def profil(P, pente=.09, fin=None, lis=9): # altitude d'une route posée sur le relief : sol lissé, pente limitée, extrémités imposées
     P = np.asarray(P, float); y = np.array([sol(a, b) for a, b in P[:, [0, -1]]]); s = np.r_[0, np.cumsum(np.hypot(*np.diff(P[:, [0, -1]], axis=0).T))]; f = fin or (y[0], y[-1])
     y[0], y[-1] = (f[0] if f[0] is not None else y[0]), (f[1] if f[1] is not None else y[-1]); e0, e1 = y[0], y[-1]
@@ -88,7 +88,7 @@ for nom, d in SKI['pistes'].items():
     for _ in range(40): y[1:-1] = y[1:-1] * .5 + .25 * (y[:-2] + y[2:])
     y = np.minimum.accumulate(y - .02 * f); P3 = np.stack([P[:, 0], y, P[:, 1]], 1); dd, yy, ab = dist(P3, X, Z, 90, True); w2 = d['l'] / 2; k = ss(w2 + 40, w2 - 2, dd); bosse = d.get('bosses', 0) * np.maximum(0, np.sin(ab / 26)) ** 3 * (dd < w2) * ss(60, 120, ab) * ss(sq[-1] - 40, sq[-1] - 160, ab); H[s] = H[s] * (1 - k) + (yy + bosse) * k; PI_[nom] = dict(d, p=[[round(float(v), 1) for v in p] for p in P3], L=round(float(sq[-1])), pente=round(float((y[0] - y[-1]) / sq[-1] * 100)))
     log('piste %s : %d m, pente moyenne %d %%, dénivelé %d m' % (nom, sq[-1], PI_[nom]['pente'], y[0] - y[-1]))
-json.dump(PI_, open('build/v3/pistes.json', 'w')); c = min(RF['col']['p'], key=lambda q: math.dist((q[0], q[2]), SKI['route'][0])); C = np.array([[c[0], c[2]]] + SKI['route'][1:]); P = spline(C, 5.); iv = int(np.argmax(P[:, 1] < vz1 - 44)); P = np.vstack([profil(P[:iv + 1], .085, (c[1], SKI['bas'] + .12), 3)[:-1], np.c_[P[iv:, 0], np.full(len(P) - iv, SKI['bas'] + .12), P[iv:, 1]]]); # la rue du village est à plat, au ras des maisons
+json.dump(PI_, open('build/v4/pistes.json', 'w')); c = min(RF['col']['p'], key=lambda q: math.dist((q[0], q[2]), SKI['route'][0])); C = np.array([[c[0], c[2]]] + SKI['route'][1:]); P = spline(C, 5.); iv = int(np.argmax(P[:, 1] < vz1 - 44)); P = np.vstack([profil(P[:iv + 1], .085, (c[1], SKI['bas'] + .12), 3)[:-1], np.c_[P[iv:, 0], np.full(len(P) - iv, SKI['bas'] + .12), P[iv:, 1]]]); # la rue du village est à plat, au ras des maisons
 LA, EP, sens = montagne.lacets(H[s], X[0, 0], Z[0, 0], SKI, SKI['bas']); FIN = SKI['lacets'].get('fin', [])
 if FIN: e = LA[-1]; q = spline(np.array([LA[-3][[0, 2]], e[[0, 2]]] + [list(v) for v in FIN]), 5.); q = q[np.argmin(np.hypot(q[:, 0] - e[0], q[:, 1] - e[2])) + 1:]; d = np.r_[0, np.cumsum(np.hypot(*np.diff(np.vstack([e[[0, 2]], q]), axis=0).T))][1:]; LA = np.vstack([LA, np.c_[q[:, 0], np.minimum(SKI['y'] + .3, e[1] + .08 * d), q[:, 1]]])
 P = np.vstack([P[:-1], LA]); y = P[:, 1].copy()
@@ -109,11 +109,11 @@ s, X, Z = fen(1200, 4096, 2700, 4096); av = H[s].copy(); H[s] = abysse.mer(X, Z,
 # ---------- 6. petites et grandes structures posées dans la nature : sol aplani
 for q in SITES:
     x, z, r = q['x'], q['z'], q['r']; b = q.get('b', 26); s, X, Z = fen(x - r - b - 4, x + r + b + 4, z - r - b - 4, z + r + b + 4); d = np.hypot(X - x, Z - z); y = q.get('y') or float(np.median(H[s][d < r])) + q.get('dy', 0); q['y'] = round(y, 2); av = H[s].copy(); k = ss(r + b, r, d) * ss(5, 20, agr(DR, s)); H[s] = av * (1 - k) + y * k; NEUF[s] |= (np.abs(H[s] - av) > .05).astype(np.uint8)
-PER = []; F4 = H[::4, ::4]; O4 = np.minimum(DO, DR)[::2, ::2] if DO.shape[0] == 2048 else np.minimum(DO, DR)[::4, ::4]; N4 = NEUF[::4, ::4] > 0; g8 = np.arange(1024) * 8. - 4096
+PER = []; F4 = H[::4, ::4]; O4 = np.minimum(DO, DR)[::2, ::2] if DO.shape[0] == 3072 else np.minimum(DO, DR)[::4, ::4]; N4 = NEUF[::4, ::4] > 0; g8 = np.arange(1536) * 8. - 6144
 for nom, px, pz, r in PERCHOIRS: # la place la moins raide à moins de 380 m, loin des routes et de ce qui est déjà bâti
-    n = int(r // 8) + 1; k = int(380 // 8); ic, jc = int((px + 4096) / 8), int((pz + 4096) / 8); best = None
-    for j in range(max(n, jc - k), min(1023 - n, jc + k), 2):
-        for i in range(max(n, ic - k), min(1023 - n, ic + k), 2):
+    n = int(r // 8) + 1; k = int(380 // 8); ic, jc = int((px + 6144) / 8), int((pz + 6144) / 8); best = None
+    for j in range(max(n, jc - k), min(1535 - n, jc + k), 2):
+        for i in range(max(n, ic - k), min(1535 - n, ic + k), 2):
             if O4[j, i] < r + 16 or N4[j - n:j + n + 1, i - n:i + n + 1].any(): continue
             w = F4[j - n:j + n + 1, i - n:i + n + 1]
             if w.min() < 6 or any(math.hypot(g8[i] - a, g8[j] - b) < r + c + 70 for _, a, b, c, _ in PER): continue
@@ -121,7 +121,7 @@ for nom, px, pz, r in PERCHOIRS: # la place la moins raide à moins de 380 m, lo
             if best is None or s < best[0]: best = (s, g8[i], g8[j], float(w.mean()))
     if best is None: print('perchoir sans place', nom, px, pz); continue
     _, x, z, y = best; b = 26 + .55 * best[0]; s, X, Z = fen(x - r - b - 8, x + r + b + 8, z - r - b - 8, z + r + b + 8); q = np.hypot(X - x, Z - z) + 5 * fbm(X / 22, Z / 22, 3, 91); k2 = ss(r + b, r + 4, q) * ss(10, 26, np.minimum(agr(DO, s), agr(DR, s))); a = H[s].copy(); H[s] = a * (1 - k2) + y * k2; NEUF[s] |= (np.abs(H[s] - a) > .05).astype(np.uint8); PER.append((nom, float(x), float(z), r, round(y, 2)))
-log('terrasses : %d' % len(PER)); json.dump(SITES, open('build/v3/sites.json', 'w'), ensure_ascii=False); json.dump(dict(ILE=ILE, CHATEAU=CHATEAU, CAPITALE=CAPITALE, TERRASSES=TERRASSES, SKI=SKI, SITES=SITES, PERCHOIRS=PER, ABYSSE=ABYSSE), open('build/v3/plan.json', 'w'))
+log('terrasses : %d' % len(PER)); json.dump(SITES, open('build/v4/sites.json', 'w'), ensure_ascii=False); json.dump(dict(ILE=ILE, CHATEAU=CHATEAU, CAPITALE=CAPITALE, TERRASSES=TERRASSES, SKI=SKI, SITES=SITES, PERCHOIRS=PER, ABYSSE=ABYSSE), open('build/v4/plan.json', 'w'))
 # ---------- 7. routes du désert
 from sites import ROUTES
 for q in ROUTES:
@@ -139,7 +139,7 @@ for n0, n1, fondu in ((340, 384, 0), (138, 168, 5), (229, 259, 5)): # la rivièr
     f_ = ss(0, fondu, ix) * ss(len(RV) - 1, len(RV) - 1 - fondu, ix) if fondu else 1.; H[s] = av + (np.minimum(av, fond_) - av) * f_; NEUF[s] |= (np.abs(H[s] - av) > .05).astype(np.uint8)
     for r_ in R0.values():
         for q_ in r_['p']:
-            i_ = int((float(q_[2]) + 4096) / 2), int((float(q_[0]) + 4096) / 2); u_ = i_[0] - s[0].start, i_[1] - s[1].start
+            i_ = int((float(q_[2]) + 6144) / 2), int((float(q_[0]) + 6144) / 2); u_ = i_[0] - s[0].start, i_[1] - s[1].start
             if 0 <= u_[0] < X.shape[0] and 0 <= u_[1] < X.shape[1] and av[u_] - H[i_] > .4 and float(q_[1]) - H[i_] > .4:
                 if len(q_) > 3: q_[3] = q_[3] or 'bridge'
                 else: q_.append('bridge')
@@ -151,21 +151,24 @@ def ext(A, f):
     return A
 B_ = H.astype(np.float32); mx, mn = ext(B_, np.maximum), ext(B_, np.minimum); u = ((mx < 4.5) & (mn > -7) & (mx > .3) & (mn < -.3)).astype(np.float32); u[:8] = u[-8:] = 0; u[:, :8] = u[:, -8:] = 0; u = np.clip(flou(u, 3) * 1.6, 0, 1); tout = (np.s_[0:M], np.s_[0:M]); u *= ss(6, 22, agr(np.minimum(DO, DR), tout)); H = H + (flou(B_, 4) - H) * u; log('rivages adoucis : %.2f km²' % ((u > .5).sum() * 4e-6)); del B_, mx, mn, u
 # pied des falaises dans la mer : éboulis raides sur une vingtaine de mètres. À pic en un seul point de la grille, le téléphone dessinait des marches d'escalier au ras de l'eau
-mer4 = H[::2, ::2] < -.3; dm4 = edt(mer4); rt4 = np.zeros((2048, 2048), bool)
+mer4 = H[::2, ::2] < -.3; dm4 = edt(mer4); rt4 = np.zeros((3072, 3072), bool)
 for q_ in R0.values():
-    p_ = np.array([[float(v) for v in p[:3]] for p in q_['p']]); a_ = np.r_[0, np.cumsum(np.hypot(*np.diff(p_[:, [0, 2]], axis=0).T))]; e_ = np.arange(0, a_[-1], 3.); rt4[np.clip(((np.interp(e_, a_, p_[:, 2]) + 4096) / 4).astype(int), 0, 2047), np.clip(((np.interp(e_, a_, p_[:, 0]) + 4096) / 4).astype(int), 0, 2047)] = True
+    p_ = np.array([[float(v) for v in p[:3]] for p in q_['p']]); a_ = np.r_[0, np.cumsum(np.hypot(*np.diff(p_[:, [0, 2]], axis=0).T))]; e_ = np.arange(0, a_[-1], 3.); rt4[np.clip(((np.interp(e_, a_, p_[:, 2]) + 6144) / 4).astype(int), 0, 3071), np.clip(((np.interp(e_, a_, p_[:, 0]) + 6144) / 4).astype(int), 0, 3071)] = True
 lb4 = np.minimum(np.minimum(DO, DR), edt(rt4)); n_ = 0
-for j_ in range(0, M, 512):
-    for i_ in range(0, M, 512):
-        s_ = (np.s_[j_:j_ + 512], np.s_[i_:i_ + 512]); d_ = np.maximum(0, agr(dm4, s_) - 2); h_ = H[s_].astype(float); z_ = 1.5 + 1.7 * d_ + .05 * d_ * d_ + .7 * np.maximum(0, d_ - 13) ** 2
+for j_ in range(0, M, 768):
+    for i_ in range(0, M, 768):
+        s_ = (np.s_[j_:j_ + 768], np.s_[i_:i_ + 768]); d_ = np.maximum(0, agr(dm4, s_) - 2); h_ = H[s_].astype(float); z_ = 1.5 + 1.7 * d_ + .05 * d_ * d_ + .7 * np.maximum(0, d_ - 13) ** 2
         if not ((h_ > z_ - 14) & (d_ < 70) & (h_ > 6)).any(): continue
-        X_, Z_ = np.meshgrid(np.arange(i_, i_ + 512) * 2. - 4096, np.arange(j_, j_ + 512) * 2. - 4096); z_ = z_ + (12 * fbm(X_ / 30, Z_ / 30, 4, 150) + 5 * fbm(X_ / 9, Z_ / 9, 3, 151)) * ss(2, 12, d_); u_ = ss(9, 24, agr(lb4, s_)) * ss(6, 10, h_); g_ = h_ + (np.minimum(h_, np.maximum(z_, 1.)) - h_) * u_; n_ += (h_ - g_ > .5).sum(); H[s_] = g_
+        X_, Z_ = np.meshgrid(np.arange(i_, i_ + 768) * 2. - 6144, np.arange(j_, j_ + 768) * 2. - 6144); z_ = z_ + (12 * fbm(X_ / 30, Z_ / 30, 4, 150) + 5 * fbm(X_ / 9, Z_ / 9, 3, 151)) * ss(2, 12, d_); u_ = ss(9, 24, agr(lb4, s_)) * ss(6, 10, h_); g_ = h_ + (np.minimum(h_, np.maximum(z_, 1.)) - h_) * u_; n_ += (h_ - g_ > .5).sum(); H[s_] = g_
 log('pieds de falaise : %.2f km²' % (n_ * 4e-6)); del mer4, dm4, rt4, lb4
 # ---------- 10. citadelle : la crypte sous la terrasse de l'arbre et les douves autour de la vieille enceinte (constructions : vie.mjs)
 cx, cz = CAPITALE['c']; s, X, Z = fen(cx - 300, cx + 300, cz - 300, cz + 300); r = np.hypot(X - cx, Z - cz); av = H[s].copy(); plein = ss(18, 22, np.maximum(np.abs(X - cx), (cz + 43 - Z) + 20)) # 0 sous l'avenue, qui reste sur la terre pleine
 cr = 470.35 + (473.65 - 470.35) * ss(105.5, 113, r); H[s] = np.where(r < 114.6, av + (np.minimum(av, cr) - av) * plein, H[s]); do = ss(254.4, 257.6, r) * ss(273.4, 270.2, r); H[s] = np.where((r > 254) & (r < 274), H[s] + (np.minimum(H[s], 465.) - H[s]) * do, H[s]); NEUF[s] |= (np.abs(H[s] - av) > .05).astype(np.uint8); log('citadelle : %.0f m creusés au plus' % (av - H[s]).max())
-H = np.clip(H, -309, 1285); H.astype(np.float32).tofile('build/v3/h4096_relief.f32'); NEUF.tofile('build/v3/neuf_relief.u8'); np.save('build/v3/bio.npy', {k: (np.array([v[0][0].start, v[0][0].stop, v[0][1].start, v[0][1].stop]), v[1]) for k, v in BIO.items()}, allow_pickle=True)
+# ---------- 11. les deux kilomètres ajoutés autour de l'ancienne carte partent de ses nouveaux bords
+from etendre import fond
+A_ = np.ones((M, M), bool); A_[1024:5120, 1024:5120] = False; H[A_] = fond(H[1024:5120, 1024:5120])[A_]; NEUF[A_] |= (np.abs(H - H0)[A_] > .05).astype(np.uint8); del A_
+H = np.clip(H, -309, 1285); H.astype(np.float32).tofile('build/v4/h4096_relief.f32'); NEUF.tofile('build/v4/neuf_relief.u8'); np.save('build/v4/bio.npy', {k: (np.array([v[0][0].start, v[0][0].stop, v[0][1].start, v[0][1].stop]), v[1]) for k, v in BIO.items()}, allow_pickle=True)
 for i_, b_ in (('plateau', -1), ('col', 0)): # la place du Soleil est plate : les routes qui s'y rejoignent arrivent à la même hauteur
     p0 = R0[i_]['p'][b_]; c0 = (float(p0[0]), float(p0[2]))
     for q_ in R0[i_]['p']: d_ = math.dist((float(q_[0]), float(q_[2])), c0); q_[1] = float(q_[1]) + (460.62 - float(q_[1])) * float(ss(46, 20, d_)) if d_ < 46 else q_[1]
-json.dump(list(R0.values()), open('build/v3/w/roads.json', 'w', encoding='utf8'), ensure_ascii=False); json.dump(L, open('build/v3/routes_relief.json', 'w', encoding='utf8', newline='\n'), ensure_ascii=False, separators=(',', ':')); print('relief écrit : %.1f km² modifiés' % ((NEUF > 0).sum() * 4e-6))
+json.dump(list(R0.values()), open('build/v4/w/roads.json', 'w', encoding='utf8'), ensure_ascii=False); json.dump(L, open('build/v4/routes_relief.json', 'w', encoding='utf8', newline='\n'), ensure_ascii=False, separators=(',', ':')); print('relief écrit : %.1f km² modifiés' % ((NEUF > 0).sum() * 4e-6))

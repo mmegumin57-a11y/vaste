@@ -1,9 +1,9 @@
 # Vérifie qu'aucune chaussée n'est recouverte par le relief ou par une autre route, et qu'aucune marche ne coupe la voie. python tools/world/verif_sol.py
 import json, math, numpy as np, os
 R0 = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'build', 'world')
-R = json.load(open(os.path.join(R0, 'roads_final.json'))); G = np.fromfile(os.path.join(R0, 'hfinal.f32'), np.float32).reshape(4096, 4096)
+R = json.load(open(os.path.join(R0, 'roads_final.json'))); G = np.fromfile(os.path.join(R0, 'hfinal.f32'), np.float32).reshape(6144, 6144)
 def H(x, z):
-    u = (x + 4096) / 2; v = (z + 4096) / 2; i = int(u); j = int(v); a = u - i; b = v - j
+    u = (x + 6144) / 2; v = (z + 6144) / 2; i = int(u); j = int(v); a = u - i; b = v - j
     return float((G[j, i] * (1 - a) + G[j, i + 1] * a) * (1 - b) + (G[j + 1, i] * (1 - a) + G[j + 1, i + 1] * a) * b)
 cel = {}
 for r in R:

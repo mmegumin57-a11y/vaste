@@ -1,8 +1,9 @@
 # Cherche tout ce qui dépasse sur les chaussées (collisions des ouvrages, de la ville, des monuments et du terrain). Lancer : PYTHONIOENCODING=utf8 python tools/world/verif_obst.py [route…]
+import sys, os; sys.path.insert(0, 'tools/world'); from paquets import NEUFS
 import json, math, sys, os, struct
 import numpy as np
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); W = 'game/assets/world/'
-CEL = 32; B = {}; NOM = ['infra', 'voies', 'ville', 'monuments', 'decors', 'v3', 'v3n', 'v3o', 'vie', 'vie2', 'vie3', 'vie4']; tri = []; org = []
+CEL = 32; B = {}; NOM = ['infra', 'voies', 'ville', 'monuments', 'decors', 'v3', 'v3n', 'v3o', 'vie', 'vie2', 'vie3', 'vie4', *NEUFS]; tri = []; org = []
 for q, f in enumerate(NOM):
     b = open(W + f + '.vpak', 'rb').read()
     for i in range(struct.unpack_from('<I', b, 4)[0]):
@@ -14,14 +15,14 @@ for d in range(0, 12):
     for e in range(0, 12):
         m = np.nonzero((lo[:, 0] + d <= hi[:, 0]) & (lo[:, 1] + e <= hi[:, 1]))[0]
         if len(m): 
-            k = (lo[m, 0] + d) * 4096 + lo[m, 1] + e; o = np.argsort(k); k = k[o]; m = m[o]; u, s = np.unique(k, return_index=True)
+            k = (lo[m, 0] + d) * 6144 + lo[m, 1] + e; o = np.argsort(k); k = k[o]; m = m[o]; u, s = np.unique(k, return_index=True)
             for a, p, q in zip(u, s, list(s[1:]) + [len(m)]): B.setdefault(int(a), []).append(m[p:q])
 B = {k: np.unique(np.concatenate(v)) for k, v in B.items()}
 R = json.load(open(W + 'roads.json', encoding='utf8')); res = []; vide = []
 for r in R:
     if len(sys.argv) > 1 and r['id'] not in sys.argv[1:]: continue
     p = np.array([q[:3] for q in r['p']], float); s = np.r_[0, np.cumsum(np.hypot(np.diff(p[:, 0]), np.diff(p[:, 2])))]; S = np.arange(1, s[-1], 1.5); C = np.stack([np.interp(S, s, p[:, i]) for i in range(3)], 1); D = np.gradient(C, axis=0); D /= np.hypot(D[:, 0], D[:, 2])[:, None]; hw = r['w'] / 2 - .5; L = np.linspace(-hw, hw, int(hw * 2 / .7) + 1)
-    X = C[:, None, 0] - D[:, None, 2] * L; Z = C[:, None, 2] + D[:, None, 0] * L; Y = np.repeat(C[:, 1:2], len(L), 1); X, Y, Z = X.ravel(), Y.ravel(), Z.ravel(); K = np.floor(X / CEL).astype(int) * 4096 + np.floor(Z / CEL).astype(int); best = np.full(len(X), -9.); qui = np.full(len(X), -1); H = 2.2
+    X = C[:, None, 0] - D[:, None, 2] * L; Z = C[:, None, 2] + D[:, None, 0] * L; Y = np.repeat(C[:, 1:2], len(L), 1); X, Y, Z = X.ravel(), Y.ravel(), Z.ravel(); K = np.floor(X / CEL).astype(int) * 6144 + np.floor(Z / CEL).astype(int); best = np.full(len(X), -9.); qui = np.full(len(X), -1); H = 2.2
     for k in np.unique(K):
         m = B.get(int(k)); j = np.nonzero(K == k)[0]
         if m is None: continue

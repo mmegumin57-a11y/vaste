@@ -18,7 +18,7 @@ var dens := 1.0
 var kinds: PackedByteArray
 
 func _ready() -> void:
-	var b := Donnees.lire("res://assets/world/trees.bin"); off = b.slice(0, 4097 * 4).to_int32_array(); rec = b.slice(4097 * 4); var ga: Texture = Donnees.tex("res://assets/textures/ground_albedo.png"); var gn: Texture = Donnees.tex("res://assets/textures/ground_normal.png")
+	var b := Donnees.lire("res://assets/world/trees.bin"); off = b.slice(0, 9217 * 4).to_int32_array(); rec = b.slice(9217 * 4); var ga: Texture = Donnees.tex("res://assets/textures/ground_albedo.png"); var gn: Texture = Donnees.tex("res://assets/textures/ground_normal.png")
 	for i in SP.size():
 		var ms := []; var mt := []
 		for l in 2:
@@ -37,19 +37,19 @@ func _far() -> void:
 	m.set_shader_parameter("info", iv); m.set_shader_parameter("tint_a", ta); m.set_shader_parameter("tint_b", tb); var q := QuadMesh.new(); q.size = Vector2.ONE; q.material = m
 	if not World.hq and _far_tel(q): return
 	var b := Donnees.lire("res://assets/world/veg_far.bin"); var o := 0
-	for c in 256:
+	for c in 576:
 		var n := b.decode_u32(o); o += 4
 		if n == 0: continue
-		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = q; mm.instance_count = n; mm.buffer = b.slice(o, o + n * 64).to_float32_array(); o += n * 64; var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; var x := (c % 16) * 512.0 - 4096.0; var z := (c / 16) * 512.0 - 4096.0; var k := 0; for l in 3: k += (128 >> l) * (128 >> l) * 2
-		k += ((c / 16) * 16 + c % 16) * 2; mi.custom_aabb = AABB(Vector3(x - 15, World.minmax[k] - 5, z - 15), Vector3(542, World.minmax[k + 1] - World.minmax[k] + 60, 542)); add_child(mi); loin.append([mi, x + 256.0, z + 256.0, 256.0])
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = q; mm.instance_count = n; mm.buffer = b.slice(o, o + n * 64).to_float32_array(); o += n * 64; var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; var x := (c % 24) * 512.0 - 6144.0; var z := (c / 24) * 512.0 - 6144.0; var k := 0; for l in 3: k += (192 >> l) * (192 >> l) * 2
+		k += c * 2; mi.custom_aabb = AABB(Vector3(x - 15, World.minmax[k] - 5, z - 15), Vector3(542, World.minmax[k + 1] - World.minmax[k] + 60, 542)); add_child(mi); loin.append([mi, x + 256.0, z + 256.0, 256.0])
 var loin: Array = [] # forêts lointaines : [nœud, centre x, centre z, demi-côté]
 func _far_tel(q: Mesh) -> bool: ## téléphone : forêts lointaines par secteurs de 1024 m, arbres mélangés et rangés (tools/alleger.py)
 	var b := Donnees.lire("res://assets/m/veg_loin.bin"); var o := 0
 	if b.is_empty(): return false
-	for g in 64:
+	for g in 144:
 		var n := b.decode_u32(o); var lo := b.decode_float(o + 4); var hi := b.decode_float(o + 8); o += 12
 		if n == 0: continue
-		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = q; mm.instance_count = n; mm.buffer = b.slice(o, o + n * 64).to_float32_array(); o += n * 64; var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; var x := (g & 7) * 1024.0 - 4096.0; var z := (g >> 3) * 1024.0 - 4096.0
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = q; mm.instance_count = n; mm.buffer = b.slice(o, o + n * 64).to_float32_array(); o += n * 64; var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; var x := (g % 12) * 1024.0 - 6144.0; var z := (g / 12) * 1024.0 - 6144.0
 		mi.custom_aabb = AABB(Vector3(x - 15, lo - 5, z - 15), Vector3(1054, hi - lo + 60, 1054)); mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(mi); loin.append([mi, x + 512.0, z + 512.0, 512.0])
 	return true
 func couvert(niv: int) -> void: ## téléphone, réglage Fluide : fleurs et fougères retirées, herbe plus courte de portée
@@ -116,9 +116,9 @@ func _cover(ga: Texture) -> void: # genre, maillage, tuile (m), instances, port�
 
 func _has(x: float, z: float, T: float, bit: int) -> int: ## densité (0 à 3) de ce type de plante dans la tuile
 	var mx := 0
-	for j in range(clampi(int((z + 4096.0) / 16.0), 0, 511), clampi(int((z + T + 4095.0) / 16.0), 0, 511) + 1):
-		for i in range(clampi(int((x + 4096.0) / 16.0), 0, 511), clampi(int((x + T + 4095.0) / 16.0), 0, 511) + 1):
-			mx = maxi(mx, (kinds.decode_u16((j * 512 + i) * 2) >> (bit * 2)) & 3); if mx == 3: return 3
+	for j in range(clampi(int((z + 6144.0) / 16.0), 0, 767), clampi(int((z + T + 6143.0) / 16.0), 0, 767) + 1):
+		for i in range(clampi(int((x + 6144.0) / 16.0), 0, 767), clampi(int((x + T + 6143.0) / 16.0), 0, 767) + 1):
+			mx = maxi(mx, (kinds.decode_u16((j * 768 + i) * 2) >> (bit * 2)) & 3); if mx == 3: return 3
 	return mx
 func _niv(L: Dictionary, i: int, j: int) -> int:
 	var k := Vector2i(i, j); if not L.niv.has(k): L.niv[k] = _has(i * L.tile, j * L.tile, L.tile, L.bit)
@@ -130,7 +130,7 @@ func _update_cover(c: Vector3, quoi := cover) -> void:
 		if alt >= R or L.coupe: n = -1
 		for j in range(cj - n, cj + n + 1): for i in range(ci - n, ci + n + 1):
 			var dx := maxf(maxf(i * T - c.x, c.x - (i + 1) * T), 0.0); var dz := maxf(maxf(j * T - c.z, c.z - (j + 1) * T), 0.0); var fx := maxf(absf(i * T - c.x), absf((i + 1) * T - c.x)); var fz := maxf(absf(j * T - c.z), absf((j + 1) * T - c.z))
-			if dx * dx + dz * dz < R * R and fx * fx + fz * fz + alt * alt > L.near * L.near and absf(i * T) < 4090.0 and absf(j * T) < 4090.0 and (L.live.has(Vector2i(i, j)) or _niv(L, i, j) > 0): want[Vector2i(i, j)] = dx * dx + dz * dz
+			if dx * dx + dz * dz < R * R and fx * fx + fz * fz + alt * alt > L.near * L.near and absf(i * T) < 6138.0 and absf(j * T) < 6138.0 and (L.live.has(Vector2i(i, j)) or _niv(L, i, j) > 0): want[Vector2i(i, j)] = dx * dx + dz * dz
 		for k: Vector2i in L.live.keys():
 			if not want.has(k): var m0: MultiMeshInstance3D = L.live[k]; m0.visible = false; L.pool.append(m0); L.live.erase(k)
 		if L.sh: for k: Vector2i in L.live: L.live[k].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if want.get(k, 1e9) < L.shr else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -140,9 +140,9 @@ func _update_cover(c: Vector3, quoi := cover) -> void:
 			var m: MultiMeshInstance3D
 			if L.pool.is_empty(): m = MultiMeshInstance3D.new(); m.material_override = L.mat; m.layers = 4; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if L.sh and want[k] < L.shr else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(m)
 			else: m = L.pool.pop_back(); m.visible = true
-			m.multimesh = L.mm[_niv(L, k.x, k.y) + (3 if want[k] > loin2 else 0)]; m.position = Vector3(k.x * T, 0, k.y * T); m.set_meta("k", k); var a := clampi(int((k.x * T + 4096.0) / 64.0), 0, 127); var b := clampi(int((k.y * T + 4096.0) / 64.0), 0, 127); var lo: float = World.minmax[(b * 128 + a) * 2]; m.custom_aabb = AABB(Vector3(-2, lo - 2, -2), Vector3(T + 4, World.minmax[(b * 128 + a) * 2 + 1] - lo + 6, T + 4)); L.live[k] = m
+			m.multimesh = L.mm[_niv(L, k.x, k.y) + (3 if want[k] > loin2 else 0)]; m.position = Vector3(k.x * T, 0, k.y * T); m.set_meta("k", k); var a := clampi(int((k.x * T + 6144.0) / 64.0), 0, 191); var b := clampi(int((k.y * T + 6144.0) / 64.0), 0, 191); var lo: float = World.minmax[(b * 192 + a) * 2]; m.custom_aabb = AABB(Vector3(-2, lo - 2, -2), Vector3(T + 4, World.minmax[(b * 192 + a) * 2 + 1] - lo + 6, T + 4)); L.live[k] = m
 
-func _key(cx: int, cz: int) -> int: return ((cz >> 2) * 16 + (cx >> 2)) * 16 + (cz & 3) * 4 + (cx & 3)
+func _key(cx: int, cz: int) -> int: return ((cz >> 2) * 24 + (cx >> 2)) * 16 + (cz & 3) * 4 + (cx & 3)
 static func roche(p: Vector3, s: float, w: float) -> Transform3D: ## pose d'un rocher : couché sur la pente et enfoncé, pour qu'aucun ne flotte (même pose pour l'image et la collision)
 	var n := World.normal(p.x, p.z, maxf(2.0, s * 1.2)); var x := Vector3(cos(w), 0, -sin(w)); x = (x - n * x.dot(n)).normalized(); var pente := 1.0 - n.y
 	return Transform3D(Basis(x * s, n * s, x.cross(n) * s), Vector3(p.x, minf(p.y, World.height(p.x, p.z)), p.z) - n * s * minf(0.08 + pente * 0.5, 0.34))
@@ -166,13 +166,13 @@ static var om_sh: Shader
 var pr := {} # tuile en cours de fabrication : on la finit en plusieurs images pour ne pas saccader
 func _chunk(k: Vector2i, tout := true) -> bool:
 	var t0 := Time.get_ticks_usec(); if pr.is_empty(): pr = _tri(k)
-	var L: Array = pr.L; var by: Dictionary = pr.by; var bx := k.x * 128.0 - 4096.0; var bz := k.y * 128.0 - 4096.0
+	var L: Array = pr.L; var by: Dictionary = pr.by; var bx := k.x * 128.0 - 6144.0; var bz := k.y * 128.0 - 6144.0
 	while not pr.g.is_empty(): # rochers : couleur blanche, puis couche de sol (roche, grès, lave, galets)
 		if not tout and Time.get_ticks_usec() - t0 > 700: return false
 		var g: int = pr.g.pop_back()
 		var I: Array = by[g]; var sp := g >> 4; var ro := sp >= 16; var st := 20 if ro else 12; var buf := PackedFloat32Array(); buf.resize(I.size() * st); buf.fill(1.0 if ro else 0.0); var o := 0; var lo := 1e9; var hi := -1e9; var x0 := bx + (g & 3) * 32.0; var z0 := bz + ((g >> 2) & 3) * 32.0
 		for q: int in I:
-			var s := rec[q + 7] / 50.0; var y := rec.decode_u16(q + 2) / 65535.0 * 1600.0 - 310.0; var w := rec[q + 8] / 255.0 * TAU; var c := cos(w) * s; var n := sin(w) * s; buf[o] = c; buf[o + 2] = n; buf[o + 3] = rec.decode_u16(q) / 8.0 - 4096.0; buf[o + 5] = s; buf[o + 7] = y; buf[o + 8] = -n; buf[o + 10] = c; buf[o + 11] = rec.decode_u16(q + 4) / 8.0 - 4096.0; if not ro: var hz := rec[q + 8] / 255.0; var pe := fposmod(hz * 13.0, 1.0); var am := (0.17 + 0.10 * fposmod(hz * 29.0, 1.0) if pe > 0.92 else 0.02 + 0.06 * pe) * (1.7 if SP[sp].begins_with("palm") else 1.0); var sens := fposmod(hz * 47.0, 1.0) * TAU; buf[o + 1] = s * am * cos(sens); buf[o + 5] = s * (0.88 + 0.28 * fposmod(hz * 7.0, 1.0)); buf[o + 9] = s * am * sin(sens) # chacun a son port : élancé, trapu, penché
+			var s := rec[q + 7] / 50.0; var y := rec.decode_u16(q + 2) / 65535.0 * 1600.0 - 310.0; var w := rec[q + 8] / 255.0 * TAU; var c := cos(w) * s; var n := sin(w) * s; buf[o] = c; buf[o + 2] = n; buf[o + 3] = rec.decode_u16(q) * 0.1875 - 6144.0; buf[o + 5] = s; buf[o + 7] = y; buf[o + 8] = -n; buf[o + 10] = c; buf[o + 11] = rec.decode_u16(q + 4) * 0.1875 - 6144.0; if not ro: var hz := rec[q + 8] / 255.0; var pe := fposmod(hz * 13.0, 1.0); var am := (0.17 + 0.10 * fposmod(hz * 29.0, 1.0) if pe > 0.92 else 0.02 + 0.06 * pe) * (1.7 if SP[sp].begins_with("palm") else 1.0); var sens := fposmod(hz * 47.0, 1.0) * TAU; buf[o + 1] = s * am * cos(sens); buf[o + 5] = s * (0.88 + 0.28 * fposmod(hz * 7.0, 1.0)); buf[o + 9] = s * am * sin(sens) # chacun a son port : élancé, trapu, penché
 			if ro: var t := roche(Vector3(buf[o + 3], y, buf[o + 11]), s, w); buf[o] = t.basis.x.x; buf[o + 1] = t.basis.y.x; buf[o + 2] = t.basis.z.x; buf[o + 3] = t.origin.x; buf[o + 4] = t.basis.x.y; buf[o + 5] = t.basis.y.y; buf[o + 6] = t.basis.z.y; buf[o + 7] = t.origin.y; buf[o + 8] = t.basis.x.z; buf[o + 9] = t.basis.y.z; buf[o + 10] = t.basis.z.z; buf[o + 11] = t.origin.z; buf[o + 16] = rec[q + 9]
 			o += st; lo = minf(lo, y); hi = maxf(hi, y)
 		if not World.hq: L.append([sp, x0, z0, buf, lo, hi]); continue
@@ -184,7 +184,7 @@ func _chunk(k: Vector2i, tout := true) -> bool:
 func _tri(k: Vector2i) -> Dictionary: ## range les plantes d'une tuile par espèce et par carré de 32 m
 	var a := off[_key(k.x, k.y)]; var b := off[_key(k.x, k.y) + 1]; var by := {}
 	for i in range(a, b):
-		var q := i * 12; var sp := int(rec[q + 6]); var sx := clampi((rec.decode_u16(q) >> 8) & 3, 0, 3); var sz := clampi((rec.decode_u16(q + 4) >> 8) & 3, 0, 3); var g := sp * 16 + sz * 4 + sx
+		var q := i * 12; var sp := int(rec[q + 6]); var sx := (int(rec.decode_u16(q) * 0.1875) >> 5) & 3; var sz := (int(rec.decode_u16(q + 4) * 0.1875) >> 5) & 3; var g := sp * 16 + sz * 4 + sx
 		if by.has(g): by[g].append(q)
 		else: by[g] = [q]
 	return {k = k, by = by, g = by.keys(), L = []}
@@ -196,7 +196,7 @@ func update(c: Vector3, all := false) -> void:
 		last = c; _ombres_loin(c); if all: _update_cover(c); cq.clear()
 		else: for i in cover.size(): if not cq.has(i): cq.append(i)
 		if not World.hq: _garde(c)
-		var R := 262.0; var ci := int((c.x + 4096.0) / 128.0); var cj := int((c.z + 4096.0) / 128.0); queue.clear()
+		var R := 262.0; var ci := int((c.x + 6144.0) / 128.0); var cj := int((c.z + 6144.0) / 128.0); queue.clear()
 		for j in range(maxi(cj - 3, 0), mini(cj + 4, 64)): for i in range(maxi(ci - 3, 0), mini(ci + 4, 64)):
 			if _cd(Vector2i(i, j), c) < R and not near.has(Vector2i(i, j)): queue.append(Vector2i(i, j))
 		queue.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _cd(a, c) < _cd(b, c))
@@ -216,9 +216,10 @@ func update(c: Vector3, all := false) -> void:
 	if not World.hq and (refaire or Vue.neuf or all): refaire = false; _groupes(c)
 var refaire := true
 func _cd(k: Vector2i, c: Vector3) -> float:
-	var x := k.x * 128.0 - 4096.0; var z := k.y * 128.0 - 4096.0; return Vector2(maxf(maxf(x - c.x, c.x - x - 128.0), 0.0), maxf(maxf(z - c.z, c.z - z - 128.0), 0.0)).length()
+	var x := k.x * 128.0 - 6144.0; var z := k.y * 128.0 - 6144.0; return Vector2(maxf(maxf(x - c.x, c.x - x - 128.0), 0.0), maxf(maxf(z - c.z, c.z - z - 128.0), 0.0)).length()
 
 static func tree_mat(n: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/tree.gdshader"); for k: String in ["leaf_a", "leaf_n"]: m.set_shader_parameter(k, Donnees.tex("res://assets/textures/foliage_%s.png" % k[5]))
 	for k: String in ["bark_a", "bark_n"]: m.set_shader_parameter(k, Donnees.tex("res://assets/textures/%s.png" % k))
-	var t: Array = TINT.get(n, [Color(0.95, 0.97, 0.92), Color(1.08, 1.05, 0.95)]); m.set_shader_parameter("tint_a", Vector3(t[0].r, t[0].g, t[0].b)); m.set_shader_parameter("tint_b", Vector3(t[1].r, t[1].g, t[1].b)); m.set_shader_parameter("bark_id", float(BARK.get(n, 0))); m.set_shader_parameter("snowy", 1.0 if n.begins_with("spruce") else 0.0); var ve: Vector2 = VENT.get(n, Vector2.ONE); m.set_shader_parameter("sway", ve.x); m.set_shader_parameter("frem", ve.y); return m
+	m.set_shader_parameter("caduc", 1.0 if n in ["oak", "oakb", "birch", "maple", "mapleb"] else 0.0)
+	var t: Array = TINT.get(n, [Color(0.95, 0.97, 0.92), Color(1.08, 1.05, 0.95)]); m.set_shader_parameter("tint_a", Vector3(t[0].r, t[0].g, t[0].b)); m.set_shader_parameter("tint_b", Vector3(t[1].r, t[1].g, t[1].b)); m.set_shader_parameter("bark_id", float(BARK.get(n, 0))); m.set_shader_parameter("snowy", 1.0 if n.begins_with("spruce") else 0.0); m.set_shader_parameter("cerisier", 1.0 if n.begins_with("maple") or n.begins_with("birch") else 0.0); var ve: Vector2 = VENT.get(n, Vector2.ONE); m.set_shader_parameter("sway", ve.x); m.set_shader_parameter("frem", ve.y); return m

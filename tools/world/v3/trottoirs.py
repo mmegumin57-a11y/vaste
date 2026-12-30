@@ -20,7 +20,7 @@ for k in range(struct.unpack_from('<I', b, 4)[0]):
             for c0 in range(0, len(g), 200):
                 h = g[c0:c0 + 200]; c = h[:, :1] + (h[:, 1:2] - h[:, :1]) * u[None, :, :1] + (h[:, 2:] - h[:, :1]) * u[None, :, 1:]; ok = (c[..., 1] > 6.55) & (c[..., 1] < 8.6); iz = np.clip(((c[..., 2] - Z0) * Q).astype(int), 0, mur.shape[0] - 1)[ok]; ix = np.clip(((c[..., 0] - X0) * Q).astype(int), 0, mur.shape[1] - 1)[ok]; ss = np.repeat(s[n == q][c0:c0 + 200, None], len(u), 1)[ok]
                 obj[iz, ix] = True; mur[iz[np.isin(ss, (7, 9, 8, 6, 19, 26, 20))], ix[np.isin(ss, (7, 9, 8, 6, 19, 26, 20))]] = True; vit[iz[ss == 9], ix[ss == 9]] = True
-C = json.load(open('game/assets/world/ville.json', encoding='utf8')); A = np.array([[t[0], t[1]] for t in json.load(open('build/world/citytrees.json'))]); N = C['nodes']; E = C['edges']; R = []; D = []; BM = [] # BM : écart entre le bord calculé et le vrai bord
+C = json.load(open('game/assets/world/ville.json', encoding='utf8')); A = np.array([[t[0], t[1]] for t in json.load(open('build/v4/monde/citytrees.json'))]); N = C['nodes']; E = C['edges']; R = []; D = []; BM = [] # BM : écart entre le bord calculé et le vrai bord
 val = lambda M, x, z: M[np.clip(((z - Z0) * Q).astype(int), 0, M.shape[0] - 1), np.clip(((x - X0) * Q).astype(int), 0, M.shape[1] - 1)]
 seg = np.array([[*N[a], *N[c], w] for a, c, w, *_ in E], float)
 def route(x, z): # distance au bord de la chaussée la plus proche
