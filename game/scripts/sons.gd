@@ -4,6 +4,7 @@ static var I: Sons
 static func clic() -> void: if I: I.jouer("clic", 0.5)
 static func son(n: String, v := 1.0, h := 1.0) -> void: if I: I.jouer(n, v, Vector3.INF, h) ## raccourci pour l'interface
 const D := "res://assets/audio/"
+const KLAXONS := [["Origine", ""], ["Route", "klaxon"], ["Sport", "klaxon2"], ["Camion", "camion"], ["Corne de brume", "corne"], ["Ancien", "kl_ancien"], ["Fanfare", "kl_fanfare"], ["Jouet", "kl_jouet"]] # au choix dans l'atelier ; « kl_ » : joués une fois par appui (tools/son/klaxons.py)
 const FM := [["Automatique", ""], ["Brume FM", "mus_brume"], ["Néon 100", "mus_neon"], ["Horizon", "mus_horizon"], ["Couronne", "mus_couronne"], ["Café Lofi", "mus_lofi"], ["Vitesse", "mus_course"], ["Radio éteinte", "-"]]
 const VAR := {"choc": 3, "fort": 2, "heurt": 2, "verre": 3, "tole": 3, "petarade": 3, "tonnerre": 3, "pas_dur": 3, "pas_herbe": 3, "pas_sable": 3, "pas_neige": 3, "pas_eau": 3} # plusieurs prises
 const BREF := {"klaxon": 0.42, "klaxon2": 0.5, "camion": 0.8, "corne": 1.2} # boucles coupées court
@@ -103,7 +104,9 @@ func _m_process(dt: float) -> void:
 	elif jeu.ent and jeu.ent.tache == "plein": _b("cascade", 0.10, 2.2)
 	elif is_instance_valid(jeu.veh) and jeu.veh.creve.has(true) and jeu.veh.au_sol > 0: _b("pneu_terre", clampf(absf(jeu.veh.vit) * 0.05, 0.0, 0.6), 0.55)
 	var v: Vehicule = jeu.veh if is_instance_valid(jeu.veh) else null; _moteur(v, dt); _route(v, dt); _nature(v)
-	if v and jeu.libre and Input.is_action_pressed("klaxon"): _b("corne" if v.genre in ["bateau", "sousmarin"] else ("camion" if v.id in ["bucheron", "atlas", "livreur", "bus", "camion"] else ("klaxon2" if v.c.etoiles >= 4 else "klaxon")), 0.55)
+	var kl: String = KLAXONS[clampi(int(v.m.perso.get("klaxon", 0)), 0, KLAXONS.size() - 1)][1] if v else ""
+	if kl.begins_with("kl_"): if jeu.libre and Input.is_action_just_pressed("klaxon"): jouer(kl, 0.8)
+	elif v and jeu.libre and Input.is_action_pressed("klaxon"): _b(kl if kl != "" else ("corne" if v.genre in ["bateau", "sousmarin"] else ("camion" if v.id in ["bucheron", "atlas", "livreur", "bus", "camion"] else ("klaxon2" if v.c.etoiles >= 4 else "klaxon"))), 0.55)
 	if v == null and jeu.joueur.visible and jeu.joueur.al.etat == "glisse": var vg: float = jeu.joueur.velocity.length(); _b("pneu_neige", clampf(vg * 0.055 + jeu.joueur.freine * 0.25, 0.0, 0.7), 0.85 + vg * 0.03)
 	if jeu.libre and v and Input.is_action_just_pressed("radio"): station(1)
 	for n: String in B:

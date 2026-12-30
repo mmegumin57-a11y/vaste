@@ -2,7 +2,9 @@ class_name Menu extends CanvasLayer
 ## Tous les menus : titre, garage (accueil, véhicules, atelier, Rato, invocation, boutique), courses, carte, statistiques, réglages, pause.
 const COUL := ["b3121a", "d8320c", "e8720c", "f0b010", "f4e04a", "63a50c", "1c7a3c", "0c7a6a", "18a8c0", "1f6fd8", "14306e", "3a2a9a", "7a2ab0", "c8389a", "f08ab0", "6a3a1c", "c8a878", "e8e6de", "f4f4f4", "a8acb2", "5a5e64", "2c3036", "101114", "0a1018"]
 const NEONS := ["ff2a3a", "ff7a18", "ffd23a", "4aff5a", "24f0d0", "2a9aff", "7a4aff", "ff3ac8", "f4f8ff"]
-const FIN := [["Verni", 0.0, 0.0, 0.0], ["Métallisé", 0.65, 0.0, 0.0], ["Nacré", 0.45, 0.0, 1.0], ["Satiné", 0.35, 0.5, 0.0], ["Mat", 0.1, 1.0, 0.0], ["Chrome", 1.0, 0.0, 0.0]]
+const FIN := [["Verni", 0.0, 0.0, 0.0, 0.0], ["Métallisé", 0.65, 0.0, 0.0, 0.0], ["Nacré", 0.45, 0.0, 1.0, 0.0], ["Satiné", 0.35, 0.5, 0.0, 0.0], ["Mat", 0.1, 1.0, 0.0, 0.0], ["Chrome", 1.0, 0.0, 0.0, 0.0], ["Usé", 0.1, 0.55, 0.0, 1.0]]
+const PHARES := ["ffd070", "ffb040", "bcd8ff", "78a8ff", "b48cff", "ff9ad0", "9affc0"]
+const PAGES := ["fins", "stickers", "sticker", "formes", "creations", "plaque", "klaxon"] # sous-pages de l'atelier où rien ne s'achète
 const PERF := [["moteur", "Moteur", "vitesse", "Puissance et vitesse de pointe"], ["pneus", "Pneus", "pneu", "Adhérence en virage"], ["freins", "Freins", "frein", "Distance de freinage"], ["turbo", "Nitro", "eclair", "À installer, puis recharge plus vite"]]
 const LIEUX := [["Garage Hélios", "garage", [100, 402, PI], 0], ["Port-Solane", "boutique", [430, 2560, 0.0], 1], ["Vieux-Port", "ancre", [60, 2700, PI], 1], ["Circuit de la Cala", "drapeau", [2470, 2140, 0.6], 6], ["Lac des Brumes", "brume", [-1500, 90, 1.4], 4], ["Académie des Étoiles", "etoile", [-2500, -420, 1.1], 4], ["Arbre-Soleil", "soleil", [980, -1600, 0.4], 5], ["Col de la Couronne", "neige", [-1024, -1980, 0.0], 3], ["Île de Nacre", "drapeau", [-130, 3560, 0.0], 6], ["Village de Cimeblanche", "neige", [62, -2350, 0.6], 3], ["Station de Cimeblanche", "neige", [-634, -2700, 1.2], 3], ["Pyramides", "etoile", [2140, 698, -2.9], 2], ["Arkaïne", "etoile", [3084, 107, -1.3], 2], ["Grand Canyon", "vitesse", [3060, -371, -0.8], 2], ["Mer de sable", "pneu", [2740, 1270, 0.8], 2], ["Cratère Ardent", "eclair", [2890, -2560, 0.3], 8], ["Jungle de Sélène", "moto", [-2100, 1500, 0.0], 7], ["Aérodrome", "avion", [800, 1262, -1.22], 0], ["Thalassa, la cité engloutie", "ancre", [2060, 3410, PI], 6, -20.0], ["Chutes de Thalassa", "ancre", [2060, 3960, 0.0], 6, -170.0], ["Trou bleu et sa grotte", "ancre", [3240, 3462, PI], 6, -14.0], ["Station Abysse", "ancre", [2842, 3842, 0.86], 6, -128.0]] # quatre valeurs : à terre ; une cinquième : profondeur, on y va en sous-marin
 var jeu: Node
@@ -112,10 +114,12 @@ func _vide() -> void:
 	for c in R.get_children(): R.remove_child(c); c.queue_free()
 func aller(p: String, empiler := true) -> void:
 	if empiler and page != "" and page != p: pile.append(page)
+	if G and G.modele: G.modele.deco_vif = false
 	essai = {}; if p != "atelier" or page != p: rayon = ""; champ = ""
 	page = p; Sons.son("page", 0.45); _vide(); call("_p_" + p)
 func retour() -> void:
 	if occupe: return
+	if page == "atelier" and rayon in ["sticker", "formes"]: Sons.son("page", 0.45); _page("stickers"); return
 	if page == "atelier" and (rayon != "" or not essai.is_empty() and not essai.get("muet", false)): Sons.son("page", 0.45); rayon = ""; essai = {}; _rafraichir(); return # sous-page : on revient à la liste
 	if not pile.is_empty(): page = ""; aller(pile.pop_back(), false)
 	elif not dans: fermer()
@@ -146,6 +150,7 @@ func _monnaies() -> void:
 	soldes = [UI.texte(Sauve.montant("credits"), 21, 700), UI.texte(Sauve.montant("eclats"), 21, 700)]; var p := UI.verre(24, 18, 9); p.add_child(UI.ligne(9, [UI.icone("credit", 26), soldes[0], UI.vide(8), UI.icone("eclat", 26, Color(0.60, 0.82, 1.0)), soldes[1]])); R.add_child(p); UI.ancre(p, Control.PRESET_TOP_RIGHT, -30, 28)
 func _zone() -> Control: ## surface qui fait tourner le plateau
 	R.add_child(UI.fondu_bord(false, 190.0, 0.42)); R.add_child(UI.fondu_bord(true, 380.0, 0.62)); var z := UI.plein(Control.new()); z.mouse_filter = Control.MOUSE_FILTER_STOP; R.add_child(z); z.gui_input.connect(func(e: InputEvent) -> void:
+		if page == "atelier" and rayon == "sticker": _glisser(e); return
 		if e is InputEventMouseButton:
 			if e.button_index == MOUSE_BUTTON_LEFT: G.glisse = e.pressed
 			elif e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_UP: G.zoom = clampf(G.zoom - 0.06, 0.62, 1.25)
@@ -241,7 +246,7 @@ var essai := {} # pièce essayée sur la voiture, pas encore achetée : k, v, no
 var rayon := "" # famille de pièces ouverte
 var champ := "" # ligne choisie : amélioration, couleur, finition…
 var carte_ouverte := -1 # fiche du véhicule dépliée : -1 au choix du jeu, 0 non, 1 oui
-const ICONES := {"Moteur": "vitesse", "Carrosserie": "voiture", "Intérieur": "volant", "Roues": "pneu", "Peinture": "peinture", "Néon": "neon"}
+const ICONES := {"Moteur": "vitesse", "Carrosserie": "voiture", "Intérieur": "volant", "Roues": "pneu", "Peinture": "peinture", "Extras": "neon"}
 const NIVEAU_VU := {"moteur": ["admission directe, caches rouges", "turbo et collecteurs, caches bleus", "préparation course, carbone et or"], "pneus": ["gomme sport, liseré blanc", "semi-lisses, liseré jaune", "pneus de course, liseré rouge"], "freins": ["disques rainurés, étriers rouges", "disques percés, grands étriers bleus", "carbone-céramique, étriers jaunes"], "turbo": ["une petite bouteille", "une grande bouteille", "deux grandes bouteilles"]} # ce que chaque niveau change à l'œil
 const NIVEAU_ELEC := ["bobines renforcées, caches rouges", "gros onduleur, caches bleus", "batterie de course, carbone et or"]
 const MESURE := {"moteur": ["0 à 100 km/h", "s", 1], "freins": ["Arrêt depuis 100 km/h", "m", 0]} # l’adhérence des pneus se lit déjà dans la fiche
@@ -261,7 +266,7 @@ func _suivant(k: String, p: Dictionary, muet := false) -> Dictionary: ## niveau 
 	var n := int(p.get(k, 0)); if n >= 3: return {}
 	var nom := ""; for q: Array in PERF: if q[0] == k: nom = q[1]
 	return {"k": k, "v": n + 1, "nom": "%s niveau %d" % [nom, n + 1], "prix": int(roundf(float({3: 4000, 4: 9000, 5: 18000}[Catalogue.fiche(sel).etoiles]) * [1.0, 2.2, 4.0][n] / 100.0) * 100.0), "code": "", "muet": muet}
-func _onglets() -> Array: return ["Moteur", "Carrosserie", "Intérieur", "Roues", "Peinture", "Néon"] if not Modele.atelier(sel).is_empty() else ["Moteur", "Peinture", "Néon"]
+func _onglets() -> Array: return ["Moteur", "Carrosserie", "Intérieur", "Roues", "Peinture", "Extras"] if not Modele.atelier(sel).is_empty() else ["Moteur", "Peinture", "Extras"]
 func _rayons() -> Array: ## familles de pièces de ce véhicule : [clé, nom, détail, [[valeur, nom, prix], …]]
 	var A := Modele.atelier(sel); var tt := A.has("tt"); var S := []
 	for q: Array in RAYONS:
@@ -300,18 +305,19 @@ func _barre_onglets(T: Array, l: float) -> Control: ## onglets : une icône et s
 func _p_atelier(neuf := true) -> void: ## à gauche : onglets, une liste courte, l'achat ; en bas : les couleurs ; la voiture garde tout le reste
 	_zone(); if sel == "" or not Sauve.d.poss.has(sel): sel = Sauve.d.actif
 	var T := _onglets(); onglet = clampi(onglet, 0, T.size() - 1); var o: String = T[onglet]; var f := Catalogue.fiche(sel); var p := Sauve.perso(sel); var A := Modele.atelier(sel); var complet := not A.is_empty()
-	if champ == "": champ = {"Peinture": "c1", "Néon": "neon"}.get(o, "")
+	if champ == "": champ = {"Peinture": "c1", "Extras": "neon"}.get(o, "") if rayon == "" else ""
 	if o == "Moteur" and champ == "": champ = _a_ameliorer(p)
 	if o == "Moteur" and essai.is_empty(): essai = _suivant(champ, p, true)
-	G.montrer(sel); var q2 := {}
-	if rayon == "fins": essai = {}
+	if rayon == "sticker" and choisi >= (p.get("deco", []) as Array).size(): rayon = "stickers"; champ = ""
+	G.montrer(sel); var q2 := {}; var vif := rayon in ["stickers", "sticker", "plaque"]; if G.modele.deco_vif != vif: G.modele.deco_vif = vif; Deco.poser(G.modele, p)
+	if rayon in PAGES: essai = {}
 	if not essai.is_empty(): q2 = p.duplicate(); q2[essai.k] = essai.v; if _montree(): G.essayer(q2)
-	var vue_p: String = rayon if rayon != "" else champ; if vue_p == "fins": vue_p = "caisse"
+	var vue_p: String = rayon if rayon != "" else champ; vue_p = {"fins": "caisse", "stickers": "motif", "formes": "motif", "creations": "motif", "klaxon": "lame", "phare": "lame", "plaque": "diff", "sticker": "face%d" % face}.get(rayon if rayon in PAGES else vue_p, vue_p)
 	if vue_p in ["", "c1", "c2", "finition"]: vue_p = {"Moteur": "moteur", "Roues": "roues", "Carrosserie": "caisse", "Intérieur": "interieur"}.get(o, "atelier")
 	if G.plan.get("n", "") != vue_p: G.cadrer(vue_p); G._sol()
 	_haut("Atelier", f.nom); var l := 330.0 if bas() else 392.0; var y := 98.0 if bas() else 100.0; var C := UI.colonne(10); C.add_child(_barre_onglets(T, l)); C.position = Vector2(30, y); C.custom_minimum_size.x = l
 	var L := UI.colonne(3); var note := ""
-	if rayon == "fins": _fins(L, l - 16.0)
+	if rayon in PAGES: call("_pg_" + rayon, L, l - 16.0)
 	elif rayon != "": note = _liste_pieces(L, _jantes() if rayon == "jante" else (_rayons() + _dedans()).filter(func(q: Array) -> bool: return q[0] == rayon)[0], p)
 	match o if rayon == "" else "":
 		"Moteur":
@@ -333,19 +339,28 @@ func _p_atelier(neuf := true) -> void: ## à gauche : onglets, une liste courte,
 			for q: Array in [["cjante", "Couleur des jantes"], ["etrier", "Étriers de frein"]]: var on: bool = champ == q[0]; L.add_child(_rang(q[1], on, func() -> void: champ = q[0]; _rafraichir(), [_pastille(p[q[0]], on)] if p.has(q[0]) else ["Origine"]))
 		"Peinture":
 			for q: Array in [["c1", "Couleur principale", _pastille(p.get("c1", f.c1), champ == "c1")], ["c2", "Couleur secondaire", _pastille(p.get("c2", f.c2), champ == "c2")], ["finition", "Finition", _nom_fin(p)], ["motif", "Bandes", BANDES[int(p.get("motif", 0))]], ["vitres", "Vitres", VITRES[int(p.get("vitres", 0))]]]:
-				if complet or not q[0] in ["motif", "vitres"]: L.add_child(_rang(q[1], champ == q[0], func() -> void: champ = q[0]; _rafraichir(), [q[2]]))
+				if not complet and q[0] in ["motif", "vitres"]: continue
+				else: L.add_child(_rang(q[1], champ == q[0], func() -> void: champ = q[0]; _rafraichir(), [q[2]]))
+			if complet:
+				L.add_child(_rang("Stickers", false, func() -> void: _page("stickers"), [str((p.get("deco", []) as Array).size()), "@suivant"]))
+				L.add_child(_rang("Créations", false, func() -> void: _page("creations"), [str((Sauve.d.creations as Array).size()), "@suivant"]))
 			L.add_child(_rang("Peinture d’origine", false, _origine, ["@reset"]))
-		"Néon":
-			L.add_child(_rang("Sous la caisse", true, func() -> void: pass, [_pastille(p.neon, true)] if p.has("neon") else ["Éteint"])); note = "Il éclaire la route la nuit et se reflète sur la chaussée mouillée."
+		"Extras":
+			L.add_child(_rang("Néon sous la caisse", champ == "neon", func() -> void: champ = "neon"; _rafraichir(), [_pastille(p.neon, champ == "neon")] if p.has("neon") else ["Éteint"]))
+			if f.genre in ["voiture", "moto", "quad"]:
+				L.add_child(_rang("Couleur des phares", champ == "phare", func() -> void: champ = "phare"; _rafraichir(), [_pastille(p.phare, champ == "phare")] if p.has("phare") else ["Origine"]))
+				L.add_child(_rang("Klaxon", false, func() -> void: _page("klaxon"), [Sons.KLAXONS[int(p.get("klaxon", 0))][0], "@suivant"]))
+			if complet: L.add_child(_rang("Plaque", false, func() -> void: _page("plaque"), [p.get("plaque", "Origine"), "@suivant"]))
+			note = "Le néon éclaire la route la nuit et se reflète sur la chaussée mouillée." if champ == "neon" else ""
 	if note != "": var t := UI.long(note, 16, 500, UI.GRIS); t.custom_minimum_size.x = l - 40.0; L.add_child(UI.ligne(0, [UI.vide(13), t]))
-	var achat := (o == "Moteur" or rayon != "") and rayon != "fins"; var P := UI.verre(24, 8, 8); var dispo := R.size.y - y - (54.0 if bas() else 64.0) - 12.0 - 10.0 - 16.0 - 24.0 - (70.0 if achat else 0.0); var S := UI.defile(L); P.add_child(S); C.add_child(P); R.add_child(C); S.custom_minimum_size = Vector2(l - 16.0, minf(L.get_combined_minimum_size().y, dispo))
+	var achat := (o == "Moteur" or rayon != "") and not rayon in PAGES; var P := UI.verre(24, 8, 8); var dispo := R.size.y - y - (54.0 if bas() else 64.0) - 12.0 - 10.0 - 16.0 - 24.0 - (70.0 if achat else 0.0); var S := UI.defile(L); P.add_child(S); C.add_child(P); R.add_child(C); S.custom_minimum_size = Vector2(l - 16.0, minf(L.get_combined_minimum_size().y, dispo))
 	if achat: # le bouton d'achat reste toujours à la même place
 		var pris := essai.is_empty(); var b := UI.bouton(("Niveau maximum" if o == "Moteur" and rayon == "" else "Installé") if pris else ("Niveau %d   %s" % [essai.v, UI.nombre(essai.prix)] if essai.code == "" else "Installer   %s" % UI.nombre(essai.prix)), "coche" if pris else "credit", _installer, "verre" if pris else "plein", 58); b.name = "achat"; b.custom_minimum_size.x = l; b.disabled = pris; if pris: b.add_theme_stylebox_override("disabled", UI.marges(UI.boite(Color(0.10, 0.11, 0.14, 0.88), 29), 18, 10)); b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.72)); b.add_theme_color_override("icon_disabled_color", UI.VERT)
 		C.add_child(b)
 	if champ != "" and o != "Moteur": _bande(p, f, l)
-	elif rayon != "fins": _actions(l)
+	elif not rayon in PAGES: _actions(l)
 	_carte_auto(p, q2); if neuf: UI.apparait(C, 0.0)
-func _fins(L: VBoxContainer, l: float) -> void: ## réglages fins : numéro gardé, départ tout prêt, puis un curseur par réglage ; tout s'enregistre en bougeant
+func _pg_fins(L: VBoxContainer, l: float) -> void: ## réglages fins : numéro gardé, départ tout prêt, puis un curseur par réglage ; tout s'enregistre en bougeant
 	var p: Dictionary = Sauve.d.poss[sel]; var f: Dictionary = (p.get("fin", {}) as Dictionary).duplicate(); var pt := bas(); var t := _rang("Réglages fins", false, retour); t.icon = UI.region("retour"); t.expand_icon = true; t.add_theme_constant_override("icon_max_width", 22); t.add_theme_constant_override("h_separation", 10); t.add_theme_font_override("font", UI.police(800)); t.set_meta("n", "retour_liste"); L.add_child(t)
 	var cadre := func(c: Control, h := 0.0) -> void:
 		var m := MarginContainer.new(); m.add_theme_constant_override("margin_left", 12); m.add_theme_constant_override("margin_right", 12); m.add_theme_constant_override("margin_bottom", int(h)); m.add_child(c); L.add_child(m)
@@ -368,9 +383,107 @@ func _fins(L: VBoxContainer, l: float) -> void: ## réglages fins : numéro gard
 		maj.call(); var s := UI.curseur(Reglages.val(f, k), -5.0, 5.0, bouge, l - 40.0); s.step = 1.0; s.name = "c_" + k; for e: String in ["grabber_area", "grabber_area_highlight"]: s.add_theme_stylebox_override(e, StyleBoxEmpty.new())
 		s.custom_minimum_size.y = 34.0 if pt else 32.0
 		cadre.call(UI.colonne(0, [UI.ligne(8, [UI.texte(q[1], 18, 600), UI.pousse(), val]), s, dit]), 8.0)
+# --- décoration libre (deco.gd) ---
+var choisi := 0 # sticker en cours
+var face := 0 # face où l'on colle
+var curs := {} # curseurs de la page du sticker, pour suivre la souris
+var defaire := {} # apparence d'avant la dernière création posée
+func _page(r: String) -> void: rayon = r; essai = {}; champ = "stick" if r == "sticker" else ""; _rafraichir(true)
+func _titre_page(L: VBoxContainer, t: String, droite: Array = []) -> void:
+	var b := _rang(t, false, retour, droite); b.icon = UI.region("retour"); b.expand_icon = true; b.add_theme_constant_override("icon_max_width", 22); b.add_theme_constant_override("h_separation", 10); b.add_theme_font_override("font", UI.police(800)); b.set_meta("n", "retour_liste"); L.add_child(b)
+func _marge(c: Control, L: VBoxContainer, bas_ := 8) -> void: var m := MarginContainer.new(); for e: Array in [["margin_left", 12], ["margin_right", 12], ["margin_bottom", bas_]]: m.add_theme_constant_override(e[0], e[1]); m.add_child(c); L.add_child(m)
+func _saisie(t: String, n: int, f: Callable) -> LineEdit: ## champ de texte
+	var e := LineEdit.new(); e.text = t; e.max_length = n; e.custom_minimum_size.y = 48; e.alignment = HORIZONTAL_ALIGNMENT_CENTER; e.select_all_on_focus = true; e.add_theme_font_override("font", UI.police(700)); e.add_theme_font_size_override("font_size", 21); for k: String in ["normal", "focus"]: e.add_theme_stylebox_override(k, UI.marges(UI.boite(Color(1, 1, 1, 0.12), 14, 0.0 if k == "normal" else 2.0, UI.BLANC), 12, 6))
+	e.text_changed.connect(f); e.text_submitted.connect(func(_t: String) -> void: e.release_focus()); return e
+func _deco_maj() -> void: Sauve.note(); Deco.poser(G.modele, Sauve.d.poss[sel]) ## la voiture suit le geste, sans refaire la page
+func _pg_stickers(L: VBoxContainer, l: float) -> void: ## du dessus vers le dessous
+	var p: Dictionary = Sauve.d.poss[sel]; var S: Array = p.get("deco", []); _titre_page(L, "Stickers", ["%d/%d" % [S.size(), Deco.MAX]])
+	var a := UI.bouton("Ajouter", "plus", func() -> void: _page("formes"), "plein", 50); a.name = "ajouter"; a.disabled = S.size() >= Deco.MAX; _marge(a, L)
+	for i in range(S.size() - 1, -1, -1):
+		var q: Dictionary = S[i]; var nom: String = q.txt if q.t == "texte" else ""; if nom == "": for f: Array in Deco.FORMES: if f[0] == q.t: nom = f[1]
+		L.add_child(_rang(nom, false, func() -> void: choisi = i; face = int(q.f); _page("sticker"), [Deco.FACES[int(q.f)], _pastille(q.c), "@suivant"]))
+	if S.size() > 1: L.add_child(_rang("Tout effacer", false, func() -> void: _question("Effacer les stickers ?", "Les %d stickers de cette voiture" % S.size(), "Effacer", func() -> void: _regle("deco", null), "danger"), ["@fermer"]))
+	if S.is_empty(): var t := UI.long("Formes, bandes et textes à placer où tu veux.", 16, 500, UI.GRIS); t.custom_minimum_size.x = l - 24.0; _marge(t, L)
+func _pg_formes(L: VBoxContainer, l: float) -> void:
+	_titre_page(L, "Choisir une forme"); var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 6); g.add_theme_constant_override("v_separation", 6); var c := (l - 24.0 - 18.0) / 4.0
+	for q: Array in Deco.FORMES:
+		var b := Button.new(); b.custom_minimum_size = Vector2(c, c * 0.86); b.set_meta("n", q[1]); b.tooltip_text = q[1]; for e: Array in [["normal", 0.08], ["hover", 0.18], ["pressed", 0.30], ["focus", 0.18]]: b.add_theme_stylebox_override(e[0], UI.boite(Color(1, 1, 1, e[1]), 14))
+		if q[0] == "texte": b.text = "Aa"; b.add_theme_font_override("font", UI.police(800)); b.add_theme_font_size_override("font_size", 30)
+		else: b.draw.connect(func() -> void: for P: PackedVector2Array in Deco.forme(q[0]): b.draw_colored_polygon(Transform2D(0.0, b.size * 0.5) * (Transform2D(0.0, Vector2.ONE * (b.size.y * 0.60 if not q[0] in LARGES else b.size.x * 0.40), 0.0, Vector2.ZERO) * (P if q[0] != "bande" else Transform2D(0.0, Vector2(0.5, 1.0), 0.0, Vector2.ZERO) * P)), Color.WHITE))
+		b.pressed.connect(func() -> void: Sons.clic(); _coller(q[0])); g.add_child(b)
+	_marge(g, L)
+const LARGES := ["damier", "points", "vitesse", "vague", "flamme", "bande"]
+func _coller(t: String) -> void: ## pose un nouveau sticker et ouvre sa page
+	var p: Dictionary = Sauve.d.poss[sel]; if not p.has("deco"): p["deco"] = []
+	var S: Array = p.deco; if S.size() >= Deco.MAX: return
+	var q := Deco.neuf(t, face, "f4f4f4" if Color(String(p.get("c1", Catalogue.fiche(sel).c1))).get_luminance() < 0.72 else "101114"); if face < 2: q.y = -0.06
+	S.append(q); choisi = S.size() - 1; Sauve.note(); _page("sticker")
+func _pg_sticker(L: VBoxContainer, l: float) -> void: ## un sticker : on le glisse sur la voiture, les curseurs font le reste
+	var S: Array = Sauve.d.poss[sel].deco; var q: Dictionary = S[choisi]; var nom := ""; for f: Array in Deco.FORMES: if f[0] == q.t: nom = f[1]
+	_titre_page(L, nom, ["Glisse-le"]); curs = {}
+	if q.t == "texte": _marge(_saisie(q.txt, 14, func(t: String) -> void: q.txt = Deco.texte(t); _deco_maj()), L)
+	var s := UI.segments(Deco.FACES, int(q.f), func(i: int) -> void: q.f = i; q.x = 0.0; q.y = 0.0; face = i; _regle("x", null), 42.0); for b: Button in s.get_child(0).get_children(): b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.add_theme_font_size_override("font_size", 14); for e: String in ["normal", "hover", "pressed"]: UI.marges(b.get_theme_stylebox(e), 2, 2)
+	_marge(s, L); var m := Deco.cadre(Vector3(G.modele.d.la, G.modele.d.h, G.modele.d.l), int(q.f)) * 0.5
+	for c: Array in [["s", "Taille", 0.04, 2.0], ["e", "Largeur", 0.3, 4.0], ["r", "Rotation", -180.0, 180.0], ["x", "Gauche, droite", -m.x, m.x], ["y", "Bas, haut", -m.y, m.y]]:
+		var h := UI.curseur(float(q[c[0]]), c[2], c[3], func(x: float) -> void: q[c[0]] = x; _deco_maj(), l - 40.0); h.name = "c_" + c[0]; h.custom_minimum_size.y = 28; if c[0] == "r": h.step = 1.0
+		if c[0] in ["r", "x", "y"]: for e: String in ["grabber_area", "grabber_area_highlight"]: h.add_theme_stylebox_override(e, StyleBoxEmpty.new())
+		curs[c[0]] = h; _marge(UI.colonne(0, [UI.texte(c[1], 16, 600), h]), L, 2)
+	_marge(UI.ligne(8, [UI.texte("Aussi de l’autre côté", 16, 600), UI.pousse(), UI.bascule(q.get("q", false), func(o: bool) -> void: q["q"] = o; _deco_maj())]), L)
+	var G4 := GridContainer.new(); G4.columns = 2; G4.add_theme_constant_override("h_separation", 6); G4.add_theme_constant_override("v_separation", 6)
+	for b: Array in [["Copier", "plus", func() -> void: if S.size() < Deco.MAX: var z: Dictionary = q.duplicate(); z.x = clampf(float(z.x) + 0.12, -m.x, m.x); S.insert(choisi + 1, z); choisi += 1; _regle("x", null)], ["Supprimer", "fermer", func() -> void: S.remove_at(choisi); champ = ""; rayon = "stickers"; _regle("x", null)], ["Dessus", "haut", func() -> void: _ordre(1)], ["Dessous", "bas", func() -> void: _ordre(-1)]]: var w := UI.bouton(b[0], b[1], b[2], "verre", 46); w.custom_minimum_size.x = (l - 30.0) * 0.5; G4.add_child(w)
+	_marge(G4, L)
+func _ordre(d: int) -> void: ## passe le sticker au-dessus ou au-dessous du suivant
+	var S: Array = Sauve.d.poss[sel].deco; var j := choisi + d; if j < 0 or j >= S.size(): return
+	var q: Dictionary = S[choisi]; S[choisi] = S[j]; S[j] = q; choisi = j; _deco_maj()
+func _vise(e: Vector2) -> Vector2: ## point de la face sous le doigt, en mètres
+	var X := G.modele.corps.global_transform.affine_inverse(); var o := X * G.cam.project_ray_origin(e); var d := X.basis * G.cam.project_ray_normal(e); var t: Dictionary = G.modele.d; var n := [0, 0, 1, 2, 2][face] as int; var pl: float = [-0.46 * t.la, 0.46 * t.la, 0.78 * t.h, -0.46 * t.l, 0.46 * t.l][face]
+	if absf(d[n]) < 0.05: return Vector2.INF
+	var p := o + d * ((pl - o[n]) / d[n]); return [Vector2(p.z, p.y), Vector2(-p.z, p.y), Vector2(p.z, p.x), Vector2(-p.x, p.y), Vector2(p.x, p.y)][face]
+func _glisser(e: InputEvent) -> void:
+	var S: Array = Sauve.d.poss[sel].get("deco", []); if choisi >= S.size(): return
+	var q: Dictionary = S[choisi]; var m := Deco.cadre(Vector3(G.modele.d.la, G.modele.d.h, G.modele.d.l), face) * 0.5
+	if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		var a := _vise(e.position - e.relative); var b := _vise(e.position); if a == Vector2.INF or b == Vector2.INF: return
+		q.x = clampf(float(q.x) + b.x - a.x, -m.x, m.x); q.y = clampf(float(q.y) + b.y - a.y, -m.y, m.y)
+	elif e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: q.s = clampf(float(q.s) * (1.06 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 0.943), 0.04, 2.0)
+	elif e is InputEventMagnifyGesture: q.s = clampf(float(q.s) * e.factor, 0.04, 2.0)
+	else: return
+	for c: String in curs: if is_instance_valid(curs[c]): (curs[c] as HSlider).set_value_no_signal(float(q[c]))
+	_deco_maj()
+func _pg_plaque(L: VBoxContainer, l: float) -> void:
+	var p: Dictionary = Sauve.d.poss[sel]; _titre_page(L, "Plaque")
+	var z: LineEdit; z = _saisie(p.get("plaque", ""), 9, func(t: String) -> void:
+		var u := Deco.texte(t.to_upper(), 9); if u != t: var c := z.caret_column; z.text = u; z.caret_column = c
+		if u.strip_edges() == "": p.erase("plaque")
+		else: p["plaque"] = u.strip_edges()
+		_deco_maj()); z.placeholder_text = "TON TEXTE"; z.name = "saisie"; _marge(z, L)
+	if p.has("plaque"): L.add_child(_rang("Plaque d’origine", false, func() -> void: _regle("plaque", null), ["@reset"]))
+	var t := UI.long("9 lettres ou chiffres au plus.", 16, 500, UI.GRIS); t.custom_minimum_size.x = l - 24.0; _marge(t, L)
+func _pg_klaxon(L: VBoxContainer, _l: float) -> void:
+	_titre_page(L, "Klaxon"); var act := int(Sauve.perso(sel).get("klaxon", 0))
+	for i in Sons.KLAXONS.size(): L.add_child(_rang(Sons.KLAXONS[i][0], i == act, func() -> void: _regle("klaxon", i if i > 0 else null); Sons.son(Sons.KLAXONS[i][1] if i > 0 else "klaxon", 0.7), ["@coche"] if i == act else ["@klaxon"]))
+func _pg_creations(L: VBoxContainer, l: float) -> void: ## décorations gardées, à remettre sur n'importe quelle voiture ou à envoyer
+	var p: Dictionary = Sauve.d.poss[sel]; var C: Array = Sauve.d.creations; _titre_page(L, "Créations", ["%d/20" % C.size()]); var nom: String = Catalogue.fiche(sel).nom
+	var a := UI.bouton("Garder cette déco", "plus", func() -> void:
+		if C.size() >= 20: _bulle("20 créations au plus", "Supprimes-en une d’abord", "info", UI.ORANGE); return
+		var n := 1; while C.any(func(o: Dictionary) -> bool: return o.n == "%s %d" % [nom, n]): n += 1
+		C.append(Deco.creation(p, sel, "%s %d" % [nom, n])); _bulle("Création gardée", "%s %d" % [nom, n], "coche", UI.VERT, 1.8); _regle("x", null), "plein", 50); a.name = "garder"; _marge(a, L, 4)
+	var g := UI.ligne(6); for b: Array in [["Copier le code", func() -> void: DisplayServer.clipboard_set(Deco.code(Deco.creation(p, sel, nom))); _bulle("Code copié", "Colle-le dans un message à un ami", "coche", UI.VERT)], ["Coller un code", func() -> void: _coller_code(DisplayServer.clipboard_get())]]: var w := UI.bouton(b[0], "", b[1], "verre", 46); w.custom_minimum_size.x = (l - 30.0) * 0.5; g.add_child(w)
+	_marge(g, L)
+	if not defaire.is_empty() and defaire.v == sel: L.add_child(_rang("Remettre la déco d’avant", false, func() -> void: var o := defaire; defaire = {}; Deco.appliquer(o, p, sel); _regle("x", null), ["@reset"]))
+	for i in C.size():
+		var o: Dictionary = C[i]; var r := UI.ligne(4); var b := _rang(o.n, false, func() -> void: _poser_creation(o), [_pastille((o.p as Dictionary).get("c1", Catalogue.fiche(o.v).c1))]); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r.add_child(b)
+		var x := UI.bouton("", "fermer", func() -> void: _question("Supprimer %s ?" % o.n, "La voiture garde sa déco", "Supprimer", func() -> void: C.erase(o); _regle("x", null), "danger"), "verre", 42); x.size_flags_vertical = Control.SIZE_SHRINK_CENTER; r.add_child(x); L.add_child(r)
+func _poser_creation(o: Dictionary) -> void:
+	var q := Deco.lire(o); if q.is_empty(): _bulle("Création illisible", "", "info", UI.ORANGE); return
+	var p: Dictionary = Sauve.d.poss[sel]; if not (o.p as Dictionary).has("c1"): q.p["c1"] = Catalogue.fiche(o.v).c1; q.p["c2"] = Catalogue.fiche(o.v).c2; q.p["metal"] = Catalogue.fiche(o.v).metal
+	defaire = Deco.creation(p, sel, "avant"); Deco.appliquer(q, p, sel); _regle("x", null)
+func _coller_code(t: String) -> void: ## décoration reçue d'un ami
+	var o := Deco.decoder(t); if o.is_empty(): _bulle("Pas de création à coller", "Copie d’abord le code entier", "info", UI.ORANGE); Sons.son("refus", 0.5); return
+	_poser_creation(o); _bulle("Création posée", o.n, "coche", UI.VERT)
 const BANDES := ["Aucune", "Deux bandes", "Décalée", "Bas de caisse"]
 const VITRES := ["Origine", "Fumées", "Noires"]
-func _fini(p: Dictionary, q: Array) -> bool: return p.has("metal") and is_equal_approx(p.metal, q[1]) and is_equal_approx(p.get("matte", 0.0), q[2]) and is_equal_approx(p.get("nacre", 0.0), q[3])
+func _fini(p: Dictionary, q: Array) -> bool: return p.has("metal") and is_equal_approx(p.metal, q[1]) and is_equal_approx(p.get("matte", 0.0), q[2]) and is_equal_approx(p.get("nacre", 0.0), q[3]) and is_equal_approx(p.get("usure", 0.0), q[4])
 func _nom_fin(p: Dictionary) -> String:
 	for q: Array in FIN: if _fini(p, q): return q[0]
 	return "Origine"
@@ -414,12 +527,12 @@ func _bande(p: Dictionary, f: Dictionary, l: float) -> void: ## en bas : couleur
 	if not noms.is_empty():
 		g.columns = noms.size() if not bas() or noms.size() < 5 else 3; for i in noms.size(): g.add_child(UI.bouton(noms[i], "", func() -> void: _style(i), "plein" if i == act else "verre", t))
 	else:
-		var C: Array = {"c1": COUL, "c2": COUL, "cjante": TEINTES_J, "etrier": ETRIERS, "neon": NEONS, "sellerie": SELLERIES}[champ]; var c := champ; if c in ["cjante", "etrier", "neon", "sellerie"]: var r := UI.bouton("Éteint" if c == "neon" else "Origine", "", func() -> void: _regle(c, null), "verre" if p.has(c) else "plein", t); r.custom_minimum_size.x = 104; g.add_child(r)
-		var G2 := _pastilles(C, p.get(c, f.get(c, "")), func(q: String) -> void: _regle(c, q), t); g.columns = 12 if c in ["c1", "c2"] else C.size() + 1; for n in G2.get_children(): G2.remove_child(n); g.add_child(n)
+		var C: Array = {"c1": COUL, "c2": COUL, "cjante": TEINTES_J, "etrier": ETRIERS, "neon": NEONS, "sellerie": SELLERIES, "phare": PHARES, "stick": COUL}[champ]; var c := champ; if c in ["cjante", "etrier", "neon", "sellerie", "phare"]: var r := UI.bouton("Éteint" if c == "neon" else "Origine", "", func() -> void: _regle(c, null), "verre" if p.has(c) else "plein", t); r.custom_minimum_size.x = 104; g.add_child(r)
+		var G2 := _pastilles(C, p.get(c, f.get(c, "")) if c != "stick" else String(p.deco[choisi].c), func(q: String) -> void: if c == "stick": p.deco[choisi]["c"] = q; _regle("x", null) else: _regle(c, q), t); g.columns = 12 if c in ["c1", "c2", "stick"] else C.size() + 1; for n in G2.get_children(): G2.remove_child(n); g.add_child(n)
 		G2.free()
 	R.add_child(b); UI.ancre(b, Control.PRESET_CENTER_BOTTOM, (l + 30.0 - (0.0 if bas() else 300.0)) * 0.5, -26)
 func _style(i: int) -> void:
-	if champ == "finition": Sauve.d.poss[sel].merge({"metal": FIN[i][1], "matte": FIN[i][2], "nacre": FIN[i][3]}, true); _regle("x", null)
+	if champ == "finition": Sauve.d.poss[sel].merge({"metal": FIN[i][1], "matte": FIN[i][2], "nacre": FIN[i][3], "usure": FIN[i][4]}, true); _regle("x", null)
 	else: _regle(champ, i if i > 0 else null)
 func _carte_auto(p: Dictionary, avec: Dictionary) -> void: ## petite fiche : nom et indice ; dépliée, ce que la pièce essayée change
 	var o := carte_ouverte == 1 or carte_ouverte < 0 and not bas(); var c := UI.verre(24, 18, 13); var i0 := roundi(Courses.indice(sel, p)); var i1 := i0 if avec.is_empty() else roundi(Courses.indice(sel, avec)); var ip := UI.ligne(6, [UI.texte("Indice", 17, 500, UI.GRIS), UI.texte(str(i1), 17, 700)]); if i1 != i0: ip.add_child(UI.texte("%+d" % (i1 - i0), 17, 700, UI.VERT if i1 > i0 else UI.ROUGE))
@@ -432,7 +545,7 @@ func _rafraichir(debut := false) -> void: ## refait la page sans animation et sa
 	_vide(); _p_atelier(false); if y == 0: return
 	await get_tree().process_frame; for n: Node in R.find_children("*", "ScrollContainer", true, false): (n as ScrollContainer).scroll_vertical = y
 func _origine() -> void:
-	for k: String in ["c1", "c2", "metal", "matte", "nacre"]: Sauve.d.poss[sel].erase(k)
+	for k: String in ["c1", "c2", "metal", "matte", "nacre", "usure"]: Sauve.d.poss[sel].erase(k)
 	_regle("x", null)
 
 # --- Rato ---

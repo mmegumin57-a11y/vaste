@@ -175,6 +175,10 @@ func _vue_piece(n: String, s: Vector3, L: float, A: Dictionary) -> void: ## la c
 		"pneus": V = [rav, 2.2, 0.05, PI - 0.95]
 		"etrier", "freins": V = [rav + Vector3(0, 0, 0.16), 2.25, 0.10, PI - 1.16]
 		"vitres": V = [Vector3(0, s.y * 0.74, 0), 4.7, 0.13, PI - 1.02]
+		"face0", "face1": V = [Vector3(0, s.y * 0.46, 0), L * 1.02 + 1.9, 0.06, PI * 0.5 if n == "face0" else -PI * 0.5]
+		"face2": V = [Vector3(0, s.y * 0.5, 0), L * 1.02 + 2.2, 1.25, PI * 0.5]
+		"face3": V = [Vector3(0, s.y * 0.46, av * 0.8), 4.0, 0.12, PI]
+		"face4": V = [Vector3(0, s.y * 0.5, ar * 0.8), 4.0, 0.12, 0.0]
 		"motif": V = [Vector3(0, s.y * 0.5, av * 0.2), L * 0.95 + 2.4, 0.34, PI - 0.45]
 		"neon": V = [Vector3(0, s.y * 0.36, 0), L * 1.12 + 2.7, 0.10, PI - 0.80]
 		"interieur", "siege", "volant", "cpt", "arceau", "sellerie":
