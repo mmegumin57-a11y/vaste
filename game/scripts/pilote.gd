@@ -39,14 +39,14 @@ const STYLES := { # freine : force du freinage ; virage : adhérence utilisée ;
 const QUI := {"Nova": "malin", "Ilyas": "regulier", "Mei": "prudent", "Koval": "fonceur", "Adèle": "regulier", "Rocco": "fonceur", "Sato": "malin", "Inès": "coriace", "Bram": "coriace", "Lupe": "malin", "Oskar": "prudent", "Yara": "fonceur", "Django": "fonceur", "Freya": "coriace", "Tariq": "regulier", "Colette": "prudent"} # chacun garde son caractère d'une course à l'autre
 var st: Dictionary = STYLES.regulier
 static func course(ve: Vehicule, T: Dictionary, niv := 0.9, qui := "") -> Pilote: ## T : tracé préparé (points tous les 4 m, couloir)
-	var p := Pilote.new(); p.v = ve; p.P = T.P; p.W = T.W; p.E = T.E; p.boucle = T.b; p.niveau = niv; p.st = STYLES[QUI.get(qui, "regulier")]; p.piege = T.get("piege", []); p.soin = lerpf(1.0, 0.88, clampf((float(ve.c.kg) - 1800.0) / 1300.0, 0.0, 1.0)) if ve.genre in ["voiture", "quad"] else 1.0; p._profil(); ve.add_child(p); return p
+	var p := Pilote.new(); p.v = ve; p.P = T.P; p.W = T.W; p.E = T.E; p.boucle = T.b; p.niveau = niv; p.st = STYLES[QUI.get(qui, "regulier")]; p.piege = T.get("piege", []); p._profil(); ve.add_child(p); return p
 static func neuf(ve: Vehicule, pts: PackedVector3Array, b := false, niv := 0.9) -> Pilote:
 	var p := Pilote.new(); p.v = ve; p.P = Reseau.lisse(pts, 4.0, b); p.boucle = b; p.niveau = niv; p._profil(); ve.add_child(p); p.i = Reseau.proche(p.P, ve.global_position) if ve.is_inside_tree() else 0; return p
 var mu_ := 1.0; var hum_ := 0.0 # humidité du sol pour laquelle l'allure a été calculée
 var ray := PackedFloat32Array() # rayon de chaque virage
 func _ready() -> void: if v and "--course" in " ".join(OS.get_cmdline_user_args()): v.choc.connect(func(f: float, q: Vector3) -> void: if f > 4.0: var a := P[_k(i)]; var d := (P[_k(i + 1)] - a).normalized(); var g := q - a; journal.append([_k(i), int(v.vit * 3.6), "choc %.0f" % f, v.id, "av%.1f lat%.1f h%.1f auto%.1f" % [g.dot(d), g.dot(d.cross(Vector3.UP).normalized()) + (E[_k(i)] if not E.is_empty() else 0.0), g.y - d.y * g.dot(d), (v.global_position - a).dot(d.cross(Vector3.UP).normalized()) + (E[_k(i)] if not E.is_empty() else 0.0)]]))
 func _profil() -> void: ## vitesse possible en chaque point : adhérence en virage, puis freinage à l'avance (ellipse d'adhérence)
-	var n := P.size(); prof.resize(n); vir.resize(n); ray.resize(n); hum_ = Sols.hum; var A := PackedFloat32Array(); A.resize(n); var terrestre := v.genre in ["voiture", "quad", "moto"]; var mu: float = v.c.grip * niveau * st.virage * lerpf(1.0, st.pluie, clampf(Sols.hum * 1.5, 0.0, 1.0)) * (0.88 if v.genre == "moto" else 1.0); mu_ = mu; rentre = 0.26 if v.genre == "moto" else clampf((float(v.d.get("la", 1.9)) * 0.5 - 0.85) / 3.4 + 0.05, 0.05, 0.3)
+	var n := P.size(); prof.resize(n); vir.resize(n); ray.resize(n); hum_ = Sols.hum; retard = 0.95 * clampf((float(v.c.kg) - 1000.0) / 2100.0, 0.0, 1.0) if v.genre in ["voiture", "quad"] else 0.0; soin = lerpf(1.0, 0.76, clampf((float(v.c.kg) - 1800.0) / 1300.0, 0.0, 1.0)) if v.genre in ["voiture", "quad"] else 1.0; var A := PackedFloat32Array(); A.resize(n); var terrestre := v.genre in ["voiture", "quad", "moto"]; var mu: float = v.c.grip * niveau * st.virage * lerpf(1.0, st.pluie, clampf(Sols.hum * 1.5, 0.0, 1.0)) * (0.88 if v.genre == "moto" else 1.0); mu_ = mu; rentre = 0.26 if v.genre == "moto" else clampf((float(v.d.get("la", 1.9)) * 0.5 - 0.85) / 3.4 + 0.05, 0.05, 0.3)
 	for k in n:
 		var a := P[_k(k - 3)]; var b := P[k]; var c := P[_k(k + 3)]; var u := Vector2(b.x - a.x, b.z - a.z); var w := Vector2(c.x - b.x, c.z - b.z); var an := absf(u.angle_to(w)); var r := u.length() / maxf(an, 0.0004); A[k] = mu; ray[k] = r
 		if terrestre and not Sols._p.is_empty(): Sols.lire(b, b.y > World.height(b.x, b.z) + 1.2, v.c.off); A[k] = mu * Sols.mu * (1.0 - 0.18 * Sols.flaque) * (1.0 - 0.20 * Sols.mou) # sol mou : la voiture élargit, il faut de la marge
@@ -59,6 +59,7 @@ func _profil() -> void: ## vitesse possible en chaque point : adhérence en vira
 		var a := _file(k - 3); var b := _file(k); var c := _file(k + 3); var u := Vector2(b.x - a.x, b.z - a.z); var w := Vector2(c.x - b.x, c.z - b.z); prof_c[k] = minf(sqrt(A[k] * 9.81 * maxf(u.length() / maxf(absf(u.angle_to(w)), 0.0004) - W[k] * 0.5, 4.0)), prof[k])
 	for tours in 2: for k in range(n - 1, -1, -1): var s := prof_c[_k(k + 1)]; if boucle or k + 1 < n: prof_c[k] = minf(prof_c[k], sqrt(s * s + 2.0 * maxf(A[k] * 5.6 * st.freine, 1.2) * 4.0))
 var prof_c := PackedFloat32Array()
+var retard := 0.0 # temps de réponse de la direction (s), pour les véhicules lourds
 var soin := 1.0 # prudence en virage : les lourds partent plus doucement, et chacun lève un peu le pied après une sortie
 var piege: Array = [] # virages traîtres du tracé : [premier point, dernier point, part de la vitesse]
 var appris := 1.0; var t_faute := 0.0
@@ -90,7 +91,10 @@ func _physics_process(dt: float) -> void:
 	if fant > 0.0: _fantome(dt)
 	var mo := v.genre == "moto"; var rm := 99.0; for j in 5: rm = minf(rm, ray[_k(i + j)])
 	rm = maxf(rm, 1.0); var a0 := P[_k(i)]; var a1 := P[_k(i + 1)]; var t0 := clampf((p - a0).dot(a1 - a0) / maxf((a1 - a0).length_squared(), 0.01), 0.0, 1.0); var dl := minf(maxf(5.0 + absf(v.vit) * (0.42 if not mo else 0.78), 8.0), sqrt(3.4 * rm) + 1.7) # visée raccourcie dans les épingles pour ne pas couper le virage
-	var fi := i + t0 + clampf(dl / 4.0, 1.2, 22.0); var c := ptm(int(fi)).lerp(ptm(int(fi) + 1), fi - floorf(fi)); var l := v.global_transform.affine_inverse() * c; var an := atan2(l.x, -l.z)
+	var fi := i + t0 + clampf(dl / 4.0, 1.2, 22.0); var c := ptm(int(fi)).lerp(ptm(int(fi) + 1), fi - floorf(fi)); var l := v.global_transform.affine_inverse() * c
+	if retard > 0.0 and v.vit > 4.0: # lourd : vise d'après le cap qu'il aura, en ne corrigeant que la rotation en trop par rapport au virage
+		var m0 := P[_k(i - 1)]; var m1 := P[_k(i + 1)]; var m2 := P[_k(i + 3)]; var wd := -Vector2(m1.x - m0.x, m1.z - m0.z).angle_to(Vector2(m2.x - m1.x, m2.z - m1.z)) / 8.0 * v.vit; l = l.rotated(Vector3.UP, -clampf((v.angular_velocity.y - wd) * retard, -0.4, 0.4))
+	var an := atan2(l.x, -l.z)
 	if not mo: an = lerpf(atan(2.0 * v.emp * sin(an) / dl) * 1.3 / 1.9, an, smoothstep(16.0, 42.0, rm))
 	var smax := minf(0.62, atan(v.emp * v.c.grip * 10.8 / maxf(v.vit * v.vit, 1.0)) + 0.125); v.dir = clampf(an * 1.9 / smax, -1.0, 1.0)
 	if mo and v.vit > 3.0: _moto()
