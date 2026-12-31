@@ -2,6 +2,15 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 31/12/2026 : garde-robe de Rato (Livio, D6 première partie)
+
+- **Pour le joueur** : 29 nouveaux vêtements, dans quatre styles (pilote, rue, froid, motard et mécano). Hauts, bas, chaussures et gants se choisissent à l'armoire du garage ou dans la boutique « Vêtements » en ville : on essaie, on achète avec les crédits du jeu, on change les couleurs. Sept looks complets. La combinaison, les bottines et les gants de pilote se gagnent sur les podiums, la combinaison de champion avec 10 victoires.
+- **Ajouter un vêtement** : une ligne dans `garderobe.gd` suffit pour une nouvelle matière, couleur ou bande. Une nouvelle forme demande un patron dans `tools/persos/robe.py`, puis `bash tools/persos/robe.sh` et `python tools/alleger.py geo`.
+- **Technique** : matières 16 à 31 dans `perso.gdshaderinc` (couleur et tissu envoyés par `Garderobe.habiller`). Sous un pantalon long, le haut des chaussures n'est pas dessiné ; dans les bottes de neige, c'est le bas du pantalon qui ne l'est pas : rien ne se traverse.
+- **Vérifié** : debout, course, assis, moto, voiture, vue conducteur, sur PC et en rendu téléphone (six à sept tenues, pas les cent au hasard demandées par la fiche). Achat et essai par de vrais appuis (`tenues.json`, `tenues_boutique.json`, `tenues_ville.json`). Coût de la tenue la plus lourde (bras et jambes nus) : 0,9 ms sur 18,7 ms sur PC, rien de mesurable en rendu téléphone. Les couches de poil ont ensuite été réduites de 9 à 6.
+- **Couleurs** : les couleurs choisies correspondent maintenant aux pastilles ; avant, le sweat et le pelage sortaient plus clairs.
+- **Reste pour D6** : motifs de pelage, coiffures, cicatrices, démarches et gestes, plus de casques et de lunettes, tenues par région et par métier, essai de cent tenues au hasard.
+
 ## 31/12/2026 : adversaires qui freinent à temps, trois gestes contrôlés
 
 - **Pour le joueur** : les adversaires freinent avant le virage au lieu d'arriver trop vite, les gros 4×4 zigzaguent moins, et celui de derrière lève le pied quand deux voitures vont se croiser. Ils sont plus propres, pas plus faibles.

@@ -102,6 +102,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Animaux | `blender -b --factory-startup -P tools/blender/faune.py -- vache chien …`, puis `python tools/alleger.py geo` ; réglages dans `faune.gd` |
 | Salles « à part » (casino, boutiques, musée, opéra) | `tools/interieurs` (voir `docs/V3.md`). Seulement pour un lieu où il y a quelque chose à faire ; les autres bâtiments n'ont pas de porte |
 | Rato, ses vêtements et ses accessoires | `bash tools/persos/rato.sh` (Blender 5.x, environ 1 min 20), puis `python tools/alleger.py geo` |
+| Vêtements de Rato (formes : `robe.py`, fiches et prix : `garderobe.gd`) | `bash tools/persos/robe.sh` (Blender 5.x, environ 4 min), puis `python tools/alleger.py geo` |
 | Gestes de Rato à pied (relevés dans `build/mocap/`) | `python tools/persos/gestes.py build/mocap/g.png` (voir `docs/GESTES.md`) |
 | Échelles vers les toits (après un changement des immeubles) | `tools/echelles.py` (mode d’emploi en tête) |
 | Sons | `cd tools/son && python moteurs.py && python effets.py` (pas de musique dans le jeu, choix de Livio : ne pas relancer `musique.py`), puis les sons enregistrés, toujours en dernier : `python reels.py && python libres.py && python matiere.py` (`pip install soundfile`). BigSoundBank, OpenGameArt, Kenney et Freesound interdisent le téléchargement par une IA : demander à la personne de prendre les nouveaux sons elle-même, dans `build/sons_libres` |

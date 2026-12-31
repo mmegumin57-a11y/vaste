@@ -1,0 +1,68 @@
+[
+{
+"w": 2
+},
+{
+"code": "Sauve.d.credits=30000"
+},
+{
+"code": "jeu.menu.entrer_garage('accueil')"
+},
+{
+"w": 2.5
+},
+{
+"code": "jeu.menu.aller('rato', false)"
+},
+{
+"w": 1
+},
+{
+"code": "for b: Button in jeu.menu.R.find_children('*','Button',true,false): if b.text.begins_with('Hauts') or b.find_children('*','Label',true,false).any(func(l): return l.text.begins_with('Hauts')): b.pressed.emit(); break"
+},
+{
+"w": 1.2
+},
+{
+"code": "for b: Button in jeu.menu.R.find_children('*','Button',true,false): if b.text.begins_with('Doudoune') or b.find_children('*','Label',true,false).any(func(l): return l.text.begins_with('Doudoune')): b.pressed.emit(); break"
+},
+{
+"w": 1.2
+},
+{
+"shot": "essai"
+},
+{
+"code": "for b: Button in jeu.menu.R.find_children('*','Button',true,false): if b.text.begins_with('Acheter') or b.find_children('*','Label',true,false).any(func(l): return l.text.begins_with('Acheter')): b.pressed.emit(); break"
+},
+{
+"w": 1.2
+},
+{
+"code": "print('AVANT ', Sauve.d.credits, ' ', Sauve.d.rato)"
+},
+{
+"code": "var L = jeu.menu.R.get_tree().root.find_children('*','Button',true,false).filter(func(b): return b.text == 'Acheter' or b.find_children('*','Label',true,false).any(func(l): return l.text == 'Acheter'))\nL[-1].pressed.emit()"
+},
+{
+"w": 1.2
+},
+{
+"shot": "achete"
+},
+{
+"code": "print('APRES ', Sauve.d.credits, ' ', Sauve.d.rato)"
+},
+{
+"code": "for b: Button in jeu.menu.R.find_children('*','Button',true,false): if b.text.begins_with('Combinaison de pilote') or b.find_children('*','Label',true,false).any(func(l): return l.text.begins_with('Combinaison de pilote')): b.pressed.emit(); break"
+},
+{
+"w": 1.2
+},
+{
+"shot": "gagner"
+},
+{
+"code": "print('PORTE ', Sauve.d.rato.haut, ' ', Garderobe.condition('combi'))"
+}
+]

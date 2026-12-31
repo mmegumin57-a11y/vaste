@@ -140,6 +140,8 @@ func fermer() -> void:
 	if not ouvert or dans or occupe: return
 	ouvert = false; ferme_f = Engine.get_process_frames(); _vide(); page = ""; flou.visible = false; get_tree().paused = false; jeu.hud.visible = true; jeu.courses.hud.visible = true; jeu.main_au_joueur(not jeu.courses.etat in ["feux", "arrivee"]); Sauve.ecrire()
 func _vide() -> void:
+	if vu != "" and not essaie: vu = ""; if is_instance_valid(G) and G.rato: jeu.habiller_rato(G.rato) # il repose le vêtement essayé
+	essaie = false
 	carte = null
 	for c in R.get_children(): R.remove_child(c); c.queue_free()
 func aller(p: String, empiler := true) -> void:
@@ -584,16 +586,47 @@ func _origine() -> void:
 	_regle("x", null)
 
 # --- Rato ---
+var ray := 0; var vu := ""; var essaie := false # rayon ouvert ; vêtement essayé, pas encore à lui
+const COULEURS := ["2c3036", "101114", "e8e6de", "7a1a1c", "b06a18", "1c4a2c", "18466e", "3a2a6a", "6a4a30", "8a8e94", "c8a878", "c03a6a"]
 func _p_rato() -> void:
-	_zone(); G.cadrer("rato"); _haut("Rato", "Ton pilote"); var c := _panneau(); var r: Dictionary = Sauve.d.rato; if not r.has("c"): r["c"] = {}
-	var maj := func() -> void: Sauve.note(); jeu.habiller_rato(G.rato); if jeu.cond: jeu.habiller_rato(jeu.cond)
-	for q: Array in [["Tête", "tete", [["Rien", ""], ["Casquette", "casquette"], ["Bonnet", "bonnet"], ["Casque", "casque"], ["Audio", "audio"]]], ["Yeux", "yeux", [["Rien", ""], ["Lunettes", "lunettes"]]]]:
-		c.add_child(UI.texte(q[0], 20, 700)); var g := HFlowContainer.new(); g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 8)
-		for o: Array in q[2]: g.add_child(UI.bouton(o[0], "", func() -> void: r[q[1]] = o[1]; maj.call(); jeu.habiller_rato(jeu.joueur.p); aller("rato", false), "plein" if r.get(q[1], "") == o[1] else "verre", 46))
-		c.add_child(g)
-	for q: Array in [["Sweat", "1"], ["Pantalon", "2"], ["Chaussures", "3"], ["Détails", "10"], ["Pelage", "7"]]:
-		c.add_child(UI.texte(q[0], 20, 700)); var T := ["2c3036", "101114", "e8e6de", "7a1a1c", "b06a18", "1c4a2c", "18466e", "3a2a6a", "6a4a30", "8a8e94", "c8a878", "c03a6a"] if q[1] != "7" else ["6a5a4e", "2a2622", "a08a74", "c8bca8", "4a4a50", "8a5a34"]
-		c.add_child(_pastilles(T, r.c.get(q[1], ""), func(k: String) -> void: r.c[q[1]] = k; maj.call(); jeu.habiller_rato(jeu.joueur.p); aller("rato", false), 46))
+	_zone(); G.cadrer("rato"); _haut("Rato", "Son armoire"); var c := _panneau(430.0); var r: Dictionary = Sauve.d.rato; if not r.has("c"): r["c"] = {}
+	var maj := func() -> void: vu = ""; Sauve.note(); jeu.habiller_rato(G.rato); jeu.habiller_rato(jeu.joueur.p); if jeu.cond: jeu.habiller_rato(jeu.cond)
+	var choix := func(q: Array) -> HFlowContainer:
+		var g := HFlowContainer.new(); g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 8)
+		for o: Array in q: g.add_child(UI.bouton(o[0], "", o[1], "plein" if o[2] else "verre", 46))
+		return g
+	c.add_child(choix.call(["Tenues", "Hauts", "Bas", "Pieds", "Gants", "Tête", "Pelage"].map(func(n: String) -> Array: var i: int = ["Tenues", "Hauts", "Bas", "Pieds", "Gants", "Tête", "Pelage"].find(n); return [n, func() -> void: ray = i; aller("rato", false), ray == i]))); c.add_child(HSeparator.new())
+	if ray == 0:
+		c.add_child(UI.texte("Looks complets", 20, 700))
+		for t: Array in Garderobe.TENUES:
+			var ok: bool = (t[1] as Array).all(func(i: String) -> bool: return Garderobe.a_moi(i)); var n: int = (t[1] as Array).filter(func(i: String) -> bool: return not Garderobe.a_moi(i)).size()
+			c.add_child(UI.bouton(t[0] if ok else "%s  ·  il manque %d" % [t[0], n], "", func() -> void:
+				if not ok: _bulle(t[0], "Encore %d vêtement%s à obtenir" % [n, "s" if n > 1 else ""], "cadeau", UI.ORANGE); return
+				for k in 4: if t[1][k] != "" or k == 3: Garderobe.mettre(r, t[1][k], "gants")
+				if t[1][1] == "": Garderobe.mettre(r, t[1][0])
+				maj.call(); aller("rato", false), "verre", 50))
+	elif ray <= 4:
+		var k: String = Garderobe.RAYONS[ray - 1][0]; var P := Garderobe.porte(r, k); if k == "bas" and Garderobe.entier(r): P = "?"
+		if vu != "" and Garderobe.A[vu].r != k: vu = ""
+		var L := Garderobe.rayon(k); if k == "gants": L.push_front("")
+		if vu != "":
+			var q: Dictionary = Garderobe.A[vu]; var id := vu; c.add_child(UI.texte(q.nom, 22, 700))
+			if q.has("gain"): var z := UI.texte("Se gagne : " + Garderobe.condition(vu), 18, 600, UI.OR); z.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; c.add_child(z)
+			else: c.add_child(UI.bouton("Acheter  ·  %s" % UI.nombre(q.prix), "credit", func() -> void: _acheter(q.prix, func() -> void: Garderobe.prendre(id); Garderobe.mettre(r, id); maj.call(); aller("rato", false)), "or", 58))
+		elif P != "" and P != "?":
+			for m: Array in Garderobe.A[P].ch: c.add_child(UI.texte(m[1], 20, 700)); c.add_child(_pastilles(COULEURS, Garderobe.teinte(r, P, m[0]), func(h: String) -> void: Garderobe.teindre(r, P, m[0], h); maj.call(); aller("rato", false), 46))
+		c.add_child(HSeparator.new())
+		for id: String in L:
+			var a := Garderobe.a_moi(id); var q: Dictionary = Garderobe.A.get(id, {}); var t := "Rien" if id == "" else String(q.nom); if not a: t += "  ·  " + ("à gagner" if q.has("gain") else UI.nombre(q.prix))
+			c.add_child(UI.bouton(t, "", func() -> void:
+				if a: Garderobe.mettre(r, id, k); maj.call()
+				else: vu = id; var e: Dictionary = r.duplicate(true); Garderobe.mettre(e, id); Garderobe.habiller(G.rato, e)
+				essaie = vu != ""; aller("rato", false), "plein" if (vu == id if vu != "" else P == id) else "verre", 48))
+	elif ray == 5:
+		for q: Array in [["Tête", "tete", [["Rien", ""], ["Casquette", "casquette"], ["Bonnet", "bonnet"], ["Casque", "casque"], ["Audio", "audio"]]], ["Yeux", "yeux", [["Rien", ""], ["Lunettes", "lunettes"]]]]:
+			c.add_child(UI.texte(q[0], 20, 700)); c.add_child(choix.call((q[2] as Array).map(func(o: Array) -> Array: return [o[0], func() -> void: r[q[1]] = o[1]; maj.call(); aller("rato", false), r.get(q[1], "") == o[1]])))
+		c.add_child(UI.texte("Couleur", 20, 700)); c.add_child(_pastilles(COULEURS, r.c.get("10", ""), func(h: String) -> void: r.c["10"] = h; maj.call(); aller("rato", false), 46))
+	else: c.add_child(UI.texte("Pelage", 20, 700)); c.add_child(_pastilles(["6a5a4e", "2a2622", "a08a74", "c8bca8", "4a4a50", "8a5a34"], r.c.get("7", ""), func(h: String) -> void: r.c["7"] = h; maj.call(); aller("rato", false), 46))
 
 # --- invocation ---
 func _p_invoquer() -> void:

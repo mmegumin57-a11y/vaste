@@ -71,9 +71,7 @@ func souterrain(p: Vector3) -> bool: var r := Reseau.pres(p); return r.has("id")
 func souris(o: bool) -> void: if not Cmd.tactile and not essai and DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if o else Input.MOUSE_MODE_VISIBLE
 func main_au_joueur(o: bool) -> void: libre = o; joueur.libre = o; souris(o)
 func habiller_rato(p: Perso) -> void:
-	var r: Dictionary = Sauve.d.rato; var c := {}; var rc: Dictionary = r.get("c", {})
-	for k: String in rc: c[int(k)] = Color(String(rc[k]))
-	p.couleurs(c); p.accessoire("tete", r.get("tete", "")); p.accessoire("yeux", r.get("yeux", ""))
+	Garderobe.habiller(p, Sauve.d.rato)
 
 # --- véhicules ---
 static func v3(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])

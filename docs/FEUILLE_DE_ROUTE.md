@@ -63,7 +63,7 @@ Les bugs et le tracé des routes passent en premier : agrandir ou décorer une r
 | D3 | Monter, descendre et changer de place dans chaque type de véhicule, portes comprises | G | fait |
 | D4 | Gestes au volant : tête, bras, vitesses, réaction aux chocs, aux virages et au froid | M | fait |
 | D5 | Grimper, enjamber, s'accroupir, ramper, nager mieux | M | fait |
-| D6 | Personnalisation : tenues, pelage, accessoires, casques, coiffures, démarches, gestes | G | |
+| D6 | Personnalisation : tenues, pelage, accessoires, casques, coiffures, démarches, gestes | G | vêtements faits ; reste pelage, coiffures, démarches |
 | D7 | Expressions du visage et voix sans vraies paroles, utiles aussi pour les vidéos | M | |
 
 ## E. Habitants et circulation (Megumin, sauf E7 : Livio)
