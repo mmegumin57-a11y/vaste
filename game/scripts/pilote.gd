@@ -121,14 +121,14 @@ var t_voie := randf() * 0.12
 var v_voie := 999.0
 func _voie(dt: float, ici: float) -> float: ## huit fois par seconde : prend le couloir le moins gêné et renvoie la vitesse à ne pas dépasser derrière quelqu'un
 	t_voie -= dt; if t_voie > 0.0: return v_voie
-	t_voie = 0.12; v_voie = 999.0; var V: Array[Vector3] = [] # voisins : avance le long du tracé (m), écart latéral (m), vitesse (m/s)
+	t_voie = 0.12; v_voie = 999.0; var VL: Array[float] = []; var V: Array[Vector3] = [] # voisins : avance le long du tracé (m), écart latéral (m), vitesse (m/s)
 	for o: Vehicule in autres:
 		if o == v or not is_instance_valid(o) or o.global_position.distance_squared_to(v.global_position) > 6400.0: continue
 		var q := o.global_position; var b := i; var bd := 1e9
 		for z in range(-4, 21):
 			var e := P[_k(i + z)].distance_squared_to(q)
 			if e < bd: bd = e; b = i + z
-		var t := P[_k(b + 1)] - P[_k(b - 1)]; t.y = 0.0; t = t.normalized(); var r := q - P[_k(b)]; V.append(Vector3((b - ici) * 4.0 + r.dot(t), r.dot(t.cross(Vector3.UP)), o.vit))
+		var t := P[_k(b + 1)] - P[_k(b - 1)]; t.y = 0.0; t = t.normalized(); var r := q - P[_k(b)]; V.append(Vector3((b - ici) * 4.0 + r.dot(t), r.dot(t.cross(Vector3.UP)), o.vit)); VL.append(o.linear_velocity.dot(t.cross(Vector3.UP)))
 	cote_a_cote = false; if V.is_empty(): ecart = couloir; return v_voie
 	var L: float = v.d.l; var large: float = float(v.d.la) + 0.55 + st.marge; var k := _k(i + 2); var g := -4.0; var dr := 4.0; var mieux := couloir; var cm := 1e9
 	var ax := P[_k(i + 1)] - P[_k(i - 1)]; ax.y = 0.0; var lm := (v.global_position - P[_k(i)]).dot(ax.normalized().cross(Vector3.UP)) # où je suis vraiment
@@ -138,6 +138,12 @@ func _voie(dt: float, ici: float) -> float: ## huit fois par seconde : prend le 
 		if n.x < L * 0.75 or n.x > 70.0: continue
 		var de := minf(absf(vis - n.y), absf(lm - n.y)); var li: float = n.x - L - st.suit - v.vit * 0.03
 		if de < net: v_voie = minf(v_voie, maxf(n.z + (minf(li * 1.6, sqrt(9.0 * li)) if li > 0.0 else maxf(li * 1.6, -5.0)), 3.0))
+	if not prof_c.is_empty(): # nos deux routes se croisent dans la demi-seconde : celui de derrière lève le pied avant de toucher
+		var vl := v.linear_velocity.dot(ax.normalized().cross(Vector3.UP))
+		for j in V.size():
+			var n := V[j]; var dv := v.vit - n.z; if n.x < L * 0.4 or n.x > L + 1.5 + maxf(dv, 0.0) * 0.9: continue
+			var la := n.y - lm; var lf := la + (VL[j] - vl) * 0.5
+			if absf(la) < large + 1.2 and (absf(lf) < net or lf * la < 0.0) and absf(lf) < absf(la): v_voie = minf(v_voie, maxf(n.z - 0.8 + maxf(n.x - L - 0.6, 0.0) * 0.8, 3.0))
 	if not prof_c.is_empty() and couloir == 0.0: # quelqu'un à ma hauteur : je garde ma file et je lui laisse la sienne, jusqu'à la sortie du virage
 		var lo := -W[k]; var hi := W[k]; var mo := lm + E[_k(i)]
 		for n in V:
