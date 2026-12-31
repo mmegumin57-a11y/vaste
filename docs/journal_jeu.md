@@ -2,6 +2,21 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 31/12/2026 : adversaires qui freinent à temps, trois gestes contrôlés
+
+- **Pour le joueur** : en Légende, les adversaires freinent avant le virage au lieu d'arriver trop vite, les gros 4×4 ne zigzaguent plus, et celui de derrière lève le pied quand deux voitures vont se croiser. Leurs temps ne changent pas : ils sont plus propres, pas plus faibles.
+- **Mesuré en Légende, 21 courses, deux lots avant et deux lots après** (avant le dernier réglage de Nacre) : contacts 106 → 72, murs 82 → 44.
+- **Nacre, 10 courses de chaque côté** (jour et nuit, effet du dernier réglage seul) : contacts 7,2 → 4,4 par course, chocs forts 4,9 → 2,3.
+- **Couronne, 5 courses de chaque côté** : murs 9,0 → 1,8 par course, contacts 4,0 → 2,4.
+@@FINAL@@
+- **Mains au volant** : après un virage à fond, elles reviennent au centre en 0,8 s, des deux côtés (Mistral). L'ancien code ne les ramenait jamais.
+- **Accroche en plein saut** : Rato attrape un rebord à 3 m et à 3,20 m et se hisse dessus ; à 3,40 m, c'est trop haut. L'ancien code n'accrochait jamais.
+- **Témoins d'un accident** : sur 19 témoins de deux vrais chocs en ville, 13 s'approchent et 17 regardent plus de 3 s (avant : 2 et 13).
+- **Vérifié** : ces trois gestes en photo sur PC et en rendu téléphone ; `route`, `air`, `eau`, `bosse`, `chocs`.
+- **Reste** : à Nacre, encore 4 contacts par course, surtout au premier gros freinage. Un témoin sur 19 marchait encore au bout de 23 s sans arriver.
+- **À savoir** : le nombre de contacts varie du simple au triple d'un essai à l'autre ; comparer des séries, jamais deux courses. Avec 5 courses à la fois et le logiciel GiMATE ouvert, la mémoire de ce PC sature : 3 ou 4 à la fois (`J=3`).
+- **Nouveaux essais** : `tools/jeux/mains_volant.json`, `accroche_saut.json`, `accroche_saut_vue.json`, `temoins1.json` à `temoins3.json`, `temoins_vue.json`.
+
 ## 30/12/2026 : adversaires plus propres, chacun son caractère (E7)
 
 - **Pour le joueur** : à deux de front, un adversaire garde sa file et laisse la place d'une voiture, au joueur aussi. Il freine à temps derrière quelqu'un, n'insiste pas s'il n'a que le nez à côté, lève le pied quand il part trop large, et devient plus prudent après une sortie.
