@@ -15,6 +15,7 @@ func _run() -> void:
 	for s: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(f)):
 		if s.id.begins_with("p:"):
 			var P := Perso.neuf(s.id.substr(2), s.get("lod", 0), s.get("couches", 12)); add_child(P); for k: String in s.get("acc", {}): P.accessoire(k, s.acc[k])
+			if s.has("r"): Garderobe.habiller(P, s.r)
 			P.anim = s.get("anim", "attente"); P.vit = s.get("vit", 0.0); P.maj(1.0); P.ph = s.get("ph", 1.0); P.maj(1.0); atmos.tod = s.get("tod", 9.5); atmos.cover = 0.35; var j := 0
 			for v: Array in s.vues:
 				var az := deg_to_rad(v[0]); var t := Vector3(0, v[4] if v.size() > 4 else 0.95, 0); cam.fov = v[3]; cam.look_at_from_position(t + Vector3(sin(az) * v[2], v[1], -cos(az) * v[2]), t); RenderingServer.global_shader_parameter_set("cam_pos", cam.global_position)

@@ -55,7 +55,7 @@ static func neuf(n: String, lod := 0, couches := 0) -> Perso:
 		var mi := MeshInstance3D.new(); mi.mesh = cache[ck]; mi.material_override = p.mat; p.sk.add_child(mi); mi.skin = skin; mi.skeleton = NodePath(".."); mi.layers = 1 | (1 << 9); mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.custom_aabb = AABB(Vector3(-1.2, -0.6, -1.4), Vector3(2.4, 2.8, 2.8)); p.parts.append(mi)
 		if q.nom == "poil": for c in couches: var m2 := ShaderMaterial.new(); m2.shader = load("res://shaders/poil.gdshader"); m2.set_shader_parameter("couche", (c + 1.0) / couches); m2.set_shader_parameter("tete", te); m2.set_shader_parameter("rat", 1.0); m2.set_shader_parameter("ech", 1.16); var mp := MeshInstance3D.new(); mp.mesh = cache[ck]; mp.material_override = m2; p.sk.add_child(mp); mp.skin = skin; mp.skeleton = NodePath(".."); mp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mp.custom_aabb = mi.custom_aabb; mp.layers = mi.layers; p.poils.append(mp)
 	if rat > 0.5: p.os = OsRato.new(p); p.J.resize(23); p.par.resize(23); p.habits({}) # les poses ne connaissent que les 23 os principaux
-	p.couleurs({}); p.R.resize(p.J.size()); p.R.fill(Quaternion.IDENTITY); return p
+	p.fourrure = mini(couches, 9) if rat > 0.5 else 0; p.couleurs({}); p.R.resize(p.J.size()); p.R.fill(Quaternion.IDENTITY); return p
 const BASE := {0: Color(0.50, 0.33, 0.25), 1: Color(0.040, 0.052, 0.066), 2: Color(0.055, 0.075, 0.12), 3: Color(0.55, 0.55, 0.56), 4: Color(0.6, 0.6, 0.6), 5: Color(0.05, 0.03, 0.02), 6: Color(0.055, 0.026, 0.010), 7: Color(0.155, 0.125, 0.105), 8: Color(0.52, 0.27, 0.25), 9: Color(0.7, 0.7, 0.7), 10: Color(0.018, 0.019, 0.021), 11: Color(0.7, 0.6, 0.4), 12: Color(0.4, 0.4, 0.4), 13: Color(0.03, 0.03, 0.032), 14: Color(0.02, 0.02, 0.02), 15: Color(0.62, 0.62, 0.62)}
 const RATO := {0: Color(0.50, 0.255, 0.225), 3: Color(0.36, 0.36, 0.35), 5: Color(0.030, 0.020, 0.018), 6: Color(0.020, 0.009, 0.005), 8: Color(0.47, 0.25, 0.225), 13: Color(0.58, 0.57, 0.54)} # mains roses, paupières sombres, lacets et cordons clairs
 var col := {}
@@ -137,10 +137,20 @@ func accessoire(k: String, n: String) -> void: ## k : tete, yeux ; n : nom ou ""
 func _mettre(k: String, f: String) -> void: ## accroche une pièce au squelette
 	var ck := "piece/" + f; if not cache.has(ck): cache[ck] = maille(lire(f).surf[0], true)
 	var mi := MeshInstance3D.new(); mi.mesh = cache[ck]; mi.material_override = mat; sk.add_child(mi); mi.skin = parts[0].skin; mi.skeleton = NodePath(".."); mi.layers = 1 | (1 << 9); mi.custom_aabb = parts[0].custom_aabb; accs[k] = mi; parts.append(mi)
-const TENUE := {"haut": "sweat", "bas": "jean", "pieds": "baskets"}
-func habits(h: Dictionary) -> void: ## vêtements de Rato, séparés du corps : {haut, bas, pieds}
+const TENUE := {"haut": "hab_sweat", "bas": "hab_jean", "pieds": "hab_baskets"}
+var fourrure := 0 # couches de poil sur les bras et les jambes nus
+var mis := {} # {emplacement : fichier}
+func habits(h: Dictionary) -> void: ## vêtements de Rato, séparés du corps (fiches : garderobe.gd) ; ne refait que ce qui change
 	var t := TENUE.duplicate(); t.merge(h, true)
 	for k: String in t:
-		if accs.has(k): accs[k].queue_free(); parts.erase(accs[k]); accs.erase(k)
-		if t[k] != "": _mettre(k, "hab_%s%s" % [t[k], "_%d" % lod_ if lod_ > 0 else ""])
+		if mis.get(k, "") == t[k]: continue
+		mis[k] = t[k]; if accs.has(k): accs[k].queue_free(); parts.erase(accs[k]); accs.erase(k)
+		for m: MeshInstance3D in poils.filter(func(x: MeshInstance3D) -> bool: return x.get_meta("de", "") == k): poils.erase(m); m.queue_free()
+		if t[k] == "": continue
+		_mettre(k, t[k] + ("_%d" % lod_ if lod_ > 0 else "")); if not k.begins_with("peau"): continue
+		for c in fourrure: # même fourrure que la tête, avec moins de couches
+			var m2 := ShaderMaterial.new(); m2.shader = load("res://shaders/poil.gdshader"); m2.set_shader_parameter("couche", (c + 1.0) / fourrure); m2.set_shader_parameter("rat", 1.0); m2.set_shader_parameter("ech", 1.16); m2.set_shader_parameter("tete", mat.get_shader_parameter("tete")); m2.set_shader_parameter("teintes", mat.get_shader_parameter("teintes"))
+			var mp := MeshInstance3D.new(); mp.mesh = accs[k].mesh; mp.material_override = m2; sk.add_child(mp); mp.skin = parts[0].skin; mp.skeleton = NodePath(".."); mp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mp.custom_aabb = parts[0].custom_aabb; mp.layers = accs[k].layers; mp.visible = poils[0].visible if not poils.is_empty() else true; mp.set_meta("de", k); poils.append(mp)
+func coupe(y: float) -> void: ## le pantalon et le poil s'arrêtent à cette hauteur : ils rentrent dans la botte
+	mat.set_shader_parameter("coupe", y); for m in poils: (m.material_override as ShaderMaterial).set_shader_parameter("coupe", y)
 func couches_visibles(v: bool) -> void: for m in poils: m.visible = v
