@@ -46,7 +46,7 @@ var mu_ := 1.0; var hum_ := 0.0 # humidité du sol pour laquelle l'allure a ét�
 var ray := PackedFloat32Array() # rayon de chaque virage
 func _ready() -> void: if v and "--course" in " ".join(OS.get_cmdline_user_args()): v.choc.connect(func(f: float, q: Vector3) -> void: if f > 4.0: var a := P[_k(i)]; var d := (P[_k(i + 1)] - a).normalized(); var g := q - a; journal.append([_k(i), int(v.vit * 3.6), "choc %.0f" % f, v.id, "av%.1f lat%.1f h%.1f auto%.1f" % [g.dot(d), g.dot(d.cross(Vector3.UP).normalized()) + (E[_k(i)] if not E.is_empty() else 0.0), g.y - d.y * g.dot(d), (v.global_position - a).dot(d.cross(Vector3.UP).normalized()) + (E[_k(i)] if not E.is_empty() else 0.0)]]))
 func _profil() -> void: ## vitesse possible en chaque point : adhérence en virage, puis freinage à l'avance (ellipse d'adhérence)
-	var n := P.size(); prof.resize(n); vir.resize(n); ray.resize(n); hum_ = Sols.hum; vif = smoothstep(0.945, 1.03, niveau); retard = 0.95 * clampf((float(v.c.kg) - 1000.0) / 2100.0, 0.0, 1.0) if v.genre in ["voiture", "quad"] else 0.0; soin = lerpf(1.0, lerpf(0.88, 0.76, vif), clampf((float(v.c.kg) - 1800.0) / 1300.0, 0.0, 1.0)) if v.genre in ["voiture", "quad"] else 1.0; var A := PackedFloat32Array(); A.resize(n); var terrestre := v.genre in ["voiture", "quad", "moto"]; var mu: float = v.c.grip * niveau * st.virage * lerpf(1.0, st.pluie, clampf(Sols.hum * 1.5, 0.0, 1.0)) * (0.88 if v.genre == "moto" else 1.0); mu_ = mu; rentre = 0.26 if v.genre == "moto" else clampf((float(v.d.get("la", 1.9)) * 0.5 - 0.85) / 3.4 + 0.05, 0.05, 0.3)
+	var n := P.size(); prof.resize(n); vir.resize(n); ray.resize(n); hum_ = Sols.hum; vif = smoothstep(0.945, 1.03, niveau); retard = 0.95 * clampf((float(v.c.kg) - 1000.0) / 2100.0, 0.0, 1.0) if v.genre in ["voiture", "quad"] else 0.0; soin = lerpf(1.0, lerpf(0.88, 0.76, vif), clampf((float(v.c.kg) - 1800.0) / 1300.0, 0.0, 1.0)) if v.genre in ["voiture", "quad"] else 1.0; var A := PackedFloat32Array(); A.resize(n); var terrestre := v.genre in ["voiture", "quad", "moto"]; var mu: float = v.c.grip * niveau * st.virage * lerpf(1.0, st.pluie, clampf(Sols.hum * 1.5, 0.0, 1.0)) * (0.88 if v.genre == "moto" else 1.0) * (lerpf(1.035, 1.0, vif) if v.genre in ["voiture", "quad"] else 1.0); mu_ = mu; rentre = 0.26 if v.genre == "moto" else clampf((float(v.d.get("la", 1.9)) * 0.5 - 0.85) / 3.4 + 0.05, 0.05, 0.3)
 	for k in n:
 		var a := P[_k(k - 3)]; var b := P[k]; var c := P[_k(k + 3)]; var u := Vector2(b.x - a.x, b.z - a.z); var w := Vector2(c.x - b.x, c.z - b.z); var an := absf(u.angle_to(w)); var r := u.length() / maxf(an, 0.0004); A[k] = mu; ray[k] = r
 		if terrestre and not Sols._p.is_empty(): Sols.lire(b, b.y > World.height(b.x, b.z) + 1.2, v.c.off); A[k] = mu * Sols.mu * (1.0 - 0.18 * Sols.flaque) * (1.0 - 0.20 * Sols.mou) # sol mou : la voiture élargit, il faut de la marge
@@ -59,7 +59,7 @@ func _profil() -> void: ## vitesse possible en chaque point : adhérence en vira
 		var a := _file(k - 3); var b := _file(k); var c := _file(k + 3); var u := Vector2(b.x - a.x, b.z - a.z); var w := Vector2(c.x - b.x, c.z - b.z); prof_c[k] = minf(sqrt(A[k] * 9.81 * maxf(u.length() / maxf(absf(u.angle_to(w)), 0.0004) - W[k] * 0.5, 4.0)), prof[k])
 	for tours in 2: for k in range(n - 1, -1, -1): var s := prof_c[_k(k + 1)]; if boucle or k + 1 < n: prof_c[k] = minf(prof_c[k], sqrt(s * s + 2.0 * maxf(A[k] * 5.6 * st.freine, 1.2) * 4.0))
 var prof_c := PackedFloat32Array()
-var vif := 0.0 # 0 jusqu'au niveau Normal, 1 en Légende : plus il va vite, plus il doit freiner tôt et ménager les lourds
+var vif := 0.0 # 0 jusqu'au niveau Normal, 1 en Légende. En dessous de Légende, un peu plus d'allure en virage rend le temps que coûte le freinage anticipé
 var retard := 0.0 # temps de réponse de la direction (s), pour les véhicules lourds
 var soin := 1.0 # prudence en virage : les lourds partent plus doucement, et chacun lève un peu le pied après une sortie
 var piege: Array = [] # virages traîtres du tracé : [premier point, dernier point, part de la vitesse]
@@ -110,7 +110,7 @@ func _physics_process(dt: float) -> void:
 	f = vt - v.vit; v.gaz = clampf(f * 0.5, 0.0, 1.0) * (1.0 if not mo else 1.0 - 0.7 * pow(minf(v.vit / vir[_k(i + 1)], 1.0), 4.0)); v.frein = clampf(-f * 0.22 - 0.05, 0.0, 1.0); v.main = 0.0
 	if not mo and v.genre in ["voiture", "quad"] and f < 0.8 and not W.is_empty(): # freinage anticipé : la force que demande la suite du tracé, sans attendre d'aller déjà trop vite
 		var kf := i + 1 + int(v.vit * 0.02); var p0 := prof[_k(kf)]; var p1 := prof[_k(kf + 2)]; var dec := (p0 * p0 - p1 * p1) / 16.0
-		if dec > 1.0 and vif > 0.0: v.frein = clampf(v.frein + vif * dec / (v.c.grip * 9.81) * smoothstep(0.8, -0.2, f), 0.0, 1.0); v.gaz *= 1.0 - vif * smoothstep(0.8, 0.0, f)
+		if dec > 1.0: v.frein = clampf(v.frein + dec / (v.c.grip * 9.81) * smoothstep(0.8, -0.2, f), 0.0, 1.0); v.gaz *= 1.0 - smoothstep(0.8, 0.0, f)
 	if v.vit < 1.2 and vt > 2.9: bloque += dt
 	else: bloque = maxf(bloque - dt * 2.0, 0.0)
 	if bloque > 1.8: recule = 1.3; bloque = -1.0; set_meta("rec", get_meta("rec", 0) + 1); if get_meta("rec") > 2: set_meta("rec", 0); remettre("bloqué")

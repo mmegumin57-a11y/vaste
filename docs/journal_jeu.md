@@ -4,17 +4,17 @@ Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour 
 
 ## 31/12/2026 : adversaires qui freinent à temps, trois gestes contrôlés
 
-- **Pour le joueur** : en Légende, les adversaires freinent avant le virage au lieu d'arriver trop vite, les gros 4×4 ne zigzaguent plus, et celui de derrière lève le pied quand deux voitures vont se croiser. Leurs temps ne changent pas : ils sont plus propres, pas plus faibles.
-- **Mesuré en Légende, 21 courses, deux lots avant et deux lots après** (avant le dernier réglage de Nacre) : contacts 106 → 72, murs 82 → 44.
-- **Nacre, 10 courses de chaque côté** (jour et nuit, effet du dernier réglage seul) : contacts 7,2 → 4,4 par course, chocs forts 4,9 → 2,3.
-- **Couronne, 5 courses de chaque côté** : murs 9,0 → 1,8 par course, contacts 4,0 → 2,4.
-@@FINAL@@
+- **Pour le joueur** : les adversaires freinent avant le virage au lieu d'arriver trop vite, les gros 4×4 zigzaguent moins, et celui de derrière lève le pied quand deux voitures vont se croiser. Ils sont plus propres, pas plus faibles.
+- **Légende, 21 courses, moyenne de deux lots avant et deux lots après** : contacts 53 → 26, murs 41 → 27. Temps des adversaires : 0,8 % plus rapides (un lot, PC sur secteur).
+- **Normal, 21 courses, deux lots avant et un après** : contacts 54 → 25, temps +0,2 %. Les murs ne s'améliorent pas (19 → 22) et le hors-piste non plus (268 → 313 s).
+- **Séries en Légende** : Nacre (jour et nuit, 10 courses de chaque côté, effet du dernier réglage seul), contacts 7,2 → 4,4 par course ; Couronne (5 de chaque côté), murs 9,0 → 1,8, contacts 4,0 → 2,4.
+- **Fait** : `pilote.gd` (`retard` et `soin` pour les lourds, freinage anticipé, croisement de deux routes dans `_voie`, `vif` : en dessous de Légende, un peu plus d'allure en virage compense le freinage anticipé).
 - **Mains au volant** : après un virage à fond, elles reviennent au centre en 0,8 s, des deux côtés (Mistral). L'ancien code ne les ramenait jamais.
 - **Accroche en plein saut** : Rato attrape un rebord à 3 m et à 3,20 m et se hisse dessus ; à 3,40 m, c'est trop haut. L'ancien code n'accrochait jamais.
-- **Témoins d'un accident** : sur 19 témoins de deux vrais chocs en ville, 13 s'approchent et 17 regardent plus de 3 s (avant : 2 et 13).
+- **Témoins d'un accident** : sur 19 témoins de deux vrais chocs en ville, 13 s'approchent et 17 regardent plus de 3 s (avant : 2 et 13). Troisième lieu : 4 sur 7 et 6 sur 7.
 - **Vérifié** : ces trois gestes en photo sur PC et en rendu téléphone ; `route`, `air`, `eau`, `bosse`, `chocs`.
-- **Reste** : à Nacre, encore 4 contacts par course, surtout au premier gros freinage. Un témoin sur 19 marchait encore au bout de 23 s sans arriver.
-- **À savoir** : le nombre de contacts varie du simple au triple d'un essai à l'autre ; comparer des séries, jamais deux courses. Avec 5 courses à la fois et le logiciel GiMATE ouvert, la mémoire de ce PC sature : 3 ou 4 à la fois (`J=3`).
+- **Reste** : à Nacre, encore 4 à 6 contacts par course, au premier gros freinage et dans l'épingle (points 620 à 640) ; en Normal, les murs. Un témoin sur 19 marchait encore au bout de 23 s sans arriver.
+- **À savoir** : le nombre de contacts varie du simple au triple d'un essai à l'autre ; comparer des séries, jamais deux courses. Sur batterie, les temps de course s'allongent (jusqu'à 13 % à `canyon`), même sans changer le jeu. Avec 5 courses à la fois et le logiciel GiMATE ouvert, la mémoire de ce PC sature : 3 ou 4 à la fois (`J=3`).
 - **Nouveaux essais** : `tools/jeux/mains_volant.json`, `accroche_saut.json`, `accroche_saut_vue.json`, `temoins1.json` à `temoins3.json`, `temoins_vue.json`.
 
 ## 30/12/2026 : adversaires plus propres, chacun son caractère (E7)
