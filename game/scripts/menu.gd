@@ -609,18 +609,19 @@ func _p_rato() -> void:
 		var k: String = Garderobe.RAYONS[ray - 1][0]; var P := Garderobe.porte(r, k); if k == "bas" and Garderobe.entier(r): P = "?"
 		if vu != "" and Garderobe.A[vu].r != k: vu = ""
 		var L := Garderobe.rayon(k); if k == "gants": L.push_front("")
+		if vu != "":
+			var q: Dictionary = Garderobe.A[vu]; var id := vu; c.add_child(UI.texte(q.nom, 22, 700))
+			if q.has("gain"): var z := UI.texte("Se gagne : " + Garderobe.condition(vu), 18, 600, UI.OR); z.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; c.add_child(z)
+			else: c.add_child(UI.bouton("Acheter  ·  %s" % UI.nombre(q.prix), "credit", func() -> void: _acheter(q.prix, func() -> void: Garderobe.prendre(id); Garderobe.mettre(r, id); maj.call(); aller("rato", false)), "or", 58))
+		elif P != "" and P != "?":
+			for m: Array in Garderobe.A[P].ch: c.add_child(UI.texte(m[1], 20, 700)); c.add_child(_pastilles(COULEURS, Garderobe.teinte(r, P, m[0]), func(h: String) -> void: Garderobe.teindre(r, P, m[0], h); maj.call(); aller("rato", false), 46))
+		c.add_child(HSeparator.new())
 		for id: String in L:
 			var a := Garderobe.a_moi(id); var q: Dictionary = Garderobe.A.get(id, {}); var t := "Rien" if id == "" else String(q.nom); if not a: t += "  ·  " + ("à gagner" if q.has("gain") else UI.nombre(q.prix))
 			c.add_child(UI.bouton(t, "", func() -> void:
 				if a: Garderobe.mettre(r, id, k); maj.call()
 				else: vu = id; var e: Dictionary = r.duplicate(true); Garderobe.mettre(e, id); Garderobe.habiller(G.rato, e)
 				essaie = vu != ""; aller("rato", false), "plein" if (vu == id if vu != "" else P == id) else "verre", 48))
-		if vu != "":
-			c.add_child(HSeparator.new()); var q: Dictionary = Garderobe.A[vu]; var id := vu
-			if q.has("gain"): var z := UI.texte("Se gagne : " + Garderobe.condition(vu), 18, 600, UI.OR); z.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; c.add_child(z)
-			else: c.add_child(UI.bouton("Acheter  ·  %s" % UI.nombre(q.prix), "credit", func() -> void: _acheter(q.prix, func() -> void: Garderobe.prendre(id); Garderobe.mettre(r, id); maj.call(); aller("rato", false)), "or", 58))
-		elif P != "" and P != "?":
-			for m: Array in Garderobe.A[P].ch: c.add_child(UI.texte(m[1], 20, 700)); c.add_child(_pastilles(COULEURS, Garderobe.teinte(r, P, m[0]), func(h: String) -> void: Garderobe.teindre(r, P, m[0], h); maj.call(); aller("rato", false), 46))
 	elif ray == 5:
 		for q: Array in [["Tête", "tete", [["Rien", ""], ["Casquette", "casquette"], ["Bonnet", "bonnet"], ["Casque", "casque"], ["Audio", "audio"]]], ["Yeux", "yeux", [["Rien", ""], ["Lunettes", "lunettes"]]]]:
 			c.add_child(UI.texte(q[0], 20, 700)); c.add_child(choix.call((q[2] as Array).map(func(o: Array) -> Array: return [o[0], func() -> void: r[q[1]] = o[1]; maj.call(); aller("rato", false), r.get(q[1], "") == o[1]])))

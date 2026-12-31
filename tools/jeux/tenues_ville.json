@@ -1,0 +1,131 @@
+[
+{
+"tod": 10
+},
+{
+"tp": [
+-1500,
+1500
+],
+"yaw": 0.3
+},
+{
+"w": 1.5
+},
+{
+"code": "var r = Sauve.d.rato\nr['haut']='mariniere'\nr['bas']='short'\nr['pieds']='montantes_cuir'\nr['gants']=''\njeu.habiller_rato(jeu.joueur.p)\nif jeu.cond: jeu.habiller_rato(jeu.cond)"
+},
+{
+"k": "avancer",
+"v": 1
+},
+{
+"w": 1.3
+},
+{
+"shot": "pied0"
+},
+{
+"k": "avancer",
+"v": 0
+},
+{
+"w": 0.6
+},
+{
+"code": "var r = Sauve.d.rato\nr['haut']='cuir'\nr['bas']='jean'\nr['pieds']='bottes_moto'\nr['gants']='gants_moto'\njeu.habiller_rato(jeu.joueur.p)\nif jeu.cond: jeu.habiller_rato(jeu.cond)"
+},
+{
+"k": "avancer",
+"v": 1
+},
+{
+"w": 1.3
+},
+{
+"shot": "pied1"
+},
+{
+"k": "avancer",
+"v": 0
+},
+{
+"w": 0.6
+},
+{
+"code": "var r = Sauve.d.rato\nr['haut']='doudoune_duo'\nr['bas']='ski'\nr['pieds']='bottes_neige'\nr['gants']='gants_laine'\njeu.habiller_rato(jeu.joueur.p)\nif jeu.cond: jeu.habiller_rato(jeu.cond)"
+},
+{
+"k": "avancer",
+"v": 1
+},
+{
+"w": 1.3
+},
+{
+"shot": "pied2"
+},
+{
+"k": "avancer",
+"v": 0
+},
+{
+"w": 0.6
+},
+{
+"code": "var r = Sauve.d.rato\nr['haut']='salopette'\nr['bas']=''\nr['pieds']='bottes_moto'\nr['gants']='mitaines'\njeu.habiller_rato(jeu.joueur.p)\nif jeu.cond: jeu.habiller_rato(jeu.cond)"
+},
+{
+"k": "avancer",
+"v": 1
+},
+{
+"w": 1.3
+},
+{
+"shot": "pied3"
+},
+{
+"k": "avancer",
+"v": 0
+},
+{
+"w": 0.6
+},
+{
+"ab": "var r = {}\nGarderobe.habiller(jeu.joueur.p, r)",
+"off": "var r = {'haut':'mariniere','bas':'short','pieds':'montantes','gants':'gants_moto'}\nGarderobe.habiller(jeu.joueur.p, r)",
+"n": "tenue",
+"r": 8
+},
+{
+"code": "var r = Sauve.d.rato\nr['haut']='combi'\nr['bas']='jean'\nr['pieds']='bottines'\nr['gants']='gants_pilote'\njeu.habiller_rato(jeu.joueur.p)\nif jeu.cond: jeu.habiller_rato(jeu.cond)"
+},
+{
+"code": "var q = jeu.joueur.global_position\njeu.mettre_au_volant('faucon', q + Vector3(0,0.6,0), 0.3)"
+},
+{
+"w": 2
+},
+{
+"shot": "moto"
+},
+{
+"code": "var q = jeu.veh.global_position\njeu.mettre_au_volant('mistral', q + Vector3(0,0.6,0), 0.3)"
+},
+{
+"w": 2
+},
+{
+"shot": "auto"
+},
+{
+"code": "jeu.cam.mode=2"
+},
+{
+"w": 1.5
+},
+{
+"shot": "cabine"
+}
+]
