@@ -54,7 +54,7 @@ func _tuile(k: Vector2i) -> void:
 			o += 1
 	var s := HeightMapShape3D.new(); s.map_width = n + 1; s.map_depth = n + 1; s.map_data = h; var c := CollisionShape3D.new(); c.shape = s; c.scale = Vector3(World.cell, 1, World.cell); c.position = Vector3(64, 0, 64); b.add_child(c)
 	b.position = Vector3(x0, 0, z0); _arbres(k, b); add_child(b); tuiles[k] = b
-	var F := bati.faces(k); if F.is_empty(): return
+	_mobilier(k, b); var F := bati.faces(k); if F.is_empty(): return
 	var by := {}
 	for i in range(0, F.size(), 3):
 		var m := (F[i] + F[i + 1] + F[i + 2]) / 3.0; var g := Vector2i(int((m.x - x0) / 32.0), int((m.z - z0) / 32.0))
@@ -66,7 +66,22 @@ func _bloc() -> void:
 	var t0 := Time.get_ticks_usec()
 	while not blocs.is_empty() and Time.get_ticks_usec() - t0 < 1200:
 		var q: Array = blocs.pop_front(); if not is_instance_valid(q[2]): continue
+		if q[1] is Vector2i: q[1] = _boites(q[1].x, q[1].y, q[2].global_position)
 		var s := ConcavePolygonShape3D.new(); s.backface_collision = true; s.set_faces(q[1]); var c := CollisionShape3D.new(); c.shape = s; q[2].add_child(c)
+var mob := PackedByteArray() # bancs, tables, poubelles, poteaux… (tools/world/mobilier.py)
+func _mobilier(k: Vector2i, b: StaticBody3D) -> void:
+	if mob.is_empty(): mob = Donnees.lire("res://assets/world/mobilier.bin")
+	var c := (k.y * 96 + k.x) * 4; if mob.size() < 36868: return
+	var i0 := mob.decode_u32(c); var i1 := mob.decode_u32(c + 4); if i0 == i1: return
+	var d := StaticBody3D.new(); d.collision_layer = 1; d.collision_mask = 0; d.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; b.add_child(d)
+	while i0 < i1: blocs.append([k, Vector2i(i0, mini(i0 + 60, i1)), d]); i0 += 60
+func _boites(i0: int, i1: int, o: Vector3) -> PackedVector3Array:
+	var F := PackedVector3Array(); var V := mob.slice(36868 + i0 * 28, 36868 + i1 * 28).to_float32_array()
+	for i in i1 - i0:
+		var q := i * 7; var c := Vector3(V[q], V[q + 1], V[q + 2]) - o; var x := Vector3(cos(V[q + 3]), 0, sin(V[q + 3])); var z := Vector3(-x.z, 0, x.x) * V[q + 6]; x *= V[q + 4]; var h := Vector3(0, V[q + 5], 0)
+		var A := c - x - z; var B := c + x - z; var C := c + x + z; var D := c - x + z
+		F.append_array([A, B, B + h, A, B + h, A + h, B, C, C + h, B, C + h, B + h, C, D, D + h, C, D + h, C + h, D, A, A + h, D, A + h, D + h, A + h, B + h, C + h, A + h, C + h, D + h])
+	return F
 func _arbres(k: Vector2i, b: StaticBody3D) -> void:
 	var i0 := veg.off[veg._key(k.x, k.y)]; var i1 := veg.off[veg._key(k.x, k.y) + 1]; var r := veg.rec
 	for i in range(i0, i1):

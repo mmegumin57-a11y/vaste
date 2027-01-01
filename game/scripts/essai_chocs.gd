@@ -25,7 +25,7 @@ func _feu(id: String) -> void: ## l'huile fait glisser, le moteur abîmé chauff
 		v.queue_free()
 	sol.queue_free()
 func _tonneau(id: String, k: int) -> void: ## trois façons de se retourner, puis une simple bosse qui ne doit rien provoquer
-	var sol := _boite(Vector3(900, 4, 3000), Vector3(0, 2500, 0), 0.0); var o: StaticBody3D; var v := await _pose(id); var L: float = v.d.la
+	var sol := _boite(Vector3(900, 4, 3000), Vector3(0, 2500, 0), 0.0); var o: StaticBody3D; var v := await _pose(id); var L: float = v.d.la; if OS.has_environment("ARCEAU"): v.m.perso = {"arceau": int(OS.get_environment("ARCEAU"))} # ARCEAU=1 à 3 : voiture équipée
 	match k:
 		0: o = _boite(Vector3(0.3, 0.7, 40), Vector3(7, 2502, 0), 0.0); v.linear_velocity = Vector3(22, 0, -6)
 		1: o = _boite(Vector3(L * 0.62, 1.2, 14), Vector3(L * 0.5, 2501.9, -20), 0.0); o.rotation.x = 0.16; v.linear_velocity = Vector3(0, 0, -30)

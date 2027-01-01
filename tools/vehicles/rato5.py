@@ -436,7 +436,7 @@ O_ = 'v_orbe_'
 E['orbe'] = ([('v_orbe', orb_corps, 0), (O_ + 'anneau', orb_anneau, 0), (O_ + 'patte', orb_patte, 0)],
     dict(genre='soucoupe', l=5.26, la=5.26, h=2.57, siege=G_(-.22, 1.42, 0), main=G_(.236, 1.64, .24), pied=G_(.40, 1.24, .13), oeil=G_(-.06, 2.10, 0), roues=[], pieces=[dict(n='anneau', m=O_ + 'anneau', p=[0, 0, 0])] + [dict(n='patte%d' % i, m=O_ + 'patte', p=G_(1.14 * np.cos(q), .92, 1.14 * np.sin(q))) for i, q in enumerate((0., 2 * PI / 3, 4 * PI / 3))]))
 #SUITE
-if __name__ == '__main__':
+def construire(): # lit la ligne de commande et dessine les engins de E
     from engins import R as _r; from garage_cars import fiche; a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []; q = [x for x in a if x in ('v', '1')] or ['v', '1']; f = [x for x in a if x.startswith('+')]
     for id in [x for x in a if x in E] or E:
         L, F = E[id]
@@ -444,3 +444,4 @@ if __name__ == '__main__':
             if f and not any(nom.endswith(x[1:]) for x in f): continue
             [piece(nom, d, {'v': 0, '1': 1}[k], sol) for k in q]
         fiche(id, dict(F, roues=F.get('roues', [])))
+if __name__ == '__main__': construire()

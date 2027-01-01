@@ -1,6 +1,6 @@
 class_name Engin extends RefCounted
-## Engins qui ne roulent pas comme une voiture : marcheur, sac à dos volant, aérotraîneau, attelage, soucoupe. Chacun a son fichier : ses appuis, sa physique, ses pièces mobiles, la pose de Rato.
-const GENRES := ["marcheur", "jetpack", "traineau", "attelage", "soucoupe"]
+## Engins qui ne roulent pas comme une voiture : marcheur, sac à dos volant, aérotraîneau, attelage, soucoupe, engin à vis. Chacun a son fichier : ses appuis, sa physique, ses pièces mobiles, la pose de Rato.
+const GENRES := ["marcheur", "jetpack", "traineau", "attelage", "soucoupe", "vis"]
 const VOLE := ["jetpack", "soucoupe"] # quittent le sol
 const MANCHE := ["jetpack", "soucoupe", "marcheur"] # commandes à deux axes, avec monter et baisser
 static var jeu: Node = null
@@ -14,6 +14,7 @@ static func pour(o: Vehicule) -> Engin:
 		"traineau": e = Traineau.new()
 		"attelage": e = Attelage.new()
 		"soucoupe": e = Soucoupe.new()
+		"vis": e = Vis.new()
 		_: return null
 	e.v = o; e.monter(); return e
 func monter() -> void: pass ## masse, collisions, appuis

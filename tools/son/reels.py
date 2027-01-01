@@ -15,6 +15,15 @@ V={
  'l4':     dict(r=('0675',41.5,46,1080),s=[('0675',4,44,32,80,36,4)]), # voiture au pot percé
  'marche': dict(r=None,s=[('2147',2,36,26,32,29,2)]), # pelleteuse
  'helice': dict(r=None,s=[('2478',3.5,9.5,60,110,None,4)]), # avion à hélice
+ # Sans enregistrement à eux : la matière d'un vrai moteur proche, ramenée à leur nombre d'explosions, avec le timbre calculé (gr = part du timbre d'origine)
+ 'v6':     dict(r=None,s=[('0600',.1,3.1,90,300,110,6)],gr=.25),
+ 'f1':     dict(r=None,s=[('0600',.1,3.1,90,300,110,5)],gr=.20),
+ 'moto':   dict(r=None,s=[('0600',.1,3.1,90,300,110,4)],gr=.20),
+ 'turbo':  dict(r=None,s=[('0675',4,44,32,80,36,4)],gr=.35),
+ 'jetski': dict(r=None,s=[('0675',4,44,32,80,36,3)],gr=.25),
+ 'kart':   dict(r=None,s=[('0603',.3,6.3,60,150,None,1)],gr=.35),
+ 'bateau': dict(r=None,s=[('0534',1.6,12.5,28,75,None,4)],gr=.35),
+ 'offshore': dict(r=None,s=[('0534',1.6,12.5,28,75,None,4)],gr=.35),
 }
 def lire(n):
     import io, soundfile as sf; p=os.path.join(ICI,n+'.ogg')
@@ -34,7 +43,7 @@ def source(s,tours): # enregistrement déroulé : position (échantillons) pour 
     X=np.fft.rfft(x); y=np.fft.irfft(np.concatenate([X,np.zeros(len(x)-len(X)+1)]),2*len(x))*2; return dict(x=y,h=filt(y,hp(fr(len(y),2*SR),700,3)),ph=ph,r=r,pe=pe,n=len(x))
 def env3(x,larg=.17): # enveloppe du timbre, tiers d'octave
     P=np.abs(np.fft.rfft(x))**2; f=fr(len(x)); g=np.geomspace(35,15000,90); return g,np.array([np.log(P[(f>c*(1-larg))&(f<c*(1+larg))].mean()+1e-9)/2 for c in g])
-def teinte(x,g,e): return filt(x,np.exp(np.interp(fr(len(x)),g,np.clip(e,-2.5,2.0)))) # retouche le timbre
+def teinte(x,g,e): return filt(x,np.exp(np.interp(fr(len(x)),g,np.clip(e,-3.2,2.6)))) # retouche le timbre
 def boucle_reelle(S,rpm,charge,tours,L,K,rng):
     G=L//9; R=int(.07*SR); y=np.zeros(L+R); pris=[]; hd=None
     def grain(s,p0,m,k='x'): q=np.interp(p0+np.arange(m)*K/L,s['ph'],np.arange(s['n'])); return np.interp(q*2,np.arange(2*s['n']),s[k])
@@ -68,10 +77,10 @@ def ralenti(d,rpm,L): # ralenti pris tel quel, refermé en fondu là où il se r
     i=int(np.argmax(e))*160; y=x[i:i+L].copy(); w=np.linspace(0,1,R); y[:R]=x[i+L:i+L+R]*(1-w)+y[:R]*w; return y
 def couche(a):
     import moteurs as mo; k,i,charge=a; m=mo.M[k]; d=V[k]; rng=np.random.default_rng(zlib.crc32(f'{k}{i}{charge}'.encode())); rpm=m['rpm'][i]; tours=1 if m.get('deux') else 2; tc=60*tours/rpm
-    s=mo.boucle(k,rpm,charge,rng); K=max(2,int(round(1.25/tc))); L=len(s); rep=max(1,int(round(2.0*SR/L))); s=np.tile(s,rep); K*=rep; L*=rep; s/=s.std(); part=1.0
+    s=mo.boucle(k,rpm,charge,rng); K=max(2,int(round(1.25/tc))); L=len(s); rep=max(1,int(round(2.0*SR/L))); s=np.tile(s,rep); K*=rep; L*=rep; s/=s.std(); part=1.0; ec=1.0
     if i==0 and d['r']: y=ralenti(d['r'],rpm,L)
-    else: S=[source(q,tours) for q in d['s']]; y=boucle_reelle(S,rpm,charge,tours,L,K,rng); haut=max(np.percentile(q['r'],97) for q in S); part=float(np.clip(1.0-(rpm/haut-1.25)/.75,.18,1.0))
-    y=filt(y,hp(fr(L),28,2)); y/=y.std(); g,er=env3(y); _,es=env3(s); er-=er.mean(); es-=es.mean(); vis=er*.62+es*.38
+    else: S=[source(q,tours) for q in d['s']]; y=boucle_reelle(S,rpm,charge,tours,L,K,rng); haut=max(np.percentile(q['r'],97) for q in S); ec=max(rpm/haut,1.0); part=float(np.clip(1.0-(ec-1.25)/2.2,.55,1.0)) # au-delà du régime enregistré : la matière reste vraie, le timbre vient du calcul
+    y=filt(y,hp(fr(L),28,2)); y/=y.std(); g,er=env3(y); _,es=env3(s); er-=er.mean(); es-=es.mean(); gr=d.get('gr',.62)*(1.0 if i==0 and d['r'] else float(np.clip(1.5-.5*ec,.35,1.0))); vis=er*gr+es*(1-gr)
     y=teinte(y,g,vis-er); s=teinte(s,g,(vis-es)*.8); y/=y.std(); s/=s.std(); z=y*np.sqrt(part)+s*np.sqrt(1-part)*.9+s*.16
     ecrire(f'mot_{k}_{"c" if charge else "l"}{i}',niveau(z,.17 if charge else .13),True); return f'{k} {"c" if charge else "l"}{i} {rpm} tr/min : {part*100:.0f} % enregistré, joint {abs(z[0]-z[-1])/z.std():.2f}'
 if __name__=='__main__':

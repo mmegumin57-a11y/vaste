@@ -2,8 +2,8 @@ class_name Services extends Jeux
 ## Ce que l'on fait dans les magasins : se changer devant le miroir, manger, acheter un souvenir, écouter un disque, poser pour une photo, jouer à la borne d'arcade, remettre son véhicule à neuf.
 const PLATS := {"cafe": [["Café crème", "Café des Cimes", "Cappuccino du Port", "Chocolat viennois"], 15], "pain": [["Croissant au beurre", "Pain au chocolat", "Brioche dorée", "Chausson aux pommes"], 12], "glace": [["Glace à la mangue", "Sorbet framboise", "Glace à la pistache", "Vanille des îles"], 15], "burger": [["Burger de la Route", "Frites et sauce fumée", "Milk-shake à la fraise"], 30], "chocolat": [["Chocolat chaud des Cimes", "Tarte aux myrtilles", "Soupe du berger"], 20], "sandwich": [["Sandwich du Port", "Wrap aux légumes", "Beignets de courgette"], 20], "boisson": [["Limonade des Dunes", "Eau pétillante du Val", "Jus de mangue de la Sylve"], 10]}
 const RAYONS := {"livres": [["Atlas de Vaste", 250], ["Contes du Val", 180], ["Histoire de la Couronne", 220], ["Maquette du léviathan", 900], ["Carte ancienne", 600]]} # boutique du musée
-const HABITS := [["Tête", "tete", [["Rien", ""], ["Casquette", "casquette"], ["Bonnet", "bonnet"], ["Casque", "casque"], ["Audio", "audio"]]], ["Yeux", "yeux", [["Rien", ""], ["Lunettes", "lunettes"]]], ["Haut", "1", []], ["Bas", "2", []], ["Pieds", "3", []], ["Pelage", "7", []]]
-const TISSUS := ["2c3036", "101114", "e8e6de", "7a1a1c", "b06a18", "1c4a2c", "18466e", "3a2a6a", "6a4a30", "8a8e94", "c8a878", "c03a6a"]
+const HABITS := [["Tête", "tete", [["Rien", ""], ["Casquette", "casquette"], ["Bonnet", "bonnet"], ["Casque", "casque"], ["Audio", "audio"]]], ["Yeux", "yeux", [["Rien", ""], ["Lunettes", "lunettes"]]], ["Hauts", "haut", []], ["Bas", "bas", []], ["Pieds", "pieds", []], ["Gants", "gants", []], ["Pelage", "7", []]]
+var essai := "" # vêtement essayé, pas encore à lui
 const POILS := ["6a5a4e", "2a2622", "a08a74", "c8bca8", "4a4a50", "8a5a34"]
 var rang: HFlowContainer; var cat := 0; var tirage: TextureRect
 var ob: Array = []; var voie := 1; var px := 1.0; var pts := 0.0; var vit := 5.0; var tc := 0.0; var der := -1 # borne d'arcade
@@ -60,7 +60,7 @@ func _etiquette() -> void:
 # ---------- cabine d'essayage
 func _habits() -> void:
 	var R := UI.plein(Control.new()); R.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(R); bas = UI.verre(28, 22, 16); var L := UI.colonne(12); var N: Array = []; for q: Array in HABITS: N.append(q[0])
-	L.add_child(UI.segments(N, 0, func(i: int) -> void: cat = i; _choix(), 48.0)); rang = HFlowContainer.new(); rang.add_theme_constant_override("h_separation", 8); rang.add_theme_constant_override("v_separation", 8); rang.alignment = FlowContainer.ALIGNMENT_CENTER; rang.custom_minimum_size = Vector2(600, 56); L.add_child(rang); var B := UI.ligne(12); B.alignment = BoxContainer.ALIGNMENT_CENTER; B.add_child(UI.bouton("C'est bon", "", finir, "plein", 54.0)); L.add_child(B)
+	L.add_child(UI.segments(N, 0, func(i: int) -> void: cat = i; _reposer(); _choix(), 48.0)); rang = HFlowContainer.new(); rang.add_theme_constant_override("h_separation", 8); rang.add_theme_constant_override("v_separation", 8); rang.alignment = FlowContainer.ALIGNMENT_CENTER; rang.custom_minimum_size = Vector2(760, 56); L.add_child(rang); var B := UI.ligne(12); B.alignment = BoxContainer.ALIGNMENT_CENTER; B.add_child(UI.bouton("C'est bon", "", func() -> void: _reposer(); finir(), "plein", 54.0)); L.add_child(B)
 	bas.add_child(L); bas.set_anchors_preset(Control.PRESET_CENTER_BOTTOM); bas.grow_horizontal = Control.GROW_DIRECTION_BOTH; bas.grow_vertical = Control.GROW_DIRECTION_BEGIN; bas.offset_bottom = -26.0; bas.offset_top = -26.0; R.add_child(bas); cat = 0; _choix()
 func _choix() -> void:
 	for n in rang.get_children(): n.queue_free()
@@ -68,10 +68,25 @@ func _choix() -> void:
 	if not (q[2] as Array).is_empty():
 		for o: Array in q[2]: rang.add_child(UI.bouton(o[0], "", func() -> void: r[q[1]] = o[1]; _porter(), "plein" if r.get(q[1], "") == o[1] else "verre", 48))
 		return
-	for k: String in (POILS if q[1] == "7" else TISSUS):
+	if q[1] != "7": # vêtements : porter, essayer ou acheter
+		var L := Garderobe.rayon(q[1]); if q[1] == "gants": L.push_front("")
+		for id: String in L:
+			var a_ := Garderobe.a_moi(id); var f: Dictionary = Garderobe.A.get(id, {}); var tx := "Rien" if id == "" else String(f.nom); if not a_: tx += "  ·  " + ("à gagner" if f.has("gain") else UI.nombre(f.prix))
+			rang.add_child(UI.bouton(tx, "", func() -> void:
+				if a_: essai = ""; Garderobe.mettre(r, id, q[1]); _porter(); return
+				essai = id; var e: Dictionary = r.duplicate(true); Garderobe.mettre(e, id); Garderobe.habiller(jeu.joueur.p, e); _choix(), "plein" if (essai == id if essai != "" else Garderobe.porte(r, q[1]) == id) else "verre", 44))
+		if essai != "":
+			var f: Dictionary = Garderobe.A[essai]; var id := essai
+			if f.has("gain"): rang.add_child(UI.texte("Se gagne : " + Garderobe.condition(id), 18, 600, UI.OR))
+			else: rang.add_child(UI.bouton("Acheter  ·  %s" % UI.nombre(f.prix), "credit", func() -> void:
+				if not Sauve.payer(f.prix): _dire("Pas assez de crédits", "Il manque %s" % UI.nombre(int(f.prix) - int(Sauve.d.credits)), UI.ORANGE); return
+				Sons.son("credit", 0.6); Garderobe.prendre(id); Garderobe.mettre(r, id); essai = ""; _porter(); Sauve.ecrire(), "or", 48))
+		return
+	for k: String in POILS:
 		var b := Button.new(); b.custom_minimum_size = Vector2(46, 46); var on: bool = r.c.get(q[1], "") == k
 		for e: String in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(e, UI.boite(Color(k), 23.0, 4.0 if on else 1.0, UI.BLANC if on else Color(1, 1, 1, 0.25)))
 		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new()); b.pressed.connect(func() -> void: Sons.clic(); r.c[q[1]] = k; _porter()); rang.add_child(b)
+func _reposer() -> void: if essai != "": essai = ""; jeu.habiller_rato(jeu.joueur.p)
 func _porter() -> void:
 	Sauve.note(); jeu.habiller_rato(jeu.joueur.p); if jeu.cond: jeu.habiller_rato(jeu.cond)
 	_choix()

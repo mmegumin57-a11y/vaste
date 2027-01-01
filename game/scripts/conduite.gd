@@ -9,7 +9,7 @@ const CAM_TREMBLE := 0.018 # tremblement à grande vitesse
 const CAM_SOL := 0.010 # tremblement sur terre, sable et neige
 const CAM_COUP := 11.0 # coup de champ quand le turbo part : la vue s'ouvre d'un coup, puis revient
 const CAM_ECHAPPE := 1.5 # mètres que la voiture prend sur la caméra au même instant
-const CAM_PENCHE := 0.0042 # horizon qui penche en virage, par m/s² (motos : le double)
+const CAM_PENCHE := 0.0016 # horizon qui penche en virage, par m/s² (motos : le double)
 const CAM_BASSE := 0.095 # la caméra descend vers la route avec la vitesse (radians)
 # pannes : dégâts à partir desquels...
 const TOUSSE := 0.40 # le moteur d'un avion ou d'un hélicoptère se coupe par moments
@@ -40,8 +40,10 @@ const CHOC_DEGATS := 0.017 # dégâts par unité de force (1 = épave)
 const CHOC_TOLE := 0.024 # enfoncement de la tôle, en mètres par unité de force
 const CHOC_TOLE_MAX := 0.44
 const CHOC_CAPOT := 11.0 # force reçue qui fait sauter le capot ; il s'arrache vers le double
-const CHOC_ROUE := 6.0 # force reçue près d'une roue qui commence à la tordre
-const CHOC_ROUE_PART := 22.0 # force totale qui l'arrache
+const CREVE := 16.0 # force d'un seul coup près d'une roue qui crève le pneu
+const CHOC_ROUE := 9.0 # force reçue près d'une roue qui commence à la tordre
+const CHOC_ROUE_PART := 40.0 # force totale qui l'arrache
+const CHOC_ROUE_COUP := 24.0 # et il faut un seul coup au moins aussi fort : des petits chocs répétés tordent la roue, sans jamais l'arracher
 const FUITE := 13.0 # force reçue du côté du moteur qui perce le carter
 const FEU_DEGATS := 0.72 # dégâts à partir desquels le moteur chauffe jusqu'à prendre feu
 const HUILE := 0.58 # adhérence perdue sur une flaque d'huile
@@ -96,7 +98,7 @@ const ROUTE := { #      souple penche vif glisse
 # Bateaux et engins volants : agilité (1 = comme avant), inclinaison en virage, inertie (plus haut = plus lourd à lancer et à arrêter)
 const AUTRES := {
 	"lame": [0.72, 0.6, 1.25], "nautile": [0.9, 1.0, 1.0], "riviera": [0.82, 1.25, 1.2], "aero": [0.9, 1.0, 1.0], "ecume": [1.12, 1.0, 0.9], "raie": [1.25, 1.35, 0.8],
-	"echassier": [1.0, 1.0, 1.0], "reacteur": [1.0, 1.0, 1.0], "blizzard": [1.0, 1.0, 1.0], "quadrige": [1.0, 1.0, 1.0], "orbe": [1.0, 1.0, 1.0],
+	"echassier": [1.0, 1.0, 1.0], "reacteur": [1.0, 1.0, 1.0], "blizzard": [1.0, 1.0, 1.0], "salamandre": [1.0, 1.0, 1.0], "quadrige": [1.0, 1.0, 1.0], "orbe": [1.0, 1.0, 1.0],
 	"condor": [0.75, 0.85, 1.35], "colibri": [1.12, 1.15, 0.85], "zephyr": [1.12, 1.1, 0.9], "foudre": [1.0, 1.0, 1.0], "martinet": [1.12, 1.0, 1.0], "alize": [0.92, 1.0, 1.0], "cormoran": [0.8, 1.0, 1.0],
 }
 
@@ -107,10 +109,11 @@ static var pilotage := 1 # réglage du joueur : 0 simple, 1 normale, 2 réaliste
 static var NEUTRE := Conduite.new()
 static var _n := {}
 static func pour(v: Vehicule) -> Conduite:
-	if _n.has(v.id): return _n[v.id]
-	var r := Conduite.new(); r.joueur = true; _n[v.id] = r
+	if v.fin.is_empty() and _n.has(v.id): return _n[v.id]
+	var r := Conduite.new(); r.joueur = true; if v.fin.is_empty(): _n[v.id] = r
 	if AUTRES.has(v.id): var a: Array = AUTRES[v.id]; r.agile = a[0]; r.gite = a[1]; r.inertie = a[2]
 	var n: Array = ROUTE.get(v.id, [5.0, 5.0, 5.0, 4.0] if v.genre in ["voiture", "quad", "moto"] else []); if n.is_empty(): return r
+	if not v.fin.is_empty(): n = Reglages.notes(n, v.fin)
 	var s: float = n[0] * 0.1; var p: float = n[1] * 0.1; var f: float = n[2] * 0.1; var g: float = n[3] * 0.1; var off: float = v.c.off
 	r.det = lerpf(0.85, lerpf(2.1, 1.25, off), s); r.amorti = lerpf(0.60, 0.27, s); r.barre = lerpf(0.80, 0.14, p); r.bras_r = lerpf(0.52, -0.12, p); r.bras_t = lerpf(0.36, -0.36, p); r.detente = lerpf(1.35, 0.95, s)
 	r.volant = 2.2 + 14.8 * f * f; r.lacet = lerpf(2.6, 9.0, f); r.arriere = lerpf(1.09, 0.99, g); r.motrice = lerpf(1.05, 0.80, g) if v.genre != "moto" else 1.0; r.tenue = smoothstep(0.0, 0.75, g); r.angle = lerpf(0.26, 0.74, g)

@@ -1,0 +1,227 @@
+[
+{
+"tod": 14.0
+},
+{
+"tp": [
+1884.85,
+2279.78
+]
+},
+{
+"w": 0.6
+},
+{
+"code": "main.sol.force(Vector3(1884.85,7.1,2279.78))\njeu.mettre_au_volant('mistral', Vector3(1884.85,7.5,2279.78), -1.662904438906404)"
+},
+{
+"w": 1.0
+},
+{
+"code": "jeu.veh.ess = 0.20\njeu.veh.sale = 0.9\njeu.veh.sale_c = Vector3(.11,.07,.04)"
+},
+{
+"w": 0.5
+},
+{
+"code": "print('pompe ess ', snappedf(jeu.veh.ess,.01), ' sale ', snappedf(jeu.veh.sale,.01), ' creve ', jeu.veh.creve, ' secours ', jeu.veh.secours, ' tache ', jeu.ent.tache, ' invite ', jeu.hud.aide_t.text if jeu.hud.aide.visible else '-', ' credits ', Sauve.d.credits, ' v ', snappedf(jeu.veh.vit*3.6,.1), ' moteur ', jeu.veh.moteur_on)"
+},
+{
+"tap": "service"
+},
+{
+"w": 1.6
+},
+{
+"shot": "plein"
+},
+{
+"w": 0.25
+},
+{
+"code": "print('pendant ess ', snappedf(jeu.veh.ess,.01), ' sale ', snappedf(jeu.veh.sale,.01), ' creve ', jeu.veh.creve, ' secours ', jeu.veh.secours, ' tache ', jeu.ent.tache, ' invite ', jeu.hud.aide_t.text if jeu.hud.aide.visible else '-', ' credits ', Sauve.d.credits, ' v ', snappedf(jeu.veh.vit*3.6,.1), ' moteur ', jeu.veh.moteur_on)"
+},
+{
+"w": 3.6
+},
+{
+"code": "print('apres ess ', snappedf(jeu.veh.ess,.01), ' sale ', snappedf(jeu.veh.sale,.01), ' creve ', jeu.veh.creve, ' secours ', jeu.veh.secours, ' tache ', jeu.ent.tache, ' invite ', jeu.hud.aide_t.text if jeu.hud.aide.visible else '-', ' credits ', Sauve.d.credits, ' v ', snappedf(jeu.veh.vit*3.6,.1), ' moteur ', jeu.veh.moteur_on)"
+},
+{
+"shot": "apres"
+},
+{
+"w": 0.25
+},
+{
+"code": "jeu.veh.poser(Vector3(1866.9219999999998,7.5,2278.1240000000003), jeu.cap())\njeu.cam.coupe = true"
+},
+{
+"w": 1.0
+},
+{
+"code": "print('portique ess ', snappedf(jeu.veh.ess,.01), ' sale ', snappedf(jeu.veh.sale,.01), ' creve ', jeu.veh.creve, ' secours ', jeu.veh.secours, ' tache ', jeu.ent.tache, ' invite ', jeu.hud.aide_t.text if jeu.hud.aide.visible else '-', ' credits ', Sauve.d.credits, ' v ', snappedf(jeu.veh.vit*3.6,.1), ' moteur ', jeu.veh.moteur_on)"
+},
+{
+"shot": "sale"
+},
+{
+"w": 0.25
+},
+{
+"tap": "service"
+},
+{
+"w": 1.5
+},
+{
+"code": "jeu.cam.yaw = 0.9"
+},
+{
+"shot": "lav1"
+},
+{
+"w": 1.2
+},
+{
+"shot": "lav2"
+},
+{
+"w": 1.2
+},
+{
+"shot": "lav3"
+},
+{
+"w": 1.0
+},
+{
+"code": "print('lavage ess ', snappedf(jeu.veh.ess,.01), ' sale ', snappedf(jeu.veh.sale,.01), ' creve ', jeu.veh.creve, ' secours ', jeu.veh.secours, ' tache ', jeu.ent.tache, ' invite ', jeu.hud.aide_t.text if jeu.hud.aide.visible else '-', ' credits ', Sauve.d.credits, ' v ', snappedf(jeu.veh.vit*3.6,.1), ' moteur ', jeu.veh.moteur_on)"
+},
+{
+"w": 5.0
+},
+{
+"shot": "propre"
+},
+{
+"w": 0.25
+},
+{
+"code": "print('propre ess ', snappedf(jeu.veh.ess,.01), ' sale ', snappedf(jeu.veh.sale,.01), ' creve ', jeu.veh.creve, ' secours ', jeu.veh.secours, ' tache ', jeu.ent.tache, ' invite ', jeu.hud.aide_t.text if jeu.hud.aide.visible else '-', ' credits ', Sauve.d.credits, ' v ', snappedf(jeu.veh.vit*3.6,.1), ' moteur ', jeu.veh.moteur_on)"
+},
+{
+"tp": [
+0,
+500
+]
+},
+{
+"w": 0.6
+},
+{
+"code": "jeu.replacer()"
+},
+{
+"w": 1.5
+},
+{
+"code": "jeu.veh.ess = 0.151"
+},
+{
+"k": "avancer",
+"v": 1
+},
+{
+"w": 4
+},
+{
+"code": "jeu.veh.crever(1)"
+},
+{
+"w": 1.0
+},
+{
+"shot": "creve"
+},
+{
+"code": "print('creve roule ess ', snappedf(jeu.veh.ess,.01), ' sale ', snappedf(jeu.veh.sale,.01), ' creve ', jeu.veh.creve, ' secours ', jeu.veh.secours, ' tache ', jeu.ent.tache, ' invite ', jeu.hud.aide_t.text if jeu.hud.aide.visible else '-', ' credits ', Sauve.d.credits, ' v ', snappedf(jeu.veh.vit*3.6,.1), ' moteur ', jeu.veh.moteur_on)"
+},
+{
+"k": "avancer",
+"v": 0
+},
+{
+"k": "reculer",
+"v": 1
+},
+{
+"w": 2.2
+},
+{
+"k": "reculer",
+"v": 0
+},
+{
+"w": 1.0
+},
+{
+"code": "print('creve arret ess ', snappedf(jeu.veh.ess,.01), ' sale ', snappedf(jeu.veh.sale,.01), ' creve ', jeu.veh.creve, ' secours ', jeu.veh.secours, ' tache ', jeu.ent.tache, ' invite ', jeu.hud.aide_t.text if jeu.hud.aide.visible else '-', ' credits ', Sauve.d.credits, ' v ', snappedf(jeu.veh.vit*3.6,.1), ' moteur ', jeu.veh.moteur_on)"
+},
+{
+"shot": "creve2"
+},
+{
+"w": 0.25
+},
+{
+"tap": "service"
+},
+{
+"w": 2.5
+},
+{
+"code": "print('roue changee ess ', snappedf(jeu.veh.ess,.01), ' sale ', snappedf(jeu.veh.sale,.01), ' creve ', jeu.veh.creve, ' secours ', jeu.veh.secours, ' tache ', jeu.ent.tache, ' invite ', jeu.hud.aide_t.text if jeu.hud.aide.visible else '-', ' credits ', Sauve.d.credits, ' v ', snappedf(jeu.veh.vit*3.6,.1), ' moteur ', jeu.veh.moteur_on)"
+},
+{
+"code": "jeu.veh.ess = 0.0005"
+},
+{
+"k": "avancer",
+"v": 1
+},
+{
+"w": 4
+},
+{
+"code": "print('panne ess ', snappedf(jeu.veh.ess,.01), ' sale ', snappedf(jeu.veh.sale,.01), ' creve ', jeu.veh.creve, ' secours ', jeu.veh.secours, ' tache ', jeu.ent.tache, ' invite ', jeu.hud.aide_t.text if jeu.hud.aide.visible else '-', ' credits ', Sauve.d.credits, ' v ', snappedf(jeu.veh.vit*3.6,.1), ' moteur ', jeu.veh.moteur_on)"
+},
+{
+"shot": "panne"
+},
+{
+"k": "avancer",
+"v": 0
+},
+{
+"w": 0.25
+},
+{
+"code": "jeu.veh.linear_velocity = Vector3.ZERO"
+},
+{
+"w": 1.2
+},
+{
+"code": "print('panne arret ess ', snappedf(jeu.veh.ess,.01), ' sale ', snappedf(jeu.veh.sale,.01), ' creve ', jeu.veh.creve, ' secours ', jeu.veh.secours, ' tache ', jeu.ent.tache, ' invite ', jeu.hud.aide_t.text if jeu.hud.aide.visible else '-', ' credits ', Sauve.d.credits, ' v ', snappedf(jeu.veh.vit*3.6,.1), ' moteur ', jeu.veh.moteur_on)"
+},
+{
+"tap": "service"
+},
+{
+"w": 2.5
+},
+{
+"code": "print('depanne ess ', snappedf(jeu.veh.ess,.01), ' sale ', snappedf(jeu.veh.sale,.01), ' creve ', jeu.veh.creve, ' secours ', jeu.veh.secours, ' tache ', jeu.ent.tache, ' invite ', jeu.hud.aide_t.text if jeu.hud.aide.visible else '-', ' credits ', Sauve.d.credits, ' v ', snappedf(jeu.veh.vit*3.6,.1), ' moteur ', jeu.veh.moteur_on)"
+}
+]

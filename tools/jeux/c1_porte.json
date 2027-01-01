@@ -1,0 +1,131 @@
+[
+{
+"tod": 15.5
+},
+{
+"meteo": "clair"
+},
+{
+"code": "Sauve.d.poss['mistral']={'siege':1,'volant':2,'cpt':1,'arceau':2}\nSauve.d.poss['vesta']={'siege':3,'volant':3,'cpt':2,'arceau':3}"
+},
+{
+"e": "jeu.mettre_au_volant('mistral', Vector3(100,113.0,430), PI)"
+},
+{
+"w": 2.0
+},
+{
+"code": "jeu.main.cam.fixe = true\nvar v = jeu.veh; var S = v.d.siege; jeu.main.cam.fov = 38.0; jeu.main.cam.look_at_from_position(v.global_transform * Vector3(-3.6, S[1] + 1.25, S[2] - 2.0), v.global_transform * Vector3(-0.4, S[1] + 0.3, S[2]))"
+},
+{
+"e": "jeu.emb.descendre()"
+},
+{
+"w": 0.45
+},
+{
+"shot": "mistral_0"
+},
+{
+"w": 0.45
+},
+{
+"shot": "mistral_1"
+},
+{
+"w": 0.45
+},
+{
+"shot": "mistral_2"
+},
+{
+"w": 0.45
+},
+{
+"shot": "mistral_3"
+},
+{
+"w": 0.45
+},
+{
+"shot": "mistral_4"
+},
+{
+"w": 0.45
+},
+{
+"shot": "mistral_5"
+},
+{
+"w": 0.45
+},
+{
+"shot": "mistral_6"
+},
+{
+"w": 1.5
+},
+{
+"code": "jeu.main.cam.fixe = false"
+},
+{
+"e": "jeu.mettre_au_volant('vesta', Vector3(100,113.0,430), PI)"
+},
+{
+"w": 2.0
+},
+{
+"code": "jeu.main.cam.fixe = true\nvar v = jeu.veh; var S = v.d.siege; jeu.main.cam.fov = 38.0; jeu.main.cam.look_at_from_position(v.global_transform * Vector3(-3.6, S[1] + 1.25, S[2] - 2.0), v.global_transform * Vector3(-0.4, S[1] + 0.3, S[2]))"
+},
+{
+"e": "jeu.emb.descendre()"
+},
+{
+"w": 0.45
+},
+{
+"shot": "vesta_0"
+},
+{
+"w": 0.45
+},
+{
+"shot": "vesta_1"
+},
+{
+"w": 0.45
+},
+{
+"shot": "vesta_2"
+},
+{
+"w": 0.45
+},
+{
+"shot": "vesta_3"
+},
+{
+"w": 0.45
+},
+{
+"shot": "vesta_4"
+},
+{
+"w": 0.45
+},
+{
+"shot": "vesta_5"
+},
+{
+"w": 0.45
+},
+{
+"shot": "vesta_6"
+},
+{
+"w": 1.5
+},
+{
+"code": "jeu.main.cam.fixe = false"
+}
+]

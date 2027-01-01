@@ -1,0 +1,62 @@
+[
+{
+"w": 2
+},
+{
+"code": "Sauve.d.credits=30000\njeu.inter.porte = [100.0, 112.1, 420.0, 3.14, 'm_mode', '']; jeu.inter.ouvrir('m_mode'); jeu.joueur.placer(Interieur.O + Vector3(0, 0.05, -1.5), 0.0); jeu.cam.coupe = true"
+},
+{
+"w": 0.8
+},
+{
+"code": "for q in jeu.inter.J.actes:\n\tif q.genre == 'tenue': jeu.joueur.placer(Interieur.O + Vector3(q.p[0], 0.05, q.p[2]), 0.0); jeu.inter.jeux.commencer(q); break"
+},
+{
+"w": 1.5
+},
+{
+"code": "for b in jeu.inter.jeux.find_children('*','Button',true,false): if b.text.begins_with('Hauts') or b.find_children('*','Label',true,false).any(func(l): return l.text.begins_with('Hauts')): b.pressed.emit(); break"
+},
+{
+"w": 0.8
+},
+{
+"code": "for b in jeu.inter.jeux.find_children('*','Button',true,false): if b.text.begins_with('Teddy') or b.find_children('*','Label',true,false).any(func(l): return l.text.begins_with('Teddy')): b.pressed.emit(); break"
+},
+{
+"w": 0.8
+},
+{
+"shot": "essai"
+},
+{
+"code": "for b in jeu.inter.jeux.find_children('*','Button',true,false): if b.text.begins_with('Acheter') or b.find_children('*','Label',true,false).any(func(l): return l.text.begins_with('Acheter')): b.pressed.emit(); break"
+},
+{
+"w": 0.8
+},
+{
+"code": "print('APRES ', Sauve.d.credits, ' ', Sauve.d.rato)"
+},
+{
+"shot": "achete"
+},
+{
+"code": "for b in jeu.inter.jeux.find_children('*','Button',true,false): if b.text.begins_with('Doudoune') or b.find_children('*','Label',true,false).any(func(l): return l.text.begins_with('Doudoune')): b.pressed.emit(); break"
+},
+{
+"w": 0.8
+},
+{
+"code": "for b in jeu.inter.jeux.find_children('*','Button',true,false): if b.text.begins_with('C’est bon'.replace('’', char(39))) or b.find_children('*','Label',true,false).any(func(l): return l.text.begins_with('C’est bon'.replace('’', char(39)))): b.pressed.emit(); break"
+},
+{
+"w": 0.8
+},
+{
+"w": 0.5
+},
+{
+"code": "print('PORTE ', jeu.joueur.p.mis.haut)"
+}
+]

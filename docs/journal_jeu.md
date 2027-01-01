@@ -2,6 +2,191 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 31/12/2026 : garde-robe de Rato (Livio, D6 première partie)
+
+- **Pour le joueur** : 29 nouveaux vêtements, dans quatre styles (pilote, rue, froid, motard et mécano). Hauts, bas, chaussures et gants se choisissent à l'armoire du garage ou dans la boutique « Vêtements » en ville : on essaie, on achète avec les crédits du jeu, on change les couleurs. Sept looks complets. La combinaison, les bottines et les gants de pilote se gagnent sur les podiums, la combinaison de champion avec 10 victoires.
+- **Ajouter un vêtement** : une ligne dans `garderobe.gd` suffit pour une nouvelle matière, couleur ou bande. Une nouvelle forme demande un patron dans `tools/persos/robe.py`, puis `bash tools/persos/robe.sh` et `python tools/alleger.py geo`.
+- **Technique** : matières 16 à 31 dans `perso.gdshaderinc` (couleur et tissu envoyés par `Garderobe.habiller`). Sous un pantalon long, le haut des chaussures n'est pas dessiné ; dans les bottes de neige, c'est le bas du pantalon qui ne l'est pas : rien ne se traverse.
+- **Vérifié** : debout, course, assis, moto, voiture, vue conducteur, sur PC et en rendu téléphone (six à sept tenues, pas les cent au hasard demandées par la fiche). Achat et essai par de vrais appuis (`tenues.json`, `tenues_boutique.json`, `tenues_ville.json`). Coût de la tenue la plus lourde (bras et jambes nus) : 0,9 ms sur 18,7 ms sur PC, rien de mesurable en rendu téléphone. Les couches de poil ont ensuite été réduites de 9 à 6.
+- **Couleurs** : les couleurs choisies correspondent maintenant aux pastilles ; avant, le sweat et le pelage sortaient plus clairs.
+- **Reste pour D6** : motifs de pelage, coiffures, cicatrices, démarches et gestes, plus de casques et de lunettes, tenues par région et par métier, essai de cent tenues au hasard.
+
+## 31/12/2026 : adversaires qui freinent à temps, trois gestes contrôlés
+
+- **Pour le joueur** : les adversaires freinent avant le virage au lieu d'arriver trop vite, les gros 4×4 zigzaguent moins, et celui de derrière lève le pied quand deux voitures vont se croiser. Ils sont plus propres, pas plus faibles.
+- **Légende, 21 courses, moyenne de deux lots avant et deux lots après** : contacts 53 → 26, murs 41 → 27. Temps des adversaires : 0,8 % plus rapides (un lot, PC sur secteur).
+- **Normal, 21 courses, deux lots avant et un après** : contacts 54 → 25, temps +0,2 %. Les murs ne s'améliorent pas (19 → 22) et le hors-piste non plus (268 → 313 s).
+- **Séries en Légende** : Nacre (jour et nuit, 10 courses de chaque côté, effet du dernier réglage seul), contacts 7,2 → 4,4 par course ; Couronne (5 de chaque côté), murs 9,0 → 1,8, contacts 4,0 → 2,4.
+- **Fait** : `pilote.gd` (`retard` et `soin` pour les lourds, freinage anticipé, croisement de deux routes dans `_voie`, `vif` : en dessous de Légende, un peu plus d'allure en virage compense le freinage anticipé).
+- **Mains au volant** : après un virage à fond, elles reviennent au centre en 0,8 s, des deux côtés (Mistral). L'ancien code ne les ramenait jamais.
+- **Accroche en plein saut** : Rato attrape un rebord à 3 m et à 3,20 m et se hisse dessus ; à 3,40 m, c'est trop haut. L'ancien code n'accrochait jamais.
+- **Témoins d'un accident** : sur 19 témoins de deux vrais chocs en ville, 13 s'approchent et 17 regardent plus de 3 s (avant : 2 et 13). Troisième lieu : 4 sur 7 et 6 sur 7.
+- **Vérifié** : ces trois gestes en photo sur PC et en rendu téléphone ; `route`, `air`, `eau`, `bosse`, `chocs`.
+- **Reste** : à Nacre, encore 4 à 6 contacts par course, au premier gros freinage et dans l'épingle (points 620 à 640) ; en Normal, les murs. Un témoin sur 19 marchait encore au bout de 23 s sans arriver.
+- **À savoir** : le nombre de contacts varie du simple au triple d'un essai à l'autre ; comparer des séries, jamais deux courses. Sur batterie, les temps de course s'allongent (jusqu'à 13 % à `canyon`), même sans changer le jeu. Avec 5 courses à la fois et le logiciel GiMATE ouvert, la mémoire de ce PC sature : 3 ou 4 à la fois (`J=3`).
+- **Nouveaux essais** : `tools/jeux/mains_volant.json`, `accroche_saut.json`, `accroche_saut_vue.json`, `temoins1.json` à `temoins3.json`, `temoins_vue.json`.
+
+## 30/12/2026 : adversaires plus propres, chacun son caractère (E7)
+
+- **Pour le joueur** : à deux de front, un adversaire garde sa file et laisse la place d'une voiture, au joueur aussi. Il freine à temps derrière quelqu'un, n'insiste pas s'il n'a que le nez à côté, lève le pied quand il part trop large, et devient plus prudent après une sortie.
+- **Cinq caractères** : Régulier, Fonceur, Prudent, Malin, Coriace. Ils changent le freinage, la distance, l'envie de doubler, l'aspiration, la défense, la pluie et les petites fautes sous pression. Chaque pilote garde le sien (`QUI` dans `pilote.gd`). On les lit sur la grille de départ et dans les résultats.
+- **Mesuré sur les 21 courses, un tour, niveau Normal** : touchettes entre voitures 126 → 48, fortes 48 → 23, murs 34 → 19, hors piste 274 → 253 s. Adversaires 1,3 % plus lents en moyenne. Ces nombres bougent d'un essai à l'autre (48 à 57 touchettes sur les quatre dernières versions).
+- **Vérifié** : 21 courses finies, six aussi en Détente et en Légende ; `route`, `air`, `eau`, `bosse`, `chocs` ; grille en photo sur PC et en rendu téléphone, résultats sur PC.
+- **Fluidité en course (Nacre, 8 voitures)** : 80 images/s sur PC, 91 en rendu téléphone sur ce PC.
+- **Reste** : la Couronne (neige, gros 4×4) et Nacre gardent le plus de contacts ; en Légende, encore 9 murs au karting et 9 à la Couronne. Le Malin et le Fonceur finissent plus souvent devant.
+- **Outils** : `courses_essai.sh` écrit une ligne `MESURE` par course ; `tools/jeux/course_grille.json`. Virages traîtres : `PIEGES` dans `courses.gd`, à revoir si le tracé change (zone Monde).
+
+## 30/12/2026 : sons, compte-tours, image (demande de Livio)
+
+- **Moteurs** : V6, monoplace, moto, turbo, jet-ski, kart et bateaux reprennent la matière de vrais enregistrements. Ralenti qui respire, sifflement du turbo, boîte de vitesses, suspension, gravillons, freins, écho entre les immeubles.
+- **Autres sons** : portière, foule, bruits de menus. Jamais deux fois la même prise de suite. Trois curseurs en plus dans les réglages : Moteurs, Monde, Menus.
+- **Défauts réparés** : le klaxon ordinaire était muet ; Rato ne s'accrochait pas à un rebord en plein saut ; ses mains ne revenaient pas au centre du volant ; des animaux apparaissaient dans les maisons ; les témoins d'un accident ne s'approchaient pas. Cause commune : un `else` accroché au mauvais `if`.
+- **Interface** : compte-tours à crans, rouge avant de changer de rapport, et rapport sur plaque ; petits textes plus grands et plus clairs ; nom du lieu décollé du titre dans la page Courses du téléphone ; par la porte du garage, on voit la baie de Port-Solane.
+- **Qualité automatique (PC)** : elle ne remontait jamais, car elle comptait l'attente de l'écran comme du travail. Elle remonte maintenant jusqu'à Beauté s'il y a de la marge.
+- **Vérifié** : 21 courses finies ; `route`, `air`, `eau`, `bosse`, `chocs`, chutes de Rato ; menus et compteur en photo sur PC et en rendu téléphone.
+- **Fluidité en ville** : 97 images/s sur PC en Équilibre, 71 en Beauté, 141 en rendu téléphone sur ce PC.
+- **Pas vérifié** : les sons sont jugés par la mesure (niveau, saturation, spectre), pas à l'oreille. L'accroche en plein saut, les mains au volant et les animaux n'ont pas eu d'essai à eux ; l'approche des témoins n'est pas nette sur les images.
+- **À savoir** : `foule.gd` change d'une ligne, sans changer le comportement.
+- **Refaire** : ligne « Sons » de `CLAUDE.md` ; vues du garage : `tools/shots/pan3.json`.
+
+## 30/12/2026 : rue vivante, hitbox, ombres, style « Grand prix » (demande de Livio)
+
+- **Passants** : ils contournent murs, meubles et gens au lieu de marcher droit dessus. Ils s'assoient sur les bancs (1 375 repérés), regardent les vitrines, s'adossent pour téléphoner, se saluent et discutent, se prennent en photo, font un jogging. Un jongleur fait son numéro sur certaines places, avec un public ; des passants s'arrêtent pour regarder.
+- **Hitbox** : bancs, tables, poteaux, jardinières… sont solides (115 000 boîtes). La coque des voitures suit le capot, le toit et le coffre. À pied, Rato ne traverse plus les gens : ils se retournent et s'effacent.
+- **Ombres** : les passants ont une ombre sur téléphone, et au loin sur PC.
+- **Interface** : style « Grand prix » partout, écran de chargement animé, écran-titre où la voiture roule. Plus aucune musique ni radio.
+- **Fait** : `rue.gd`, `chargement.gd`, `ombre_gens.gdshader`, `foule.gd`, `humains.gd`, `sol.gd`, `vehicule.gd`, `ui.gd`, `menu.gd`, `hud.gd`, `tools/world/mobilier.py` et `bancs.py`.
+- **Mesuré** : en centre-ville, personne dans un obstacle ni à travers un mur sur 144 passants (avant, sur trois lieux : 27 et 12 sur 541). Des passants se frôlent encore de trop près : 28 sur 144, contre 169 sur 541.
+- **Vérifié** : 21 courses finies ; `route`, `air`, `eau`, `bosse`, `chocs` ; menus, course et résultats en photo sur PC et en rendu téléphone ; ombres à quatre heures du jour.
+- **Fluidité en ville** : 66 images/s sur PC, 125 en rendu téléphone sur ce PC, avec toujours des arrêts d'une demi-seconde qui viennent du PC. Les passants coûtent 1,1 ms par image au lieu de 0,9.
+- **Reste** : une falaise du domaine skiable (760, −2012) se traverse à sa base ; au loin, les voitures de circulation n'ont pas de collision ; sur téléphone, le nom du lieu touche le titre dans la page Courses.
+- **Zone Monde** : relancer `mobilier.py` après chaque nouvelle carte. `foule.gd` change aussi dans `agrandir-regions` : à réunir à la main.
+- **Nouveaux essais** : `tools/jeux/rue_{vie,banc,jongleur,murs}.json`, `course_clics.json`, `profils.json`.
+
+## 30/12/2026 : passants réalistes (demande de Livio)
+
+- **Pour le joueur** : 20 personnes différentes (10 en rendu téléphone), avec de vrais visages, cheveux et vêtements, remplacent les 5 anciennes silhouettes. On les voit sur les trottoirs, au volant et au bord des courses. Beaucoup changent de couleur de haut, pour éviter les sosies.
+- **Source** : Microsoft Rocketbox, licence MIT, rangée dans `game/assets/gens/LICENCE.txt`. Les petits logos des vêtements ont été effacés.
+- **Public des courses** : les spectateurs des premiers rangs risquaient d'être figés depuis la fusion précédente (« plus humains ») ; ils bougent. Au paddock de Cala, leurs pieds s'enfonçaient de 18 cm dans le sol ; ils sont posés dessus.
+- **Fait** : `tools/persos/gens_reels.py` (corps, dans Blender) et `gens_images.py` (images), `gens_reels.gdshaderinc`, `gens_assis.gdshader` (conducteurs), `foule.gdshader`, `gens.gdshader` (public lointain, 10 personnes), `perso.gd`, `foule.gd`, `courses.gd` (`_reposer`), `public.gd`.
+- **Refaire** : voir la ligne « Passants » de `CLAUDE.md`. Les modèles d'origine (1,25 Go) ne sont pas dans git.
+- **Vérifié** : photos sur PC et en rendu téléphone (groupe, rue, accident, conducteurs, public), 21 courses finies, `route`, `air`, `eau`, `bosse`, `chocs`, scènes `pnj_*`.
+- **Fluidité en ville** : comme avant (62 à 78 images/s sur PC, 70 et 71 avec l'ancienne version), 145 en rendu téléphone sur ce PC. Pendant ces mesures le PC se figeait une demi-seconde toutes les 1 à 2 s, même avec un projet Godot vide, donc à remesurer au calme.
+- **Zone Monde** : `foule.gd` est à Megumin et sa branche `agrandir-regions` le change aussi (`MOD`, `_cuire`) : à réunir à la main. Les anciens modèles `p_homme*` et `p_femme*` ne servent plus ici, mais restent en place tant que sa branche les utilise.
+- **Nouveaux essais** : `tools/jeux/gens_{reels,rue,public,conducteurs}.json`.
+
+## 30/12/2026 : passants et conducteurs plus humains (demande de Livio)
+
+- **Une voiture frôle le trottoir** : les gens reculent d'un pas ou s'écartent en trottinant, s'arrêtent, se retournent, râlent ou soufflent, puis repartent. Ils ne se jettent de côté que s'il est trop tard pour marcher. Avant, tout le monde sautait puis courait.
+- **Un accident** : les passants proches le suivent des yeux, s'approchent en restant sur leur trottoir, téléphonent, filment, croisent les bras, montrent du doigt. Le conducteur percuté descend, regarde les dégâts, s'explique, téléphone si le choc est fort, puis remonte et repart. Si la voiture brûle, il s'éloigne et appelle.
+- **Les voitures derrière** : elles s'arrêtent à distance, attendent 2 à 4 s, regardent en face et contournent lentement, en reculant un peu si elles sont trop près. Deux coups de klaxon au plus.
+- **Tous les jours** : des gens marchent à deux, se croisent sans se rentrer dedans, pressent le pas sous la pluie, traversent les avenues en marchant (avant : en courant), et font parfois un signe de la main à qui s'arrête devant eux. Un geste se fond dans le suivant.
+- **Fait** : `humains.gd` (nouveau : réactions et 12 gestes), crochets dans `foule.gd`, `trafic.gd` (`_contourne`, `_reste`), `foule.gdshader` (fondu entre deux gestes), `jeu.gd`.
+- **Zone Monde** : `foule.gd` et `trafic.gd` sont à Megumin, et sa branche `agrandir-regions` change aussi `foule.gd`. Il faudra réunir les deux à la main. Presque tout est dans `humains.gd` pour que ce soit court.
+- **Mesuré** (mêmes essais avant et après) : 6 rues longées à 50 km/h, 22 sauts avant, 0 ou 1 après. Derrière un accident, attente la plus longue de 30 s avant, 4 s après.
+- **Coût** : environ 0,2 ms de calcul de plus par image pour 300 passants. En ville, 73 images/s sur PC, 144 en rendu téléphone sur ce même PC.
+- **Nouveaux essais** : `tools/jeux/pnj_*.json` (`rue`, `choc1` à `choc3`, `trottoir`, `feu`, `salut`, et les vues `gestes`, `pres`, `frole`).
+- **Pas vérifié** : le ressenti en jouant, la pluie, et le contournement sur autoroute.
+- **Déjà là avant** : sur un tronçon de montagne vers (162, −2012), des voitures de circulation se superposent. Non corrigé.
+- **Routes** : la demande de Livio sur les routes reste à faire, de préférence sur la carte agrandie de Megumin.
+
+## 30/12/2026 : retours de Livio après essai
+
+- **Moteurs** : chacune des 20 voitures a le sien, du modèle d'origine au niveau 3. Caches, admission, turbos et couleurs changent d'une voiture à l'autre. Avant, 20 voitures se partageaient 6 moteurs et les trois mêmes couleurs.
+- **Pneus** : plus de bande de couleur selon le niveau. Il reste la gomme, de plus en plus lisse. Le liseré blanc d'origine de Brutus est gardé.
+- **Blizzard** (trois skis) : il glisse au lieu de s'envoler. Sur 12 trajets de 14 s dans la neige, il passe de 29 % à 4 % du temps en l'air, et de 108 à 24 m au plus haut (au bord d'une falaise).
+- **Roues** : il faut un très gros choc, sur une roue déjà abîmée, pour en arracher une. Sinon elle se tord. Aucune roue perdue sur 10 chocs avec Mistral, Nomade et Brutus ; avant, Mistral en perdait une au coin à 120 km/h et une à l'arrière à 70 km/h.
+- **Caméra** : elle penche environ 2,5 fois moins en virage, 2° au plus.
+- **Fait** : `tools/vehicles/moteurs.py` (nouveau : table `STYLE`, une ligne par voiture), `moteurs.json` (couleurs), `traineau.gd`, `conduite.gd` (`CHOC_ROUE…`, `CAM_PENCHE`), `camjeu.gd`, `vehicule.gd`.
+- **Pour changer un moteur** : sa ligne dans `STYLE`, puis `python atelier.py moteurs [voitures]` (25 s pour les 20), puis `python tools/alleger.py geo`.
+- **Nouvel essai** : `bash tools/essai.sh skis:0 skis:1 skis:2` ; `skis:0:quadrige` pour un autre engin sur la terre.
+- **Vérifié** : 80 moteurs en photo sur PC, 20 en rendu téléphone ; 21 courses finies ; `route`, `air`, `eau`, `bosse`, `chocs`. Salamandre, Quadrige, Aéro 6, Échassier et Criquet essayés sur terrain naturel : aucun ne s'envole comme le Blizzard. Quadrige se couche parfois en travers d'une pente.
+- **Pas vérifié** : le ressenti de la caméra et du Blizzard en jouant.
+- **Poids** : 20 Mo de moteurs dans le dépôt, 2,7 Mo dans le jeu livré.
+
+## 30/12/2026 : peinture et stickers libres (Livio, C4)
+
+- **Stickers** : atelier, Peinture, « Stickers ». 22 formes et du texte, sur cinq faces : gauche, droite, dessus, avant, arrière. On glisse le sticker sur la voiture, on règle taille, largeur et rotation, on choisit la couleur, on passe dessus ou dessous. 60 au plus par voiture. Gratuit, sur les 20 voitures de l'atelier.
+- **Créations** : garder jusqu'à 20 décorations, les remettre sur une autre voiture (les stickers suivent ses proportions), revenir à celle d'avant. « Copier le code » donne une ligne de texte à envoyer ; « Coller un code » pose la décoration d'un ami.
+- **Onglet Extras** (ancien Néon) : néon, couleur des phares (la route change de couleur aussi), klaxon au choix (7 sons, dont 3 nouveaux : ancien, fanfare, jouet), plaque au texte choisi, 9 signes.
+- **Finition « Usé »** : peinture ternie, petits éclats et rouille en bas de caisse.
+- **Fait** : `deco.gd` (nouveau : dessin, plaque, codes), pages `_pg_…` de `menu.gd`, `stickers()` dans `vehicule.gdshader`, vues `face0` à `face4` de `garage.gd`, `tools/son/klaxons.py`.
+- **Comment ça marche** : tous les stickers d'une voiture sont peints sur une seule image. En ajouter ne coûte donc rien de plus en roulant.
+- **Vérifié** : PC et rendu téléphone, en photo ; sauvegarde relue ; codes coupés, abîmés ou inventés, tous refusés sans bloquer le jeu ; frappe au clavier sans déclencher de raccourci ; 21 courses finies ; `route`, `air`, `eau`, `bosse`.
+- **Mesuré** (carte graphique, à l'arrêt, avec puis sans stickers) : 6,25 et 6,23 ms sur PC, 1,95 et 1,95 ms en rendu téléphone sur ce même PC.
+- **À savoir** : motos, bateaux et avions n'ont pas de stickers ; motos et quads ont les phares et le klaxon. Le logo Rato attend G2. Les stickers ne se collent ni sur les vitres ni sur les roues. Dans le navigateur, écrire et coller un code n'ont pas été essayés.
+- **Trouvé en passant** : l'épaisseur des lettres demandée par `UI.police()` est ignorée par Godot (il faut le numéro de l'axe, voir `Deco.gras`). Tous les titres du jeu sont donc plus fins que prévu. Non corrigé : cela change tous les menus.
+- **Pas vérifié** : les nouveaux klaxons à l'oreille, un vrai téléphone, le ressenti en jouant.
+
+## 30/12/2026 : essayer une pièce avant de l'acheter (Livio, C3)
+
+- **Avant, Après** : deux boutons en bas de l'atelier montrent la voiture sans, puis avec la pièce choisie. La fiche donne les deux chiffres : « 188 → 192 km/h ». Marche aussi pour les niveaux de moteur, pneus, freins et nitro.
+- **Essayer sur piste** : la voiture part au Circuit de la Cala avec la pièce, sans la payer. Temps sec, 11 h, pas de circulation.
+- **Sur la piste** : T (ou toucher le panneau) enlève et remet la pièce en roulant. Un tableau garde le meilleur 0 à 100 km/h et le meilleur arrêt depuis 100, avant et après.
+- **Retour** : E ramène au garage, sur la même page, la pièce prête à acheter. R remet au départ, voiture réparée.
+- **Annuler l'achat** : rend la pièce et les crédits du dernier achat, une seule fois, tant qu'on n'est pas sorti du garage. Un essai sur piste ne l'efface pas.
+- **Rien ne reste de l'essai** : ni pièce, ni usure, ni dégâts, ni kilomètres, ni crédits de dérapage. L'heure, la météo et l'itinéraire reviennent.
+- **La carte n'est pas modifiée** : le circuit existait. Bateaux et avions s'essaient à leur départ habituel, sans chronos.
+- **Fait** : `piste_essai.gd` (nouveau), `Menu._actions`, `Menu._annuler`, `Menu.essayer_piste`, `Sauve.habiller(…, avec)`.
+- **Vérifié** : quitter pendant l'essai puis relire la partie ; annuler deux fois ; annuler après avoir remis une autre pièce, avec crédits illimités, après un essai ; ancienne sauvegarde ; effacer la partie en plein essai ; chute de moto, bateau, avion ; toucher simulé en rendu téléphone ; 21 courses finies ; `route`, `air`, `eau`, `bosse`.
+- **Mesuré au volant**, Mistral, moteur niveau 2 puis 3 : 6,3 puis 5,9 s, comme au banc d'essai.
+- **À savoir** : l'arrêt mesuré sur la piste peut être plus long que celui de la fiche (33 m contre 29) : la ligne droite est courte et mon pilote d'essai frôlait le muret. Les parties d'essai `essai_*.json` écrivent dans leurs propres fichiers `user://essai_….json`, jamais dans la vraie partie.
+- **Pas vérifié** : un vrai téléphone, le ressenti en jouant.
+
+## 30/12/2026 : réglages fins des voitures (Livio, C2)
+
+- **Où** : atelier, onglet Moteur, « Réglages fins ». Gratuit, sur les 20 voitures.
+- **Quatre réglages tout prêts** : Route (d'origine), Drift, Piste, Terre.
+- **Six curseurs** : suspension, hauteur, pression des pneus, répartition des freins, boîte, différentiel. Une phrase courte dit ce qu'on gagne et ce qu'on perd. La hauteur se voit tout de suite sur la voiture.
+- **Trois réglages gardés par voiture**, enregistrés tout seuls. Au départ : Route, Drift, Terre.
+- **Mesuré au premier virage** (freiner en tournant, puis plein gaz), de Route à Drift : Mistral 8° puis 38° de glisse, Sélène 4° puis 35°. Tempest, très collée, ne glisse en Drift qu'avec un freinage plus long (32°). Brutus glisse déjà d'origine : 41° puis 43°.
+- **Corrigé** : dans l'onglet Moteur, Retour ne faisait plus sortir de l'atelier.
+- **Fait** : `reglages.gd`, `Vehicule.regler`, `Conduite.pour`, `Menu._fins`, essais `fins:` et `fins4:`, partie `at_fins.json`.
+- **Vérifié** : les quatre réglages mesurés sur les 20 voitures, chaque curseur à fond sur trois ; voitures au plus bas et au plus haut en photo, sur PC ; clics joués sur PC et en rendu téléphone ; `route`, `bosse`, `chocs`, `glisse`.
+- **À savoir** : les adversaires et la circulation ne sont pas concernés. L'indice de la voiture ne change pas avec ces réglages.
+
+## 30/12/2026 : chaque niveau d'amélioration se voit et se sent (Livio, C1, suite)
+
+- **Moteur, freins, pneus, nitro** : trois niveaux vraiment différents à l'œil. Moteur : caches rouges, puis bleus avec turbo, puis carbone et or. Freins : disque rainuré et étrier rouge, disque percé et étrier bleu, carbone-céramique et étrier jaune. Pneus : liseré blanc, jaune, rouge. Nitro : petite bouteille, grande, deux grandes. Dans l'atelier, la roue est démontée pour montrer les freins.
+- **Les freins freinent vraiment mieux** : le menu annonçait +21 % au niveau 3, la voiture ne gagnait que 6 % (l'adhérence bloquait tout). Mistral, arrêt depuis 100 km/h : 29 m d'origine, 23 m au niveau 3.
+- **Gain mesuré dans l'atelier** : « 0 à 100 km/h : 7,4 → 6,8 s », « Arrêt depuis 100 km/h : 29 → 27 m ». Les chiffres viennent du banc d'essai (`mesures.py`).
+- **Bouton d'achat toujours là** : après un achat, il propose tout de suite le niveau suivant.
+- **Pièces d'origine remplacées** : un gros pare-chocs ou un aileron prend la place de celui d'origine au lieu de s'y ajouter. Nouvelles pièces pour les 4x4 (acier avec treuil, marchepieds, galerie) et ailerons pour Aurion, Selene, Vulcan, Tempest, Neon 86 et Kairos. Les bandes passent sur le capot carbone (Ambre 61, Brutus).
+- **Les voitures ne flottent plus** : ombre sous la caisse et au pied des pneus. Un bloc sombre, le bas de la cabine détaillée, dépassait sous toutes les voitures : retiré. Les chromes des phares ne tirent plus vers le cuivre.
+- **Fait** : `freins.py`, `mesures.py`, `contact.gdshader`, `Modele._freins`, `Modele._ombre`, `EssaiSols` (`niveaux:mistral`).
+- **À savoir** : `atelier.py` écrit aussi des repères dans `v_<voiture>.vmsh`. Le relancer après un changement de carrosserie, puis `freins.py`.
+- **Vérifié** : moteur, freins et nitro photographiés sur les 20 voitures, voitures tout équipées dehors (20 sur PC, 6 en rendu téléphone), achats joués sur PC et en rendu téléphone, 21 courses finies, `route`, `air`, `eau`, `bosse`, chocs (Mistral, Titan, Kryos) et tonneaux (Nomade).
+- **Corrigé pendant la revue** : bouteilles de nitro qui traversaient la carrosserie du Livreur, barre de moteur en zigzag (Selene, Tempest), bouteilles invisibles (Brutus, Céleste).
+- **Fluidité**, Mistral d'origine puis tout équipée : PC 90 et 94 images/s dehors, 91 et 104 dedans ; rendu téléphone sur ce PC 247 et 258, 254 et 261.
+
+## 29/12/2026 : beaucoup plus de pièces, dehors et dedans (Livio, C1, voitures seulement)
+
+- **Carrosserie refaite** : chaque pièce est dessinée sur la vraie forme de chaque voiture. Jusqu'à 5 lames avant, 5 ailerons, 5 capots, 4 échappements, 3 bas de caisse, 3 diffuseurs, 2 élargisseurs d'ailes, et selon la voiture un toit carbone, une prise d'air, un coffre ou une rampe. Une pièce qui allait mal sur un modèle n'y est pas proposée.
+- **Onglet « Intérieur »** : 4 sièges, 5 volants, 4 compteurs, 3 arceaux et la couleur du cuir. La vue passe dans l'habitacle, et les pièces se voient aussi en conduisant.
+- **L'arceau sert** : dans le même tonneau, le toit s'enfonce de 10 cm sans arceau, 4 avec le demi-arceau, 2 avec la cage.
+- **En chiffres** : 171 pièces avant, 523 maintenant sur 20 voitures, sans compter les volants et les compteurs.
+- **Moteur central** : l'atelier montre maintenant leur capot arrière.
+- **Fait** : `kits.py`, `interieur.py`, `cockpit.py` (`volant_tulipe`, `compteurs`), `Modele.volant`, `Modele.habillage`, `Modele.cabine`. `bash tools/pieces.sh` photographie tout.
+- **Vérifié** : photos des pièces de carrosserie et des sièges sur les 20 voitures ; cabine avec Rato au volant sur les 20, un équipement par voiture ; sortie par la portière (Mistral, Vesta) ; achat, refus sans crédits et relecture ; 21 courses finies ; `route`, `air`, `eau`, `bosse`, chocs, tonneaux ; rendu téléphone sur Mistral, Aurion et Ambre 61.
+- **Fluidité**, Mistral d'origine puis tout équipée : PC 97 et 97 images/s dehors, 92 et 106 dedans ; rendu téléphone sur ce PC 246 et 252, 249 et 255.
+- **Limites** : pas d'arceau sur le Livreur, seulement le demi-arceau sur Tempest, trop étroite. Les aiguilles des trois manomètres ne bougent pas (celles des autres compteurs, si). Le siège rétro n'a pas d'appui-tête. Motos, camions et engins étranges : pas traités, au choix de Livio.
+- **Piège** : lancer deux fois `tools/essai.sh` avec le même essai mélange les résultats, ils s'écrivent dans le même fichier.
+
+## 29/12/2026 : la Salamandre, un engin à vis (Livio, B8)
+
+- **Pour le joueur** : un 49e véhicule, onglet « Insolites », à gagner dans l'invocation « Horizon sans limite ». Deux grandes vis à la place des roues : elle avance sur la lave (57 km/h), dans la neige (80), la boue (72) et l'eau (30), mais se traîne sur la route (28).
+- **Conduite** : chaque vis a sa vitesse. Elle pivote sur place, et frein à main + direction la fait partir de côté, en crabe.
+- **Effets** : les vis rougissent dans la lave, puis fument dans l'eau et la neige. Elles laissent deux sillons.
+- **Dégâts** : un gros choc fausse la vis touchée et l'engin tire de ce côté, jusqu'à la réparation.
+- **Rato** : une main sur chaque levier, qui suit sa vis. Il monte par une échelle, la verrière s'ouvre en arrière. Il refuse de descendre sur la lave.
+- **Change aussi les autres véhicules** : la lave n'était qu'un décor, on roulait dessous. Maintenant une voiture, une moto ou un quad s'y enfonce, chauffe et s'abîme. Au bout de quelques secondes, le véhicule est remis sur la route.
+- **Fait** : `vis.gd`, `lave.gd`, `tools/vehicles/salamandre.py`, `tools/lave/lave.py` (lit la lave dans les monuments, sans toucher à la carte). `vignettes.sh` sait ajouter un véhicule nouveau.
+- **Vérifié** : sols, lac de lave, coulée, eau, chocs, retournement, montée et descente, cabine, garage, sur PC et en rendu téléphone ; 21 courses finies ; `route`, `air`, `eau`, `bosse`.
+- **Fluidité** au même endroit : PC 84 à 91 images/s, Mistral 81 à 90 ; rendu téléphone sur ce PC 209 à 218, Mistral 206 à 220.
+- **Pas vérifié** : les sons à l'oreille, le ressenti en jouant.
+- **Limites** : les aiguilles de ses cadrans ne bougent pas. À pied, Rato ne craint pas encore la lave.
+- **À voir avec la zone Monde** : en rendu téléphone, un trou dans la paroi du cratère laisse voir le ciel, depuis le lac de lave.
+
 ## 29/12/2026 : des bateaux, avions et hélicoptères plus vrais (Livio, B6)
 
 - **Instruments** : les avions et les hélicoptères ont un horizon artificiel, un altimètre, un variomètre, un compas et un écran de vol qui disent vrai. En panne, l'écran s'entoure de rouge. Avant, c'était un écran de voiture, avec un rapport de boîte.
@@ -442,3 +627,39 @@ Réglages, Partie, « Mode admin » : prête les 43 véhicules. Le couper ne ret
 - **Technique** : tout est expliqué dans `docs/GESTES.md` (sources, licences, contrôle automatique). La glissade debout sur la neige reste calculée : aucun relevé libre ne la contient.
 - **Vérifié** : contrôle image par image (articulations, membres dans le décor, à-coups) et à l'œil. Marche, nage et bateau : aucun défaut. Il reste quelques images limites en haut des murs, dans les sauts de muret, la roulade et au sol après une grosse chute. Anciens essais de marche, chutes et neige refaits. Rendu téléphone vu pour la marche, le sprint et l'échelle. Coût : 0,16 à 0,23 ms par image sur ce PC.
 - **Reste** : bouton tactile, manette et vrai iPhone pas essayés.
+
+## 29/12/2026 : usure et entretien (Livio)
+
+- **Pour le joueur** : les voitures et les motos ont un réservoir (ou une batterie), se salissent, crèvent, et se soignent. Une seule touche, **T**, ou l'étiquette à toucher sur téléphone.
+- **Essence** : environ 45 km avec un plein en conduite calme. Une petite jauge apparaît sous 25 %, une alerte à 15 %, avec l'itinéraire vers la station la plus proche. À vide, le moteur se coupe et la voiture finit sur son élan. La jauge du tableau de bord suit le vrai réservoir. Se coupe dans Réglages, « Essence et batterie ».
+- **Saleté** : boue, poussière, sable, neige et sel ont chacun leur couleur et montent depuis le bas. La pluie et l'eau rincent, la neige fond hors de la montagne.
+- **Stations Hélios** : les 9 stations de la carte servent enfin. Aux pompes : plein (tuyau branché) et réparation. À côté, un portique de lavage aux rouleaux ; les motos et les gros véhicules sont lavés au jet. Elles sont sur la carte.
+- **Crevaison** : un gros choc près d'une roue crève le pneu. La voiture tire de ce côté et accroche moins. On met la roue de secours, une seule par voiture, rendue en station ou au garage.
+- **Dépannage sur place** : 40 crédits, offert si on n'a plus rien. La touche R reste gratuite et redonne un fond de réservoir : on n'est jamais bloqué.
+- **Garage** : on en ressort réparé, lavé, avec une roue de secours. L'essence se fait en station.
+- **Jamais en course** : ni essence, ni crevaison.
+- **Technique** : `entretien.gd` ; positions dans `assets/decor/stations.json`, relevées dans les lampes des pompes (`lamps.bin`). La carte n'est pas modifiée, le portique est dessiné par le jeu quand on approche et se pose seul sur le sol, même en pente. **Si une station bouge, refaire ce fichier.** L'état de chaque véhicule est dans la sauvegarde. Icône `pompe` ajoutée.
+- **Vérifié** : partie complète (`tools/jeux/entretien.json`), 9 portiques vus en photo, sans argent, réglage coupé, sauvegarde, toucher du doigt simulé, chocs, motos, dérapage, 21 courses sur 21, rendus PC et téléphone. Fluidité identique avec ou sans portique : environ 107 images/s sur ce PC, 245 en rendu téléphone.
+- **Reste** : bateaux, avions et hélicoptères n'ont pas d'essence. Les sons (lavage, tuyau, pneu à plat) réutilisent ceux du jeu et n'ont pas été écoutés. Changer la roue se fait en fondu, sans geste de Rato.
+- **Vu pour la zone Monde** : en rendu téléphone, des herbes et des fougères poussent à travers le bitume de l'Aire des Érables.
+
+## 30/12/2026 : tout réuni, la carte de 12 km et le jeu (Livio)
+
+- **Pour le joueur** : une seule version contient tout. La carte de 12 km de Megumin (six nouvelles terres, casino, stade, musée, opéra, saisons, animaux, promeneurs) et le travail de Livio (passants réalistes, menus « Grand prix », adversaires, sons, lave, entretien).
+- **Passants** : les personnes réalistes remplissent aussi les salles et la campagne, avec leurs tenues (croupiers, gardes, soirée). Les joueurs du stade gardent l'ancien modèle, le seul en short.
+- **Corrigé au passage** : les promeneurs contournent les glissières au lieu de les traverser (9 sur 127 dedans avant, 0 après). La roue du casino était mélangée avec la grande roue sur téléphone et dans les versions exportées : deux fichiers portaient le même nom dans `alleger.py`.
+- **Refait pour 12 km** : `mobilier.bin` et `bancs.json` (128 985 objets solides, 1 552 bancs), `lave.json`, données du téléphone. `mobilier.py`, `bancs.py` et `sol.gd` comptent maintenant 96 carrés de large.
+- **Fichiers communs touchés** : `foule.gd`, `stade.gd`, `jeu.gd`, `sons.gd`, `foule.gdshader`, `gens.gdshader`. Pas de musique, choix de Livio. Le monde n'a pas été régénéré.
+- **Vérifié** : 21 courses sur 21 ; route, air, eau, bosses, chocs ; contrôle de la carte, 486 km de routes sans défaut ; rue, casino, stade et campagne en photo sur PC et en rendu téléphone ; version PC exportée et lancée. PC : 70 à 138 images par seconde selon le lieu (jungle : 53 à 59 à l'arrivée, puis 70 quand la qualité s'ajuste).
+- **Reste, pour la zone Monde** : 11 bannières de la citadelle semblent flotter (`docs/DEFAUTS_CARTE.md`). `vues.py` marche maintenant aussi quand Windows a son propre `bash`.
+
+## 30/12/2026 : mini-carte en relief, jour et nuit (demande de Livio)
+
+- **Pour le joueur** : la petite carte est en vraie 3D, inclinée, sans bord : immeubles en volume, mer, lac, routes, itinéraire violet avec des flèches qui avancent. Elle suit l'heure du jeu : la nuit, les rues sont dorées et les fenêtres allumées.
+- **Zoom** : à la molette. En dézoomant assez, la carte grandit, puis s'ouvre en plein écran. Touche M : agrandie, plein écran, fermer. Sur téléphone, toucher la carte ouvre le plein écran. Zoom automatique : large en ligne droite, serré avant un virage du trajet.
+- **Plein écran** : même carte ; vue de dessus de loin, immeubles en relief quand on s'approche. Noms des lieux, puis des rues.
+- **En course** : plus près, sans les autres repères, adversaires en points rouges.
+- **Corrigé au passage** : le lac des Brumes était dessiné en herbe sur l'ancienne carte.
+- **Technique** : `carte_vue.gd` (petite scène 3D à part, `SubViewport`), `carte_*.gdshader`, `assets/world/plan.json` (3 635 volumes) fait par `tools/world/plan_ville.py` à partir de la carte livrée, sans la changer. **À relancer après chaque nouvelle carte.** Un dessin demandé une seule fois (`UPDATE_ONCE`) après une pause peut être sauté : le plein écran redessine en continu.
+- **Mesuré** : 0 à 6 images par seconde de moins sur 86 en ville (dans la marge de mesure).
+- **Vérifié** : 21 courses sur 21, conduite sur route, en l'air, sur l'eau, bosses et chocs, photos sur PC et en rendu téléphone (jamais sur un vrai téléphone).

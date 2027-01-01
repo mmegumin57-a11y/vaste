@@ -37,19 +37,19 @@ Les bugs et le tracé des routes passent en premier : agrandir ou décorer une r
 | B2 | Sons de moteur reconnaissables, échappement, pneus, chocs, intérieur | M |  fait, reste l'écoute par Livio et Megumin |
 | B3 | Conduite : poids, freinage, pluie, neige, terre, boue, sauts, remorques | M | fait, sauf remorques |
 | B4 | Accidents : tôle, vitres, roues arrachées, tonneaux, feu, pièces qui traînent | G | fait |
-| B5 | Motos : chute de Rato, roue arrière, roue avant, dérapage | M | |
-| B6 | Bateaux, avions, hélicoptères : même niveau de finition que les voitures | M | |
-| B7 | Usure : essence, saleté, lavage, réparation, crevaison, stations dans le monde | M | |
-| B8 | Nouveaux véhicules étranges, dans l'esprit de l'Échassier, à choisir dans les propositions restantes | G | |
+| B5 | Motos : chute de Rato, roue arrière, roue avant, dérapage | M | fait, reste les gestes au doigt sur téléphone |
+| B6 | Bateaux, avions, hélicoptères : même niveau de finition que les voitures | M | fait, reste l’atterrissage complet d’un avion en panne à essayer |
+| B7 | Usure : essence, saleté, lavage, réparation, crevaison, stations dans le monde | M | fait (voitures et motos), pas d’essence pour les bateaux et les appareils volants |
+| B8 | Nouveaux véhicules étranges, dans l'esprit de l'Échassier, à choisir dans les propositions restantes | G | commencé : la Salamandre est faite, les suivants au choix de Livio |
 
 ## C. Garage et améliorations (Livio)
 
 | N° | À faire | Taille | État |
 | --- | --- | --- | --- |
-| C1 | Plus de pièces visibles : moteur, carrosserie, ailerons, jantes, échappement, intérieur | G | |
-| C2 | Réglages fins : suspension, boîte, répartition des freins, pression des pneus | M | |
-| C3 | Comparer avant et après, et essayer une pièce sur piste avant de l'acheter | M | |
-| C4 | Peinture : matières, motifs, stickers libres, plaques, néons, klaxon, partage | G | |
+| C1 | Plus de pièces visibles : moteur, carrosserie, ailerons, jantes, échappement, intérieur | G | fait (voitures) |
+| C2 | Réglages fins : suspension, boîte, répartition des freins, pression des pneus | M |  fait (voitures) |
+| C3 | Comparer avant et après, et essayer une pièce sur piste avant de l'acheter | M | fait, à essayer par Livio |
+| C4 | Peinture : matières, motifs, stickers libres, plaques, néons, klaxon, partage | G | fait, à essayer par Livio |
 | C5 | Plusieurs garages à acheter, où l'on se promène parmi sa collection | G | |
 | C6 | Épaves cachées dans le monde, à ramener puis à restaurer | M | |
 
@@ -63,7 +63,7 @@ Les bugs et le tracé des routes passent en premier : agrandir ou décorer une r
 | D3 | Monter, descendre et changer de place dans chaque type de véhicule, portes comprises | G | fait |
 | D4 | Gestes au volant : tête, bras, vitesses, réaction aux chocs, aux virages et au froid | M | fait |
 | D5 | Grimper, enjamber, s'accroupir, ramper, nager mieux | M | fait |
-| D6 | Personnalisation : tenues, pelage, accessoires, casques, coiffures, démarches, gestes | G | |
+| D6 | Personnalisation : tenues, pelage, accessoires, casques, coiffures, démarches, gestes | G | vêtements faits ; reste pelage, coiffures, démarches |
 | D7 | Expressions du visage et voix sans vraies paroles, utiles aussi pour les vidéos | M | |
 
 ## E. Habitants et circulation (Megumin, sauf E7 : Livio)
@@ -76,7 +76,7 @@ Les bugs et le tracé des routes passent en premier : agrandir ou décorer une r
 | E4 | Vie quotidienne : travail, courses, repas, nuit, météo | G | |
 | E5 | Police : amendes, niveaux de recherche, poursuites, barrages, planques | G | |
 | E6 | Secours : dépanneuse, ambulance, pompiers qui viennent vraiment | M | |
-| E7 | Adversaires plus propres en course, avec chacun leur style | M | |
+| E7 | Adversaires plus propres en course, avec chacun leur style | M | fait, à essayer par Livio |
 
 ## F. Activités et événements
 

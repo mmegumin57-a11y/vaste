@@ -3,13 +3,13 @@
 # Repère de travail : x avant, y haut, z droite.
 import json, struct, sys, os, time
 from vlib import *
-import vlib
+import vlib, kits, interieur, moteurs
 ICI = os.path.dirname(os.path.abspath(__file__)); MOD = os.path.join(ICI, '..', '..', 'game', 'assets', 'models'); JS = os.path.join(MOD, 'atelier.json')
 # capot : contour du joint de capot (x, demi-largeur), de l'avant vers le pare-brise ; m : moteur ; ar : moteur sous le capot arrière ; aile : coffre ou toit ; tt : tout-terrain
 F = {
     'mistral': dict(c=[(1.90, .26), (1.76, .46), (1.45, .600), (1.06, .665)], m='l4', t=1, aile='toit', prise=1),
     'vesta': dict(c=[(2.02, .28), (1.86, .48), (1.45, .600), (.98, .655)], m='l4', aile='coffre', prise=1),
-    'kairos': dict(c=[(1.90, .30), (1.76, .56), (1.40, .660), (1.02, .675)], m='l4', t=1),
+    'kairos': dict(c=[(1.90, .30), (1.76, .56), (1.40, .660), (1.02, .675)], m='l4', t=1, aile='toit'),
     'solane': dict(c=[(2.24, .30), (2.10, .50), (1.70, .620), (1.10, .680)], m='v6', aile='coffre', prise=1),
     'brutus': dict(c=[(2.33, .55), (2.24, .70), (1.5, .725), (.74, .725)], m='v8', aile='coffre'),
     'celeste': dict(c=[(2.30, .28), (2.14, .50), (1.5, .635), (.92, .685)], m='v8', aile='coffre', prise=1),
@@ -22,11 +22,11 @@ F = {
     'kryos': dict(c=[(2.02, .24), (1.86, .43), (1.66, .54), (1.48, .58)], m='elec', aile='coffre'),
     'chronos': dict(c=[(1.98, .56), (1.40, .650), (.98, .650)], m='v6'),
     'comete': dict(c=[(2.00, .28), (1.80, .47), (1.40, .600), (.98, .650)], m='v8', prise=1),
-    'neon86': dict(c=[(1.98, .60), (1.40, .655), (.98, .665)], m='v8'),
-    'aurion': dict(c=[(-1.88, .50), (-1.30, .50), (-.80, .46)], m='v12', ar=1),
-    'selene': dict(c=[(-1.90, .30), (-1.40, .40), (-.84, .42)], m='v8', ar=1),
-    'vulcan': dict(c=[(-1.88, .42), (-1.30, .42), (-.84, .40)], m='v12', ar=1),
-    'tempest': dict(c=[(-1.90, .34), (-1.40, .36), (-.84, .34)], m='v6', ar=1),
+    'neon86': dict(c=[(1.98, .60), (1.40, .655), (.98, .665)], m='v8', aile='coffre'),
+    'aurion': dict(c=[(-1.88, .50), (-1.30, .50), (-.80, .46)], m='v12', ar=1, aile='coffre'),
+    'selene': dict(c=[(-1.90, .30), (-1.40, .40), (-.84, .42)], m='v8', ar=1, aile='coffre'),
+    'vulcan': dict(c=[(-1.88, .42), (-1.30, .42), (-.84, .40)], m='v12', ar=1, aile='coffre'),
+    'tempest': dict(c=[(-1.90, .34), (-1.40, .36), (-.84, .34)], m='v6', ar=1, aile='coffre'),
 }
 # ---------- 1. lecture et mesures
 def lire(n):
@@ -36,12 +36,54 @@ def lire(n):
         v = f(3); o += nv * 12; n_ = f(3); o += nv * 20 + (nv * 8 if fl & 1 else 0); c = np.frombuffer(b, np.uint8, nv * 4, o).reshape(-1, 4) / 255.; o += nv * 4; t = np.frombuffer(b, np.uint32, ni, o).reshape(-1, 3).astype(int); o += ni * 4; w = lambda a: np.stack([-a[:, 2], a[:, 1], a[:, 0]], 1); S[nm] = (w(v), w(n_), None, c, t[:, ::-1])
     return S
 matd = lambda C: np.floor(C[:, 3] * 255 / 8 + .01).astype(int)
+# pièces d'origine enlevées quand une autre prend leur place : famille ou pièce -> ce qui les reconnaît (coins de la boîte a, b ; matière m)
+OTE = {
+    'aurion': dict(ail=lambda a, b, m: m == CARBON and b[0] < -2.0 and a[1] > .87),
+    'selene': dict(ail=lambda a, b, m: m == CARBON and b[0] < -1.55 and a[1] > .74),
+    'vulcan': dict(ail=lambda a, b, m: m == CARBON and b[0] < -1.86 and a[1] > .84),
+    'tempest': dict(ail=lambda a, b, m: m in (CARBON, PAINT2) and b[0] < -1.60 and a[1] > .63 and b[1] > 1.02),
+    'neon86': dict(ail=lambda a, b, m: m in (PAINT, PAINT2, PLASTIC) and b[0] < -1.60 and a[1] > .82 and b[1] > 1.2),
+    'kairos': dict(ail=lambda a, b, m: m in (PLASTIC, PAINT2) and b[0] < -1.55 and a[1] > 1.32),
+    'nomade': dict(lame2=lambda a, b, m: a[0] > 2.01 and b[1] < .81 and b[0] > 2.11, jupe=lambda a, b, m: a[2] * b[2] > 0 and min(abs(a[2]), abs(b[2])) > .6 and b[1] < .56 and a[0] > -.8 and b[0] < .8 and max(abs(a[2]), abs(b[2])) > .85),
+    'bucheron': dict(lame2=lambda a, b, m: a[0] > 2.50 and b[1] < .72 and b[0] > 2.68, jupe=lambda a, b, m: a[2] * b[2] > 0 and min(abs(a[2]), abs(b[2])) > .7 and b[1] < .52 and a[0] > -1.2 and b[0] < 1.2 and max(abs(a[2]), abs(b[2])) > .95),
+    'titan': dict(lame1=lambda a, b, m: a[0] > 1.94 and b[0] > 2.19 and b[1] > 1.05, lame2=lambda a, b, m: a[0] > 1.94 and b[0] > 2.15, jupe=lambda a, b, m: a[2] * b[2] > 0 and min(abs(a[2]), abs(b[2])) > .8 and b[1] < .60 and a[1] > .5 and a[0] > -.7 and b[0] < .7),
+}
+def morceaux(S): # morceaux séparés d'un modèle : numéro de morceau de chaque triangle
+    F_ = S[4]; e = np.unique(np.round(S[0] / .0005).astype(int), axis=0, return_inverse=True)[1].ravel()[F_]; l = np.arange(e.max() + 1)
+    while True:
+        m = l[e].min(1); q = l.copy(); [np.minimum.at(q, e[:, k], m) for k in range(3)]; q = q[q]
+        if (q == l).all(): return l[e[:, 0]]
+        l = q
+DRAPEAU = {'lame1': 8, 'lame2': 16, 'jupe': 32, 'ail': 64} # écrits dans le bleu des sommets du modèle ; vehicule.gdshader les cache avec le réglage « ote » (mêmes valeurs dans modele.gd)
+def oter(id, lod=''): # {famille: triangles de la pièce d'origine}
+    if id not in OTE: return {}
+    S = lire('v_' + id + lod)['car']; c = morceaux(S); mt = matd(S[3]); V = S[0]; L = [np.where(c == q)[0] for q in np.unique(c)]; R = {}
+    for nom, g in OTE[id].items():
+        T = []
+        for f in L:
+            v = V[S[4][f]].reshape(-1, 3)
+            if g(v.min(0), v.max(0), int(np.bincount(mt[S[4][f]].ravel()).argmax())): T.append(f)
+        R[nom] = np.concatenate(T)
+    return R
+def marquer(id): # drapeau de chaque pièce d'origine remplaçable, dans les deux finesses du modèle
+    for lod in ('', '_1'):
+        R = oter(id, lod)
+        if not R: return
+        n = os.path.join(MOD, 'v_%s%s.vmsh' % (id, lod)); b = bytearray(open(n, 'rb').read()); assert b[8:40].split(b'\0')[0] == b'car'; nv, ni, fl = struct.unpack_from('<III', b, 40); o = 52 + nv * 32 + (nv * 8 if fl & 1 else 0); C = np.frombuffer(b, np.uint8, nv * 4, o).reshape(-1, 4).copy(); F_ = lire('v_%s%s' % (id, lod))['car'][4]; base = np.where((C[:, 2] == 255) | ((C[:, 2] >= 128) & (C[:, 2] < 255)), 128, 0); m = np.zeros(nv, int)
+        for nom, T in R.items(): m[np.unique(F_[T])] |= DRAPEAU[nom]
+        autre = np.setdiff1d(np.arange(len(F_)), np.unique(np.concatenate(list(R.values())))); assert not np.isin(np.unique(F_[autre]), np.where(m)[0]).any(), 'sommets partagés'
+        C[:, 2] = np.where(m > 0, base + m, np.where(base > 0, 255, 0)); b[o:o + nv * 4] = C.tobytes(); open(n, 'wb').write(b); print('  %s%s : %s' % (id, lod, {k: len(T) for k, T in R.items()}))
 class Voiture:
-    def __init__(s, id):
-        s.id, s.o = id, F[id]; S = lire('v_' + id); s.V, s.N, _, s.C, s.F = S['car']; s.m = matd(s.C)[s.F[:, 0]]; s.g = S.get('verre'); s.j = json.load(open(os.path.join(MOD, 'vehicules.json'), encoding='utf8'))[id]; M = (s.V, s.N, None, s.C, s.F)
+    def __init__(s, id, sans=None):
+        s.id, s.o = id, F[id]; S = lire('v_' + id); s.ote = oter(id) if sans is None else {}
+        if sans is not None: q = S['car']; k = np.ones(len(q[4]), bool); k[sans] = False; S['car'] = (*q[:4], q[4][k])
+        s.V, s.N, _, s.C, s.F = S['car']; s.m = matd(s.C)[s.F[:, 0]]; s.g = S.get('verre'); s.j = json.load(open(os.path.join(MOD, 'vehicules.json'), encoding='utf8'))[id]; M = (s.V, s.N, None, s.C, s.F)
         s.peau = [PAINT, PAINT2, GLOSS, PLASTIC, CARBON, WHITE]; s.tp = Proj(M, 1, 1, .008); s.sd = Proj((s.V, s.N, None, s.C, s.F[s.V[s.F].mean(1)[:, 2] > 0]), 2, 1, .008, only=s.peau); s.dess = Proj(M, 1, -1, .010)
         s.R = [(-w['p'][2], w['p'][1], abs(w['p'][0]), w['r'], w['w']) for w in s.j['roues'] if w['p'][0] > 0]; s.R.sort(key=lambda q: -q[0]); s.la = s.j['la'] / 2; s.ra = [s.arche(w) for w in s.R]
         fv = s.V[s.F[np.isin(s.m, s.peau)]].reshape(-1, 3); s.fp = fv; q = fv[fv[:, 1] < .55 * s.j['h']]; s.xf, s.xr = q[:, 0].max(), q[:, 0].min()
+    def nue(s, nom): # la même voiture sans la pièce d'origine que « nom » remplace
+        if nom not in s.ote: return s
+        v = Voiture(s.id, s.ote[nom]); [setattr(v, k, w) for k, w in s.__dict__.items() if not hasattr(v, k)]; v.xf, v.xr = s.xf, s.xr; return v
     def y(s, x, z): return s.tp.at(np.stack(np.broadcast_arrays(A(x), A(z)), -1).astype(float))[0][..., 1]
     def arche(s, w): # rayon réel du passage de roue, vu de côté
         T = s.V[s.F[np.isin(s.m, s.peau)]]; c = T.mean(1); n = unit(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])); k = (n[:, 2] > .55) & (c[:, 2] > w[2] - .02) & (np.abs(c[:, 0] - w[0]) < .7); q = T[k].reshape(-1, 3); d = np.hypot(q[:, 0] - w[0], q[:, 1] - w[1]); a = np.degrees(np.arctan2(q[:, 1] - w[1], q[:, 0] - w[0]))
@@ -127,6 +169,8 @@ def baie(vo, D): # cuve du compartiment : bord sous le joint du capot, parois re
     vo.bac = dict(x0=xa[0] + .09, x1=xa[1] - .09, y0=y0, zr=zr, R=R); D['baie'] = M
 def plafond(vo, x, z): # hauteur libre sous le capot fermé
     G = vo.cap['G']; d = np.abs(G[..., 0] - x) + np.abs(G[..., 2] - z); return G[..., 1].ravel()[np.argmin(d)] - .045
+def libre(vo, x, z, r): # hauteur libre la plus basse dans un rayon r : le capot a des creux et des nervures
+    g = vo.cap['G'].reshape(-1, 3); d = np.hypot(g[:, 0] - x, g[:, 2] - z); return g[d < max(r, d.min() + 1e-6), 1].min() - .045
 # ---------- 4. moteurs visibles : commun, puis dessus au choix (stock, stade 1, 2, 3)
 def moteur_visible(vo, D, quoi): # quoi : bloc (moteur commun, au nominal) ou autour (accessoires propres à la voiture)
     b = vo.bac; sg = vo.cap['sg']; ty = vo.o['m']; tr = vo.o.get('t', 0); X0, X1 = b['x0'], b['x1']; y0 = b['y0']; lon = X1 - X0; av = X1 if sg > 0 else X0; ar = X0 if sg > 0 else X1 # av : côté radiateur, ar : côté cabine
@@ -145,10 +189,11 @@ def moteur_visible(vo, D, quoi): # quoi : bloc (moteur commun, au nominal) ou au
     elif ty == 'elec':
         bx(K, (0, y0 + H * .30, 0), (L, H * .5, .46), .04, METAL); [bx(K, (-L / 2 + L * (i + .5) / 9, y0 + H * .57, 0), (.012, .035, .42), .003, METAL) for i in range(9)]
         for lv, M in enumerate(Q):
-            m0 = [PLASTIC, ACCENT, METAL, CARBON][lv]; bx(M, (0, y0 + H * .74, 0), (L * .82, H * .22, .40), .035, m0); bx(M, (0, y0 + H * .74 + H * .11 + .006, 0), (L * .5, .012, .22), .005, [METAL, METAL, ACCENT, ACCENT][lv])
+            m0 = [PLASTIC, ACCENT, CHROME, CARBON][lv]; bx(M, (0, y0 + H * .74, 0), (L * .82, H * .22, .40), .035, m0); bx(M, (0, y0 + H * .74 + H * .11 + .006, 0), (L * .5, .012, .22), .005, [METAL, METAL, ACCENT, ACCENT][lv])
             for s_ in (-1, 1):
                 for i in range(2 + lv): tb(M, [(L * .30 - i * .05, y0 + H * .80, s_ * .19), (L * .36 - i * .05, y0 + H * .88, s_ * .25), (L * .30 - i * .05, y0 + H * .55, s_ * .30), (L * .1, y0 + H * .35, s_ * .30)], .011, TURN)
                 if lv >= 2: cyl(M, [(-.13, .001), (-.13, .075), (-.10, .085), (.10, .085), (.13, .075), (.13, .001)], (-L * .12, y0 + H * .62, s_ * (W - .10)), ax_a, 28, METAL, (1, 2, 3, 4)); [cyl(M, [(-.006, .092), (.006, .092)], (-L * .12 + q, y0 + H * .62, s_ * (W - .10)), ax_a, 28, ACCENT if lv == 3 else METAL) for q in (-.07, -.035, 0, .035, .07)]
+            if lv >= 2: [bx(M, (-L * .36 + L * .72 * i / 8, y0 + H * .86, k * .155), (.030, .030, .070), .006, ACCENT) for i in range(9) for k in (-1, 1)]
             if lv == 3: [tb(M, [(L * .42, y0 + H * .60, s_ * .10), (L * .55, y0 + H * .74, s_ * .16), (L * .44, y0 + H * .72, s_ * .34)], .018, CHROME) for s_ in (-1, 1)]
     else:
         # bloc, carter, joint de culasse, poulies et courroie
@@ -162,36 +207,7 @@ def moteur_visible(vo, D, quoi): # quoi : bloc (moteur commun, au nominal) ou au
         def tete(M, s_, dy, sz, r, m, da=0.): RO = rot(ax_a, -s_ * ang * (1 if not tr else 1)) if vee else np.eye(3); c0 = P(da, yo, s_ * co) + RO @ (up * dy); M.rbox(c0, S(*sz), r, m, RO); return c0, RO
         for s_ in cote: tete(K, s_, 0, (L * .94, hc, wc), .010, METAL)
         cache = hc * .5 + .030
-        for lv, M in enumerate(Q):
-            cm = [PLASTIC, ACCENT, ACCENT, CARBON][lv]
-            for s_ in cote:
-                c0, RO = tete(M, s_, cache, (L * .92, .058, wc * .86), .020, cm); u_ = RO @ up
-                for i in range(n): p = c0 + ax_a * (-L * .46 + L * .92 * (i + .5) / n) + u_ * .030; M.lathe([(-.004, .021), (.010, .019), (.018, .013), (.018, .0005)], p, u_, 8, [RUBBER, METAL, METAL, ACCENT][lv]) # bobines
-                for i in range(n + 1): [boulon(M, c0 + ax_a * (-L * .44 + L * .88 * i / n) + u_ * .022 + RO @ (ax_c * q_ * wc * .40), u_, .0065, CHROME if lv else METAL) for q_ in (-1, 1)]
-                if lv >= 2: M.bar([c0 + ax_a * q + u_ * .031 for q in np.linspace(-L * .40, L * .40, 4)], .016, .006, CHROME, u_, .3)
-            # admission
-            ym = yt - .045; hautv = ys + hc + .02
-            if vee:
-                if lv == 0: bx(M, (0, ym, 0), (L * .86, .060, .24), .024, PLASTIC); [bx(M, (-L * .3 + L * .6 * i / 4, ym + .031, 0), (.012, .010, .18), .004, GLOSS) for i in range(5)]; bx(M, (L * .02, ym + .034, 0), (.10, .006, .07), .003, METAL)
-                else:
-                    pm = [0, METAL, METAL, CARBON][lv]; bx(M, (0, ym + .004, 0), (L * .80, .070, .13 if lv < 3 else .16), .032, pm)
-                    for s_ in (-1, 1):
-                        for i in range(n): a_ = -L * .36 + L * .72 * (i + .5) / n; tb(M, [(a_, ym + .010, s_ * .05), (a_, ym + .012, s_ * .105), (a_, ym - .035, s_ * .135), (a_, hautv - .01, s_ * .105)], .019 if n < 6 else .015, [0, METAL, CHROME, CHROME][lv], 10)
-                        if lv >= 2: tb(M, [(-L * .40, ym - .030, s_ * .088), (0, ym - .028, s_ * .088), (L * .40, ym - .030, s_ * .088)], .009, ACCENT, 8) # rampes d'injection
-                    if lv == 3: [bx(M, (-L * .28 + L * .56 * i / 5, ym + .040, 0), (.010, .008, .12), .003, ACCENT) for i in range(6)]
-            else:
-                s_ = -1; bx(M, (0, ys + .06, s_ * (dw * .5 + .085)), (L * .84, .075, .085), .030, [PLASTIC, METAL, METAL, CARBON][lv]); [tb(M, [(-L * .36 + L * .72 * (i + .5) / n, ys + .07, s_ * (dw * .5 + .05)), (-L * .36 + L * .72 * (i + .5) / n, ys + .085, s_ * (dw * .5 + .005)), (-L * .36 + L * .72 * (i + .5) / n, ys + .045, s_ * (dw * .32))], .020, [PLASTIC, METAL, CHROME, CHROME][lv], 10) for i in range(n)]
-                if lv == 0: bx(M, (0, yt - .016, 0), (L * .80, .026, wc * .98), .011, PLASTIC); [bx(M, (-L * .3 + L * .6 * i / 5, yt - .002, 0), (.010, .006, wc * .7), .002, GLOSS) for i in range(6)]
-                if lv >= 2: tb(M, [(-L * .38, ys + .115, s_ * (dw * .5 + .02)), (L * .38, ys + .115, s_ * (dw * .5 + .02))], .009, ACCENT, 8)
-            # échappement et turbos
-            for s_ in (cote if vee else (1,)):
-                c_ = s_ * (dw * .5 + .055 if not vee else dw * .55 + .055)
-                if lv >= 1: [tb(M, [(-L * .36 + L * .72 * (i + .5) / n, ys + .005, c_ - s_ * .06), (-L * .36 + L * .72 * (i + .5) / n, ys - .02, c_ + s_ * .015), (-L * .30 + L * .5 * (i + .5) / n, ys - .10, c_ + s_ * .02), (-L * .16, ys - .16, c_)], .016, HOT if lv >= 2 else METAL, 9) for i in range(n)]
-                else: bx(M, (0, ys - .03, c_ - s_ * .02), (L * .82, .07, .05), .015, METAL)
-                if lv == 3 or (lv == 2 and not vee): # turbo : volute, turbine, conduit de charge
-                    q = (L * .30, ys - .005, c_ + s_ * .055); r_ = .062 if vee else .072
-                    a_ = np.linspace(0, 2 * PI * .94, 26); e1 = ax_c * s_; e2 = up; ce = P(*q); M.tube(np.array([ce + (e1 * np.cos(t) + e2 * np.sin(t)) * r_ * .78 for t in a_]), np.linspace(.040, .018, 26) * r_ / .072, 12, CHROME); M.lathe([(-.05, .001), (-.05, r_ * .5), (-.015, r_ * .72), (.02, r_ * .74), (.05, r_ * .52), (.075, r_ * .52), (.075, r_ * .42), (.03, r_ * .36), (.03, .0005)], ce, ax_a, 28, METAL, sharp=(1, 4, 5, 6, 7))
-                    M.lathe([(-.055, .001), (-.055, r_ * .66), (-.03, r_ * .82), (.02, r_ * .82), (.03, r_ * .5)], ce - ax_a * .095, ax_a, 26, HOT, sharp=(1,)); tb(M, [(L * .30, ys + .07, c_ + s_ * .05), (L * .42, ys + .10, c_ + s_ * .03), (L * .44, ym - .01 if vee else ys + .10, c_ * .4), (L * .40, ym if vee else ys + .07, 0 if vee else -dw * .35)], .027, CHROME, 14); [cyl(M, [(-.022, .031), (.022, .031)], (L * .435, ym - .012 if vee else ys + .10, c_ * .5), ax_c, 18, ACCENT)]
+        vo.sans = moteurs.dessus(moteurs.STYLE[vo.id], dict(locals(), cornets=cornets)) # le dessus propre à chaque voiture
     if quoi == 'bloc': return admission(vo, D, K, Q, locals())
     # tout autour : radiateur, batterie, bocaux, tours d'amortisseur, faisceaux
     s1 = sg; xr = av - s1 * .055; zw = min(W, zl(xr - s1 * .02)) - .03; hr = max(plafond(vo, xr, 0) - .02, y0 + .15); hz = max(plafond(vo, xr, zw) - .02, y0 + .12); hr = min(hr, hz + .03, y0 + .33) - .02
@@ -202,32 +218,43 @@ def moteur_visible(vo, D, quoi): # quoi : bloc (moteur commun, au nominal) ou au
     x2 = av - s1 * .20; z2 = zl(x2) - .055; y2 = min(plafond(vo, x2, z2) - .055, y0 + .42); K.rbox((x2, y2, z2), (.12, .10, .085), .022, WHITE); K.lathe([(0, .0005), (0, .020), (.016, .020), (.022, .015), (.022, .0005)], (x2, y2 + .050, z2), (0, 1, 0), 14, TURN, sharp=(1, 2)) # vase d'expansion
     w = vo.R[-1 if sg < 0 else 0]; T = []
     for s_ in (-1, 1):
-        zt = min(b['zr'] - .005, zl(w[0]) - .02); yy = min(plafond(vo, np.clip(w[0], X0, X1), zt) - .035, w[1] + .46); xt = float(np.clip(w[0], X0 + .06, X1 - .06)); K.lathe([(-.10, .085), (-.01, .078), (.0, .066), (.0, .030), (.012, .026), (.016, .0005)], (xt, yy, s_ * zt), (0, 1, 0), 28, METAL, sharp=(1, 2, 3, 4)); [boulon(K, A(xt + .050 * np.cos(q), yy + .002, s_ * zt + .050 * np.sin(q)), (0, 1, 0), .008) for q in (0, 2.09, 4.19)]; T.append(A(xt, yy + .012, s_ * zt))
+        zt = min(b['zr'] - .005, zl(w[0]) - .02); xt = float(np.clip(w[0], X0 + (.13 if sg > 0 else .06), X1 - (.13 if sg < 0 else .06))); yy = min(plafond(vo, np.clip(w[0], X0, X1), zt) - .035, libre(vo, xt, s_ * zt, .12) - .022, w[1] + .46); K.lathe([(-.10, .085), (-.01, .078), (.0, .066), (.0, .030), (.012, .026), (.016, .0005)], (xt, yy, s_ * zt), (0, 1, 0), 28, METAL, sharp=(1, 2, 3, 4)); [boulon(K, A(xt + .050 * np.cos(q), yy + .002, s_ * zt + .050 * np.sin(q)), (0, 1, 0), .008) for q in (0, 2.09, 4.19)]; T.append(A(xt, yy + .012, s_ * zt))
     tb_ = lambda M, L_, r, m, k=8: M.tube(spline(L_, 5 * len(L_)), r, k, m)
     tb_(K, [(xr - s1 * .03, hr - .03, -zw * .5), (xr - s1 * .10, hr + .0, -zw * .45), (cx + s1 * L * .40, ys + .04, -.10)], .022, RUBBER, 12) if not tr else tb_(K, [(xr - s1 * .03, hr - .03, -zw * .5), (xr - s1 * .08, hr - .02, -zw * .55), (cx, ys + .03, -L * .5)], .022, RUBBER, 12)
     for i, q in enumerate((.0, .018, .036)): tb_(K, [(xb, yk - .10 + q * .3, -za + .10), (xb - s1 * .02, y0 + .30, -.10 + q), (xb - s1 * .02, y0 + .31, .12), (xb, yk - .10, za - .10)], .007, [RUBBER, RUBBER, TURN if ty == 'elec' else RUBBER][i], 6)
     for lv, M in enumerate(Q[1:], 1): # barre anti-rapprochement
-        h = min(plafond(vo, T[0][0], 0) - .004, max(T[0][1], T[1][1]) + .05); m0 = [0, ACCENT, CHROME, CARBON][lv]; tb_(M, [T[0], T[0] * [1, 0, .72] + A(0, h, 0), T[1] * [1, 0, .72] + A(0, h, 0), T[1]], .014, m0, 10); [M.lathe([(-.006, .050), (.006, .050), (.006, .020)], t + A(0, .004, 0), (0, 1, 0), 20, m0, sharp=(1,)) for t in T]
+        h = min(min(libre(vo, T[0][0], z, .06) for z in np.linspace(T[0][2] * .75, T[1][2] * .75, 15)) - .018, max(T[0][1], T[1][1]) + .05); m0 = [0, ACCENT, METAL, ACCENT][lv]; tb_(M, [T[0], T[0] * [1, 0, .72] + A(0, h, 0), T[1] * [1, 0, .72] + A(0, h, 0), T[1]], .014, m0, 10); [M.lathe([(-.006, .050), (.006, .050), (.006, .020)], t + A(0, .004, 0), (0, 1, 0), 20, m0, sharp=(1,)) for t in T]
         if lv == 3: [M.bar(np.linspace(t * [1, 1, .9] + A(0, .015, 0), A(ar + s1 * .02, min(plafond(vo, ar + s1 * .02, .05) - .01, h), np.sign(t[2]) * .05), 4), .026, .012, CARBON, (0, 1, 0), .4) for t in T]
         oriente(M, 0); D['barre%d' % lv] = M
     oriente(K, 0); D['acc'] = K
-    N = Mesh(); xn = ar + s1 * .20; zn = zl(xn) - .075; yn = min(plafond(vo, xn, zn) - .075, yk + .13); a = [A(xn - .15, yn, zn), A(xn + .19, yn, zn)]; dn = A(1., 0, 0) # bouteille de nitro
-    N.lathe([(-.15, .001), (-.15, .040), (-.135, .056), (.10, .056), (.135, .036), (.150, .018), (.165, .018), (.165, .001)], (xn, yn, zn), dn, 28, NEON if 0 else ACCENT, sharp=(1,)); N.lathe([(.150, .021), (.185, .021), (.185, .001)], (xn, yn, zn), dn, 16, CHROME, sharp=(1,)); [N.lathe([(q, .0575), (q + .022, .0575)], (xn, yn, zn), dn, 28, METAL) for q in (-.09, .06)]; N.lathe([(-.004, .001), (-.004, .020), (.010, .020), (.010, .001)], (xn + .172, yn + .035, zn), (0, 1, 0), 16, CHROME, sharp=(1, 2)); tb_(N, [(xn + .175, yn, zn - .015), (xn + .16, yn + .02, zn - .10), P(L * .2, yt - .03, .06 if not tr else 0)], .008, CHROME, 8); oriente(N, 0); D['nitro'] = N
-    for k in ('acc', 'barre1', 'barre2', 'barre3', 'nitro'): # ombre du compartiment, et rien ne touche le capot fermé
+    ct = min(1., (lon - .02) / .42); xn = ar + s1 * .20 * ct if lon < 1.5 or sg < 0 else av - s1 * .53; zn = zl(xn) - .075; yn = min(plafond(vo, xn, zn) - .075, yk + .13); yn = max(min(yn, libre(vo, xn + .19 * ct, zn, .05) - .030), yn - .06); serre = zn - .128 < .12; dn = A(1., 0, 0)
+    # serre : compartiment étroit, bouteilles l'une au-dessus de l'autre
+    for lv, B in enumerate(([(0, .74, .82)], [(0, 1., 1.06)], [(0, 1., 1.06), (1, 1., 1.06)]), 1): # une petite bouteille, une grande, deux grandes
+        N = Mesh()
+        for i, r_, l_ in B:
+            l_ *= ct; rb = .056 * r_; z_ = zn - i * (.128 if not serre else .050); y_ = min(yn, plafond(vo, xn, z_) - .072) - (.122 * i if serre else 0); c = (xn, y_, z_); N.lathe([(-.15 * l_, .001), (-.15 * l_, rb * .7), (-.135 * l_, rb), (.10 * l_, rb), (.135 * l_, rb * .64), (.150 * l_, .018), (.165 * l_, .018), (.165 * l_, .001)], c, dn, 28, ACCENT, sharp=(1,)); N.lathe([(.150 * l_, .021), (.165 * l_ + .020, .021), (.165 * l_ + .020, .001)], c, dn, 16, CHROME, sharp=(1,)); [N.lathe([(q * l_ - .003, rb + .0005), (q * l_ - .003, rb + .003), (q * l_ + .022, rb + .003), (q * l_ + .022, rb + .0005)], c, dn, 28, CHROME if lv > 1 else METAL, sharp=(1, 2)) for q in (-.09, .06)]; N.lathe([(-.055 * l_, rb + .0012), (.045 * l_, rb + .0012)], c, dn, 28, WHITE, a0=-.5, a1=.9)
+            v = A(xn + .165 * l_ + .010, y_, z_); N.lathe([(.016, .012), (.022, .024), (.030, .024), (.034, .010), (.034, .001)], v, (0, 1, 0), 18, METAL if lv < 3 else CHROME, sharp=(1, 2, 3)); N.lathe([(-.008, .001), (-.008, .021), (.008, .021), (.010, .017), (.010, .001)], v + [.022, .012, 0], (.3, 1., 0), 20, WHITE, sharp=(1, 2, 3)); tb_(N, [v + [.012, 0, -.015], v + [0, .020, -.09], P(L * (.2 - .3 * i), yt - .12, .06 if not tr else 0)], .008 if lv < 3 else .010, CHROME, 8)
+        N.box((xn, min(yn, plafond(vo, xn, zn) - .072) - .060, zn - (len(B) - 1) * .064), (.24 * ct, .008, .10 + (len(B) - 1) * .128), METAL) if not serre else 0; oriente(N, 0); D['nitro%d' % lv] = N
+    for k in ('acc', 'barre1', 'barre2', 'barre3', 'nitro1', 'nitro2', 'nitro3'): # ombre du compartiment, et rien ne touche le capot fermé
         for v, c in zip(D[k].V, D[k].C):
             c[:, 0] *= np.clip(.22 + .85 * (v[:, 1] - y0) / max(yt - y0, .1), .2, 1.); G = vo.cap['G']; g = G.reshape(-1, 3); d2 = ((v[:, None, [0, 2]] - g[None, :, [0, 2]]) ** 2).sum(-1); i = np.argsort(d2, 1)[:, :3]; h = g[i, 1].min(1) - .042; v[:, 1] = np.minimum(v[:, 1], h)
     # moteur commun : à l'échelle du compartiment, sans jamais dépasser sous le capot
-    nom = ty + ('t' if tr else ''); m = MOTEURS[nom]; sx, sz = float(np.clip(lon / m['lon'], .62, 1.25)), float(np.clip(W / m['W'], .66, 1.15)); v = m['v'] * [sg * sx, 1, sg * sz]; g = G.reshape(-1, 3); x_ = v[:, [0, 2]] + A(cx, 0)
+    nom = vo.id; m = MOTEURS[nom]; sx, sz = float(np.clip(lon / m['lon'], .62, 1.25)), float(np.clip(W / m['W'], .66, 1.15)); v = m['v'] * [sg * sx, 1, sg * sz]; g = G.reshape(-1, 3); x_ = v[:, [0, 2]] + A(cx, 0)
     q = [np.argmin(((g[:, [0, 2]] - x) ** 2).sum(1)) for x in x_]; sy = float(np.clip(((g[q, 1] - .040 - y0) / np.maximum(v[:, 1], .02))[v[:, 1] > .10].min(), .55, 1.30)); vo.mo = [nom, *[round(float(k), 4) for k in (cx, y0, sx, sy, sz)], 0 if sg > 0 else 1]
+def cornets(M, p, haut, r): # cornet d'admission : fût, pavillon, bouche sombre
+    h = haut - p[1]; M.lathe([(0, r * .60), (h * .10, r * .60), (h * .55, r * .58), (h * .82, r * .72), (h * .95, r * .92), (h, r), (h * 1.0 - .002, r * .97), (h * .90, r * .74), (h * .62, r * .54), (h * .55, r * .52)], p, (0, 1, 0), 22, METAL); M.lathe([(h * .56, r * .53), (h * .56, .0005)], p, (0, 1, 0), 14, RUBBER, ao=.1); M.lathe([(h * .04, r * .72), (h * .20, r * .72)], p, (0, 1, 0), 18, ACCENT)
 class Nominal: # compartiment type, pour modéliser les moteurs une seule fois
-    def __init__(s, ty, tr):
-        s.lon, s.W, s.H = (.85, .50, .46) if tr else (1.15 if ty == 'v12' else 1.02, .54, .46); s.o = dict(m=ty, t=tr); s.R = []; u, v = np.meshgrid(np.linspace(-.5, .5, 21), np.linspace(-1, 1, 21), indexing='ij'); x = u * s.lon; s.cap = dict(sg=1, G=np.stack([x, s.H + .045 - .07 * np.clip((x - s.lon * .22) / (s.lon * .28), 0, 1), v * s.W], -1)); b = np.linspace(-.5, .5, 9) * s.lon; s.bac = dict(x0=-s.lon / 2, x1=s.lon / 2, y0=0., zr=s.W, R=np.stack([np.r_[b, b], np.zeros(18), np.r_[np.full(9, s.W + .06), np.full(9, -s.W - .06)]], 1))
+    def __init__(s, ty, tr, id):
+        s.id = id; s.lon, s.W, s.H = (.85, .50, .46) if tr else (1.15 if ty == 'v12' else 1.02, .54, .46); s.o = dict(m=ty, t=tr); s.R = []; u, v = np.meshgrid(np.linspace(-.5, .5, 21), np.linspace(-1, 1, 21), indexing='ij'); x = u * s.lon; s.cap = dict(sg=1, G=np.stack([x, s.H + .045 - .07 * np.clip((x - s.lon * .22) / (s.lon * .28), 0, 1), v * s.W], -1)); b = np.linspace(-.5, .5, 9) * s.lon; s.bac = dict(x0=-s.lon / 2, x1=s.lon / 2, y0=0., zr=s.W, R=np.stack([np.r_[b, b], np.zeros(18), np.r_[np.full(9, s.W + .06), np.full(9, -s.W - .06)]], 1))
 def admission(vo, D, K, Q, l): # filtre et conduit d'admission, puis mise en forme du moteur commun
     ty, tr, L, dw, W, yt, ys, P, zl, y0, X1, H, n = (l[k] for k in ('ty', 'tr', 'L', 'dw', 'W', 'yt', 'ys', 'P', 'zl', 'y0', 'X1', 'H', 'n')); vee = ty[0] == 'v'; tb_ = lambda M, L_, r, m, k=8: M.tube(spline(L_, 4 * len(L_)), r, k, m)
     for lv, M in enumerate(Q):
         zf = W - .13; xf = X1 - .21; yf = min(plafond(vo, xf, -zf) - .075, yt - .02); ent = P(L * .45, yt - .05, 0) if vee else P(L * .42 if not tr else -L * .42, ys + .06, -(dw * .5 + .085))
         if ty != 'elec':
-            if lv == 0: M.rbox((xf, yf - .02, -zf), (.20, .14, .17), .022, PLASTIC); M.rbox((xf, yf + .055, -zf), (.19, .012, .16), .005, GLOSS); tb_(M, [(xf - .08, yf + .01, -zf + .05), ((xf + ent[0]) / 2, yf + .03, (-zf + ent[2]) / 2), ent], .030, RUBBER, 12)
+            if lv in vo.sans and lv < 3: pass
+            elif lv == 3 and not tr: # plus de filtre : réservoir d'huile de course à la place
+                M.lathe([(-.115, .001), (-.115, .058), (-.105, .066), (.040, .066), (.055, .058), (.060, .030), (.060, .001)], (xf, yf - .02, -zf), (0, 1, 0), 28, METAL, sharp=(1, 2, 3, 4, 5)); M.lathe([(.058, .030), (.074, .030), (.078, .024), (.078, .0005)], (xf, yf - .02, -zf), (0, 1, 0), 18, ACCENT, sharp=(1, 2)); [M.lathe([(q, .0675), (q + .014, .0675)], (xf, yf - .02, -zf), (0, 1, 0), 28, ACCENT) for q in (-.075, .010)]; [tb_(M, [(xf - .05, yf - .10 + q, -zf + .05), (xf - .12, yf - .11 + q, -zf + .12), P(L * .30, y0 + H * .36 + q, -.12 if vee else -dw * .5)], .011, RUBBER, 9) for q in (0, .05)]
+            elif lv == 0: M.rbox((xf, yf - .02, -zf), (.20, .14, .17), .022, PLASTIC); M.rbox((xf, yf + .055, -zf), (.19, .012, .16), .005, GLOSS); tb_(M, [(xf - .08, yf + .01, -zf + .05), ((xf + ent[0]) / 2, yf + .03, (-zf + ent[2]) / 2), ent], .030, RUBBER, 12)
             else:
                 p0 = A(xf, yf, -zf); d = unit(p0 - ent); M.lathe([(-.075, .001), (-.075, .034), (-.070, .040), (.045, .058), (.055, .058), (.060, .050), (.060, .001)], p0, d, 22, [0, ACCENT, ACCENT, CARBON][lv], sharp=(1, 3, 4, 5)); [M.lathe([(q, .042 + (q + .07) * .145), (q + .004, .046 + (q + .07) * .145), (q + .008, .042 + (q + .07) * .145)], p0, d, 20, RUBBER) for q in np.linspace(-.060, .032, 6)]
                 tb_(M, [p0 - d * .07, (p0 * .55 + ent * .45) + A(0, .012, 0), ent], .030, CHROME, 14); q = p0 * .40 + ent * .60 + A(0, .012, 0); M.lathe([(-.022, .034), (.022, .034)], q, d, 18, ACCENT)
@@ -236,11 +263,13 @@ def admission(vo, D, K, Q, l): # filtre et conduit d'admission, puis mise en for
     for M in D.values():
         for v, c in zip(M.V, M.C): c[:, 0] *= np.clip(.24 + .86 * v[:, 1] / yt, .2, 1.)
 MOTEURS = {}
-def charger_moteurs(ecrire=True):
-    for ty, tr in (('l4', 1), ('l4', 0), ('v6', 0), ('v8', 0), ('v12', 0), ('elec', 0)):
-        n = Nominal(ty, tr); D = {}; moteur_visible(n, D, 'bloc'); souder(D); k = ty + ('t' if tr else ''); MOTEURS[k] = dict(lon=n.lon, W=n.W, v=np.concatenate([v for M in D.values() for v in M.V]))
-        if ecrire: save('moteur_' + k, D); print('moteur_%-5s %s' % (k, ' '.join('%s %d' % (q, sum(len(f) for f in M.F)) for q, M in D.items())))
-        u = np.unique(np.round(MOTEURS[k]['v'], 2), axis=0); MOTEURS[k]['v'] = u
+def charger_moteurs(ecrire=True, ids=None):
+    for id in ids or F:
+        ty, tr = F[id]['m'], F[id].get('t', 0); n = Nominal(ty, tr, id); D = {}; moteur_visible(n, D, 'bloc'); souder(D); MOTEURS[id] = dict(lon=n.lon, W=n.W, v=np.concatenate([v for M in D.values() for v in M.V]))
+        if ecrire: save('moteur_' + id, D); print('moteur_%-9s %s' % (id, ' '.join('%s %d' % (q, sum(len(f) for f in M.F)) for q, M in D.items())))
+        MOTEURS[id]['v'] = np.unique(np.round(MOTEURS[id]['v'], 2), axis=0)
+def place(id): # échelle et place du moteur sous le capot, sans refaire les autres pièces
+    vo = Voiture(id); D = {}; capot(vo, D); baie(vo, D); moteur_visible(vo, D, 'autour'); return id, vo.mo
 def souder(D): # sommets identiques réunis
     for k, M in D.items():
         v, n, u, c, f = M.arr(); u = np.where(np.isin(matd(c), [LAMP])[:, None], u, 0.); q = np.round(np.concatenate([v * 4000, n * 60, c * 255], 1)).astype(np.int64)
@@ -273,81 +302,9 @@ def pare_chocs(vo, D):
         if sg > 0: zc = abs(I[12 + 5][2]); [q.rbox((min(I[12][0], I[12 + 5][0]) + .012, y, 0), (.012, .006, zc * 1.7), .002, METAL, ao=.8) for y in np.linspace(y0 + .06, ya - .03, 9)]
         D['fpc' + k] = q; r[k] = (xa, ya)
     vo.pc = r
-# ---------- 6. carrosserie
-def bord_ar(vo, toit): # arête arrière du coffre ou du toit : point d'appui d'une règle penchée
-    zs = np.linspace(0, vo.la * (.80 if not toit else .62), 15); xm = vo.xr; h = vo.j['h']; P = []
-    for z in zs:
-        x = np.arange(xm + .005, xm + (.75 if not toit else 1.2), .006); y = vo.y(x, np.full(len(x), z)); ok = (y > (.80 if toit else .35) * h); k = np.argmax(np.where(ok, -x * .55 + y * (1. if not toit else 1.6), -9)); P.append((x[k], y[k], z))
-    P = A(P); k = np.hanning(5); k /= k.sum(); [P.__setitem__((slice(None), i), np.convolve(np.pad(P[:, i], 2, 'edge'), k, 'valid')) for i in (0, 1)]; P[:, 1] = vo.y(P[:, 0], P[:, 2]); return np.concatenate([P[:0:-1] * [1, 1, -1], P])
-def ailerons(vo, D):
-    ty = vo.o.get('aile')
-    if not ty: return
-    toit = ty == 'toit'; E = bord_ar(vo, toit); n = len(E); s = np.abs(E[:, 2]) / E[-1, 2]; t = np.clip((1.02 - s) / .16, 0, 1) ** .6 # bouts effilés
-    M = Mesh(); av = .11 if not toit else .14; haut = (.050 if not toit else .004) * t; rec = (.028 if not toit else .125) * t; xa = E[:, 0] + av * mix(.45, 1, t); Y0 = vo.y(xa, E[:, 2]); f = np.linspace(0, 1, 7); G = []
-    for i, u in enumerate(f): x = xa + (E[:, 0] - rec - xa) * u; base = np.where(x > E[:, 0], vo.y(np.maximum(x, E[:, 0]), E[:, 2]), E[:, 1]); G.append(np.stack([x, base - .004 + .010 * min(u * 6, 1) + haut * u ** 1.8, E[:, 2]], 1))
-    G = np.array(G); q = np.cross(G[1, n // 2] - G[0, n // 2], G[0, n // 2 + 1] - G[0, n // 2]); M.grid(G, PAINT, q[1] < 0); lev = G[-1]; dos = np.stack([lev, lev - A(.004, .011, 0)]); q = np.cross(dos[1, n // 2] - dos[0, n // 2], dos[0, n // 2 + 1] - dos[0, n // 2]); M.grid(dos, CARBON, q[0] > 0); bas_ = np.stack([dos[1], E * [1, 1, 1] + A(.03, -.022 if not toit else -.012, 0)]); q = np.cross(bas_[1, n // 2] - bas_[0, n // 2], bas_[0, n // 2 + 1] - bas_[0, n // 2]); M.grid(bas_, CARBON, q[1] > 0)
-    for j in (0, n - 1): L = np.concatenate([G[:, j], dos[1:2, j], bas_[1:2, j]]); c = L.mean(0); V_ = np.concatenate([[c], L]); d = A(0, 0, np.sign(E[j, 2])); f_ = [[0, i + 1, (i + 1) % len(L) + 1] for i in range(len(L))]; nr = np.cross(V_[1] - V_[0], V_[3] - V_[0]); M.add(V_, np.repeat(d[None], len(V_), 0), f_, PAINT)
-    oriente(M, 0); D['ail1'] = M
-    xe, ye = E[n // 2, 0], E[n // 2, 1]; zpieds = .36 if not toit else .30; hb = vo.la
-    for k, (env, corde, h, el) in enumerate((((min(.70, hb - .16)), .215, .19 if not toit else .10, 1), ((hb - .10), .27, .29 if not toit else .15, 2))):
-        M = Mesh(); xc = xe + (corde * .80 if not toit else corde * .55); y_ = ye + h; H = Mesh(); aile(H, (xc, y_, 0., corde), (xc - .01, y_ - .012, env, corde * .92), CARBON, .11, 13, 12, (0, 1, 0), True, 0.); M.join(H).join(H, True)
-        if el == 2: H = Mesh(); aile(H, (xc - corde * .84, y_ + .052, 0., corde * .42), (xc - corde * .84, y_ + .042, env, corde * .40), CARBON, .12, 9, 8, (0, 1, 0), True, 0.); [H.V.__setitem__(i, (v - A(xc - corde * .84, y_ + .05, 0)) @ rot((0, 0, 1), -.30).T.T + A(xc - corde * .84, y_ + .05, 0)) for i, v in enumerate(H.V)]; M.join(H).join(H, True)
-        for s_ in (-1, 1): # dérives et pieds
-            e = env + .004; dv = [(xc + .02, y_ + .022), (xc + .012, y_ - .034), (xc - corde * .15, y_ - .045 * el), (xc - corde * 1.02, y_ - .045 * el), (xc - corde * (1.10 if el == 1 else 1.27), y_ - .010), (xc - corde * (1.10 if el == 1 else 1.27), y_ + .040 * el + .012), (xc - corde * .75, y_ + .040 * el + .012), (xc - corde * .10, y_ + .034)]; plaque_v(M, (dv, s_ * e), .008, CARBON)
-            zp = s_ * min(zpieds + .06 * k, E[-1, 2] - .06); xb = [xe + (.17 if not toit else .16), xe + (.03 if not toit else .035)]; yb = vo.y(xb, [zp, zp]) - .006
-            if el == 1: L = [(xb[0], yb[0]), (xb[1], yb[1]), (xc - corde * .62, y_ - .004), (xc - corde * .22, y_ - .006)]
-            else: cr = spline([(xb[0], yb[0]), (xb[0] + .015, yb[0] + (y_ - yb[0]) * .45), (xc + .045, y_ + .010), (xc + .010, y_ + .052), (xc - corde * .30, y_ + .056), (xc - corde * .55, y_ + .040)], 22); cb_ = spline([(xb[1], yb[1]), (xb[1] + .050, yb[1] + (y_ - yb[1]) * .50), (xc + .005, y_ + .000), (xc - corde * .10, y_ + .026), (xc - corde * .30, y_ + .030), (xc - corde * .54, y_ + .020)], 22); G_ = np.array([[(*a, zp) for a in cr], [(*a, zp) for a in cb_]]).transpose(1, 0, 2); [M.grid(G_ + A(0, 0, g * .005), CARBON, N=np.broadcast_to(A(0, 0, float(g)), G_.shape)) for g in (-1, 1)]; [M.grid(np.stack([G_[:, i] - A(0, 0, .005), G_[:, i] + A(0, 0, .005)], 1), CARBON) for i in (0, 1)]; L = None
-            L and plaque_v(M, (L, zp), .010, CARBON if el == 2 else PAINT); M.rbox((np.mean(xb), float(np.mean(yb)) + .006, zp), (.17, .014, .045), .005, PLASTIC, rot((0, 0, 1), float(np.arctan2(yb[0] - yb[1], xb[0] - xb[1]))))
-        oriente(M, 0); D['ail%d' % (k + 2)] = M
+# ---------- 6. carrosserie : les formes sont dans kits.py
 def fond_pc(vo, sg): # bas du pare-chocs au milieu
     b = vo.xf if sg > 0 else vo.xr; q = vo.fp[((vo.fp[:, 0] - (b - sg * .16)) * sg > 0) & (np.abs(vo.fp[:, 2]) < .45)]; return float(q[:, 1].min())
-def lames(vo, D):
-    w = vo.R[0]; xc = w[0] + vo.ra[0] + .05 - .10; yb = fond_pc(vo, 1); tt = vo.o.get('tt'); am = 1.30
-    if tt: # pare-buffle tubulaire
-        P = vo.tour(yb + .20, xc, 1, 1.0, 41); M = Mesh(); y1 = yb + .10; O = hors(P, xc, .075); mi = 20
-        for k, dy in enumerate((.06, .30)): L = hors(vo.tour(yb + dy, xc, 1, 1.0 - .45 * k, 31), xc, .075); L[:, 1] = yb + dy; L[[0, -1]] = hors(vo.tour(yb + dy, xc, 1, 1.0 - .45 * k, 31), xc, -.01)[[0, -1]]; M.tube(spline(L[::3], 40), .026, 14, METAL if k == 0 else GLOSS)
-        for s_ in (-1, 1):
-            z = s_ * .30; X = lambda y: np.interp(z, *(lambda q: (q[:, 2], q[:, 0]))(vo.tour(y, xc, 1, .8, 31))) + .078; M.tube(spline([(X(yb + .06), yb + .04, z), (X(yb + .20), yb + .20, z), (X(yb + .30) + .004, yb + .42, z * .92)], 14), .024, 14, GLOSS); M.bar([(X(yb + .10) - .12, yb + .10, z), (X(yb + .10), yb + .10, z)], .07, .012, METAL, (0, 0, 1), .3)
-            M.lathe([(-.045, .001), (-.045, .040), (.0, .068), (.018, .070), (.020, .060)], (X(yb + .30) + .062, yb + .365, z * .5), (1, 0, 0), 24, PLASTIC, sharp=(1, 3)); M.lathe([(.012, .062), (.020, .040), (.022, .0005)], (X(yb + .30) + .060, yb + .365, z * .5), (1, 0, 0), 24, LAMP, g=.12); M.bar([(X(yb + .30) + .03, yb + .30, z * .5), (X(yb + .30) + .05, yb + .33, z * .5)], .03, .012, METAL, (1, 0, 0), .3)
-        L = spline([(X(yb + .30) + .004, yb + .42, -.276), (X(yb + .30) + .010, yb + .435, 0), (X(yb + .30) + .004, yb + .42, .276)], 14); M.tube(L, .024, 14, GLOSS); oriente(M, 0); D['lame1'] = M; return
-    P = vo.tour(yb + .020, xc, 1, am, 61); a = np.abs(np.linspace(-1, 1, 61))
-    for k, (out, t) in enumerate(((.040, .013), (.085, .015))):
-        M = Mesh(); d = out * np.clip((1.02 - a) / .30, .12, 1) ** .7; I = hors(P, xc, -.09); O = hors(P, xc, d); y = yb - .004; I[:, 1] = O[:, 1] = y; plateau(M, I, O, t, CARBON)
-        if k == 0: L = hors(P, xc, d - .012); L[:, 1] = y + t * .55; M.tube(L[3:-3], .0035, 6, ACCENT)
-        if k:
-            for s_ in (-1, 1):
-                j = 30 + s_ * 25; p, q = I[j], O[j]; T = unit(O[j + 1] - O[j - 1]); H = [q + T * s_ * -.09 + A(0, -.002, 0), q + T * s_ * .02, q + T * s_ * .02 + A(0, .070, 0), q + T * s_ * -.05 + A(0, .075, 0), q + T * s_ * -.10 + A(0, .02, 0)]; n = unit(np.cross(T, [0, 1., 0])); H = A(H); S_ = np.stack([H + n * .003, H - n * .003]); [M.add(np.concatenate([[x.mean(0)], x]), np.repeat((n * g)[None], 6, 0), [[0, i + 1, (i + 1) % 5 + 1] for i in range(5)], CARBON) for x, g in ((S_[0], 1), (S_[1], -1))]; M.grid(np.concatenate([S_, S_[:, :1]], 1), CARBON)
-                j = 30 + s_ * 8; q = O[j] - A(.022, 0, 0); h = yb + .17; r_ = np.interp(q[2], *(lambda z: (z[:, 2], z[:, 0]))(vo.tour(h, xc, 1, .9, 41))); M.tube([q + A(0, .005, 0), (r_ - .006, h, q[2] * .96)], .0048, 8, METAL); M.lathe([(-.004, .012), (.006, .012), (.006, .001)], (r_, h, q[2] * .96), (1, 0, 0), 12, METAL, sharp=(1,))
-                for dy, lg in ((.12, 1.), (.21, .75)): # moustaches
-                    C = vo.tour(yb + dy, xc, 1, am, 61); i0, i1 = (30 + s_ * int(17), 30 + s_ * 26); I_ = np.arange(min(i0, i1), max(i0, i1) + 1); C = C[I_]; u = np.linspace(0, 1, len(C)); u = u if s_ > 0 else 1 - u; l_ = .060 * lg * np.sin(np.clip(u * 1.0 + .18, 0, 1) * PI * .62); a1, a2 = hors(C, xc, -.018), hors(C, xc, l_); lift = u * .055; a1[:, 1] = yb + dy + lift; a2[:, 1] = yb + dy + lift + .010; plateau(M, a1, a2, .007, CARBON)
-        oriente(M, 0); D['lame%d' % (k + 1)] = M
-def jupes(vo, D):
-    if vo.o.get('tt') and vo.id in ('nomade',): return
-    a, b = vo.R[0], vo.R[1]; x1, x0 = a[0] - vo.ra[0] - .035, b[0] + vo.ra[1] + .035; m = (vo.fp[:, 0] > x0 + .2) & (vo.fp[:, 0] < x1 - .2) & (vo.fp[:, 2] > .5 * vo.la); yb = float(np.percentile(vo.fp[m][:, 1], .5)); X = np.linspace(x0, x1, 25); T = np.concatenate([vo.tranche(yb + q, x0 - .05, x1 + .05) for q in (.015, .03, .045)]); T = T[T[:, 2] > 0]; Z = A([T[np.abs(T[:, 0] - x) < .06][:, 2].max() if (np.abs(T[:, 0] - x) < .06).any() else np.nan for x in X]); ok = np.isfinite(Z); Z = np.interp(X, X[ok], Z[ok]); k = np.hanning(7); k /= k.sum(); Z = np.convolve(np.pad(Z, 3, 'edge'), k, 'valid'); u = np.linspace(0, 1, 25)
-    for i, (out, h) in enumerate(((.022, .015), (.045, .017))):
-        H = Mesh(); d = out * np.clip(np.minimum(u, 1 - u) / .10, .1, 1) ** .6 * mix(1.15, .85, u); I = np.stack([X, np.full(25, yb - .002), Z - .11], 1); O = np.stack([X, np.full(25, yb - .002), Z + d], 1); plateau(H, I, O, h, CARBON)
-        if i == 0: L = O + A(0, h * .55, -.010); H.tube(L[2:-2], .0035, 6, ACCENT)
-        else:
-            L = np.stack([O - A(0, 0, .004), O + A(0, .030, .002)], 0); g = np.clip(np.minimum(u, 1 - u) / .08, 0, 1); L[1, :, 1] = O[:, 1] + .008 + .026 * g; H.grid(L, CARBON); H.grid(L, CARBON, True)
-            z = float(O[3][2]); plaque_v(H, ([(x0 + .02, yb), (x0 + .20, yb), (x0 + .15, yb + .055), (x0 + .05, yb + .12), (x0 + .015, yb + .11)], z), .008, CARBON)
-        oriente(H, 0); M = Mesh(); M.join(H).join(H, True); D['jupe%d' % (i + 1)] = M
-def elargisseurs(vo, D):
-    if vo.id in ('nomade', 'titan', 'kairos', 'neon86', 'livreur'): return # déjà élargies
-    M = Mesh(); lon = []
-    for w, ra in zip(vo.R, vo.ra):
-        a = np.radians(np.linspace(-20, 200, 40)); Rk = np.maximum(ra + A([.078, .060, .040, .018, .002, -.006, -.004]), w[3] + .020); ou = A([-.003, .010, .026, .036, .034, .024, -.030]); base = np.stack([w[0] + (ra + .050) * np.cos(a), w[1] + (ra + .050) * np.sin(a)], 1); ymin = float(np.percentile(vo.fp[(np.abs(vo.fp[:, 0] - w[0]) < ra + .15) & (vo.fp[:, 2] > .5)][:, 1], 1)); ok = base[:, 1] > ymin + .035; a = a[ok]; n = len(a); t = np.clip(np.minimum(np.arange(n), np.arange(n)[::-1]) / 7., 0, 1) ** .7
-        G = np.zeros((n, 7, 3))
-        for j in range(7):
-            r = np.maximum(Rk[j], ra + .010) if j < 4 else ra + .012; p = np.stack([w[0] + r * np.cos(a), w[1] + r * np.sin(a)], 1); z = vo.sd.at(p)[0][:, 2]; k = np.hanning(7); k /= k.sum(); z = np.convolve(np.pad(z, 3, 'edge'), k, 'valid'); G[:, j] = np.stack([w[0] + Rk[j] * np.cos(a), w[1] + Rk[j] * np.sin(a), z + ou[j] * (t if ou[j] > 0 else 1) + (0 if ou[j] > 0 else 0)], 1)
-        ref = G[:, :4, 2].max(1); G[:, 4:6, 2] = np.maximum(G[:, 4:6, 2], ref[:, None] - A([.002, .012])); G[:, 6, 2] = ref - .055; H = Mesh(); q = np.cross(G[n // 2 + 1, 1] - G[n // 2, 1], G[n // 2, 2] - G[n // 2, 1]); H.grid(G, PAINT, q[2] < 0)
-        for i in range(3, n - 2, max(1, n // 7)): p = (G[i, 1] + G[i, 2]) / 2; nr = unit(np.cross(G[i + 1, 1] - G[i, 1], G[i, 2] - G[i, 1])); nr = nr * np.sign(nr[2]); H.lathe([(-.003, .0085), (.002, .0080), (.0045, .0055), (.0045, .0004)], p, nr, 6, METAL)
-        M.join(H).join(H, True); lon.append(n)
-    oriente(M, 0); D['ailes'] = M
-def diffuseur(vo, D):
-    if vo.o.get('tt') or vo.id == 'livreur': return
-    w = vo.R[-1]; yb = fond_pc(vo, -1); xc = w[0] - vo.ra[-1] + .05; P = vo.tour(yb + .025, xc, -1, .95, 41); M = Mesh(); a = np.abs(np.linspace(-1, 1, 41)); I = hors(P, xc, -.24); O = hors(P, xc, .030 * np.clip((1.02 - a) / .25, .1, 1)); I[:, 1] = yb - .035; O[:, 1] = yb + .004; plateau(M, I, O, .012, CARBON)
-    for z in np.linspace(-.46, .46, 6): xq = float(np.interp(z, P[:, 2], P[:, 0])); plaque_v(M, ([(xq + .26, yb - .040), (xq + .20, yb - .075), (xq - .020, yb - .055), (xq - .050, yb + .000), (xq - .022, yb + .004)], z), .009, CARBON)
-    M.rbox((float(P[20][0]) - .012, yb + .022, 0), (.03, .022, .11), .006, TAIL); oriente(M, 0); D['diff1'] = M
 def sorties(vo): # échappements d'origine, retrouvés par paquets de triangles chromés ronds à l'arrière
     T = vo.V[vo.F[np.isin(vo.m, [CHROME, METAL, HOT])]]; c = T.mean(1); c = T[(c[:, 0] < vo.xr + .32) & (c[:, 1] < .72)].reshape(-1, 3); L = []
     if not len(c): return L
@@ -364,31 +321,9 @@ def sorties(vo): # échappements d'origine, retrouvés par paquets de triangles 
         if .045 < d[0] < .17 and 1.55 < d[1] / d[0] < 2.9: L += [(float(x), float((lo[0] + hi[0]) / 2), float((lo[1] + hi[1]) / 2 + q * (d[1] - d[0]) / 2), float(d[0]) / 2 - .004) for q in (-1, 1)] # double sortie
         elif .045 < d[0] < .17 and .72 < d[1] / d[0] < 1.4: L.append((float(x), *map(float, (lo + hi) / 2), float(max(d)) / 2 - .004))
     return L
-def echappements(vo, D):
-    if vo.o['m'] == 'elec' or vo.id in ('comete', 'chronos', 'nomade', 'bucheron', 'livreur', 'atlas', 'titan'): return
-    L = [q for q in sorties(vo) if q[2] > -.01]; yb = fond_pc(vo, -1); vo.ech = L
-    if not L: P = vo.tour(yb + .02, vo.R[-1][0] - vo.ra[-1] + .05, -1, .95, 41); z = .46; L = [(float(np.interp(z, P[:, 2], P[:, 0])) + .02, yb - .012, z, .036)]
-    for k in (1, 2):
-        M = Mesh(); H = Mesh(); G = L; ec = min([np.hypot(a[1] - b[1], a[2] - b[2]) for i, a in enumerate(L) for b in L[:i]] + [2 * q[2] for q in L if q[2] > .012] + [9.]) # deux sorties voisines ne se touchent pas
-        for x, y, z, r in G:
-            r = max(r, .034) * (1.14 if k == 1 else 1.24) + .003; r = min(r, ec / 2.12); lg = .055 if k == 1 else .085; cen = abs(z) < .012; X = Mesh(); X.lathe([(-.09, r * .97), (.0, r), (lg - .012, r * 1.03), (lg - .003, r * 1.05), (lg, r * 1.02), (lg - .004, r * .94), (lg - .03, r * .90), (-.02, r * .86)], (x, y, z), (-1, -.03, 0), 28, CHROME if k == 1 else HOT, sharp=()); X.lathe([(-.018, r * .87), (-.018, .0005)], (x, y, z), (-1, -.03, 0), 24, RUBBER, ao=.2)
-            if k == 2: [X.lathe([(q, r * 1.012 + .001), (q + .004, r * 1.012 + .0025), (q + .008, r * 1.012 + .001)], (x, y, z), (-1, -.03, 0), 28, METAL) for q in (.004, .034)]
-            oriente(X, 0); M.join(X); M.join(X, True) if not cen else None
-        D['echap%d' % k] = M
-def prises(vo, D):
-    if not vo.o.get('prise'): return
-    c = vo.cap; G = c['G']; b0, xe = c['b0'], vo.o['c'][0][0]; lo = xe - b0; xm = b0 + lo * .44; M = Mesh() # bossage à bouche ouverte
-    l, w = min(.52, lo * .62), .20; U, V_ = np.linspace(0, 1, 15), np.linspace(-1, 1, 15); g = np.zeros((15, 15, 3)); u, v = np.meshgrid(U, V_, indexing='ij'); x = xm - l * .5 + l * u; z = v * w * mix(.80, 1., u); h = .062 * (np.sin(np.clip(u * 1.25, 0, 1) * PI / 2)) * np.clip((1 - np.abs(v) ** 3.2), 0, 1) ** .55; g[..., 0], g[..., 1], g[..., 2] = x + .035 * (1 - np.abs(v) ** 2) * (u > .99), vo.y(x, z) - .004 + h, z; q = np.cross(g[1, 7] - g[0, 7], g[0, 8] - g[0, 7]); M.grid(g, PAINT, q[1] < 0)
-    f = g[-1]; b = f.copy(); b[:, 1] = vo.y(b[:, 0], b[:, 2]) - .004; e = np.stack([f - A(.012, .009, 0) * (np.abs(V_) < .95)[:, None], b - A(.012, 0, 0)]); M.grid(e, GRILLE); M.grid(e, GRILLE, True); M.tube(f - A(.004, .003, 0), .0055, 8, PAINT); oriente(M, 0); D['prise1'] = M
-    M = Mesh() # capot aéré : deux panneaux carbone à persiennes
-    for s_ in (-1, 1):
-        l, w = min(.40, lo * .46), .115; zc = s_ * min(.30, G[13][-1, 2] * .52); x0 = xm - l * .45; a = np.linspace(x0, x0 + l, 9); inc = .10 * s_ * -1; Z = lambda x_: zc + (x_ - x0 - l / 2) * inc
-        P = np.array([[(x_, float(vo.y(x_, Z(x_) + q)) + .0035, Z(x_) + q) for q in np.linspace(-w / 2, w / 2, 5)] for x_ in a]); q = np.cross(P[1, 2] - P[0, 2], P[0, 3] - P[0, 2]); M.grid(P, CARBON, q[1] < 0); [M.bar(np.array([(x_, float(vo.y(x_, Z(x_) + q)) + .003, Z(x_) + q) for x_ in a]), .008, .008, PAINT, (0, 1, 0), .4) for q in (-w / 2, w / 2)]
-        for x_ in np.linspace(x0 + .04, x0 + l - .04, 6): p = [A(x_, float(vo.y(x_, Z(x_) + q)) + .011, Z(x_) + q) for q in np.linspace(-w * .44, w * .44, 3)]; M.bar(p, .042, .005, CARBON, unit(A(.42, 1, 0)), .3); r = [q_ - A(.022, .006, 0) for q_ in p]; M.bar(r, .014, .003, GRILLE, (0, 1, 0), .3)
-    oriente(M, 0); D['prise2'] = M
 def rampe(vo, D): # barre de phares sur l'avant du toit
     if not vo.o.get('tt') : return
-    h = vo.j['h']; x = np.arange(-1.2, 1.4, .02); z0 = .50; y = vo.y(x, np.full(len(x), .30)); top = np.nanmax(vo.sd.o) if 0 else y.max(); ok = y > top - .09; xa = float(x[ok].max()) - .06; M = Mesh(); yy = float(min(vo.y(xa, 0.), vo.y(xa, z0))) ; Yc = float(vo.y(xa, 0.)) + .062
+    h = vo.j['h']; x = np.arange(-1.2, 1.4, .02); z0 = .50; y = vo.y(x, np.full(len(x), .30)); top = np.nanmax(vo.sd.o) if 0 else y.max(); ok = y > top - .09; xa = float(x[ok].max()) - .06 if vo.id != 'nomade' else .235; M = Mesh(); yy = float(min(vo.y(xa, 0.), vo.y(xa, z0))) ; Yc = float(vo.y(xa, 0.)) + .062
     M.rbox((xa, Yc, 0), (.075, .075, z0 * 2), .018, PLASTIC); M.rbox((xa + .036, Yc, 0), (.010, .056, z0 * 1.92), .004, LAMP); [M.rbox((xa + .040, Yc, z), (.010, .066, .010), .003, PLASTIC) for z in np.linspace(-z0 * .96, z0 * .96, 9)]
     for s_ in (-1, 1): ys = float(vo.y(xa - .02, s_ * (z0 - .06))); M.bar([(xa - .02, ys - .006, s_ * (z0 - .06)), (xa - .02, Yc - .01, s_ * (z0 - .06))], .050, .010, METAL, (0, 0, 1), .3); M.rbox((xa - .02, ys + .003, s_ * (z0 - .06)), (.09, .012, .07), .005, RUBBER)
     [M.rbox((xa - .044, Yc, z), (.016, .060, .012), .003, METAL) for z in np.linspace(-z0 * .9, z0 * .9, 13)]; oriente(M, 0); D['toit1'] = M
@@ -409,17 +344,27 @@ def controle(vo, D):
     return e
 def faire(id):
     t = time.time(); vo = Voiture(id); D = {}; capot(vo, D); baie(vo, D); moteur_visible(vo, D, 'autour'); pare_chocs(vo, D); e = []
-    for f in (ailerons, lames, jupes, elargisseurs, diffuseur, echappements, prises, rampe):
-        try: f(vo, D)
+    def oriente_tout(f, *k):
+        n = set(D); f(vo, D, *k); [oriente(D[q], 0) for q in set(D) - n if D[q]]
+    for f, *k in ((kits.echappements, sorties, fond_pc), (kits.avant,), (kits.bas,), (kits.arriere,), (kits.ailerons, plaque_v), (kits.ailes,), (kits.capots,), (kits.toits, rampe), (kits.galerie,), (interieur.sieges,), (interieur.arceaux, lire)):
+        try: oriente_tout(f, *k)
         except Exception as x: import traceback; e.append('%s : %s ligne %s' % (f.__name__, x, [q.lineno for q in traceback.extract_tb(x.__traceback__)][1:]))
-    e += controle(vo, D); souder(D); n = save('a_' + id, D); T = {k: sum(len(f) for f in m.F) for k, m in D.items()}; c = vo.cap
+    peints = [k for k in D if D[k] is None]; [D.pop(k) for k in peints]; e += controle(vo, D) + interieur.verifier(vo, D); souder(D); n = save('a_' + id, D); T = {k: sum(len(f) for f in m.F) for k, m in D.items()}; c = vo.cap
     G = c['G']; h = G[0][G.shape[1] // 2]; r = lambda q: round(float(q), 4)
-    f = dict(cp=[[r(b), r(-a), r(d)] for a, b, d in c['pl']], cy=[r(c['ya']), r(-c['yb'])], cb=[r(-c['b0']), r(-c['b1'])], cs=c['sg'], ch=[r(G[0][:, 1].min() - .01), r(-c['b0'])], av=[r(-vo.pc['av'][0]), r(vo.pc['av'][1])], ar=[r(-vo.pc['ar'][0]), r(vo.pc['ar'][1])], mo=vo.mo, p=[k for k in D if k[:3] in ('ail', 'lam', 'jup', 'dif', 'ech', 'pri', 'toi')])
+    f = dict(cp=[[r(b), r(-a), r(d)] for a, b, d in c['pl']], cy=[r(c['ya']), r(-c['yb'])], cb=[r(-c['b0']), r(-c['b1'])], cs=c['sg'], ch=[r(G[0][:, 1].min() - .01), r(-c['b0'])], av=[r(-vo.pc['av'][0]), r(vo.pc['av'][1])], ar=[r(-vo.pc['ar'][0]), r(vo.pc['ar'][1])], mo=vo.mo, ote=list(vo.ote), p=[k for k in [*D, *peints] if k[:3] in ('ail', 'lam', 'jup', 'dif', 'ech', 'pri', 'toi', 'sie', 'arc')])
     if vo.o.get('tt'): f['tt'] = 1
+    if not f['ote']: del f['ote']
+    marquer(id)
+    if id in ('ambre61', 'brutus'): f['bandes'] = 1 # leurs bandes passent sur le capot carbone
     print('%-9s %6d triangles, %.0f s | arches %s | %s%s' % (id, n, time.time() - t, [round(x, 3) for x in vo.ra], ' '.join('%s %d' % q for q in T.items()), ''.join('\n   CONTROLE ' + x for x in e)), flush=True); return id, f
 if __name__ == '__main__':
     from multiprocessing import Pool
     ids = [a for a in sys.argv[1:] if a in F] or list(F)
-    charger_moteurs()
-    with Pool(min(6, len(ids)), charger_moteurs, (False,)) as P: R = P.map(faire, ids, 1)
-    J = json.load(open(JS, encoding='utf8')) if os.path.exists(JS) else {}; J.update(dict(R)); open(JS, 'w', encoding='utf8', newline='\n').write(json.dumps(J, ensure_ascii=False, separators=(',', ':')).replace('},"', '},\n"') + '\n')
+    charger_moteurs(True, ids); json.dump({k: v['coul'] for k, v in moteurs.STYLE.items()}, open(os.path.join(MOD, 'moteurs.json'), 'w'), separators=(',', ':'))
+    if 'moteurs' in sys.argv: # seulement les moteurs : les carrosseries et leurs pièces ne changent pas
+        J = json.load(open(JS, encoding='utf8'))
+        with Pool(min(6, len(ids)), charger_moteurs, (False, ids)) as P:
+            for id, mo in P.map(place, ids, 1): J[id]['mo'] = mo
+        t = json.dumps(J, ensure_ascii=False, separators=(',', ':')).replace('},"', '},\n"') + '\n'; open(JS, 'w', encoding='utf8', newline='\n').write(t); sys.exit()
+    with Pool(min(6, len(ids)), charger_moteurs, (False, ids)) as P: R = P.map(faire, ids, 1)
+    J = json.load(open(JS, encoding='utf8')) if os.path.exists(JS) else {}; J.update(dict(R)); t = json.dumps(J, ensure_ascii=False, separators=(',', ':')).replace('},"', '},\n"') + '\n'; open(JS, 'w', encoding='utf8', newline='\n').write(t)

@@ -21,7 +21,7 @@ def vmsh(b):
 def vprs(b):
     nj = struct.unpack_from('<I', b, 4)[0]; o = 8 + nj * 16 + 4; ns = struct.unpack_from('<I', b, o - 4)[0]; r = [b[:o]]
     for _ in range(ns):
-        nv, ni = struct.unpack_from('<II', b, o + 32); r.append(b[o:o + 40]); o += 40; r += [arr(b, o, nv * 3, 2 ** -14), arr(b, o + nv * 12, nv * 3, 2 ** -7)]; o += nv * 24; k = nv * 12 + ni * 4; r.append(b[o:o + k]); o += k
+        nv, ni = struct.unpack_from('<II', b, o + 32); r.append(b[o:o + 40]); o += 40; r += [arr(b, o, nv * 3, 2 ** -14), arr(b, o + nv * 12, nv * 3, 2 ** -7)]; o += nv * 24; k = nv * (20 if b[3:4] == b'U' else 12) + ni * 4; r.append(b[o:o + k]); o += k
     r.append(b[o:]); return b''.join(r)
 def vpak(b, fin=(9, 7, 10)): # précision gardée : positions, normales, dessin (2^-n) ; les secteurs lointains du téléphone se contentent de 3 cm
     B = bytearray(b)
@@ -49,7 +49,7 @@ func _init() -> void:
 '''
 def prep(p):
     b = open(p, 'rb').read(); e = p.rsplit('.', 1)[1]; r = vmsh(b) if e == 'vmsh' else vprs(b) if e == 'vprs' else vpak(b) if e == 'vpak' else b; assert len(r) == len(b), p
-    d = T + os.path.relpath(p, A).replace('\\', '/').replace('/', '__'); open(d, 'wb').write(r); z = p[:-5] + '.vpz' if e == 'vpak' and len(b) > 5e6 and '/world/' in p else p + '.z'; return d, z, len(b)
+    d = T + os.path.relpath(p, A).replace(os.sep, '-').replace('/', '-'); open(d, 'wb').write(r); z = p[:-5] + '.vpz' if e == 'vpak' and len(b) > 5e6 and '/world/' in p else p + '.z'; return d, z, len(b)
 def geo():
     t = time.time(); shutil.rmtree(T, ignore_errors=True); os.makedirs(T); open(T + 'project.godot', 'w').write('config_version=5\n[application]\nconfig/name="leger"\n[compression]\nformats/zstd/compression_level=17\nformats/zstd/long_distance_matching=false\n'); open(T + 'z.gd', 'w', encoding='utf8').write(GD)
     F = [os.path.join(r, f).replace('\\', '/') for r, _, fs in os.walk(A) for f in fs if f.endswith(('.vmsh', '.vprs', '.vpak', '.bin', '.lum')) and not (f == 'height_hi.bin' and False)]
@@ -62,7 +62,7 @@ def geo():
     import struct
     for a, b, n in R: assert b.endswith('.vpz') or struct.unpack('<I', open(b, 'rb').read(4))[0] == n, 'mauvais contenu : ' + b
     S = {}
-    for a, b, s in R: e = a.rsplit('.', 1)[1] if s < 5e6 or not a.endswith('.vpak') else os.path.basename(a); q = S.setdefault(e, [0, 0]); q[0] += s; q[1] += os.path.getsize(b)
+    for a, b, s in R: e = a.rsplit('.', 1)[1] if s < 5e6 or not a.endswith('.vpak') else a.rsplit('-', 1)[-1]; q = S.setdefault(e, [0, 0]); q[0] += s; q[1] += os.path.getsize(b)
     for e, (a, b) in sorted(S.items(), key=lambda q: -q[1][1]): print('  %-16s %7.1f Mo → %6.1f Mo' % (e, a / 1e6, b / 1e6))
     print('  total %.1f → %.1f Mo, %.0f s' % (sum(q[0] for q in S.values()) / 1e6, sum(q[1] for q in S.values()) / 1e6, time.time() - t)); shutil.rmtree(T, ignore_errors=True)
 DEMI = ['textures/ground_albedo', 'textures/ground_normal', 'textures/impostor_a', 'textures/impostor_n', 'textures/route_a', 'textures/route_n', 'world/normal', 'world/splat0', 'world/splat1', 'world/soil', 'world/macro', 'models/gens_p', 'models/gens_n', 'decor/images', 'decor/plateau']

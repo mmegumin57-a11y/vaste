@@ -112,6 +112,7 @@ def cockpit(k):
     d = A(np.cos(ti), -np.sin(ti), 0); up = A(np.sin(ti), np.cos(ti), 0); C.tube([Wc + d * .030, Wc + d * .075, Wc + d * .25], [.040, .046, .052], 20, PLASTIC, el=(1, 1)); [C.bar([Wc + d * .060 + A(0, 0, s * .04), Wc + d * .052 + up * .018 + A(0, 0, s * .125)], .016, .009, PLASTIC, d) for s in (-1, 1)]
     if sty in ('super', 'proto', 'sport'): [C.bar(spline([Wc + d * .030 + up * .055 + A(0, 0, s * .078), Wc + d * .026 + up * .010 + A(0, 0, s * .088), Wc + d * .030 - up * .035 + A(0, 0, s * .080)], 9), [.020, .026, .030, .032, .032, .030, .028, .024, .018], .0035, CARBON if sty != 'sport' else METAL, d) for s in (-1, 1)]
     [C.rbox((E[0] + .86, ys - .16, -w + z_), (.012, .075 if z_ > .08 else .055, .050), .006, METAL, rot((0, 0, 1), .5)) for z_ in (-.10, .01, .115)]
+    if k not in ('taxi', 'police'): compteurs(k, ci, Rc, E, xlz, ytz, w, W, sty)
     n = save('k_' + k, C); g = lambda a: [round(float(a[2]), 4), round(float(a[1]), 4), round(float(-a[0]), 4)]
     return k, n, dict(vit=[round(-(xg + cf), 3), round(yc, 3), round(-xt, 3), round(yr, 3), round(W, 3)], cab=[round(-(xg + cf) + .012, 3), round(W + .035, 3), round(-p['gx'][0], 3), round(max(f('yd', x_) for x_ in np.linspace(p['gx'][0] + .1, xg, 12)) + .07, 3)], oeil=OEIL.get(k, g(E)), volant=dict(m='kv_' + sty, p=g(Wc), t=round(ti, 3), r=rv, a=ang, b=rb, y=int(sty == 'proto')))
 def moto(): # tableau de bord, té, leviers de moto ; origine : milieu du guidon
@@ -132,6 +133,26 @@ def volant_course(nom, r=.160, rb=.0168, montre=False): # volant de compétition
     else: M.lathe([(.018, .026), (.006, .025), (.000, .021), (-.002, .0005)], (0, 0, 0), (1, 0, 0), 32, RUBBER); M.lathe([(-.0021, .015), (-.0030, .0005)], (0, 0, 0), (1, 0, 0), 24, ACCENT)
     if not montre: [(M.rbox((.004, .018, s * .070), (.012, .026, .022), .004, CARBON), M.lathe([(0, .0068), (.005, .0062), (.006, .004), (.006, .0004)], (-.002, .018, s * .070), (-1, 0, 0), 16, m)) for s, m in ((-1, ACCENT), (1, NEON))]
     return save('kv_' + nom, M)
+def volant_tulipe(r=.175, rb=.0165): # volant creusé à trois branches pleines, repère en haut
+    M = Mesh(); a = np.linspace(0, 2 * PI, 97); P = np.stack([0 * a, r * np.sin(a), r * np.cos(a)], 1); P[-1] = P[0]; seg = lambda i, j, m, d=0.: M.tube(P[i:j + 1], rb + d, 18, m, True, (1.08, 1)); seg(0, 21, LEATHER); seg(21, 27, ACCENT, .0005); seg(27, 96, LEATHER); couture(M, P * (1 - rb * .985 / r), -unit(P), .0022, .0006); x0 = .052
+    for b in (.06, PI - .06, -PI / 2):
+        d = A(0, np.sin(b), np.cos(b)); M.bar(spline([A(x0, 0, 0) + d * .030, A(x0 - .004, 0, 0) + d * .075, A(.020, 0, 0) + d * r * .72, d * (r - rb * .5)], 13), np.linspace(.040, .026, 13), .0046, GLOSS, (1, 0, 0)); [M.lathe([(-.0035, .0076 - .0014 * i), (-.0035, .0004)], A(x0 - .003 - .0095 * i, 0, 0) + d * (.070 + .024 * i), (1, 0, 0), 14, RUBBER) for i in range(3)]
+    M.lathe([(x0 + .012, .042), (x0 - .004, .042), (x0 - .008, .038), (x0 - .008, .0005)], (0, 0, 0), (1, 0, 0), 36, GLOSS, sharp=(2,)); [boulon(M, (x0 - .0085, .033 * np.cos(q), .033 * np.sin(q)), (-1, 0, 0), .0040, METAL) for q in np.linspace(0, 2 * PI, 7)[:-1]]
+    M.lathe([(x0 - .008, .024), (x0 - .018, .023), (x0 - .023, .018), (x0 - .024, .0005)], (0, 0, 0), (1, 0, 0), 32, RUBBER); M.lathe([(x0 - .0242, .013), (x0 - .0252, .0005)], (0, 0, 0), (1, 0, 0), 24, ACCENT); return save('kv_tulipe', M)
+def compteurs(k, ci, Rc, E, xlz, ytz, w, W, sty): # kc_<voiture>.vmsh : quatre équipements posés sur la planche de bord, tournés vers le conducteur
+    D = {}; vers = lambda c, q=.85: base(unit(mix(A(-1, .10, 0), unit(E - A(c)), q))); lum = lambda M, c, R, n, l: [M.rbox(A(c) + R @ A(.0015, 0, (i - (n - 1) / 2) * l / n), (.004, .007, l / n * .72), .0015, [NEON, NEON, TURN, TURN, TAIL, TAIL][min(int(i / n * 6), 5)], R) for i in range(n)]
+    # trois manomètres au milieu de la planche
+    M = Mesh(); zc = .03; X = xlz(zc) + .075; Y = ytz(zc); c = A(X, Y + .030, zc); R = vers(c, .7)
+    for d in (-.072, 0, .072): q = c + R @ A(0, 0, d); rond(M, q, .0275, R, 8, GLOSS); M.lathe([(-.040, .022), (-.030, .0310), (.008, .0325), (.008, .0300)], q, R[:, 0], 28, GLOSS)
+    M.rbox(c + R @ A(-.022, -.024, 0), (.050, .020, .205), .008, PLASTIC, R, True); M.rbox((X + .022, Y + .001, zc), (.075, .016, .20), .006, PLASTIC); D['cpt1'] = M
+    # écran de course devant les compteurs d'origine, diodes de régime
+    M = Mesh(); c = A(ci) + Rc @ A(.036, .004, 0); M.rbox(c - Rc[:, 0] * .010, (.022, .128, .324), .010, CARBON, Rc, True); ecran(M, c + Rc @ A(.0025, -.006, 0), .286, .092, Rc, 10, .003, GLOSS); lum(M, c + Rc @ A(.0015, .053, 0), Rc, 15, .27); [boulon(M, c + Rc @ A(.0015, y, z), Rc[:, 0], .0035, METAL) for y in (-.055, .055) for z in (-.152, .152)]; M.rbox(c - Rc[:, 0] * .034, (.040, .060, .16), .008, PLASTIC, Rc); D['cpt2'] = M
+    # gros compte-tours sur la planche, à gauche du volant, avec son flash
+    M = Mesh(); z = max(-w - .205, -W + .085) if k not in ('aurion', 'selene', 'vulcan', 'tempest', 'kryos') else -w + .215; X = xlz(z) + .060; Y = ytz(z); c = A(X, Y + .066, z); R = vers(c); rond(M, c, .0480, R, 6, CHROME); M.lathe([(-.055, .0005), (-.055, .030), (-.045, .044), (-.010, .0535), (.010, .0545)], c, R[:, 0], 36, GLOSS); q = c + R @ A(-.012, .062, .022); M.lathe([(-.022, .0005), (-.022, .012), (.006, .013), (.006, .0115)], q, R[:, 0], 20, GLOSS); M.lathe([(.004, .0115), (.007, .008), (.008, .0005)], q, R[:, 0], 20, TURN); M.tube([c + R @ A(-.028, -.040, 0), A(X + .030, Y - .004, z)], .010, 12, METAL); M.lathe([(-.004, .024), (.006, .022), (.008, .012)], (X + .030, Y, z), (0, 1, 0), 24, PLASTIC); D['cpt3'] = M
+    # cadrans ronds à aiguilles, façade en métal brossé
+    if sty != 'classic':
+        M = Mesh(); c = A(ci) + Rc @ A(.034, .002, 0); M.rbox(c - Rc[:, 0] * .010, (.020, .126, .322), .012, METAL, Rc, True); [rond(M, c + Rc @ A(.0045, .002, d), .047, Rc, u) for d, u in ((-.062, 4), (.062, 6))]; [rond(M, c + Rc @ A(.0045, .030 - .062 * i, s * .136), .016, Rc, 8) for s in (-1, 1) for i in (0, 1)]; M.rbox(c - Rc[:, 0] * .034, (.040, .060, .16), .008, PLASTIC, Rc); D['cpt4'] = M
+    return save('kc_' + k, D)
 def inter(C, c, R, m=METAL): C.lathe([(0, .0065), (.003, .0062), (.004, .004)], c, R[:, 0], 12, m); C.tube([A(c) + R[:, 0] * .003, A(c) + R[:, 0] * .017 + R[:, 1] * .009], [.0022, .0034], 8, CHROME)
 def fp_monoplace(): # monoplace : bourrelet, halo, rétroviseurs, coque intérieure
     C = Mesh(); E = A(-.03, .815, 0); W = .200
@@ -220,7 +241,7 @@ FP = dict(monoplace=fp_monoplace, scarabee=fp_scarabee, puce=fp_puce, **{k_: (la
 if __name__ == '__main__':
     import time; from multiprocessing import Pool; t = time.time(); ids = sys.argv[1:] or list(STY) + list(FP)
     with Pool(6) as Q: moto(); r0 = Q.map_async(volant, list(VOL)); L = Q.map(cockpit, [i for i in ids if i in STY], 1); print('volants', r0.get())
-    volant_course('course'); volant_course('kart', .155, .0160, True); L += [FP[i]() for i in ids if i in FP]
+    volant_tulipe(); volant_course('course'); volant_course('kart', .155, .0160, True); L += [FP[i]() for i in ids if i in FP]
     D = json.load(open(G.J, encoding='utf8'))
     for k, n, d in L: D[k].update(d); print(k, n, d['oeil'])
     json.dump(D, open(G.J, 'w', encoding='utf8'), ensure_ascii=False, indent=0); print('%.1f s' % (time.time() - t))

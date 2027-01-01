@@ -134,8 +134,9 @@ func _tester(b: Bande) -> void: ## une fois les murs chargés : aucun animal dan
 	b.teste = true; var w := get_world_3d().direct_space_state; var i := b.B.size() - 1
 	while i >= 0:
 		var a := b.B[i]; var h := w.intersect_ray(PhysicsRayQueryParameters3D.create(a.p + Vector3.UP * 26.0, a.p + Vector3.DOWN * 2.0, 1))
-		if not h.is_empty() and h.position.y > a.p.y + 0.35: if b.e == "pigeon" and h.position.y < a.p.y + 1.2: a.p.y = h.position.y
-		else: b.B.remove_at(i) # voulu : suite du second if
+		if not h.is_empty() and h.position.y > a.p.y + 0.35:
+			if b.e == "pigeon" and h.position.y < a.p.y + 1.2: a.p.y = h.position.y
+			else: b.B.remove_at(i) # voulu : suite du second if
 		i -= 1
 
 # --- vie ---

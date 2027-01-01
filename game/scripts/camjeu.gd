@@ -41,14 +41,14 @@ func _vehicule(dt: float, r: Vector2, v: Vehicule) -> void:
 		global_transform = Transform3D(B * Basis(Vector3.UP, ly) * Basis(Vector3.RIGHT, pit - (0.075 if hab.vol else (0.28 if hab.guidon else 0.16))), X * e); global_basis = global_basis * Basis.from_euler(_bruit(9.0) * sh * 0.55); fovc = lerpf(fovc, 62.0 + (11.0 if hab.guidon else 0.0) + 17.0 * pow(k, 0.8) + (7.0 if v.pousse else 0.0), 1.0 - exp(-dt * 4.0)); fov = fovc; near = 0.03; return
 	if v.pousse and not pous and s > 4.0 and coup < 0.08: coup = 1.0
 	pous = v.pousse; coup *= exp(-dt * 1.7); coup_l = lerpf(coup_l, coup, 1.0 - exp(-dt * 16.0)); var ks := minf(k_sec, 1.0); var sol_: bool = v.genre in ["voiture", "moto", "quad"] and not v.en_vol
-	var pv := clampf(-acc.dot(X.basis.x) * Conduite.CAM_PENCHE * (1.0 if v.genre == "voiture" else 2.0), -0.10, 0.10) * smoothstep(8.0, 25.0, s) * float(sol_ and v.au_sol > 0 and absf(yaw) < 0.3 and not arriere) * ks
+	var pv := clampf(-acc.dot(X.basis.x) * Conduite.CAM_PENCHE * (1.0 if v.genre == "voiture" else 2.0), -0.035, 0.035) * smoothstep(8.0, 25.0, s) * float(sol_ and v.au_sol > 0 and absf(yaw) < 0.3 and not arriere) * ks
 	pen = 0.0 if coupe else lerpf(pen, pv, 1.0 - exp(-dt * 3.2)); bas = lerpf(bas, smoothstep(0.22, 0.75, k) * float(sol_ and mode == 0), 1.0 if coupe else 1.0 - exp(-dt * 2.0))
 	near = 0.12; var vd := vel.normalized() if s > 5.0 else f; var rear := v.vit < -3.0; var dirv := f.lerp(vd, lerpf(0.45, Conduite.CAM_GLISSE, v.derape) if not rear else 0.0); if v.genre == "avion": dirv = f.lerp(vd, 0.3)
 	var ty := atan2(-dirv.x, -dirv.z) if not sou else lac; if sou: dirv = Vector3.ZERO
 	ty += clampf(v.tourne * Conduite.CAM_VIRAGE, -0.30, 0.30) * v.derape; lac = lerp_angle(lac, ty, 1.0 if coupe else 1.0 - exp(-dt * (lerpf(5.0, 8.5, minf(k, 1.0)) if v.genre != "avion" else 3.4))); var tp := asin(clampf(dirv.y, -0.95, 0.95)) * (0.85 if fl else 0.75); tan_ = lerpf(tan_, tp, 1.0 if coupe else 1.0 - exp(-dt * 4.0))
 	var g := clampf(-acc.dot(f) * 0.012, -0.22, 0.34); var dd := (L * 1.05 + 2.1) * (1.0 if mode == 0 else 1.5) * (1.0 + k * 0.10) - g * 1.2; if v.genre == "avion": dd = L * 1.35 + 3.0
 	elif v.genre == "helico": dd = L * 1.15 + 3.0
-	elif v.eng: dd = float({"marcheur": 12.5, "jetpack": 4.3, "traineau": 9.4, "attelage": 7.6, "soucoupe": 9.8}[v.genre]) * (1.0 if mode == 0 else 1.5) * (1.0 + k * 0.16) - g
+	elif v.eng: dd = float({"marcheur": 12.5, "jetpack": 4.3, "traineau": 9.4, "attelage": 7.6, "soucoupe": 9.8, "vis": 9.6}[v.genre]) * (1.0 if mode == 0 else 1.5) * (1.0 + k * 0.16) - g
 	var ch: Vehicule = (v.eng as Soucoupe).charge if sou else null; if not is_instance_valid(ch): ch = null
 	charg = lerpf(charg, 1.0 if ch else 0.0, 1.0 if coupe else 1.0 - exp(-dt * 2.2)); if ch: ch_l = float(ch.d.l); ch_h = float(ch.d.h) # la voiture portée doit tenir dans l'image, sous la soucoupe
 	dd += charg * (3.2 + ch_l * 0.85 + ch_h * 0.8)

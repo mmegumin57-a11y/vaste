@@ -1,0 +1,6 @@
+[{"tod":11},{"code":"Sauve.d.credits=5000\nSauve.d.poss['mistral']={}"},{"code":"jeu.menu.entrer_garage('accueil')"},{"w":3},
+{"code":"jeu.menu.sel='mistral'\njeu.menu.onglet=2\njeu.menu.aller('atelier', false)\njeu.menu.rayon='volant'"},{"w":1},
+{"code":"jeu.menu.essai={'k':'volant','v':3,'nom':'Volant bois','prix':1800,'code':'volant:3'}\njeu.menu._rafraichir()"},{"w":1.5},{"shot":"essai"},
+{"code":"jeu.menu._installer()"},{"w":0.8},{"code":"print('ACHAT ', Sauve.d.poss['mistral'], ' reste ', Sauve.d.credits)"},{"shot":"achete"},
+{"code":"jeu.menu.essai={'k':'siege','v':2,'nom':'x','prix':4800,'code':'siege:2'}\njeu.menu._installer()"},{"w":0.5},{"code":"print('REFUS ', Sauve.d.poss['mistral'], ' reste ', Sauve.d.credits)"},
+{"code":"var r: Variant = JSON.parse_string(JSON.stringify(Sauve.d.poss['mistral'])); print('RELU ', Modele.volant('mistral', r).m, ' vieux ', Modele.volant('mistral', {}).m)"}]

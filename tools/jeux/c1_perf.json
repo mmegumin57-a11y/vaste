@@ -1,0 +1,66 @@
+[
+{
+"tod": 15.5
+},
+{
+"meteo": "clair"
+},
+{
+"code": "Sauve.d.poss['mistral']={}"
+},
+{
+"e": "jeu.mettre_au_volant('mistral', Vector3(100,113,430), 3.14)"
+},
+{
+"code": "var r = Reseau.pres(Vector3(656.9, 38.1, 1403.2))\njeu.main.sol.force(r.p)\njeu.veh.poser(r.p + Vector3.UP * 0.6, atan2(-r.dir.x, -r.dir.z))"
+},
+{
+"w": 4
+},
+{
+"perf": 6,
+"n": "origine_dehors"
+},
+{
+"code": "jeu.cam.mode = 2"
+},
+{
+"w": 2
+},
+{
+"perf": 6,
+"n": "origine_dedans"
+},
+{
+"code": "jeu.cam.mode = 0"
+},
+{
+"code": "Sauve.d.poss['mistral']={\"lame\": 2, \"jupe\": 2, \"ail\": 3, \"ailes\": 1, \"diff\": 2, \"echap\": 2, \"prise\": 1, \"toit\": 2, \"siege\": 2, \"volant\": 4, \"cpt\": 2, \"arceau\": 3}"
+},
+{
+"e": "jeu.mettre_au_volant('mistral', Vector3(100,113,430), 3.14)"
+},
+{
+"code": "var r = Reseau.pres(Vector3(656.9, 38.1, 1403.2))\njeu.main.sol.force(r.p)\njeu.veh.poser(r.p + Vector3.UP * 0.6, atan2(-r.dir.x, -r.dir.z))"
+},
+{
+"w": 4
+},
+{
+"perf": 6,
+"n": "tout_dehors"
+},
+{
+"code": "jeu.cam.mode = 2"
+},
+{
+"w": 2
+},
+{
+"perf": 6,
+"n": "tout_dedans"
+},
+{
+"code": "jeu.cam.mode = 0"
+}
+]

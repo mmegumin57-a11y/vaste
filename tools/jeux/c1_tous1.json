@@ -1,0 +1,242 @@
+[
+{
+"tod": 15.5
+},
+{
+"meteo": "clair"
+},
+{
+"code": "Sauve.d.poss['aurion']={\"siege\": 1, \"volant\": 1, \"cpt\": 1, \"arceau\": 3}"
+},
+{
+"e": "jeu.mettre_au_volant('aurion', Vector3(100,113,430), 3.14)"
+},
+{
+"code": "var r = Reseau.pres(Vector3(656.9, 38.1, 1403.2))\njeu.main.sol.force(r.p)\njeu.veh.poser(r.p + Vector3.UP * 0.6, atan2(-r.dir.x, -r.dir.z))\njeu.hud.visible = false\njeu.cam.coupe = true"
+},
+{
+"w": 1.4
+},
+{
+"code": "jeu.cam.mode = 2\njeu.cam.coupe = true"
+},
+{
+"w": 1.2
+},
+{
+"shot": "aurion_fp"
+},
+{
+"code": "jeu.cam.mode = 0\njeu.main.cam.fixe = true\njeu.veh.freeze = true"
+},
+{
+"w": 0.3
+},
+{
+"code": "var v = jeu.veh; var S = v.d.siege; var m = v.global_transform * Vector3(-0.1, S[1] + 0.35, S[2]); jeu.main.cam.fov = 30.0; jeu.main.cam.look_at_from_position(v.global_transform * Vector3(-2.6, S[1] + 0.85, S[2] - 1.9), m)"
+},
+{
+"w": 0.6
+},
+{
+"shot": "aurion_dehors"
+},
+{
+"code": "jeu.main.cam.fixe = false"
+},
+{
+"code": "Sauve.d.poss['selene']={\"siege\": 2, \"volant\": 2, \"cpt\": 2, \"arceau\": 3}"
+},
+{
+"e": "jeu.mettre_au_volant('selene', Vector3(100,113,430), 3.14)"
+},
+{
+"code": "var r = Reseau.pres(Vector3(656.9, 38.1, 1403.2))\njeu.main.sol.force(r.p)\njeu.veh.poser(r.p + Vector3.UP * 0.6, atan2(-r.dir.x, -r.dir.z))\njeu.hud.visible = false\njeu.cam.coupe = true"
+},
+{
+"w": 1.4
+},
+{
+"code": "jeu.cam.mode = 2\njeu.cam.coupe = true"
+},
+{
+"w": 1.2
+},
+{
+"shot": "selene_fp"
+},
+{
+"code": "jeu.cam.mode = 0\njeu.main.cam.fixe = true\njeu.veh.freeze = true"
+},
+{
+"w": 0.3
+},
+{
+"code": "var v = jeu.veh; var S = v.d.siege; var m = v.global_transform * Vector3(-0.1, S[1] + 0.35, S[2]); jeu.main.cam.fov = 30.0; jeu.main.cam.look_at_from_position(v.global_transform * Vector3(-2.6, S[1] + 0.85, S[2] - 1.9), m)"
+},
+{
+"w": 0.6
+},
+{
+"shot": "selene_dehors"
+},
+{
+"code": "jeu.main.cam.fixe = false"
+},
+{
+"code": "Sauve.d.poss['vulcan']={\"siege\": 3, \"volant\": 3, \"cpt\": 3, \"arceau\": 3}"
+},
+{
+"e": "jeu.mettre_au_volant('vulcan', Vector3(100,113,430), 3.14)"
+},
+{
+"code": "var r = Reseau.pres(Vector3(656.9, 38.1, 1403.2))\njeu.main.sol.force(r.p)\njeu.veh.poser(r.p + Vector3.UP * 0.6, atan2(-r.dir.x, -r.dir.z))\njeu.hud.visible = false\njeu.cam.coupe = true"
+},
+{
+"w": 1.4
+},
+{
+"code": "jeu.cam.mode = 2\njeu.cam.coupe = true"
+},
+{
+"w": 1.2
+},
+{
+"shot": "vulcan_fp"
+},
+{
+"code": "jeu.cam.mode = 0\njeu.main.cam.fixe = true\njeu.veh.freeze = true"
+},
+{
+"w": 0.3
+},
+{
+"code": "var v = jeu.veh; var S = v.d.siege; var m = v.global_transform * Vector3(-0.1, S[1] + 0.35, S[2]); jeu.main.cam.fov = 30.0; jeu.main.cam.look_at_from_position(v.global_transform * Vector3(-2.6, S[1] + 0.85, S[2] - 1.9), m)"
+},
+{
+"w": 0.6
+},
+{
+"shot": "vulcan_dehors"
+},
+{
+"code": "jeu.main.cam.fixe = false"
+},
+{
+"code": "Sauve.d.poss['kryos']={\"siege\": 4, \"volant\": 4, \"cpt\": 4, \"arceau\": 3}"
+},
+{
+"e": "jeu.mettre_au_volant('kryos', Vector3(100,113,430), 3.14)"
+},
+{
+"code": "var r = Reseau.pres(Vector3(656.9, 38.1, 1403.2))\njeu.main.sol.force(r.p)\njeu.veh.poser(r.p + Vector3.UP * 0.6, atan2(-r.dir.x, -r.dir.z))\njeu.hud.visible = false\njeu.cam.coupe = true"
+},
+{
+"w": 1.4
+},
+{
+"code": "jeu.cam.mode = 2\njeu.cam.coupe = true"
+},
+{
+"w": 1.2
+},
+{
+"shot": "kryos_fp"
+},
+{
+"code": "jeu.cam.mode = 0\njeu.main.cam.fixe = true\njeu.veh.freeze = true"
+},
+{
+"w": 0.3
+},
+{
+"code": "var v = jeu.veh; var S = v.d.siege; var m = v.global_transform * Vector3(-0.1, S[1] + 0.35, S[2]); jeu.main.cam.fov = 30.0; jeu.main.cam.look_at_from_position(v.global_transform * Vector3(-2.6, S[1] + 0.85, S[2] - 1.9), m)"
+},
+{
+"w": 0.6
+},
+{
+"shot": "kryos_dehors"
+},
+{
+"code": "jeu.main.cam.fixe = false"
+},
+{
+"code": "Sauve.d.poss['chronos']={\"siege\": 1, \"volant\": 5, \"cpt\": 1, \"arceau\": 3}"
+},
+{
+"e": "jeu.mettre_au_volant('chronos', Vector3(100,113,430), 3.14)"
+},
+{
+"code": "var r = Reseau.pres(Vector3(656.9, 38.1, 1403.2))\njeu.main.sol.force(r.p)\njeu.veh.poser(r.p + Vector3.UP * 0.6, atan2(-r.dir.x, -r.dir.z))\njeu.hud.visible = false\njeu.cam.coupe = true"
+},
+{
+"w": 1.4
+},
+{
+"code": "jeu.cam.mode = 2\njeu.cam.coupe = true"
+},
+{
+"w": 1.2
+},
+{
+"shot": "chronos_fp"
+},
+{
+"code": "jeu.cam.mode = 0\njeu.main.cam.fixe = true\njeu.veh.freeze = true"
+},
+{
+"w": 0.3
+},
+{
+"code": "var v = jeu.veh; var S = v.d.siege; var m = v.global_transform * Vector3(-0.1, S[1] + 0.35, S[2]); jeu.main.cam.fov = 30.0; jeu.main.cam.look_at_from_position(v.global_transform * Vector3(-2.6, S[1] + 0.85, S[2] - 1.9), m)"
+},
+{
+"w": 0.6
+},
+{
+"shot": "chronos_dehors"
+},
+{
+"code": "jeu.main.cam.fixe = false"
+},
+{
+"code": "Sauve.d.poss['neon86']={\"siege\": 2, \"volant\": 1, \"cpt\": 2, \"arceau\": 3}"
+},
+{
+"e": "jeu.mettre_au_volant('neon86', Vector3(100,113,430), 3.14)"
+},
+{
+"code": "var r = Reseau.pres(Vector3(656.9, 38.1, 1403.2))\njeu.main.sol.force(r.p)\njeu.veh.poser(r.p + Vector3.UP * 0.6, atan2(-r.dir.x, -r.dir.z))\njeu.hud.visible = false\njeu.cam.coupe = true"
+},
+{
+"w": 1.4
+},
+{
+"code": "jeu.cam.mode = 2\njeu.cam.coupe = true"
+},
+{
+"w": 1.2
+},
+{
+"shot": "neon86_fp"
+},
+{
+"code": "jeu.cam.mode = 0\njeu.main.cam.fixe = true\njeu.veh.freeze = true"
+},
+{
+"w": 0.3
+},
+{
+"code": "var v = jeu.veh; var S = v.d.siege; var m = v.global_transform * Vector3(-0.1, S[1] + 0.35, S[2]); jeu.main.cam.fov = 30.0; jeu.main.cam.look_at_from_position(v.global_transform * Vector3(-2.6, S[1] + 0.85, S[2] - 1.9), m)"
+},
+{
+"w": 0.6
+},
+{
+"shot": "neon86_dehors"
+},
+{
+"code": "jeu.main.cam.fixe = false"
+}
+]

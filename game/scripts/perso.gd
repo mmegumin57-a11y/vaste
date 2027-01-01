@@ -26,35 +26,44 @@ static func lire(n: String) -> Dictionary: ## {J, par, surf:[{nom, V, N, C, B, W
 	if cache.has(n): return cache[n]
 	var b := Donnees.lire("res://assets/models/p_%s.vprs" % n); var nj := b.decode_u32(4); var o := 8; var d := {"J": PackedVector3Array(), "par": PackedInt32Array(), "surf": []}
 	for i in nj: d.par.append(b.decode_s32(o)); d.J.append(Vector3(b.decode_float(o + 4), b.decode_float(o + 8), b.decode_float(o + 12))); o += 16
-	var ns := b.decode_u32(o); o += 4
+	var ns := b.decode_u32(o); o += 4; var im := b[3] == 0x55 # VPRU : personne réaliste, avec sa place dans l'image
 	for s in ns:
-		var q := {"nom": b.slice(o, o + 32).get_string_from_ascii()}; var nv := b.decode_u32(o + 32); var ni := b.decode_u32(o + 36); o += 40; q.V = b.slice(o, o + nv * 12); o += nv * 12; q.N = b.slice(o, o + nv * 12); o += nv * 12; q.C = b.slice(o, o + nv * 4); o += nv * 4; q.B = b.slice(o, o + nv * 4); o += nv * 4; q.W = b.slice(o, o + nv * 4); o += nv * 4; q.F = b.slice(o, o + ni * 4); o += ni * 4; q.nv = nv; d.surf.append(q)
+		var q := {"nom": b.slice(o, o + 32).get_string_from_ascii()}; var nv := b.decode_u32(o + 32); var ni := b.decode_u32(o + 36); o += 40; q.V = b.slice(o, o + nv * 12); o += nv * 12; q.N = b.slice(o, o + nv * 12); o += nv * 12; q.C = b.slice(o, o + nv * 4); o += nv * 4; q.B = b.slice(o, o + nv * 4); o += nv * 4; q.W = b.slice(o, o + nv * 4); o += nv * 4; if im: q.U = b.slice(o, o + nv * 8); o += nv * 8
+		q.F = b.slice(o, o + ni * 4); o += ni * 4; q.nv = nv; d.surf.append(q)
 	cache[n] = d; return d
 static func maille(q: Dictionary, peau: bool) -> ArrayMesh: ## peau : os du moteur ; sinon os dans CUSTOM0/1 pour la foule
-	var a := []; a.resize(Mesh.ARRAY_MAX); var nv: int = q.nv; a[Mesh.ARRAY_VERTEX] = q.V.to_vector3_array(); var N: PackedVector3Array = q.N.to_vector3_array(); a[Mesh.ARRAY_NORMAL] = N; a[Mesh.ARRAY_INDEX] = q.F.to_int32_array(); a[Mesh.ARRAY_CUSTOM2] = q.C; var fl := (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)
+	var a := []; a.resize(Mesh.ARRAY_MAX); var nv: int = q.nv; a[Mesh.ARRAY_VERTEX] = q.V.to_vector3_array(); var N: PackedVector3Array = q.N.to_vector3_array(); a[Mesh.ARRAY_NORMAL] = N; a[Mesh.ARRAY_INDEX] = q.F.to_int32_array(); a[Mesh.ARRAY_CUSTOM2] = q.C; if q.has("U"): a[Mesh.ARRAY_TEX_UV] = q.U.to_vector2_array()
+	var fl := (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)
 	if peau:
 		var B := PackedInt32Array(); B.resize(nv * 4); var W := PackedFloat32Array(); W.resize(nv * 4); var qb: PackedByteArray = q.B; var qw: PackedByteArray = q.W; for i in nv * 4: B[i] = qb[i]; W[i] = qw[i] / 255.0
 		var ln := PackedByteArray(); ln.resize(nv * 4); for i in nv: var n := N[i]; var k := i * 4; ln[k] = int(n.x * 127.0 + 127.5); ln[k + 1] = int(n.y * 127.0 + 127.5); ln[k + 2] = int(n.z * 127.0 + 127.5)
 		a[Mesh.ARRAY_BONES] = B; a[Mesh.ARRAY_WEIGHTS] = W; a[Mesh.ARRAY_CUSTOM1] = ln; a[Mesh.ARRAY_CUSTOM3] = q.V.to_float32_array(); fl |= (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) | (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT)
 	else: a[Mesh.ARRAY_CUSTOM0] = q.B; a[Mesh.ARRAY_CUSTOM1] = q.W; fl |= (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, fl); return m
+static var clairs := {}
+static func habiller(m: ShaderMaterial, n: String, k := 0.0) -> void: ## photo d'une personne réaliste (tools/persos/gens_images.py) ; k : force du relief
+	if clairs.is_empty(): clairs = JSON.parse_string(FileAccess.get_file_as_string("res://assets/gens/clairs.json"))
+	m.set_shader_parameter("photo", Donnees.tex("res://assets/gens/%s.webp" % n)); m.set_shader_parameter("clair", clairs.get(n, 0.2)); if k > 0.0: m.set_shader_parameter("relief", load("res://assets/gens/%s_n.webp" % n)); m.set_shader_parameter("relief_k", k)
 static func neuf(n: String, lod := 0, couches := 0) -> Perso:
 	var p := Perso.new(); p.nom = n; var f := n + ("_%d" % lod if lod > 0 else ""); var d := lire(f); p.J = d.J.duplicate(); p.par = d.par.duplicate(); p.lod_ = lod; p.sk = Skeleton3D.new(); p.add_child(p.sk)
 	for i in p.J.size(): p.sk.add_bone("o%d" % i); if p.par[i] >= 0: p.sk.set_bone_parent(i, p.par[i])
 	for i in p.J.size(): var r := Transform3D(Basis.IDENTITY, p.J[i] - (p.J[p.par[i]] if p.par[i] >= 0 else Vector3.ZERO)); p.sk.set_bone_rest(i, r); p.sk.set_bone_pose_position(i, r.origin)
 	p.mat = ShaderMaterial.new(); p.mat.shader = load("res://shaders/perso.gdshader"); var rat := 1.0 if n == "rato" else 0.0; p.mat.set_shader_parameter("rat", rat); var te := p.J[4] + (Vector3(0, 0.080, 0) if rat > 0.5 else Vector3(0, 0.098, -0.004)); p.mat.set_shader_parameter("tete", te); p.mat.set_shader_parameter("ech", 1.16 if rat > 0.5 else 1.0); var skin := p.sk.create_skin_from_rest_transforms()
+	p.reel = d.surf[0].has("U"); if p.reel: p.mat.shader = load("res://shaders/gens_assis.gdshader"); habiller(p.mat, n)
 	for q: Dictionary in d.surf:
 		var ck: String = f + "/" + q.nom + "/m"; if not cache.has(ck): cache[ck] = maille(q, true)
 		var mi := MeshInstance3D.new(); mi.mesh = cache[ck]; mi.material_override = p.mat; p.sk.add_child(mi); mi.skin = skin; mi.skeleton = NodePath(".."); mi.layers = 1 | (1 << 9); mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; mi.custom_aabb = AABB(Vector3(-1.2, -0.6, -1.4), Vector3(2.4, 2.8, 2.8)); p.parts.append(mi)
 		if q.nom == "poil": for c in couches: var m2 := ShaderMaterial.new(); m2.shader = load("res://shaders/poil.gdshader"); m2.set_shader_parameter("couche", (c + 1.0) / couches); m2.set_shader_parameter("tete", te); m2.set_shader_parameter("rat", 1.0); m2.set_shader_parameter("ech", 1.16); var mp := MeshInstance3D.new(); mp.mesh = cache[ck]; mp.material_override = m2; p.sk.add_child(mp); mp.skin = skin; mp.skeleton = NodePath(".."); mp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mp.custom_aabb = mi.custom_aabb; mp.layers = mi.layers; p.poils.append(mp)
 	if rat > 0.5: p.os = OsRato.new(p); p.J.resize(23); p.par.resize(23); p.habits({}) # les poses ne connaissent que les 23 os principaux
-	p.couleurs({}); p.R.resize(p.J.size()); p.R.fill(Quaternion.IDENTITY); return p
+	p.fourrure = mini(couches, 6) if rat > 0.5 else 0; p.couleurs({}); p.R.resize(p.J.size()); p.R.fill(Quaternion.IDENTITY); return p
 const BASE := {0: Color(0.50, 0.33, 0.25), 1: Color(0.040, 0.052, 0.066), 2: Color(0.055, 0.075, 0.12), 3: Color(0.55, 0.55, 0.56), 4: Color(0.6, 0.6, 0.6), 5: Color(0.05, 0.03, 0.02), 6: Color(0.055, 0.026, 0.010), 7: Color(0.155, 0.125, 0.105), 8: Color(0.52, 0.27, 0.25), 9: Color(0.7, 0.7, 0.7), 10: Color(0.018, 0.019, 0.021), 11: Color(0.7, 0.6, 0.4), 12: Color(0.4, 0.4, 0.4), 13: Color(0.03, 0.03, 0.032), 14: Color(0.02, 0.02, 0.02), 15: Color(0.62, 0.62, 0.62)}
 const RATO := {0: Color(0.50, 0.255, 0.225), 3: Color(0.36, 0.36, 0.35), 5: Color(0.030, 0.020, 0.018), 6: Color(0.020, 0.009, 0.005), 8: Color(0.47, 0.25, 0.225), 13: Color(0.58, 0.57, 0.54)} # mains roses, paupières sombres, lacets et cordons clairs
 var col := {}
+var reel := false # personne réaliste (photo), sinon corps peint par le shader
 func couleurs(c: Dictionary) -> void: ## {matière: Color}
 	col = BASE.duplicate(); if os: col.merge(RATO, true)
 	col.merge(c, true); var v := PackedVector3Array(); for i in 16: var q: Color = col[i]; v.append(Vector3(q.r, q.g, q.b))
+	if reel: mat.set_shader_parameter("teinter", 1.0 if c.has(1) else 0.0)
 	mat.set_shader_parameter("teintes", v); for m in poils: (m.material_override as ShaderMaterial).set_shader_parameter("teintes", v)
 var plus := {}; var plus_t := Vector3.ZERO; var vif := 12.0; var lache := {"mainG": 0.0, "mainD": 0.0} # ajouts d'auvolant.gd : {os: rotation}, décalage des hanches ; vitesse de réponse
 func maj(dt: float) -> void: ## une image d'animation
@@ -128,10 +137,20 @@ func accessoire(k: String, n: String) -> void: ## k : tete, yeux ; n : nom ou ""
 func _mettre(k: String, f: String) -> void: ## accroche une pièce au squelette
 	var ck := "piece/" + f; if not cache.has(ck): cache[ck] = maille(lire(f).surf[0], true)
 	var mi := MeshInstance3D.new(); mi.mesh = cache[ck]; mi.material_override = mat; sk.add_child(mi); mi.skin = parts[0].skin; mi.skeleton = NodePath(".."); mi.layers = 1 | (1 << 9); mi.custom_aabb = parts[0].custom_aabb; accs[k] = mi; parts.append(mi)
-const TENUE := {"haut": "sweat", "bas": "jean", "pieds": "baskets"}
-func habits(h: Dictionary) -> void: ## vêtements de Rato, séparés du corps : {haut, bas, pieds}
+const TENUE := {"haut": "hab_sweat", "bas": "hab_jean", "pieds": "hab_baskets"}
+var fourrure := 0 # couches de poil sur les bras et les jambes nus
+var mis := {} # {emplacement : fichier}
+func habits(h: Dictionary) -> void: ## vêtements de Rato, séparés du corps (fiches : garderobe.gd) ; ne refait que ce qui change
 	var t := TENUE.duplicate(); t.merge(h, true)
 	for k: String in t:
-		if accs.has(k): accs[k].queue_free(); parts.erase(accs[k]); accs.erase(k)
-		if t[k] != "": _mettre(k, "hab_%s%s" % [t[k], "_%d" % lod_ if lod_ > 0 else ""])
+		if mis.get(k, "") == t[k]: continue
+		mis[k] = t[k]; if accs.has(k): accs[k].queue_free(); parts.erase(accs[k]); accs.erase(k)
+		for m: MeshInstance3D in poils.filter(func(x: MeshInstance3D) -> bool: return x.get_meta("de", "") == k): poils.erase(m); m.queue_free()
+		if t[k] == "": continue
+		_mettre(k, t[k] + ("_%d" % lod_ if lod_ > 0 else "")); if not k.begins_with("peau"): continue
+		for c in fourrure: # même fourrure que la tête, avec moins de couches
+			var m2 := ShaderMaterial.new(); m2.shader = load("res://shaders/poil.gdshader"); m2.set_shader_parameter("couche", (c + 1.0) / fourrure); m2.set_shader_parameter("rat", 1.0); m2.set_shader_parameter("ech", 1.16); m2.set_shader_parameter("tete", mat.get_shader_parameter("tete")); m2.set_shader_parameter("teintes", mat.get_shader_parameter("teintes"))
+			var mp := MeshInstance3D.new(); mp.mesh = accs[k].mesh; mp.material_override = m2; sk.add_child(mp); mp.skin = parts[0].skin; mp.skeleton = NodePath(".."); mp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mp.custom_aabb = parts[0].custom_aabb; mp.layers = accs[k].layers; mp.visible = poils[0].visible if not poils.is_empty() else true; mp.set_meta("de", k); poils.append(mp)
+func coupe(y: float) -> void: ## le pantalon et le poil s'arrêtent à cette hauteur : ils rentrent dans la botte
+	mat.set_shader_parameter("coupe", y); for m in poils: (m.material_override as ShaderMaterial).set_shader_parameter("coupe", y)
 func couches_visibles(v: bool) -> void: for m in poils: m.visible = v

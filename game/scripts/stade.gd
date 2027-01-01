@@ -72,8 +72,12 @@ func _process(dt: float) -> void:
 func _corps() -> bool: ## mêmes corps et mêmes gestes que les passants
 	var f: Foule = jeu.get("foule"); if f == null or f.mm.size() < 5: return false
 	for k in [0, 2, 4]:
-		var src: MultiMesh = f.mm[k][0 if World.hq else 1]; var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = src.mesh; m.instance_count = J.size(); m.visible_instance_count = 0; var n := MultiMeshInstance3D.new(); n.multimesh = m; n.material_override = (src.get_meta("n") as MultiMeshInstance3D).material_override; n.custom_aabb = AABB(C - Vector3(60, 3, 80), Vector3(120, 12, 160)); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if World.hq else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(n); m.set_meta("n", n); mm.append(m)
+		var nm: String = ["homme", "", "homme2", "", "homme3"][k]; var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = Perso.maille(Perso.lire("%s_%d" % [nm, 1 if World.hq else 3]).surf[0], false); m.instance_count = J.size(); m.visible_instance_count = 0; var n := MultiMeshInstance3D.new(); n.multimesh = m; n.material_override = _tenue(f, nm); n.custom_aabb = AABB(C - Vector3(60, 3, 80), Vector3(120, 12, 160)); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if World.hq else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(n); m.set_meta("n", n); mm.append(m)
 	return true
+func _tenue(f: Foule, nm: String) -> ShaderMaterial: ## joueurs et arbitres : anciens modèles, les seuls en short et chaussettes
+	var T := Foule.AN.duplicate(); T.merge(Humains.GESTES); var h := 0; for a: String in T: h += T[a][0]
+	var s := ShaderMaterial.new(); s.shader = load("res://shaders/foule_stade.gdshader"); s.set_shader_parameter("poses", f._cuire(nm, h, T)); s.set_shader_parameter("tete", Perso.lire(nm + "_2").J[4] + Vector3(0, 0.098, -0.004)); var v := PackedVector3Array(); for c in 16: var x: Color = Perso.BASE[c]; v.append(Vector3(x.r, x.g, x.b))
+	s.set_shader_parameter("teintes", v); return s
 func _dessine() -> void:
 	var N := [0, 0, 0]; var rg: Dictionary = jeu.foule.rg
 	for j in J:

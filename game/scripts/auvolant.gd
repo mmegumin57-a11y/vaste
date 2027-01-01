@@ -1,6 +1,5 @@
 class_name AuVolant
-## Rato vit aux commandes : son corps encaisse les forces, il regarde où il va, tourne le volant en reprenant ses mains, passe les vitesses, se crispe avant un choc et réagit au froid, à la musique ou à la victoire.
-const TEMPO := {"mus_brume": 72.0, "mus_horizon": 100.0, "mus_neon": 122.0, "mus_course": 174.0, "mus_couronne": 84.0, "mus_lofi": 82.0}
+## Rato vit aux commandes : son corps encaisse les forces, il regarde où il va, tourne le volant en reprenant ses mains, passe les vitesses, se crispe avant un choc et réagit au froid ou à la victoire.
 var jeu: Jeu
 var v: Vehicule = null
 var c: Perso
@@ -11,7 +10,7 @@ var vp := Vector3.ZERO; var ac := Vector3.ZERO
 var yeux := Vector2.ZERO; var vue := Vector2.ZERO; var torse := 0.0 # regard voulu et regard atteint (cap, hauteur), torsion du buste
 var coup_ := {"d": 0.0, "att": 2.0, "p": Vector3.ZERO, "o": Vector2.ZERO, "v": null} # coup d'œil en cours
 var peur := 0.0; var peur_v := 0.0; var imp := 9.0; var t_ray := 0.0
-var sonne := 0.0; var colere := 0.0; var froid := 0.0; var joie := 0.0; var triste := 0.0; var rythme := 0.0; var t_ryt := 8.0; var calme := 0.0; var arret := 0.0
+var sonne := 0.0; var colere := 0.0; var froid := 0.0; var joie := 0.0; var triste := 0.0; var calme := 0.0; var arret := 0.0
 var rap := 1; var t_lev := 0.0; var une_main := 0.0
 var geste := ""; var tg := 0.0; var dg := 1.0; var t_rien := 6.0 # petit geste libre en cours
 var pris := [0.0, 0.0]; var rep := [-1.0, -1.0]; var de := [0.0, 0.0] # volant : angle tenu par chaque main (par rapport à sa place), reprise en cours, angle de départ
@@ -30,11 +29,21 @@ var deco: Node3D = null; var dvol: Node3D; var dmat: ShaderMaterial; var ang_ :=
 func _decor(o: Vehicule) -> void: ## vue de l'extérieur, la voiture conduite reçoit la vraie planche de bord, son levier et un volant qui tourne
 	if is_instance_valid(deco): deco.queue_free(); var a: Variant = deco.get_meta("v"); if is_instance_valid(a) and (a as Vehicule).m: (a as Vehicule).m.mat.set_shader_parameter("planche", 0.0)
 	deco = null; var manche: bool = o.id in ["foudre", "martinet"]; if (not o.d.has("volant") and not manche) or o.eng: return # manche visible à travers la verrière
-	deco = Node3D.new(); deco.set_meta("v", o); o.m.corps.add_child(deco); dmat = o.m.mat.duplicate(); vu_b = -1; ang_ = 0.0; for q: Array in [["nbosses", 0], ["ouvert", 0], ["garde", 0], ["dedans", 1.0], ["fp", 0.0], ["planche", 0.0], ["car_", load("res://assets/ui/car.png")]]: dmat.set_shader_parameter(q[0], q[1])
+	deco = Node3D.new(); deco.set_meta("v", o); o.m.corps.add_child(deco); dmat = o.m.mat_dedans(); vu_b = -1; ang_ = 0.0
 	if manche: _manches(o); dvol = null; return
-	_piece("k_" + o.id, deco); if FileAccess.file_exists("res://assets/models/u_%s.vmsh" % o.id): _piece("u_" + o.id, deco)
+	for n in o.m.habillage(): _piece(n, deco, o.id)
 	dvol = Node3D.new(); dvol.position = Embarque.v3(o.d.volant.p); deco.add_child(dvol); _piece(o.d.volant.m, dvol)
-func _piece(n: String, p: Node3D) -> void: var i := MeshInstance3D.new(); i.mesh = Vmsh.load_mesh(n); i.material_override = dmat; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; p.add_child(i)
+static var cou_ := {}
+func _coupe(n: String, vid: String) -> Mesh: ## la cabine détaillée descend plus bas que la caisse : vue de dehors, elle s'arrête au plancher
+	if cou_.has(n): return cou_[n]
+	var m := Vmsh.load_mesh(n); var B: Array = Modele.cotes().get("bas", {}).get(vid, []); var r: Mesh = m
+	if not B.is_empty() and m.get_aabb().position.y < float(B[0]) + 0.02:
+		var y := float(B[0]) + 0.02; var a := ArrayMesh.new(); r = a
+		for s in m.get_surface_count():
+			var A := m.surface_get_arrays(s); var V: PackedVector3Array = A[Mesh.ARRAY_VERTEX]; for i in V.size(): if V[i].y < y: V[i].y = y
+			A[Mesh.ARRAY_VERTEX] = V; a.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A)
+	cou_[n] = r; return r
+func _piece(n: String, p: Node3D, vid := "") -> void: var i := MeshInstance3D.new(); i.mesh = Vmsh.load_mesh(n) if vid == "" else _coupe(n, vid); i.material_override = dmat; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; p.add_child(i)
 static var man_ := {}
 func _manches(o: Vehicule) -> void: ## seulement les manches de la cabine détaillée : le reste dépasserait du fuselage
 	if not man_.has(o.id):
@@ -63,10 +72,9 @@ func maj(o: Vehicule, p: Perso, dt: float) -> void:
 	t += dt; var B := v.global_basis.orthonormalized(); var s := absf(v.vit); var fp: bool = jeu.dedans; var volant: bool = v.d.has("volant") and v.eng == null; var guidon := c.anim == "moto"; var libre: bool = v.eng == null
 	_corps(B, dt); _danger(B, s, dt); _humeur(s, dt); _regard(B, s, dt, volant)
 	# buste et tête
-	var kb := 0.55 if fp else 1.0; var fr := froid * 0.014 * sin(t * 88.0) * (0.5 + 0.5 * sin(t * 2.3)); var bt := 0.0
-	if rythme > 0.0: bt = pow(absf(sin(t * PI * _bps())), 3.0) * rythme
-	var ga := 0.35 if guidon else 1.0; var tete := Quaternion(Vector3.UP, vue.x * 0.62) * Pose.e(vue.y * 0.6 + h.z * 0.85 - h.y * 0.5 - bt * 0.13 - triste_k() * 0.42 - peur * 0.22, 0.0, -h.x * 1.3 + _sonne().x)
-	var cou := Pose.e(-b.z * 0.45 * kb * ga, 0.0, b.x * 0.75 * kb * ga) * Quaternion(Vector3.UP, vue.x * 0.38) * Pose.e(vue.y * 0.4 + h.z * 0.45 - peur * 0.12 - bt * 0.05 - triste_k() * 0.20 + _sonne().y, 0.0, -h.x * 0.6)
+	var kb := 0.55 if fp else 1.0; var fr := froid * 0.014 * sin(t * 88.0) * (0.5 + 0.5 * sin(t * 2.3))
+	var ga := 0.35 if guidon else 1.0; var tete := Quaternion(Vector3.UP, vue.x * 0.62) * Pose.e(vue.y * 0.6 + h.z * 0.85 - h.y * 0.5 - triste_k() * 0.42 - peur * 0.22, 0.0, -h.x * 1.3 + _sonne().x)
+	var cou := Pose.e(-b.z * 0.45 * kb * ga, 0.0, b.x * 0.75 * kb * ga) * Quaternion(Vector3.UP, vue.x * 0.38) * Pose.e(vue.y * 0.4 + h.z * 0.45 - peur * 0.12 - triste_k() * 0.20 + _sonne().y, 0.0, -h.x * 0.6)
 	var res := sin(t * 1.5) * 0.008
 	c.plus = {1: Pose.e((b.z * 0.55 + peur * 0.05) * kb * ga, torse * 0.45 * float(not fp), -b.x * 0.55 * kb * ga), 2: Pose.e((b.z * 0.45 + peur * 0.05 + res) * kb * ga + fr, torse * 0.55 * float(not fp), -b.x * 0.45 * kb * ga + fr * 0.6), 3: cou, 4: tete}
 	c.plus_t = Vector3(0, clampf(b.y, -0.05, 0.05) * (0.4 if fp else 1.0) + absf(fr) * 0.1, 0); c.vif = 22.0
@@ -105,10 +113,6 @@ func _humeur(s: float, dt: float) -> void:
 	var W: PackedFloat32Array = jeu.main.meteo.W; var fr := clampf(W[3] * 1.3 - 0.2, 0.0, 1.0) * (1.0 if ouvert() else 0.35); if ouvert(): fr = maxf(fr, jeu.main.atmos.rain * 0.5)
 	froid = lerpf(froid, fr if v.genre != "sousmarin" else 0.0, 1.0 - exp(-dt * 0.8)); arret = arret + dt if s < 0.6 else 0.0
 	calme = calme + dt if peur < 0.1 and absf(v.dir) < 0.12 and v.frein < 0.1 and s > 7.0 and s < 45.0 and v.derape < 0.05 else 0.0
-	t_ryt -= dt; var mus: bool = Sons.I != null and TEMPO.has(Sons.I.air_) and (jeu.courses.etat == "")
-	if t_ryt < 0.0: t_ryt = rng.randf_range(9.0, 16.0) if rythme < 0.01 else rng.randf_range(12.0, 26.0); set_meta("ryt", rythme < 0.01)
-	rythme = move_toward(rythme, 1.0 if mus and bool(get_meta("ryt", false)) and (calme > 2.0 or arret > 1.0) and peur < 0.1 and colere <= 0.0 else 0.0, dt * 0.9)
-func _bps() -> float: return float(TEMPO.get(Sons.I.air_ if Sons.I else "", 90.0)) / 60.0 * (0.5 if Sons.I and Sons.I.air_ == "mus_course" else 1.0)
 func triste_k() -> float: return smoothstep(0.0, 0.6, triste) * smoothstep(4.0, 3.4, triste)
 func _sonne() -> Vector2: var k := minf(sonne * 0.7, 1.0); return Vector2(sin(t * 5.2), cos(t * 4.1)) * 0.20 * k # la tête tourne en rond après un gros choc
 func _regard(B: Basis, s: float, dt: float, volant: bool) -> void:
@@ -154,7 +158,9 @@ func _volant(a: Array[Vector3], dt: float) -> void: ## chaque main suit la jante
 		var s := 2.0 * g - 1.0; var dep: float = ang - pris[g] # écart entre la main et sa place de repos
 		if rep[g] < 0.0 and rep[1 - g] < 0.0 and absf(dep) > 0.95 and not q.y: rep[g] = 0.0; de[g] = dep
 		var le := 0.0
-		if rep[g] >= 0.0: rep[g] += dt / 0.24; var u: float = minf(rep[g], 1.0); u = u * u * (3.0 - 2.0 * u); dep = lerpf(de[g], 0.0 - signf(de[g]) * 0.30, u); le = sin(u * PI) * 0.055; if rep[g] >= 1.0: rep[g] = -1.0; pris[g] = ang - dep
+		if rep[g] >= 0.0:
+			rep[g] += dt / 0.24; var u: float = minf(rep[g], 1.0); u = u * u * (3.0 - 2.0 * u); dep = lerpf(de[g], 0.0 - signf(de[g]) * 0.30, u); le = sin(u * PI) * 0.055
+			if rep[g] >= 1.0: rep[g] = -1.0; pris[g] = ang - dep
 		elif absf(ang) < 0.10 and absf(dep) > 0.12 and rep[1 - g] < 0.0: pris[g] = lerpf(pris[g], ang, 1.0 - exp(-dt * 5.0)); dep = ang - pris[g]
 		if g == 1 and une_main > 0.0: dep += une_main * 1.05
 		var th := (a0 if g == 1 else PI - a0) + dep - ang; var u := bord(q, th); var R := Basis(Vector3.BACK, ang); a[g] = _loc(Embarque.v3(q.p) + B * (R * Vector3(u[0].x, u[0].y, le))); var n: String = ["mainG", "mainD"][g]; if c.prises.has(n): c.prises[n] = [B * (R * Vector3(s * u[1].x, s * u[1].y, 0)), float(q.b) / c.scale.x, 1.0 - minf(le / 0.03, 1.0)]
@@ -162,7 +168,7 @@ func _mains(a: Array[Vector3], s: float, dt: float, volant: bool, guidon: bool) 
 	var S := Embarque.v3(v.d.siege); var o: Array = [null, null]; var vit := 8.0; var ferm := [NAN, NAN]; var bar: Array = [null, null]; var cx := S.x if not guidon else 0.0; var hp := S.y + (0.0 if not guidon else 0.04) # hanches
 	var cote := -1.0 if S.x > 0.05 else 1.0; var gi := 1 if cote > 0.0 else 0 # main du côté du levier
 	t_lev -= dt
-	if volant and not String(v.d.volant.m).split("_")[1] in ["super", "proto", "kart", "course"] and absf(S.x) > 0.2: # levier au plancher
+	if volant and not String(Modele.data()[v.id].volant.m).split("_")[1] in ["super", "proto", "kart", "course"] and absf(S.x) > 0.2: # levier au plancher
 		var pl := Modele.prise(v.id); var lv: Array = pl.get("lev", []); var fm: Array = pl.get("frein", [])
 		if v.rapport != rap: if absf(v.braq) < 0.16 and v.derape < 0.2 and rep[gi] < 0.0: t_lev = 0.62 if t_lev <= 0.0 else maxf(t_lev, 0.36); set_meta("lv", 1.0 if v.rapport % 2 == 0 else -1.0)
 		if v.main > 0.3 and s > 3.0 and fm.size() > 0: o[gi] = Vector3(fm[0], fm[1], fm[2]); vit = 17.0; ferm[gi] = 0.95; bar[gi] = [Vector3(fm[3], fm[4], fm[5]), fm[6], Vector3(cote * 1.6, 0.2, 0)] # la main se pose par-dessus
@@ -170,7 +176,7 @@ func _mains(a: Array[Vector3], s: float, dt: float, volant: bool, guidon: bool) 
 	rap = v.rapport
 	if v.vit < -0.7 and volant and absf(S.x) > 0.2 and jeu.dedans == false: o[gi] = Vector3(cote * 0.20, S.y + 0.52, S.z + 0.16); ferm[gi] = 0.25; vit = 6.0 # la main sur le dossier d'à côté pour reculer
 	# conduite tranquille : une main en haut du volant, l'autre sur la cuisse
-	var tq := volant and calme > 7.0 and jeu.courses.etat == "" and rythme < 0.05; une_main = move_toward(une_main, float(tq), dt * (0.9 if tq else 3.5))
+	var tq := volant and calme > 7.0 and jeu.courses.etat == ""; une_main = move_toward(une_main, float(tq), dt * (0.9 if tq else 3.5))
 	if une_main > 0.05 and o[0] == null: o[0] = Vector3(cx - 0.13, hp + 0.15, S.z - 0.30); ferm[0] = 0.15; vit = 4.0
 	_gestes(o, ferm, s, cx, hp, S, guidon, dt)
 	if peur > 0.35: o = [null, null] if geste != "bras" else o; vit = 14.0
@@ -184,7 +190,6 @@ func _mains(a: Array[Vector3], s: float, dt: float, volant: bool, guidon: bool) 
 			if k < 0.5 or dern[g] == null: c.prises[pn][2] = minf(c.prises[pn][2], maxf(1.0 - 2.0 * k, 0.0))
 			else: c.prises[pn] = [dern[g][0], float(dern[g][1]) / c.scale.x, 2.0 * k - 1.0] + (dern[g] as Array).slice(2)
 		if k > 0.0: var d := _loc(but[g]); a[g] = a[g].lerp(d, k) + Vector3(0, sin(k * PI) * 0.045, 0); if c.os: c.os.ferm[g] = ferm[g] if k > 0.6 else (0.35 if k > 0.1 else NAN)
-	if c.os and rythme > 0.3: c.os.tape = rythme * _bps() # les doigts battent la mesure
 func _gestes(o: Array, ferm: Array, s: float, cx: float, hp: float, S: Vector3, guidon: bool, dt: float) -> void: ## colère, victoire, froid, et ce qu'on fait quand on attend
 	if v.genre in ["avion", "helico", "sousmarin"]: return # cabine étroite : il garde les mains aux commandes
 	tg += dt; var haut := ouvert() # le poing peut dépasser du toit

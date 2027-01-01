@@ -10,7 +10,7 @@ static func init() -> void:
 		if not InputMap.has_action(k): InputMap.add_action(k, 0.15)
 		if A[k][0] != KEY_NONE: var e := InputEventKey.new(); e.physical_keycode = A[k][0]; InputMap.action_add_event(k, e)
 		var j := InputEventJoypadMotion.new(); j.axis = A[k][1]; j.axis_value = A[k][2]; InputMap.action_add_event(k, j)
-	var B := {"saut": [KEY_SPACE, JOY_BUTTON_A], "sprint": [KEY_SHIFT, JOY_BUTTON_X], "descendre": [KEY_CTRL, JOY_BUTTON_B], "action": [KEY_E, JOY_BUTTON_Y], "camera": [KEY_V, JOY_BUTTON_RIGHT_STICK], "klaxon": [KEY_H, JOY_BUTTON_LEFT_STICK], "phares": [KEY_L, JOY_BUTTON_DPAD_LEFT], "reset": [KEY_R, JOY_BUTTON_DPAD_DOWN], "carte": [KEY_M, JOY_BUTTON_BACK], "menu": [KEY_ESCAPE, JOY_BUTTON_START], "garage": [KEY_G, JOY_BUTTON_DPAD_UP], "radio": [KEY_N, JOY_BUTTON_DPAD_RIGHT], "voler": [KEY_F, JOY_BUTTON_RIGHT_SHOULDER], "photo": [KEY_P, JOY_BUTTON_LEFT_SHOULDER], "arriere": [KEY_B, JOY_BUTTON_INVALID]}
+	var B := {"saut": [KEY_SPACE, JOY_BUTTON_A], "sprint": [KEY_SHIFT, JOY_BUTTON_X], "descendre": [KEY_CTRL, JOY_BUTTON_B], "action": [KEY_E, JOY_BUTTON_Y], "camera": [KEY_V, JOY_BUTTON_RIGHT_STICK], "klaxon": [KEY_H, JOY_BUTTON_LEFT_STICK], "phares": [KEY_L, JOY_BUTTON_DPAD_LEFT], "reset": [KEY_R, JOY_BUTTON_DPAD_DOWN], "carte": [KEY_M, JOY_BUTTON_BACK], "menu": [KEY_ESCAPE, JOY_BUTTON_START], "garage": [KEY_G, JOY_BUTTON_DPAD_UP], "voler": [KEY_F, JOY_BUTTON_RIGHT_SHOULDER], "photo": [KEY_P, JOY_BUTTON_LEFT_SHOULDER], "arriere": [KEY_B, JOY_BUTTON_INVALID], "service": [KEY_T, JOY_BUTTON_INVALID]}
 	for k: String in B:
 		if not InputMap.has_action(k): InputMap.add_action(k)
 		var e := InputEventKey.new(); e.physical_keycode = B[k][0]; InputMap.action_add_event(k, e)

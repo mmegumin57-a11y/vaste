@@ -22,7 +22,7 @@ func _ready() -> void:
 		B[e[0]] = {n = p, tact = e[2], act = e[3], d = Vector2(e[6], e[7]), s = p.get_theme_stylebox("panel"), i = i, on = false}
 	R.resized.connect(_placer); _placer(); visible = false
 func _panneau(c: Color, r: float, b: float, cb: Color) -> Panel:
-	var p := Panel.new(); var s := UI.boite(c, r, 0.0, cb)
+	var p := Panel.new(); var s := UI.boite(c, 99.0, 0.0, cb); s.set_corner_radius_all(int(r)); s.corner_detail = 14 # sous le pouce, les boutons restent ronds
 	if b > 0.0: s.set_border_width_all(int(ceilf(b))); s.border_color = cb
 	p.add_theme_stylebox_override("panel", s); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; R.add_child(p); return p
 func _placer() -> void:
@@ -40,7 +40,7 @@ func _vues() -> Array: ## boutons utiles maintenant
 	var v: Vehicule = jeu.veh; var L := ["pause", "camera", "klaxon", "phares"]; L.append("reset" if jeu.courses.etat != "" else "sortir")
 	if mode == "vol": L.append_array(["monter", "baisser"])
 	else: L.append_array(["gaz", "frein"])
-	if mode == "route" and v.genre in ["voiture", "quad", "moto", "traineau"]: L.append("main")
+	if mode == "route" and v.genre in ["voiture", "quad", "moto", "traineau", "vis"]: L.append("main")
 	if v.a_nitro and v.genre != "sousmarin" and (mode != "vol" or v.genre in Engin.VOLE): L.append("turbo")
 	if v.c.vol and v.genre != "motovolante" and jeu.courses.etat == "": L.append("voler")
 	if jeu.courses.etat == "" and _abimee(v): L.append("repare")
@@ -97,8 +97,9 @@ func _input(e: InputEvent) -> void:
 			var n: Panel = B[k].n; if not n.visible: continue
 			var r := n.get_global_rect(); var q := p.clamp(r.position, r.end).distance_to(p); if q < dm: dm = q; mieux = k
 		if mieux != "": doigts[e.index] = {k = "b", id = mieux, o = p}; _presser(mieux, true); return
-		var a: Control = jeu.hud.aide; if a.visible and a.get_global_rect().grow(18.0).has_point(p): var ac: String = {"E": "action", "F": "voler"}.get(k_aide, "action"); doigts[e.index] = {k = "aide", id = ac, o = p}; _action(ac, true); return
-		if Rect2(BORD - 40.0, 8.0, 190.0, 160.0).has_point(p): _action("carte", true); doigts[e.index] = {k = "aide", id = "carte", o = p}; return
+		var a: Control = jeu.hud.aide; if a.visible and a.get_global_rect().grow(18.0).has_point(p): var ac: String = {"E": "action", "F": "voler", "T": "service"}.get(k_aide, "action"); doigts[e.index] = {k = "aide", id = ac, o = p}; _action(ac, true); return
+		if jeu.piste.actif and jeu.piste.panneau.get_global_rect().grow(6.0).has_point(p): jeu.piste.basculer(); return
+		if jeu.hud.mini.is_visible_in_tree() and jeu.hud.mini.get_global_rect().has_point(p): _action("carte", true); doigts[e.index] = {k = "aide", id = "carte", o = p}; return
 		if p.x < R.size.x * 0.45 and not _doigt("dir"): doigts[e.index] = {k = "dir", id = "", o = p}; _socle(Vector2(maxf(p.x, 90.0), minf(p.y, R.size.y - 56.0)), Vector2.ZERO); return
 		doigts[e.index] = {k = "cam", id = "", o = p}
 	elif e is InputEventScreenDrag and doigts.has(e.index):

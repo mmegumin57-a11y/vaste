@@ -1,0 +1,18 @@
+[
+ {"w": 2},
+ {"code": "Sauve.d.poss['mistral']={'siege':1,'cpt':1}; Sauve.d.poss['aurion']={'siege':2,'volant':3,'cpt':3,'arceau':3}; Sauve.d.poss['ambre61']={'siege':4,'volant':1,'cpt':2,'arceau':2,'sellerie':'a86a34'}; Sauve.d.credits=900000"},
+ {"code": "jeu.menu.entrer_garage('accueil')"}, {"w": 3},
+ {"code": "jeu.menu.sel='mistral'"}, {"code": "jeu.menu.aller('atelier', false)"}, {"w": 1},
+ {"code": "jeu.menu.onglet=2"}, {"code": "jeu.menu._rafraichir(true)"}, {"w": 3}, {"shot": "onglet"},
+ {"code": "jeu.menu.rayon='siege'"}, {"code": "jeu.menu._rafraichir(true)"}, {"w": 2}, {"shot": "siege"},
+ {"code": "jeu.menu.rayon='volant'"}, {"code": "jeu.menu._rafraichir(true)"}, {"w": 3}, {"shot": "volant"},
+ {"code": "jeu.menu.rayon='cpt'"}, {"code": "jeu.menu._rafraichir(true)"}, {"w": 3}, {"shot": "cpt"},
+ {"code": "jeu.menu.sel='aurion'"}, {"code": "jeu.menu.rayon='siege'"}, {"code": "jeu.menu._rafraichir(true)"}, {"w": 3}, {"shot": "a_siege"},
+ {"code": "jeu.menu.rayon='volant'"}, {"code": "jeu.menu._rafraichir(true)"}, {"w": 3}, {"shot": "a_volant"},
+ {"code": "jeu.menu.rayon='arceau'"}, {"code": "jeu.menu._rafraichir(true)"}, {"w": 3}, {"shot": "a_arceau"},
+ {"code": "jeu.menu.rayon='prise'"}, {"code": "jeu.menu._rafraichir(true)"}, {"w": 3}, {"shot": "a_capot"},
+ {"code": "jeu.menu.sel='ambre61'"}, {"code": "jeu.menu.rayon=''"}, {"code": "jeu.menu.champ='sellerie'"}, {"code": "jeu.menu._rafraichir(true)"}, {"w": 3}, {"shot": "b_cuir"},
+ {"code": "jeu.menu.champ=''"}, {"code": "jeu.menu.rayon='volant'"}, {"code": "jeu.menu._rafraichir(true)"}, {"w": 3}, {"shot": "b_volant"},
+ {"code": "jeu.menu.rayon='cpt'"}, {"code": "jeu.menu._rafraichir(true)"}, {"w": 3}, {"shot": "b_cpt"},
+ {"code": "jeu.menu.rayon='arceau'"}, {"code": "jeu.menu._rafraichir(true)"}, {"w": 3}, {"shot": "b_arceau"}
+]
