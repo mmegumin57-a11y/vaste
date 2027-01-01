@@ -4,13 +4,13 @@ Jeu de conduite en monde ouvert (12 km × 12 km, 9 régions et 6 terres nouvelle
 
 Réponds en français, avec des mots simples : la plupart des personnes de l'équipe ne sont pas développeuses.
 
-## Où on en est (30/12/2026)
+## Où on en est (01/01/2027)
 
 - **Version PC** : complète et jouable. Les 21 courses se terminent et la physique est contrôlée.
 - **Version iPhone** : page web complète, jouée au doigt dans un navigateur réglé comme un iPhone. **Jamais essayée sur un vrai iPhone** : c'est la première chose à faire.
 - **Règles pour rendre le monde vivant** (reproches des joueurs, idées à suivre) : `docs/INSPIRATIONS.md`, à lire avant d'ajouter un lieu.
 - **Rendre les structures plus belles** (références, ce qui est fait, la suite) : `docs/RENDU.md`.
-- **Monde de 12 km** (réuni avec le travail de Livio le 30/12/2026) : Val des Pétales, Champs de Cendre, Désert de Sel, Rizières de Céladon, Delta de la Sylve, Landes d'Argent ; casino, stade, musée, opéra, saisons. Refait sur le PC de Jules seulement (`build/v4`). Version jouable : V3.9 (vrais villages, cité du volcan, huit salles de jeu, branche `exploration`).
+- **Monde de 12 km** (réuni avec le travail de Livio le 30/12/2026) : Val des Pétales, Champs de Cendre, Désert de Sel, Rizières de Céladon, Delta de la Sylve, Landes d'Argent ; casino, stade, musée, opéra, saisons. Refait sur le PC de Jules seulement (`build/v4`). Version jouable : V3.9 (vrais villages, cité du volcan, huit salles de jeu, et le travail de Livio).
 - **Carte V3** : autoroute en boucle, pistes, domaine skiable, circuit de Nacre, désert agrandi, océan profond, structures dans tous les biomes. Tout est dans `docs/V3.md`.
 - **Adresse publique** : https://mmegumin57-a11y.github.io/vaste-iphone/ (dépôt `vaste-iphone`). `bash tools/en_ligne.sh` la met à jour, avec l'accord de la personne.
 - **La suite** : les tâches prêtes, partagées en deux zones, sont dans `docs/EQUIPE.md`. Si la personne ne sait pas par quoi commencer, propose-lui la première tâche libre de sa zone.
@@ -77,7 +77,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Nettoyer la carte (surfaces qui clignotent, plantes mal posées, terre sur les dalles, goudron sous les ponts, restes d'objets) : déjà fait à la fin de `tout.sh fin` | `PYTHONUTF8=1 python -W ignore tools/world/nettoyer.py`, puis `python tools/alleger.py geo tel` |
 | Contrôler les petits détails et les sols solides que l'on ne voit pas (déjà dans `tout_verifier.sh`) | `python -W ignore tools/world/verif_detail.py`, `python -W ignore tools/world/verif_invisible.py` |
 | Refaire les immeubles de Port-Solane, puis contrôler que rien ne gêne les portes et les piliers des boutiques | `python -W ignore tools/world/v3/ville.py`, `python -W ignore tools/world/v3/portes.py` (suite dans `docs/RENDU.md`) |
-| Contrôler que l'on peut marcher de la rue jusqu'à chaque porte, et qu'aucune route ne s'arrête nulle part (déjà dans `tout_verifier.sh`) | `python -W ignore tools/world/verif_portes.py`, `python tools/world/verif_bouts.py` |
+| Contrôler que l'on peut marcher de la rue jusqu'à chaque porte, et qu'aucune route ne s'arrête nulle part (déjà dans `tout_verifier.sh`) | `python -W ignore tools/world/verif_portes.py`, `python tools/world/verif_bouts.py`, `python tools/world/verif_murs_bout.py` (route qui bute sur un mur) |
 | Refaire Val-Cimes (la station), Roc-Ardent (la cité du volcan), les belvédères de bout de route | `MONDE=build/v4/w node tools/world/v3/terres_bat.mjs alpes` (ou `volcan`, `bouts`), puis `grands`, `bouts`, `attraits`, `secrets` et `tout.sh fin tel` |
 | Refaire les huit grandes salles où l'on joue (forge, curling, thé, énigmes, gobelets, étoiles, tir à l'arc, cloches) | `MONDE=build/v4/w node tools/interieurs/epreuves.mjs`, puis `python tools/alleger.py geo` ; les jeux sont dans `epreuves.gd` |
 | Contrôler les arbres et rochers sur les routes | `python tools/world/verif_arbres.py` |

@@ -90,6 +90,7 @@ def surroute(B): # au milieu d'une chaussée ou d'un parcours : laissé sans col
             for j in (-1, 0, 1): J |= g.get((c[0] + i, c[1] + j), set())
         if not J: continue
         s = S[list(J)]; dx, dz = s[:, 3] - s[:, 0], s[:, 5] - s[:, 2]; t = np.clip(((b[0] - s[:, 0]) * dx + (b[2] - s[:, 2]) * dz) / np.maximum(dx * dx + dz * dz, 1e-6), 0, 1); d = np.hypot(s[:, 0] + dx * t - b[0], s[:, 2] + dz * t - b[2]); y = s[:, 1] + (s[:, 4] - s[:, 1]) * t; out[k] = ((d < s[:, 6] + min(np.hypot(b[4], b[6]), .8) * .5) & (np.abs(y - b[1]) < 3)).any()
+    for x, z, r in ((493, -1208, 6),): out |= np.hypot(B[:, 0] - x, B[:, 2] - z) < r # tronc couché au bord d'une épingle de la Piste Rousse : on le mord en tournant
     return out
 if __name__ == '__main__':
     with Pool(6) as P:

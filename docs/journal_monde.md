@@ -2,6 +2,16 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 01/01/2027 : réunion de la V3.9 avec le travail de Livio (Megumin)
+
+- **Réuni** : villages, salles et carte V3.9 avec les 66 changements de `main` (passants réalistes, adversaires, tenues de Rato, mini-carte, sons, menus « Grand prix », entretien, meubles solides).
+- **Refait pour la nouvelle carte** : meubles solides et bancs (`mobilier.py`, 1 677 bancs), lave (`lave.py` connaît aussi les nouveaux lacs : une voiture s'y enfonce, comme dans le cratère).
+- **Passants** : version de Livio gardée, plus `_pret_zone` (un groupe peut entourer une fontaine).
+- **Réparé** : la route de l'Observatoire butait sur un mur de 3 m. Elle arrive maintenant sur l'esplanade par une chaussée de pierre. Contrôle ajouté : `verif_murs_bout.py` ; aucune autre route dans ce cas sur 248 bouts.
+- **Touché dans la zone de Livio** : `lave.gd`, `foule.gd`, `mobilier.py` et `lave.py`, à relire.
+- **Vérifié** : 0 défaut grave, 2 gênants, 3 légers ; 492 km en voiture ; 73 portes accessibles ; 21 courses sur 21 ; villages et huit salles regardés sur PC, villages aussi en rendu du téléphone ; version PC fabriquée et lancée.
+- **Fluidité** : 124 à 209 images par seconde sur PC dans les nouveaux quartiers.
+
 ## 01/01/2027 : vrais villages, cité du volcan et huit salles où l'on joue, version V3.9 (Megumin)
 
 - **Pour le joueur** :
@@ -16,7 +26,6 @@ Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour 
 - **Vérifié** : 0 défaut grave, 2 gênants, 3 légers ; 492 km de routes en voiture, 1 secousse ; 73 portes sur 73 accessibles ; 21 courses sur 21 ; les huit jeux joués jusqu'au bout sur PC, et ouverts en rendu du téléphone.
 - **Fluidité** : 116 à 217 images par seconde sur PC dans les nouveaux quartiers (`tools/jeux/perf_quartiers.json`).
 - **Reste à faire** : raccord de la Route des Moulins en (1002, 81, 49), marche de 24 cm ; petit rebord en haut des belvédères de Sélène et des Bergers. Rien d'essayé sur un vrai iPhone, `Vaste - iPhone` n'est pas refait.
-- **À voir par Livio** (non modifié) : un `elif` rattaché au mauvais `if` dans `auvolant.gd` (ligne 157, mains qui recentrent le volant) et `joueur.gd` (ligne 78, se rattraper à un mur en plein saut). `python tools/verif_sinon.py` les montre.
 
 ## 30/12/2026 : immeubles de Port-Solane en relief, version V3.8 (Megumin)
 

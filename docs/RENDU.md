@@ -41,3 +41,11 @@ La matière des bâtiments (`bati.gdshader`) avait déjà salissures, mousse, co
 ## La suite
 
 Les villages, région par région (portes, toits, cheminées), puis les hôtels du front de mer et les tours du centre, encore simples de près.
+
+## Villages et cité du volcan (V3.9, 01/01/2027)
+
+- **Station de ski** : immeubles et chalets serrés en arc autour du front de neige, comme à [Val d'Isère](https://www.valdisere.com/en/village-guide/heritage-gastronomy-and-architecture) et [Tignes](https://www.alps2alps.com/wiki/resorts/tignes/).
+- **Bourg des Lanternes** : auberges de bains le long de l'eau, comme à [Kurokawa](https://www.japan-guide.com/e/e4575.html).
+- **Roc-Ardent** : une ville qui vit de la lave, avec dômes, ponts et fonderie.
+- **Salles** : un jeu court et différent par lieu, avec trois rangs, jamais deux fois le même.
+- **Suite** : autres villages, hôtels du front de mer, tours du centre.
