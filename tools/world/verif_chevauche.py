@@ -3,7 +3,7 @@
 import json, os, struct, sys
 import numpy as np
 W = 'game/assets/world/'; MINI = int(sys.argv[1]) if len(sys.argv) > 1 else 8; H = np.memmap(W + 'height_lo.bin', '<u2', 'r').reshape(3072, 3072); D = {}; NN = 6144
-NOMS = ['infra', 'voies', 'voies2', 'ville', 'monuments', 'decors', 'v3', 'v3n', 'vie', 'vie2', 'vie3', 'vie4', 'val', 'cendre', 'sel', 'celadon', 'delta', 'landes', 'cite', 'stade', 'haltes', 'neige', 'cimes', 'hanami', 'secrets', 'grands', 'attraits']; NOMS = [n for n in NOMS if os.path.exists(W + n + '.vpak')]
+NOMS = ['infra', 'voies', 'voies2', 'ville', 'monuments', 'decors', 'v3', 'v3n', 'vie', 'vie2', 'vie3', 'vie4', 'val', 'cendre', 'sel', 'celadon', 'delta', 'landes', 'cite', 'stade', 'haltes', 'neige', 'cimes', 'alpes', 'volcan', 'hanami', 'secrets', 'grands', 'attraits', 'bouts']; NOMS = [n for n in NOMS if os.path.exists(W + n + '.vpak')]
 SANS = {1, 2, 11, 12, 23, 24, 33} # peinture, lampes, néons, plantes, eau, lave
 C_, V_ = [], []
 for num, nom in enumerate(NOMS):

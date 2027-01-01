@@ -2,6 +2,22 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 01/01/2027 : vrais villages, cité du volcan et huit salles où l'on joue, version V3.9 (Megumin)
+
+- **Pour le joueur** :
+  - **Beaucoup moins de fermes et de rizières** : 7 hameaux sur 14 ôtés, champs limités, 165 rizières au lieu de 1 210, seulement là où elles ont leur place.
+  - **Val-Cimes** : vraie station de ski (Grande Rue en arc de cercle, front de neige, Grand Hôtel), inspirée de Tignes et de Val d'Isère.
+  - **Bourg des Lanternes** : auberges de bains serrées le long du canal, quai des Saules, pièces trop basses relevées.
+  - **Roc-Ardent** : cité de fondeurs en dômes de pierre et de cuivre, lacs de lave, Grande Forge.
+  - **Huit grandes salles avec un jeu**, rangs bronze, argent, or : forge, curling, service du thé, énigmes, gobelets, étoiles, tir à l'arc, cloches. Écran de chargement avec le nom du lieu.
+  - **Routes** : plus aucun bout de route sans but ; cinq pistes finissent sur un belvédère.
+  - **Réparé** : escalier de l'opéra, tapis rouge et roue du casino.
+- **Contrôles ajoutés** : `verif_portes.py`, `verif_bouts.py`, `verif_sinon.py`.
+- **Vérifié** : 0 défaut grave, 2 gênants, 3 légers ; 492 km de routes en voiture, 1 secousse ; 73 portes sur 73 accessibles ; 21 courses sur 21 ; les huit jeux joués jusqu'au bout sur PC, et ouverts en rendu du téléphone.
+- **Fluidité** : 116 à 217 images par seconde sur PC dans les nouveaux quartiers (`tools/jeux/perf_quartiers.json`).
+- **Reste à faire** : raccord de la Route des Moulins en (1002, 81, 49), marche de 24 cm ; petit rebord en haut des belvédères de Sélène et des Bergers. Rien d'essayé sur un vrai iPhone, `Vaste - iPhone` n'est pas refait.
+- **À voir par Livio** (non modifié) : un `elif` rattaché au mauvais `if` dans `auvolant.gd` (ligne 157, mains qui recentrent le volant) et `joueur.gd` (ligne 78, se rattraper à un mur en plein saut). `python tools/verif_sinon.py` les montre.
+
 ## 30/12/2026 : immeubles de Port-Solane en relief, version V3.8 (Megumin)
 
 - **Pour le joueur** :

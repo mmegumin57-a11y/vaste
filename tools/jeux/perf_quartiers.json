@@ -1,0 +1,118 @@
+[
+{
+"w": 1.0
+},
+{
+"code": "jeu.main.qualite.appliquer(1)\njeu.main.qualite.auto = false"
+},
+{
+"meteo": "clair"
+},
+{
+"tod": 15.0
+},
+{
+"code": "var p := Vector3(-712, 720.1, -2742)\njeu.main.sol.force(p)\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)\nvar q: Dictionary = jeu.main.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 3.0, p + Vector3.DOWN * 30.0, 1))\njeu.joueur.placer((q.position if q else p) + Vector3.UP * 0.1, 2.7)"
+},
+{
+"w": 2.0
+},
+{
+"perf": 1.5,
+"n": "station"
+},
+{
+"shot": "station"
+},
+{
+"code": "var p := Vector3(-745, 720.1, -2640)\njeu.main.sol.force(p)\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)\nvar q: Dictionary = jeu.main.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 3.0, p + Vector3.DOWN * 30.0, 1))\njeu.joueur.placer((q.position if q else p) + Vector3.UP * 0.1, 2.2)"
+},
+{
+"w": 2.0
+},
+{
+"perf": 1.5,
+"n": "station2"
+},
+{
+"shot": "station2"
+},
+{
+"code": "var p := Vector3(3622, 50.2, -3790)\njeu.main.sol.force(p)\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)\nvar q: Dictionary = jeu.main.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 3.0, p + Vector3.DOWN * 30.0, 1))\njeu.joueur.placer((q.position if q else p) + Vector3.UP * 0.1, -1.2)"
+},
+{
+"w": 2.0
+},
+{
+"perf": 1.5,
+"n": "volcan"
+},
+{
+"shot": "volcan"
+},
+{
+"code": "var p := Vector3(3600, 46, -3850)\njeu.main.sol.force(p)\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)\nvar q: Dictionary = jeu.main.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 3.0, p + Vector3.DOWN * 30.0, 1))\njeu.joueur.placer((q.position if q else p) + Vector3.UP * 0.1, 0.4)"
+},
+{
+"w": 2.0
+},
+{
+"perf": 1.5,
+"n": "creuset"
+},
+{
+"shot": "creuset"
+},
+{
+"code": "var p := Vector3(-694, 34, -4200)\njeu.main.sol.force(p)\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)\nvar q: Dictionary = jeu.main.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 3.0, p + Vector3.DOWN * 30.0, 1))\njeu.joueur.placer((q.position if q else p) + Vector3.UP * 0.1, 0.0)"
+},
+{
+"w": 2.0
+},
+{
+"perf": 1.5,
+"n": "bourg_s"
+},
+{
+"shot": "bourg_s"
+},
+{
+"code": "var p := Vector3(-770, 34, -4250)\njeu.main.sol.force(p)\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)\nvar q: Dictionary = jeu.main.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 3.0, p + Vector3.DOWN * 30.0, 1))\njeu.joueur.placer((q.position if q else p) + Vector3.UP * 0.1, 3.1)"
+},
+{
+"w": 2.0
+},
+{
+"perf": 1.5,
+"n": "bourg_q"
+},
+{
+"shot": "bourg_q"
+},
+{
+"code": "var p := Vector3(-630, 35, -4265)\njeu.main.sol.force(p)\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)\nvar q: Dictionary = jeu.main.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 3.0, p + Vector3.DOWN * 30.0, 1))\njeu.joueur.placer((q.position if q else p) + Vector3.UP * 0.1, 1.5)"
+},
+{
+"w": 2.0
+},
+{
+"perf": 1.5,
+"n": "bourg_e"
+},
+{
+"shot": "bourg_e"
+},
+{
+"code": "var p := Vector3(-20, 408.6, -2400)\njeu.main.sol.force(p)\njeu.main.bati.update(p, true)\njeu.main.veg.update(p, true)\nvar q: Dictionary = jeu.main.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 3.0, p + Vector3.DOWN * 30.0, 1))\njeu.joueur.placer((q.position if q else p) + Vector3.UP * 0.1, 0.6)"
+},
+{
+"w": 2.0
+},
+{
+"perf": 1.5,
+"n": "cimeblanche"
+},
+{
+"shot": "cimeblanche"
+}
+]

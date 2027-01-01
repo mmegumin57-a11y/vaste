@@ -18,7 +18,7 @@ func _ready() -> void:
 	mat = ShaderMaterial.new(); mat.shader = load("res://shaders/bati.gdshader"); mat.set_shader_parameter("g_alb", Donnees.tex("res://assets/textures/ground_albedo.png")); mat.set_shader_parameter("g_nrm", Donnees.tex("res://assets/textures/ground_normal.png")); mat.set_shader_parameter("signs", Donnees.tex("res://assets/textures/signs.png")); mat.set_shader_parameter("r_alb", Donnees.tex("res://assets/textures/route_a.png")); mat.set_shader_parameter("r_nrm", Donnees.tex("res://assets/textures/route_n.png")); scale_view = 1.0 if World.hq else 0.42
 	var ft := "res://assets/m/tel.vpz"
 	if not World.hq and FileAccess.file_exists(ft): open(FileAccess.get_file_as_bytes(ft), true); _secteurs(); _mer(); return
-	for f: String in ["infra", "voies", "ville", "monuments", "decors", "v3", "v3n", "vie", "vie2", "vie3", "vie4", "voies2", "val", "cendre", "sel", "celadon", "delta", "landes", "cite", "stade", "haltes", "neige", "cimes", "hanami", "secrets", "grands", "attraits"]: var q := Donnees.paquet(f); if FileAccess.file_exists(q): open(FileAccess.get_file_as_bytes(q), q.ends_with(".vpz"))
+	for f: String in ["infra", "voies", "ville", "monuments", "decors", "v3", "v3n", "vie", "vie2", "vie3", "vie4", "voies2", "val", "cendre", "sel", "celadon", "delta", "landes", "cite", "stade", "haltes", "neige", "cimes", "alpes", "volcan", "hanami", "secrets", "grands", "attraits", "bouts"]: var q := Donnees.paquet(f); if FileAccess.file_exists(q): open(FileAccess.get_file_as_bytes(q), q.ends_with(".vpz"))
 	_mer()
 # --- mer profonde : paquet à part, affiché seulement quand la caméra est dans l’eau ou juste au-dessus ---
 var m0 := 0 # premier morceau de ce paquet

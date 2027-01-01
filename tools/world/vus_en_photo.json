@@ -71,5 +71,7 @@
 {"p": "chevauche", "m": "", "x": 774, "z": -2384, "r": 9, "raison": "adossé au rempart, normal en photo"},
 {"p": "chevauche", "m": "", "x": 1165, "z": -2025, "r": 9, "raison": "adossé au rempart, normal en photo"},
 {"p": "rue", "m": "NEON", "x": 432, "z": 2412, "r": 14, "raison": "arche de néon sur le parvis de la Flèche, hors de la chaussée"},
-{"p": "rue", "m": "WOOD", "x": 364, "z": 2874, "r": 6, "raison": "abribus sur le trottoir"}
+{"p": "rue", "m": "WOOD", "x": 364, "z": 2874, "r": 6, "raison": "abribus sur le trottoir"},
+{"p": "chevauche", "m": "", "x": 511, "z": -2404, "r": 9, "raison": "cheminée d'une maison mitoyenne, normal en photo"},
+{"p": "ville", "m": "PAINTED", "x": -113, "z": 2001, "r": 4, "raison": "bout de corniche au coin de deux immeubles, normal en photo"}
 ]

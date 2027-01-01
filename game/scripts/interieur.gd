@@ -27,8 +27,17 @@ func porte_pres(p: Vector3) -> Array: ## porte à moins de 2,6 m d'un joueur à 
 func entrer(q: Array) -> void:
 	if occupe or actif: return
 	occupe = true; porte = q; jeu.main_au_joueur(false); Sons.son("porte", 0.8); await jeu.hud.fondu(1.0, 0.3)
-	ouvrir(q[4]); for i in 5: await get_tree().process_frame
-	occupe = false; jeu.main_au_joueur(true); jeu.hud.fondu(0.0, 0.5); jeu.hud.annonce(q[5] if q.size() > 5 and q[5] != "" else J.nom, "", "epingle", UI.OR)
+	var c := _chargement(q); await _avance(c, 0.25, 0.35); ouvrir(q[4]); await get_tree().process_frame; await _avance(c, 0.8, 0.35); for i in 5: await get_tree().process_frame
+	await _avance(c, 1.0, 0.3); occupe = false; jeu.main_au_joueur(true); jeu.hud.fondu(0.0, 0.5); var tw := c.create_tween(); tw.tween_property(c.get_child(0), "modulate:a", 0.0, 0.35); tw.tween_callback(c.queue_free); jeu.hud.annonce(q[5] if q.size() > 5 and q[5] != "" else J.nom, "", "epingle", UI.OR)
+const MOTS := {"casino": "Ici on ne joue que les crédits gagnés en conduisant.", "forge": "Le métal n'attend pas : frappe quand il est au rouge.", "glace": "Une pierre de vingt kilos, et tout se joue au balai.", "the": "Une tasse trop pleine n'a plus de place pour l'invité.", "biblio": "Le bibliothécaire ne prête ses livres qu'à ceux qui répondent.", "taverne": "La main va plus vite que l'œil. Presque toujours.", "etoiles": "Les marins de Vaste rentraient en suivant quatre dessins.", "tir": "Le vent ment moins que la main qui tremble.", "cloches": "Neuf notes : personne ne les a jouées du premier coup.",
+	"m_musee": "Trois siècles de Vaste sous une seule verrière.", "m_opera": "Le silence tombe toujours avant le rideau."}
+func _chargement(q: Array) -> CanvasLayer: ## écran de chargement : nom du lieu, une phrase, une barre fine
+	var c := CanvasLayer.new(); c.layer = 20; add_child(c); c.reparent(jeu); var R := UI.plein(Control.new()); R.mouse_filter = Control.MOUSE_FILTER_STOP; c.add_child(R); var f := ColorRect.new(); UI.plein(f); f.color = Color(0.018, 0.02, 0.028); R.add_child(f)
+	var n: String = q[5] if q.size() > 5 and q[5] != "" else ""; var L := UI.colonne(14); var t := UI.texte(n, 46, 700); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; var m := UI.texte(MOTS.get(q[4], ""), 20, 500, Color(1, 1, 1, 0.66)); m.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; L.add_child(t); L.add_child(m)
+	var rg := 0; var g: String = {"forge": "forge", "glace": "curling", "the": "the", "biblio": "enigme", "taverne": "gobelets", "etoiles": "etoiles", "tir": "tir", "cloches": "cloches"}.get(q[4], ""); if g != "": rg = Epreuves.niveau(g); var r := UI.texte("Ton rang : %s" % Epreuves.RANG[rg] if rg > 0 else "Une épreuve t'attend", 17, 600, Epreuves.COUL[rg]); r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; L.add_child(r)
+	var b := ProgressBar.new(); b.show_percentage = false; b.max_value = 1.0; b.step = 0.0; b.custom_minimum_size = Vector2(340, 5); b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; b.add_theme_stylebox_override("background", UI.boite(Color(1, 1, 1, 0.14), 3.0)); b.add_theme_stylebox_override("fill", UI.boite(UI.OR, 3.0)); L.add_child(UI.vide(0, 12)); L.add_child(b); c.set_meta("b", b)
+	L.set_anchors_preset(Control.PRESET_CENTER); L.grow_horizontal = Control.GROW_DIRECTION_BOTH; L.grow_vertical = Control.GROW_DIRECTION_BOTH; R.add_child(L); return c
+func _avance(c: CanvasLayer, v: float, dt: float) -> void: var w := c.create_tween(); w.tween_property(c.get_meta("b"), "value", v, dt).set_ease(Tween.EASE_OUT); await w.finished
 func sortir() -> void:
 	if occupe or not actif: return
 	occupe = true; jeu.main_au_joueur(false); Sons.son("porte", 0.8); await jeu.hud.fondu(1.0, 0.3)
@@ -68,7 +77,7 @@ func _batir(n: String) -> void:
 	env = Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color(0.01, 0.008, 0.01); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(1.0, 0.85, 0.7); env.ambient_light_energy = 0.4; env.tonemap_mode = Environment.TONE_MAPPER_AGX if World.hq else Environment.TONE_MAPPER_ACES; env.tonemap_exposure = 1.25 if World.hq else 1.0; env.glow_enabled = true; env.glow_intensity = 0.55; env.glow_bloom = 0.03; env.glow_hdr_threshold = 1.2; env.glow_hdr_luminance_cap = 9.0
 	if World.hq: env.ssao_enabled = true; env.ssao_radius = 0.9; env.ssao_intensity = 2.2; env.ssr_enabled = true; env.ssr_max_steps = 48; env.ssr_fade_in = 0.12; env.ssr_fade_out = 2.0; env.ssr_depth_tolerance = 0.3; env.adjustment_enabled = true; env.adjustment_saturation = 1.14; env.adjustment_contrast = 1.05
 	for i in (8 if World.hq else 3): var l := OmniLight3D.new(); l.omni_attenuation = 2.0; l.light_cull_mask = 1 << 9; l.shadow_enabled = false; l.light_specular = 0.6; add_child(l); pres.append(l)
-	if jeux == null: jeux = Services.new(); jeux.jeu = jeu; jeux.inter = self; jeu.add_child(jeux)
+	if jeux == null: jeux = Epreuves.new(); jeux.jeu = jeu; jeux.inter = self; jeu.add_child(jeux)
 func _piece(m: ArrayMesh, n: Node3D) -> void: var x := MeshInstance3D.new(); x.mesh = m; x.material_override = mat; x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; x.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; n.add_child(x)
 func _lumiere(n: String) -> void: ## les deux grilles de lumière deviennent des images à trois dimensions
 	var b := Donnees.lire(D + n + ".lum"); vn = Vector3i(b.decode_u32(0), b.decode_u32(4), b.decode_u32(8)); var t := vn.x * vn.y * 4; va = b.slice(12, 12 + t * vn.z); var T: Array[ImageTexture3D] = []

@@ -10,7 +10,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 - **Version iPhone** : page web complète, jouée au doigt dans un navigateur réglé comme un iPhone. **Jamais essayée sur un vrai iPhone** : c'est la première chose à faire.
 - **Règles pour rendre le monde vivant** (reproches des joueurs, idées à suivre) : `docs/INSPIRATIONS.md`, à lire avant d'ajouter un lieu.
 - **Rendre les structures plus belles** (références, ce qui est fait, la suite) : `docs/RENDU.md`.
-- **Monde de 12 km** (branche `agrandir-regions`) : Val des Pétales, Champs de Cendre, Désert de Sel, Rizières de Céladon, Delta de la Sylve, Landes d'Argent ; casino, stade, musée, opéra, saisons. Refait sur le PC de Jules seulement (`build/v4`). Version jouable : V3.8 (V3.7 plus les immeubles de Port-Solane en relief, branche `exploration`).
+- **Monde de 12 km** (branche `agrandir-regions`) : Val des Pétales, Champs de Cendre, Désert de Sel, Rizières de Céladon, Delta de la Sylve, Landes d'Argent ; casino, stade, musée, opéra, saisons. Refait sur le PC de Jules seulement (`build/v4`). Version jouable : V3.9 (vrais villages, cité du volcan, huit salles de jeu, branche `exploration`).
 - **Carte V3** : autoroute en boucle, pistes, domaine skiable, circuit de Nacre, désert agrandi, océan profond, structures dans tous les biomes. Tout est dans `docs/V3.md`.
 - **Adresse publique** : https://mmegumin57-a11y.github.io/vaste-iphone/ (dépôt `vaste-iphone`). `bash tools/en_ligne.sh` la met à jour, avec l'accord de la personne.
 - **La suite** : les tâches prêtes, partagées en deux zones, sont dans `docs/EQUIPE.md`. Si la personne ne sait pas par quoi commencer, propose-lui la première tâche libre de sa zone.
@@ -53,6 +53,7 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Paysage | `terrain.gd`, `water.gd`, `veg.gd`, `bati.gd` (routes, ville, monuments), `fond.gd` (sous la mer), `vivant.gd` et `vivant_v3.gd` (tout ce qui bouge), `abysse.gd` (grand fond), `faune.gd` (animaux), `evenements.gd` (dauphins, feu d'artifice), `alentours.gd` (vols, papillons autour du joueur), `spectacles.gd` (arc-en-ciel, étoiles filantes, lanternes, tourbillons, lave), `lampes.gd` |
 | Ciel, temps, image | `atmos.gd`, `voute.gd`, `meteo.gd`, `cinema.gd`, `occlusion.gd`, `purge.gd`, `qualite.gd` |
 | Véhicules | `vehicule.gd` (physique), `deuxroues.gd` (motos : roues levées, chute, figures), `avaries.gd` (bateaux, avions, hélicoptères : vent, pannes, amarrage), `sols.gd` (adhérence, bosses et nature du sol), `conduite.gd` (réglages de conduite), `modele.gd` (apparence), `habitacle.gd` (vue conducteur), `effets.gd`, `feu.gd` (huile, fumée et feu du moteur), `debris.gd` (pièces arrachées), `catalogue.gd` (fiches) |
+| Salles et jeux d'intérieur | `interieur.gd` (entrer, écran de chargement, vie de la salle), `services.gd` (casino, boutiques), `epreuves.gd` (huit épreuves, rangs bronze, argent, or) |
 | Exploration | `exploration.gd` (lieux à découvrir, coffres, longues-vues, balades à bord ; partie enregistrée dans `Sauve.d.explo`), voir `docs/EXPLORATION.md` |
 | Circulation, piétons, public | `trafic.gd`, `foule.gd` (ville, villages, promeneurs de campagne), `public.gd`, `pilote.gd` |
 | Courses | `courses.gd`, `course_hud.gd`, `decor.gd`, `balises.gd` |
@@ -76,6 +77,9 @@ Réponds en français, avec des mots simples : la plupart des personnes de l'éq
 | Nettoyer la carte (surfaces qui clignotent, plantes mal posées, terre sur les dalles, goudron sous les ponts, restes d'objets) : déjà fait à la fin de `tout.sh fin` | `PYTHONUTF8=1 python -W ignore tools/world/nettoyer.py`, puis `python tools/alleger.py geo tel` |
 | Contrôler les petits détails et les sols solides que l'on ne voit pas (déjà dans `tout_verifier.sh`) | `python -W ignore tools/world/verif_detail.py`, `python -W ignore tools/world/verif_invisible.py` |
 | Refaire les immeubles de Port-Solane, puis contrôler que rien ne gêne les portes et les piliers des boutiques | `python -W ignore tools/world/v3/ville.py`, `python -W ignore tools/world/v3/portes.py` (suite dans `docs/RENDU.md`) |
+| Contrôler que l'on peut marcher de la rue jusqu'à chaque porte, et qu'aucune route ne s'arrête nulle part (déjà dans `tout_verifier.sh`) | `python -W ignore tools/world/verif_portes.py`, `python tools/world/verif_bouts.py` |
+| Refaire Val-Cimes (la station), Roc-Ardent (la cité du volcan), les belvédères de bout de route | `MONDE=build/v4/w node tools/world/v3/terres_bat.mjs alpes` (ou `volcan`, `bouts`), puis `grands`, `bouts`, `attraits`, `secrets` et `tout.sh fin tel` |
+| Refaire les huit grandes salles où l'on joue (forge, curling, thé, énigmes, gobelets, étoiles, tir à l'arc, cloches) | `MONDE=build/v4/w node tools/interieurs/epreuves.mjs`, puis `python tools/alleger.py geo` ; les jeux sont dans `epreuves.gd` |
 | Contrôler les arbres et rochers sur les routes | `python tools/world/verif_arbres.py` |
 | Contrôler que rien n'est posé sur une rue de Port-Solane, et que deux structures ne se rentrent pas dedans (déjà dans `tout_verifier.sh`) | `python tools/world/verif_rues.py`, `python tools/world/verif_chevauche.py` |
 | Se promener à hauteur de joueur dans 32 lieux, quatre regards chacun | `bash tools/jeu.sh tools/jeux/visite_joueur_jour0.json` (puis `jour1`, `nuit0`, `nuit1`) |
@@ -128,7 +132,7 @@ Repère du monde : x vers l'est, z vers le sud, de −6144 à 6144. Altitudes co
 
 ## Pièges connus
 
-- GDScript : dans `if a: x; y; z` sur une ligne, tout dépend du `if`. `:=` échoue sur une valeur sans type. Un nouveau `class_name` demande un import (`verif.sh` s'en charge).
+- GDScript : dans `if a: x; y; z` sur une ligne, tout dépend du `if`. Et dans `if a: x; if b: y`, un `elif` ou `else` à la ligne suivante se rattache au **second** `if` : `python tools/verif_sinon.py` les trouve (`# voulu` en fin de ligne quand c'est exprès). `:=` échoue sur une valeur sans type. Un nouveau `class_name` demande un import (`verif.sh` s'en charge).
 - Shaders Godot : `E`, `PI` et `TAU` existent déjà. Un `//` au milieu d'une ligne coupe la suite. `PROJECTION_MATRIX[3][3] > 0.5` indique la passe d'ombre du soleil.
 - Shaders : une valeur `out` ou une variable jamais remplie donne un pixel au hasard, que le halo change en éclair blanc. Attention aux paires `if (x < a)` / `if (x > a)` : le cas `x == a` est oublié.
 - La rivière n'est ni dans le lac ni dans la mer pour les outils : `tools/world/v3/riviere.py` dit où elle est.

@@ -66,5 +66,11 @@ x = 0; y += h + 6; h = 0
 for n, im in L2:
     if x + im.width + 6 > W: x = 0; y += h + 6; h = 0
     A.paste(im.resize((im.width + 4, im.height + 4)), (x, y)); A.paste(im, (x + 2, y + 2)); J[n] = [round(v, 6) for v in ((x + 3) / W, 1 + (y + 3) / W, (x + im.width + 1) / W, 1 + (y + im.height + 1) / W, im.width / im.height)]; h = max(h, im.height); x += im.width + 6
+L3 = [ens('g:' + k, t, p, b, c, 300, 50) for k, t, p, b, c in (('station', 'VAL-CIMES', SG_, (24, 52, 84), BL), ('glace', 'PALAIS DES GLACES', GE, (20, 44, 66), (190, 232, 255)), ('cite', 'ROC-ARDENT', IM, (44, 26, 22), (255, 150, 60)), ('forge', 'LA GRANDE FORGE', IM, (30, 24, 24), (255, 176, 80)), ('the', 'MAISON DU PREMIER THÉ', GE, (74, 22, 20), CR), ('biblio', 'SALLE DES ÉNIGMES', GB, (40, 30, 22), OR_), ('taverne', 'TAVERNE DE L’AMIRAL', GB, (34, 40, 46), OR_), ('etoiles', 'SALLE DU CIEL', SL, (12, 16, 34), (196, 214, 255)), ('tir', 'SALLE D’ARMES', GB, (90, 20, 18), CR), ('cloches', 'SALLE DES CLOCHES', GE, (112, 34, 24), OR_))]
+import numpy as np # lieux ajoutés après coup : dans les trous de la page, sans rien déplacer
+VI = np.all(np.array(A) == (90, 92, 96), 2); VI[y + h:] |= True
+for n, im in L3:
+    w_, h_ = im.width + 6, im.height + 6; C = np.pad(np.cumsum(np.cumsum(VI, 0), 1), ((1, 0), (1, 0))); T_ = C[h_:, w_:] - C[:-h_, w_:] - C[h_:, :-w_] + C[:-h_, :-w_]; Y_, X_ = np.nonzero(T_ == w_ * h_); assert len(Y_), 'pas de place pour ' + n; u, v = int(X_[0]), int(Y_[0]); VI[v:v + h_, u:u + w_] = False
+    A.paste(im.resize((im.width + 4, im.height + 4)), (u, v)); A.paste(im, (u + 2, v + 2)); J[n] = [round(k, 6) for k in ((u + 3) / W, 1 + (v + 3) / W, (u + im.width + 1) / W, 1 + (v + im.height + 1) / W, im.width / im.height)]
 print('deuxième page :', y + h, 'sur', W, ',', len(L), 'panneaux'); assert y + h < W
 f = D + '/game/assets/textures/signs.png'; O = Image.new('RGB', (W, 2 * W)); O.paste(Image.open(f).convert('RGB').crop((0, 0, W, W)), (0, 0)); O.paste(A, (0, W)); O.save(f); json.dump(J, open(D + '/tools/world/v3/panneaux.json', 'w', encoding='utf8'), ensure_ascii=False)

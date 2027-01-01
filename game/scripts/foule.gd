@@ -290,7 +290,7 @@ func _pas(g: Gens, dt: float) -> void:
 				return
 			g.cap = lerp_angle(g.cap, atan2(-w.x, -w.z), 1.0 - exp(-dt * 4.0)); g.an = "marche"; g.p += Vector3(-sin(g.cap), 0, -cos(g.cap)) * g.v * dt; g.ph = fposmod(g.ph + g.v * dt / 1.45, 1.0); g.vis -= dt
 			if g.vis < 0.0: g.vis = 0.15; var s := _sol(g.p); if s != Vector3.INF and absf(s.y - g.p.y) < 0.6: g.h = 0.0; g.p.y = s.y
-			else: g.f = g.p
+			else: g.f = g.p # voulu : suite du second if
 func _degage(g: Gens) -> bool:
 	if jeu.trafic == null: return true
 	var c := (C[g.a] + C[g.b]) * 0.5
