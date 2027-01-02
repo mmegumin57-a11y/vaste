@@ -40,7 +40,7 @@ func _ready() -> void:
 	await _souffle("lampes", 0.16)
 	vivant = Vivant.new(); add_child(vivant); vivant.setup(bati); vivant.v3.at = atmos; lampes.salles = vivant.J.get("salles", []); souffle = Souffle.new(atmos, vivant.J.get("feux", [])); add_child(souffle)
 	await _souffle("vivant", 0.18)
-	sol = Sol.new(); add_child(sol); sol.setup(bati, veg)
+	sol = Sol.new(); add_child(sol); sol.setup(bati, veg); add_child(Piquets.new())
 	await _souffle("sol", 0.20)
 	fond = Fond.new(); add_child(fond)
 	await _souffle("fond", 0.22)

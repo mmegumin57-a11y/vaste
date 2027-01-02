@@ -22,7 +22,7 @@ static func neuf(vid: String, lod := 0) -> Vehicule:
 
 func _monter(lod: int) -> void:
 	m = Modele.neuf(id, lod); add_child(m); m.teinte(Color(c.c1), Color(c.c2), c.metal); m.arrache.connect(_arrache)
-	mass = c.kg; collision_layer = 2; collision_mask = 1 | 2 | 4; continuous_cd = true; can_sleep = false; linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE; angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE; linear_damp = 0.0; angular_damp = 0.05
+	mass = c.kg; collision_layer = 2; collision_mask = 1 | 2 | 4 | Piquets.LAMPADAIRE; continuous_cd = true; can_sleep = false; linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE; angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE; linear_damp = 0.0; angular_damp = 0.05
 	contact_monitor = true; max_contacts_reported = 4; var pm := PhysicsMaterial.new(); pm.friction = 0.25; pm.bounce = 0.12; physics_material_override = pm
 	var L: float = d.l; var W: float = d.la; var H: float = d.h; vtop = c.vmax / 3.6; a_nitro = Catalogue.nitro(id) == 2
 	for w: Dictionary in d.get("roues", []): wp.append(Vector3(w.p[0], w.p[1], w.p[2])); wr.append(w.r); wd.append(w.dir > 0)

@@ -1,0 +1,77 @@
+[
+{
+"tod": 11.0
+},
+{
+"code": "jeu.courses.lancer('schuss', 1, 'criquet', false)"
+},
+{
+"w": 7
+},
+{
+"code": "var best = null\nvar c = jeu.courses\nmain.sol.force(c.pt(60))\nfor q in Piquets.G.values():\n\tfor z in q:\n\t\tif z[0].distance_to(c.pt(60)) < 60.0 and (best == null or z[0].distance_to(c.pt(60)) < best.distance_to(c.pt(60))): best = z[0]\nprint('PIQUET ', best)\nvar y = c.lacet(60)\nvar av = Vector3(-sin(y), 0, -cos(y))\nvar p = best - av * 9.0\np.y = World.height(p.x, p.z) + 0.5\njeu.veh.poser(p, y)\nc.moi.k = 58\nc.der = Vector3.INF\njeu.veh.linear_velocity = av * 17.0\nvar cf = Camera3D.new()\nmain.add_child(cf)\ncf.name = 'essai_cam'\ncf.global_position = best + av.cross(Vector3.UP) * 6.0 + Vector3.UP * 1.6\ncf.look_at(best + Vector3.UP * 0.9)\ncf.make_current()"
+},
+{
+"w": 0.45
+},
+{
+"shot": "avant"
+},
+{
+"w": 0.1
+},
+{
+"shot": "contact"
+},
+{
+"w": 0.12
+},
+{
+"shot": "plie"
+},
+{
+"w": 0.25
+},
+{
+"shot": "retour"
+},
+{
+"code": "var c = jeu.courses\nprint('SUIVI k ', c.moi.k, ' hors ', c.hors_k, ' coupes ', c.coupes, ' remise ', c.remise, ' v ', snappedf(jeu.veh.vit*3.6,1.0), ' haut ', snappedf(jeu.veh.global_basis.y.y,.01), ' lat ', snappedf((jeu.veh.global_position - c.centre(c.moi.k)).dot(c.cote(c.moi.k)),.1), ' degats ', snappedf(jeu.veh.degats,.01), ' masque ', jeu.veh.collision_mask)"
+},
+{
+"w": 0.7
+},
+{
+"shot": "droit"
+},
+{
+"code": "var c = jeu.courses\nprint('SUIVI k ', c.moi.k, ' hors ', c.hors_k, ' coupes ', c.coupes, ' remise ', c.remise, ' v ', snappedf(jeu.veh.vit*3.6,1.0), ' haut ', snappedf(jeu.veh.global_basis.y.y,.01), ' lat ', snappedf((jeu.veh.global_position - c.centre(c.moi.k)).dot(c.cote(c.moi.k)),.1), ' degats ', snappedf(jeu.veh.degats,.01), ' masque ', jeu.veh.collision_mask)"
+},
+{
+"code": "main.get_node('essai_cam').queue_free()\nmain.cam.make_current()"
+},
+{
+"code": "jeu.courses.lancer('royale', 1, 'aurion', false)"
+},
+{
+"w": 8
+},
+{
+"code": "var c = jeu.courses\nvar p = c.pt(30)\nvar g = null\nfor z in jeu.foule.gens:\n\tif z.p.y > -50.0 and (g == null or z.p.distance_to(jeu.pos()) < g.p.distance_to(jeu.pos())): g = z\nprint('PASSANT ', g != null, ' a ', g.p.distance_to(jeu.pos()) if g else -1)\nif g:\n\tg.p = jeu.veh.global_position - jeu.veh.global_basis.z * 9.0\n\tg.p.y = jeu.veh.global_position.y\n\tjeu.veh.linear_velocity = -jeu.veh.global_basis.z * 14.0\n\tjeu.set_meta('g', g)\n\tg.et = Foule.STATIQUE"
+},
+{
+"w": 0.35
+},
+{
+"shot": "passant"
+},
+{
+"w": 0.35
+},
+{
+"code": "var g = jeu.get_meta('g')\nprint('APRES passant y ', g.p.y, ' etat ', g.et, ' v ', jeu.veh.vit * 3.6, ' degats ', jeu.veh.degats)"
+},
+{
+"shot": "passe"
+}
+]

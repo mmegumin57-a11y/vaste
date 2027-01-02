@@ -1,0 +1,131 @@
+[
+{
+"tod": 11.0
+},
+{
+"code": "jeu.courses.lancer('couronne', 1, 'kairos', false)"
+},
+{
+"w": 8
+},
+{
+"code": "var c = jeu.courses\nvar p = c.centre(145) + c.cote(145) * 0\np.y = World.height(p.x, p.z) + 0.6\nmain.sol.force(p)\njeu.veh.poser(p, c.lacet(145))\nc.moi.k = 145\nc.hors_k = -1\nc.der = Vector3.INF\njeu.veh.linear_velocity = -jeu.veh.global_basis.z * 10\njeu.main.cam.coupe = true"
+},
+{
+"w": 0.3
+},
+{
+"code": "var c = jeu.courses\nprint('SUIVI k ', c.moi.k, ' hors ', c.hors_k, ' coupes ', c.coupes, ' remise ', c.remise, ' v ', snappedf(jeu.veh.vit*3.6,1.0), ' haut ', snappedf(jeu.veh.global_basis.y.y,.01), ' lat ', snappedf((jeu.veh.global_position - c.centre(c.moi.k)).dot(c.cote(c.moi.k)),.1), ' degats ', snappedf(jeu.veh.degats,.01), ' masque ', jeu.veh.collision_mask)"
+},
+{
+"code": "var c = jeu.courses\njeu.veh.global_position += c.cote(c.moi.k) * 12.0\nc.der = Vector3.INF"
+},
+{
+"w": 0.3
+},
+{
+"code": "var c = jeu.courses\nprint('SUIVI k ', c.moi.k, ' hors ', c.hors_k, ' coupes ', c.coupes, ' remise ', c.remise, ' v ', snappedf(jeu.veh.vit*3.6,1.0), ' haut ', snappedf(jeu.veh.global_basis.y.y,.01), ' lat ', snappedf((jeu.veh.global_position - c.centre(c.moi.k)).dot(c.cote(c.moi.k)),.1), ' degats ', snappedf(jeu.veh.degats,.01), ' masque ', jeu.veh.collision_mask)"
+},
+{
+"code": "var c = jeu.courses\nvar p = c.centre(277)\nmain.sol.force(p)\njeu.veh.poser(p + Vector3.UP * 0.5, c.lacet(277))\nc.der = Vector3.INF"
+},
+{
+"w": 0.15
+},
+{
+"shot": "raccourci"
+},
+{
+"w": 0.9
+},
+{
+"code": "var c = jeu.courses\nprint('SUIVI k ', c.moi.k, ' hors ', c.hors_k, ' coupes ', c.coupes, ' remise ', c.remise, ' v ', snappedf(jeu.veh.vit*3.6,1.0), ' haut ', snappedf(jeu.veh.global_basis.y.y,.01), ' lat ', snappedf((jeu.veh.global_position - c.centre(c.moi.k)).dot(c.cote(c.moi.k)),.1), ' degats ', snappedf(jeu.veh.degats,.01), ' masque ', jeu.veh.collision_mask)"
+},
+{
+"shot": "apres"
+},
+{
+"code": "var c = jeu.courses\nvar p = c.centre(200) + c.cote(200) * 0\np.y = World.height(p.x, p.z) + 0.6\nmain.sol.force(p)\njeu.veh.poser(p, c.lacet(200))\nc.moi.k = 200\nc.hors_k = -1\nc.der = Vector3.INF\njeu.veh.linear_velocity = -jeu.veh.global_basis.z * 10\njeu.main.cam.coupe = true"
+},
+{
+"w": 0.3
+},
+{
+"code": "var c = jeu.courses\njeu.veh.global_position += c.cote(c.moi.k) * 12.0\nc.der = Vector3.INF"
+},
+{
+"w": 0.3
+},
+{
+"code": "var c = jeu.courses\nprint('SUIVI k ', c.moi.k, ' hors ', c.hors_k, ' coupes ', c.coupes, ' remise ', c.remise, ' v ', snappedf(jeu.veh.vit*3.6,1.0), ' haut ', snappedf(jeu.veh.global_basis.y.y,.01), ' lat ', snappedf((jeu.veh.global_position - c.centre(c.moi.k)).dot(c.cote(c.moi.k)),.1), ' degats ', snappedf(jeu.veh.degats,.01), ' masque ', jeu.veh.collision_mask)"
+},
+{
+"code": "var c = jeu.courses\nvar p = c.centre(203)\nmain.sol.force(p)\njeu.veh.poser(p + Vector3.UP * 0.5, c.lacet(203))\nc.der = Vector3.INF"
+},
+{
+"w": 0.3
+},
+{
+"code": "var c = jeu.courses\nprint('SUIVI k ', c.moi.k, ' hors ', c.hors_k, ' coupes ', c.coupes, ' remise ', c.remise, ' v ', snappedf(jeu.veh.vit*3.6,1.0), ' haut ', snappedf(jeu.veh.global_basis.y.y,.01), ' lat ', snappedf((jeu.veh.global_position - c.centre(c.moi.k)).dot(c.cote(c.moi.k)),.1), ' degats ', snappedf(jeu.veh.degats,.01), ' masque ', jeu.veh.collision_mask)"
+},
+{
+"code": "var c = jeu.courses\nvar p = c.centre(200) + c.cote(200) * 0\np.y = World.height(p.x, p.z) + 0.6\nmain.sol.force(p)\njeu.veh.poser(p, c.lacet(200))\nc.moi.k = 200\nc.hors_k = -1\nc.der = Vector3.INF\njeu.veh.linear_velocity = -jeu.veh.global_basis.z * 0\njeu.main.cam.coupe = true"
+},
+{
+"code": "jeu.veh.global_transform = Transform3D(Basis(Vector3.BACK, PI) * jeu.veh.global_basis, jeu.veh.global_position + Vector3.UP * 1.2)\njeu.veh.linear_velocity = Vector3.ZERO"
+},
+{
+"w": 3.2
+},
+{
+"code": "var c = jeu.courses\nprint('SUIVI k ', c.moi.k, ' hors ', c.hors_k, ' coupes ', c.coupes, ' remise ', c.remise, ' v ', snappedf(jeu.veh.vit*3.6,1.0), ' haut ', snappedf(jeu.veh.global_basis.y.y,.01), ' lat ', snappedf((jeu.veh.global_position - c.centre(c.moi.k)).dot(c.cote(c.moi.k)),.1), ' degats ', snappedf(jeu.veh.degats,.01), ' masque ', jeu.veh.collision_mask)"
+},
+{
+"shot": "toit"
+},
+{
+"code": "var c = jeu.courses\nvar p = c.centre(300) + c.cote(300) * 0\np.y = World.height(p.x, p.z) + 0.6\nmain.sol.force(p)\njeu.veh.poser(p, c.lacet(300))\nc.moi.k = 300\nc.hors_k = -1\nc.der = Vector3.INF\njeu.veh.linear_velocity = -jeu.veh.global_basis.z * 0\njeu.main.cam.coupe = true"
+},
+{
+"w": 0.2
+},
+{
+"code": "Cmd.tact.gaz = 1.0\njeu.veh.main = 1.0\njeu.veh.axis_lock_linear_x = true\njeu.veh.axis_lock_linear_z = true"
+},
+{
+"w": 3.2
+},
+{
+"code": "jeu.veh.axis_lock_linear_x = false\njeu.veh.axis_lock_linear_z = false\nCmd.tact.gaz = 0.0"
+},
+{
+"w": 0.6
+},
+{
+"code": "var c = jeu.courses\nprint('SUIVI k ', c.moi.k, ' hors ', c.hors_k, ' coupes ', c.coupes, ' remise ', c.remise, ' v ', snappedf(jeu.veh.vit*3.6,1.0), ' haut ', snappedf(jeu.veh.global_basis.y.y,.01), ' lat ', snappedf((jeu.veh.global_position - c.centre(c.moi.k)).dot(c.cote(c.moi.k)),.1), ' degats ', snappedf(jeu.veh.degats,.01), ' masque ', jeu.veh.collision_mask)"
+},
+{
+"code": "var c = jeu.courses\nvar p = c.centre(400) + c.cote(400) * 0\np.y = World.height(p.x, p.z) + 0.6\nmain.sol.force(p)\njeu.veh.poser(p, c.lacet(400))\nc.moi.k = 400\nc.hors_k = -1\nc.der = Vector3.INF\njeu.veh.linear_velocity = -jeu.veh.global_basis.z * 12\njeu.main.cam.coupe = true"
+},
+{
+"w": 0.3
+},
+{
+"code": "jeu.replacer()"
+},
+{
+"w": 0.25
+},
+{
+"code": "var c = jeu.courses\nprint('SUIVI k ', c.moi.k, ' hors ', c.hors_k, ' coupes ', c.coupes, ' remise ', c.remise, ' v ', snappedf(jeu.veh.vit*3.6,1.0), ' haut ', snappedf(jeu.veh.global_basis.y.y,.01), ' lat ', snappedf((jeu.veh.global_position - c.centre(c.moi.k)).dot(c.cote(c.moi.k)),.1), ' degats ', snappedf(jeu.veh.degats,.01), ' masque ', jeu.veh.collision_mask)"
+},
+{
+"w": 2.5
+},
+{
+"code": "var c = jeu.courses\nprint('SUIVI k ', c.moi.k, ' hors ', c.hors_k, ' coupes ', c.coupes, ' remise ', c.remise, ' v ', snappedf(jeu.veh.vit*3.6,1.0), ' haut ', snappedf(jeu.veh.global_basis.y.y,.01), ' lat ', snappedf((jeu.veh.global_position - c.centre(c.moi.k)).dot(c.cote(c.moi.k)),.1), ' degats ', snappedf(jeu.veh.degats,.01), ' masque ', jeu.veh.collision_mask)"
+},
+{
+"shot": "touche"
+}
+]

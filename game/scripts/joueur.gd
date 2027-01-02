@@ -23,7 +23,7 @@ var t_gl := 0.0; var np := Vector3.UP; var freine := 0.0; var gros := 0.0; var q
 var esc: Escalade; var basse := 0; var t_bas := -1.0; var t_rep_g := 0.0; var t_raide := 0.0; var t_veut := 0.0; var assis := false; var attend := false # franchissement ; 0 debout, 1 accroupi, 2 à quatre pattes ; touche tenue depuis, délai avant de s'accrocher, temps passé sur une pente trop raide
 var surf := 0.0; var t_eau_ := 0.0; var brasse_ := 0; var plaf := 0.0 # hauteur de l'eau ; reste d'eau autour de lui ; brasse en cours ; plafond bas (0 à 1)
 func _ready() -> void:
-	collision_layer = 4; collision_mask = 1 | 2 | 64; floor_max_angle = 0.98; floor_snap_length = 0.42; safe_margin = 0.02; max_slides = 5
+	collision_layer = 4; collision_mask = 1 | 2 | 64 | Piquets.SOUPLE | Piquets.LAMPADAIRE; floor_max_angle = 0.98; floor_snap_length = 0.42; safe_margin = 0.02; max_slides = 5
 	var c := CapsuleShape3D.new(); c.radius = 0.27; c.height = 1.56; forme = CollisionShape3D.new(); forme.shape = c; forme.position.y = 0.80; add_child(forme); rq.exclude = [get_rid()]
 	p = Perso.neuf("rato", 0 if World.hq else 1, 14 if World.hq else 0); add_child(p); al = Allure.new(self); esc = Escalade.new(self)
 func placer(q: Vector3, yaw: float) -> void: velocity = Vector3.ZERO; cap = yaw; global_position = q; p.rotation.y = yaw; p.position = Vector3.ZERO; reset_physics_interpolation(); p.reset_physics_interpolation(); chute = 0.0; t_air = 0.0; t_roule = 0.0; t_bute = 0.0; freine = 0.0; np = Vector3.UP; nage = false; esc.rompre(); _taille(0); al.poser()
