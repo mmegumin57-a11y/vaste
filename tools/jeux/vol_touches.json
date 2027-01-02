@@ -1,0 +1,623 @@
+[
+{
+"tod": 15.0
+},
+{
+"code": "main.sol.force(Vector3(900,39,1261))\njeu.mettre_au_volant('martinet', Vector3(900,260,1261), -1.19)\njeu.veh.linear_velocity = -jeu.veh.global_basis.z * 60\njeu.veh.spool = 0.5"
+},
+{
+"w": 0.5
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'avion depart', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"S\", true)"
+},
+{
+"w": 1.2
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'avion S monte', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"shot": "avion_S_monte"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"S\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"W\", true)"
+},
+{
+"w": 1.6
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'avion Z descend', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"shot": "avion_Z_descend"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"W\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Shift\", true)"
+},
+{
+"w": 1.0
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'avion Maj', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Shift\", false)"
+},
+{
+"w": 0.3
+},
+{
+"w": 2
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'avion gaz gardes', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Ctrl\", true)"
+},
+{
+"w": 0.8
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'avion Ctrl', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Ctrl\", false)"
+},
+{
+"w": 0.3
+},
+{
+"w": 1
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'avion gaz gardes bas', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Right\", true)"
+},
+{
+"w": 1.5
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'avion fleche droite', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Right\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"D\", true)"
+},
+{
+"w": 1.0
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'avion D', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"D\", false)"
+},
+{
+"w": 0.3
+},
+{
+"w": 1.5
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Space\", true)"
+},
+{
+"w": 1.0
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'avion Espace', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Space\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Shift\", true)\nT.call(\"S\", true)"
+},
+{
+"w": 1.0
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'avion Maj et S', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Shift\", false)\nT.call(\"S\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "main.sol.force(Vector3(900,39,1261))\njeu.mettre_au_volant('colibri', Vector3(900,200,1261), -1.19)\njeu.veh.linear_velocity = -jeu.veh.global_basis.z * 0\njeu.veh.spool = 0.5"
+},
+{
+"w": 0.5
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"S\", true)"
+},
+{
+"w": 1.5
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'colibri S monte', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"S\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"W\", true)"
+},
+{
+"w": 2.0
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'colibri Z descend', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"W\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Shift\", true)"
+},
+{
+"w": 2.5
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'colibri Maj avance', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"shot": "colibri_Maj_avance"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Shift\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Ctrl\", true)"
+},
+{
+"w": 3.5
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'colibri Ctrl recule', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Ctrl\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Shift\", true)\nT.call(\"Space\", true)"
+},
+{
+"w": 1.0
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'colibri Espace nitro', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Shift\", false)\nT.call(\"Space\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "main.sol.force(Vector3(900,39,1261))\njeu.mettre_au_volant('zephyr', Vector3(900,200,1261), -1.19)\njeu.veh.linear_velocity = -jeu.veh.global_basis.z * 0\njeu.veh.spool = 0.5"
+},
+{
+"w": 0.5
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"S\", true)"
+},
+{
+"w": 1.5
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'zephyr S monte', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"S\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"W\", true)"
+},
+{
+"w": 2.0
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'zephyr Z descend', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"W\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Shift\", true)"
+},
+{
+"w": 2.5
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'zephyr Maj avance', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Shift\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Ctrl\", true)"
+},
+{
+"w": 3.5
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'zephyr Ctrl recule', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Ctrl\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Shift\", true)\nT.call(\"Space\", true)"
+},
+{
+"w": 1.0
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'zephyr Espace nitro', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Shift\", false)\nT.call(\"Space\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "main.sol.force(Vector3(900,39,1261))\njeu.mettre_au_volant('orbe', Vector3(900,200,1261), -1.19)\njeu.veh.linear_velocity = -jeu.veh.global_basis.z * 0\njeu.veh.spool = 0.5"
+},
+{
+"w": 0.5
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"S\", true)"
+},
+{
+"w": 1.5
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'orbe S monte', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"S\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"W\", true)"
+},
+{
+"w": 2.0
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'orbe Z descend', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"W\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Shift\", true)"
+},
+{
+"w": 2.5
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'orbe Maj avance', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Shift\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Ctrl\", true)"
+},
+{
+"w": 3.5
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'orbe Ctrl recule', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Ctrl\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Shift\", true)\nT.call(\"Space\", true)"
+},
+{
+"w": 1.0
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'orbe Espace nitro', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Shift\", false)\nT.call(\"Space\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "main.sol.force(Vector3(900,39,1261))\njeu.mettre_au_volant('reacteur', Vector3(900,200,1261), -1.19)\njeu.veh.linear_velocity = -jeu.veh.global_basis.z * 0\njeu.veh.spool = 0.5"
+},
+{
+"w": 0.5
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"S\", true)"
+},
+{
+"w": 1.5
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'reacteur S monte', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"S\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"W\", true)"
+},
+{
+"w": 2.0
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'reacteur Z descend', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"W\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Shift\", true)"
+},
+{
+"w": 2.5
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'reacteur Maj avance', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Shift\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Ctrl\", true)"
+},
+{
+"w": 3.5
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'reacteur Ctrl recule', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Ctrl\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Shift\", true)\nT.call(\"Space\", true)"
+},
+{
+"w": 1.0
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'reacteur Espace nitro', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Shift\", false)\nT.call(\"Space\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "main.sol.force(Vector3(900,39,1261))\njeu.mettre_au_volant('chronos', Vector3(900,200,1261), -1.19)\njeu.veh.linear_velocity = -jeu.veh.global_basis.z * 20\njeu.veh.spool = 0.5"
+},
+{
+"w": 0.5
+},
+{
+"code": "jeu.veh.voler(true)"
+},
+{
+"w": 0.5
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"S\", true)"
+},
+{
+"w": 1.5
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'chronos S monte', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"S\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Shift\", true)"
+},
+{
+"w": 1.5
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'chronos Maj', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"Shift\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "main.sol.force(Vector3(900,39,1261))\njeu.mettre_au_volant('mistral', Vector3(900,38.6,1261), -1.19)\njeu.veh.linear_velocity = -jeu.veh.global_basis.z * 0\njeu.veh.spool = 0.5"
+},
+{
+"w": 0.5
+},
+{
+"w": 1
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"W\", true)"
+},
+{
+"w": 2
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'voiture Z avance', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"W\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"S\", true)"
+},
+{
+"w": 1.5
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'voiture S freine', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"S\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"W\", true)\nT.call(\"Shift\", true)"
+},
+{
+"w": 1
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'voiture Maj', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "var T := func(n: String, o: bool) -> void:\n\tvar e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(n); e.keycode = e.physical_keycode; e.pressed = o; e.shift_pressed = Input.is_physical_key_pressed(KEY_SHIFT); e.ctrl_pressed = Input.is_physical_key_pressed(KEY_CTRL); Input.parse_input_event(e)\nT.call(\"W\", false)\nT.call(\"Shift\", false)"
+},
+{
+"w": 0.3
+},
+{
+"code": "main.sol.force(Vector3(900,39,1261))\njeu.mettre_au_volant('colibri', Vector3(900,200,1261), -1.19)\njeu.veh.linear_velocity = -jeu.veh.global_basis.z * 0\njeu.veh.spool = 0.5"
+},
+{
+"w": 0.5
+},
+{
+"code": "InputMap.load_from_project_settings()\nCmd.init()\nvar A := func(x: int, f: float) -> void:\n\tvar e := InputEventJoypadMotion.new(); e.axis = x; e.axis_value = f; Input.parse_input_event(e)\nvar B := func(x: int, o: bool) -> void:\n\tvar e := InputEventJoypadButton.new(); e.button_index = x; e.pressed = o; Input.parse_input_event(e)\nA.call(JOY_AXIS_TRIGGER_RIGHT, 1.0)\nB.call(JOY_BUTTON_A, true)"
+},
+{
+"w": 2
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'manette helico RT et A', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "InputMap.load_from_project_settings()\nCmd.init()\nvar A := func(x: int, f: float) -> void:\n\tvar e := InputEventJoypadMotion.new(); e.axis = x; e.axis_value = f; Input.parse_input_event(e)\nvar B := func(x: int, o: bool) -> void:\n\tvar e := InputEventJoypadButton.new(); e.button_index = x; e.pressed = o; Input.parse_input_event(e)\nA.call(JOY_AXIS_TRIGGER_RIGHT, 0.0)\nB.call(JOY_BUTTON_A, false)\nB.call(JOY_BUTTON_B, true)"
+},
+{
+"w": 1.5
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'manette helico B', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "InputMap.load_from_project_settings()\nCmd.init()\nvar A := func(x: int, f: float) -> void:\n\tvar e := InputEventJoypadMotion.new(); e.axis = x; e.axis_value = f; Input.parse_input_event(e)\nvar B := func(x: int, o: bool) -> void:\n\tvar e := InputEventJoypadButton.new(); e.button_index = x; e.pressed = o; Input.parse_input_event(e)\nB.call(JOY_BUTTON_B, false)"
+},
+{
+"code": "main.sol.force(Vector3(900,39,1261))\njeu.mettre_au_volant('martinet', Vector3(900,260,1261), -1.19)\njeu.veh.linear_velocity = -jeu.veh.global_basis.z * 60\njeu.veh.spool = 0.5"
+},
+{
+"w": 0.5
+},
+{
+"code": "InputMap.load_from_project_settings()\nCmd.init()\nvar A := func(x: int, f: float) -> void:\n\tvar e := InputEventJoypadMotion.new(); e.axis = x; e.axis_value = f; Input.parse_input_event(e)\nvar B := func(x: int, o: bool) -> void:\n\tvar e := InputEventJoypadButton.new(); e.button_index = x; e.pressed = o; Input.parse_input_event(e)\nA.call(JOY_AXIS_TRIGGER_RIGHT, 1.0)\nA.call(JOY_AXIS_LEFT_Y, 1.0)"
+},
+{
+"w": 0.8
+},
+{
+"code": "var v = jeu.veh\nprint('VOL %-26s' % 'manette avion RT et stick', ' alt ', snappedf(v.global_position.y,.1), ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' gaz ', snappedf(v.spool,.01), ' tang ', snappedf(v.tang,.1), ' monte ', snappedf(v.monte,.1), ' dir ', snappedf(v.dir,.1), ' palonnier ', snappedf(v.lacet,.1), ' nitro ', v.turbo, ' ', snappedf(v.nitro,.01), ' cap ', snappedf(rad_to_deg(v.global_rotation.y),1.0))"
+},
+{
+"code": "InputMap.load_from_project_settings()\nCmd.init()\nvar A := func(x: int, f: float) -> void:\n\tvar e := InputEventJoypadMotion.new(); e.axis = x; e.axis_value = f; Input.parse_input_event(e)\nvar B := func(x: int, o: bool) -> void:\n\tvar e := InputEventJoypadButton.new(); e.button_index = x; e.pressed = o; Input.parse_input_event(e)\nA.call(JOY_AXIS_TRIGGER_RIGHT, 0.0)\nA.call(JOY_AXIS_LEFT_Y, 0.0)"
+}
+]

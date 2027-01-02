@@ -2,6 +2,17 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 02/01/2027 : nouvelles commandes de vol au clavier (Livio, lot B)
+
+- **Pour le joueur, en vol** : S monte, Z descend, Q et D tournent comme avant. Maj met plus de gaz, Ctrl en enlève. Espace : nitro, si l'appareil en a une.
+- **Avion** : les gaz restent où on les a mis ; une barre « GAZ » sous la vitesse les montre. Flèches gauche et droite : palonnier.
+- **Hélicoptère, moto volante, sac à dos, soucoupe, voiture en vol** : Maj avance, Ctrl recule.
+- **Inchangé** : voitures, motos, bateaux, sous-marin, marcheur, manette, commandes au doigt.
+- **Aide des touches** mise à jour dans Réglages. « Inverser l'axe vertical » agit sur les flèches, la manette et le doigt, pas sur S et Z.
+- **Technique** : actions `vol_monte`, `vol_baisse`, `vol_plus`, `vol_moins`, `vol_nitro` dans `cmd.gd`, séparées des actions de conduite. Un scénario d'essai en vol doit utiliser ces noms.
+- **Vérifié** : vraies touches et boutons de manette simulés (`vol_touches.json`), tactile (`vol_doigt.json`), affichage sur PC et en rendu téléphone (`vol_affichage.json`), `air`, `avaries:helico`, `avaries:avion`, les deux courses aériennes.
+- **À savoir** : sous Windows, cinq appuis rapides sur Maj ouvrent la question des « touches rémanentes » ; elle se coupe dans les réglages de Windows. Dans un navigateur sur ordinateur, Ctrl + Z ou Ctrl + S peut déclencher un raccourci du navigateur.
+
 ## 02/01/2027 : pluie, motos et essence (Livio, lot A)
 
 - **Pour le joueur** : la pluie enlève deux fois moins d'adhérence sur la route, les motos tournent nettement plus court, et un plein dure environ 200 km.

@@ -1,0 +1,164 @@
+[
+{
+"tod": 15.0
+},
+{
+"code": "main.sol.force(Vector3(900,39,1261))\njeu.mettre_au_volant('martinet', Vector3(900,260,1261), -1.19)\njeu.veh.linear_velocity = -jeu.veh.global_basis.z * 60\njeu.veh.spool = 0.3"
+},
+{
+"w": 0.5
+},
+{
+"code": "Cmd.tact.gaz = 1.0"
+},
+{
+"w": 1.0
+},
+{
+"code": "var v = jeu.veh\nprint('DOIGT avion gaz', ' gaz ', v.gaz, ' frein ', v.frein, ' spool ', snappedf(v.spool,.01), ' tang ', v.tang, ' monte ', v.monte, ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' nitro ', v.turbo)"
+},
+{
+"code": "Cmd.tact.gaz = 0.0"
+},
+{
+"w": 0.4
+},
+{
+"code": "Cmd.tact.frein = 1.0"
+},
+{
+"w": 1.0
+},
+{
+"code": "var v = jeu.veh\nprint('DOIGT avion frein', ' gaz ', v.gaz, ' frein ', v.frein, ' spool ', snappedf(v.spool,.01), ' tang ', v.tang, ' monte ', v.monte, ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' nitro ', v.turbo)"
+},
+{
+"code": "Cmd.tact.frein = 0.0"
+},
+{
+"w": 0.4
+},
+{
+"code": "Cmd.tact.y = 0.8"
+},
+{
+"w": 1.0
+},
+{
+"code": "var v = jeu.veh\nprint('DOIGT avion manche tire', ' gaz ', v.gaz, ' frein ', v.frein, ' spool ', snappedf(v.spool,.01), ' tang ', v.tang, ' monte ', v.monte, ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' nitro ', v.turbo)"
+},
+{
+"code": "Cmd.tact.y = 0.0"
+},
+{
+"w": 0.4
+},
+{
+"code": "main.sol.force(Vector3(900,39,1261))\njeu.mettre_au_volant('foudre', Vector3(900,300,1261), -1.19)\njeu.veh.linear_velocity = -jeu.veh.global_basis.z * 120\njeu.veh.spool = 0.3"
+},
+{
+"w": 0.5
+},
+{
+"code": "Cmd.tact.turbo = 1.0"
+},
+{
+"w": 1.0
+},
+{
+"code": "var v = jeu.veh\nprint('DOIGT chasseur nitro', ' gaz ', v.gaz, ' frein ', v.frein, ' spool ', snappedf(v.spool,.01), ' tang ', v.tang, ' monte ', v.monte, ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' nitro ', v.turbo)"
+},
+{
+"code": "Cmd.tact.turbo = 0.0"
+},
+{
+"w": 0.4
+},
+{
+"code": "main.sol.force(Vector3(900,39,1261))\njeu.mettre_au_volant('colibri', Vector3(900,200,1261), -1.19)\njeu.veh.linear_velocity = -jeu.veh.global_basis.z * 0\njeu.veh.spool = 0.3"
+},
+{
+"w": 0.5
+},
+{
+"code": "Cmd.tact.monte = 1.0"
+},
+{
+"w": 1.0
+},
+{
+"code": "var v = jeu.veh\nprint('DOIGT helico monter', ' gaz ', v.gaz, ' frein ', v.frein, ' spool ', snappedf(v.spool,.01), ' tang ', v.tang, ' monte ', v.monte, ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' nitro ', v.turbo)"
+},
+{
+"code": "Cmd.tact.monte = 0.0"
+},
+{
+"w": 0.4
+},
+{
+"code": "Cmd.tact.monte = -1.0"
+},
+{
+"w": 1.0
+},
+{
+"code": "var v = jeu.veh\nprint('DOIGT helico baisser', ' gaz ', v.gaz, ' frein ', v.frein, ' spool ', snappedf(v.spool,.01), ' tang ', v.tang, ' monte ', v.monte, ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' nitro ', v.turbo)"
+},
+{
+"code": "Cmd.tact.monte = 0.0"
+},
+{
+"w": 0.4
+},
+{
+"code": "Cmd.tact.y = -0.9"
+},
+{
+"w": 1.0
+},
+{
+"code": "var v = jeu.veh\nprint('DOIGT helico manche avant', ' gaz ', v.gaz, ' frein ', v.frein, ' spool ', snappedf(v.spool,.01), ' tang ', v.tang, ' monte ', v.monte, ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' nitro ', v.turbo)"
+},
+{
+"code": "Cmd.tact.y = 0.0"
+},
+{
+"w": 0.4
+},
+{
+"code": "main.sol.force(Vector3(900,39,1261))\njeu.mettre_au_volant('orbe', Vector3(900,200,1261), -1.19)\njeu.veh.linear_velocity = -jeu.veh.global_basis.z * 0\njeu.veh.spool = 0.3"
+},
+{
+"w": 0.5
+},
+{
+"code": "Cmd.tact.y = -0.9"
+},
+{
+"w": 1.0
+},
+{
+"code": "var v = jeu.veh\nprint('DOIGT orbe manche avant', ' gaz ', v.gaz, ' frein ', v.frein, ' spool ', snappedf(v.spool,.01), ' tang ', v.tang, ' monte ', v.monte, ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' nitro ', v.turbo)"
+},
+{
+"code": "Cmd.tact.y = 0.0"
+},
+{
+"w": 0.4
+},
+{
+"code": "Cmd.tact.monte = 1.0"
+},
+{
+"w": 1.0
+},
+{
+"code": "var v = jeu.veh\nprint('DOIGT orbe monter', ' gaz ', v.gaz, ' frein ', v.frein, ' spool ', snappedf(v.spool,.01), ' tang ', v.tang, ' monte ', v.monte, ' vy ', snappedf(v.linear_velocity.y,.1), ' v ', snappedf(v.vit*3.6,1.0), ' nitro ', v.turbo)"
+},
+{
+"code": "Cmd.tact.monte = 0.0"
+},
+{
+"w": 0.4
+}
+]
