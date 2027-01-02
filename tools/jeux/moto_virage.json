@@ -1,0 +1,16 @@
+[
+{"tod": 15.0},
+{"tp": [1884.85, 2279.78]},
+{"w": 0.6},
+{"code": "main.sol.force(Vector3(850,39,1261))\njeu.mettre_au_volant('faucon', Vector3(846,38.6,1259.5), -1.19)\njeu.veh.linear_velocity = -jeu.veh.global_basis.z * 20.0"},
+{"w": 0.6},
+{"k": "avancer", "v": 0.5},
+{"k": "droite", "v": 1.0},
+{"w": 0.9},
+{"code": "print('MOTO penche ', snappedf(rad_to_deg(jeu.veh.penche),.1), ' v ', snappedf(jeu.veh.vit*3.6,.1), ' lacet ', snappedf(jeu.veh.angular_velocity.y,.01), ' rayon ', snappedf(jeu.veh.linear_velocity.length()/maxf(absf(jeu.veh.angular_velocity.y),.01),.1))"},
+{"shot": "virage"},
+{"k": "droite", "v": 0.0},
+{"k": "gauche", "v": 1.0},
+{"w": 0.9},
+{"shot": "autre_cote"}
+]

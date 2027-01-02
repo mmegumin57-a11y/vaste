@@ -51,6 +51,7 @@ Les bugs et le tracé des routes passent en premier : agrandir ou décorer une r
 | C3 | Comparer avant et après, et essayer une pièce sur piste avant de l'acheter | M | fait, à essayer par Livio |
 | C4 | Peinture : matières, motifs, stickers libres, plaques, néons, klaxon, partage | G | fait, à essayer par Livio |
 | C5 | Plusieurs garages à acheter, où l'on se promène parmi sa collection | G | |
+| C7 | Continuer la personnalisation au garage : Livio a des idées, par exemple une mise en avant de chaque véhicule. À préciser avec lui avant de commencer | M | plus tard |
 | C6 | Épaves cachées dans le monde, à ramener puis à restaurer | M | |
 
 ## D. Rato (Livio)

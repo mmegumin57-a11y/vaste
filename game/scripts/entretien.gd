@@ -1,6 +1,6 @@
 class_name Entretien extends Node3D
 ## Usure et entretien : essence ou batterie, saleté de la carrosserie, crevaison, stations Hélios (plein, lavage, réparation) et dépannage. Jamais en course. Stations : assets/decor/stations.json (centre des pompes, sens de la piste).
-const AUTONOMIE := 45000.0 # mètres avec un plein, en conduite tranquille
+const AUTONOMIE := 250000.0 # réglé pour environ 200 km de conduite normale avec un plein, ralenti du moteur compris (50 à 130 km/h)
 const RESERVE := 0.15
 const PRIX_PLEIN := 60; const PRIX_LAVAGE := 25; const PRIX_REPARATION := 80; const PRIX_DEPANNAGE := 40
 const PORTIQUE := -18.0 # place du portique de lavage, comptée depuis les pompes
@@ -48,7 +48,7 @@ func maj(dt: float) -> void:
 func _consommer(v: Vehicule, dt: float) -> void:
 	if not bool(Sauve.d.reglages.get("essence", true)): v.ess = 1.0; v.moteur_on = true; return
 	var avant := v.ess
-	if tache != "plein" and v.moteur_on: v.ess = maxf(v.ess - dt * (absf(v.vit) / AUTONOMIE * (0.55 + 0.9 * maxf(v.gaz, 0.0)) + 1.0 / 5400.0 + (1.0 / 90.0 if v.pousse else 0.0)), 0.0)
+	if tache != "plein" and v.moteur_on: v.ess = maxf(v.ess - dt * (absf(v.vit) / AUTONOMIE * (0.55 + 0.9 * maxf(v.gaz, 0.0)) + 1.0 / 40000.0 + (1.0 / 400.0 if v.pousse else 0.0)), 0.0)
 	v.moteur_on = v.ess > 0.0; if v.ess > RESERVE + 0.02: alerte = 0
 	if v.ess <= 0.0 and alerte < 2:
 		alerte = 2; if avant > 0.0: Sons.son("refus", 0.5)

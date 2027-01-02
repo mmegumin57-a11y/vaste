@@ -13,7 +13,7 @@ const T := [
 ]
 const DEMI := 6144.0; const COTE := 3072; const NB := 768 # carte de 12 km : demi-côté (m), carrés de 4 m, carrés de 16 m de bio.bin
 static var RIZ := PackedVector2Array([Vector2(3120, 1900), Vector2(3480, 1700), Vector2(3900, 1640), Vector2(4260, 1480), Vector2(4700, 1700), Vector2(5020, 1880), Vector2(5260, 2320), Vector2(5000, 2640), Vector2(4860, 2960), Vector2(4420, 2900), Vector2(4180, 3060), Vector2(3900, 2780), Vector2(3720, 2500), Vector2(3260, 2320)]) # Rizières de Céladon : vertes, donc de l'herbe (tools/world/v3/terres.json)
-const PLUIE_ROUTE := 0.24 # adhérence perdue sur route mouillée
+const PLUIE_ROUTE := 0.12 # adhérence perdue sur route mouillée (0,24 rendait la pluie pénible)
 const GLACE := 0.40 # adhérence perdue sur une plaque de verglas
 const TASSEE := [0.60, 0.84] # adhérence de la neige tassée des routes de montagne : véhicule de route, tout-terrain
 static var hum := 0.0 # humidité du sol, la même que celle qui fait briller la route
