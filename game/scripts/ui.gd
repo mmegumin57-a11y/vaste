@@ -3,6 +3,7 @@ class_name UI
 const BLANC := Color(1, 1, 1); const GRIS := Color(0.93, 0.94, 0.97, 0.74); const BLEU := Color(0.04, 0.52, 1.0); const VERT := Color(0.19, 0.82, 0.35); const ORANGE := Color(1.0, 0.62, 0.04); const OR := Color(1.0, 0.80, 0.30); const VIOLET := Color(0.75, 0.42, 1.0); const ROUGE := Color(1.0, 0.27, 0.23); const NOIR := Color(0.065, 0.065, 0.07); const ACCENT := Color(0.91, 0.20, 0.06); const GRISP := Color(0.20, 0.21, 0.235) ## rouge des plaques, gris des plaques au repos
 const PENTE := 0.2 ## inclinaison des plaques, la même que celle des lettres
 const RARE := {3: Color(0.36, 0.66, 1.0), 4: Color(0.74, 0.46, 1.0), 5: Color(1.0, 0.78, 0.30)}
+const TEINTE := {"credit": Color(0.19, 0.82, 0.35), "eclat": Color(0.60, 0.82, 1.0)} # monnaies : même couleur partout
 static var ic: Texture2D
 static var ix := {}
 static var pol := {}

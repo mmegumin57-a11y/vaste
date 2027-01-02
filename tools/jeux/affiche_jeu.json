@@ -1,0 +1,74 @@
+[
+{
+"tod": 11.0
+},
+{
+"w": 1
+},
+{
+"code": "jeu.livrer('vulcan')"
+},
+{
+"w": 1.5
+},
+{
+"shot": "conduite"
+},
+{
+"code": "jeu.hud.annonce('Lieu découvert', 'Phare du Cap · 12 sur 102', 'epingle', UI.VERT)\njeu.hud.annonce('Coffre rare', '4 000 crédits', 'cadeau', UI.VIOLET)"
+},
+{
+"w": 0.8
+},
+{
+"shot": "annonces"
+},
+{
+"code": "jeu.courses.lancer('cala', 1, 'vulcan', false)"
+},
+{
+"w": 9
+},
+{
+"shot": "course"
+},
+{
+"code": "jeu.courses.hud.dire('Dernier tour', '1:02.45  meilleur tour')"
+},
+{
+"w": 0.5
+},
+{
+"shot": "tour"
+},
+{
+"code": "var c = jeu.courses\nc.moi.tour = 3\nc.moi.fin = 185.2\nc._arrive(c.moi)"
+},
+{
+"w": 1.2
+},
+{
+"shot": "arrivee"
+},
+{
+"w": 3.2
+},
+{
+"shot": "resultats"
+},
+{
+"code": "jeu.courses.quitter()"
+},
+{
+"w": 2.5
+},
+{
+"code": "jeu.menu.ouvrir('pause')"
+},
+{
+"w": 1.2
+},
+{
+"shot": "pause"
+}
+]

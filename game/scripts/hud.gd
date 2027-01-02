@@ -85,6 +85,7 @@ func annonce(titre: String, detail := "", ico := "info", c := UI.ACCENT, dur := 
 func _ecarter() -> void: ## la bannière passe sous le compteur de crédits quand les deux se toucheraient (petits écrans)
 	await get_tree().process_frame; var l := 0.0; for c: Control in pile.get_children(): l = maxf(l, c.get_combined_minimum_size().x)
 	var g := pill.get_global_rect(); pile.offset_top = 22.0 if not pill.is_visible_in_tree() or racine.size.x * 0.5 + l * 0.5 + 14.0 < g.position.x else g.end.y + 10.0
+	if Cmd.tactile and lieu.visible: pile.offset_top = maxf(pile.offset_top, 84.0) # sous le nom du lieu
 func proposer(k: String, s: String) -> void:
 	if s == "": aide.visible = false; return
 	var neuf := not aide.visible; if not Cmd.tactile: var y := -214.0 if bloc_v.visible else -40.0; aide.offset_bottom = y; aide.offset_top = y # au-dessus du compteur quand on conduit
@@ -173,7 +174,7 @@ func maj(dt: float) -> void:
 	if fmod(t, 0.3) < dt:
 		var at: Atmos = jeu.main.atmos; heure.text = "%02d:%02d" % [int(at.tod), int(fmod(at.tod, 1.0) * 60.0)]; argent.text = Sauve.montant("credits"); ecl.text = Sauve.montant("eclats"); var n: String = jeu.temps_icone(); if n != str(meteo_i.get_meta("n", "")): meteo_i.set_meta("n", n); meteo_i.texture = UI.region(n); meteo_i.modulate = {"soleil": UI.OR, "lune": Color(0.80, 0.86, 1.0)}.get(n, Color(0.86, 0.91, 1.0))
 		var L: Array = Lieux.ou(p); if L[0] != dl: dl = L[0]; lieu.text = dl; UI.apparait(lieu, 0.0)
-		rue.text = L[1]; var fo := World.water_y(p.x, p.z) - p.y; if at.under > 0.5 and fo > 2.5: rue.text = "%d m sous la surface" % int(fo + 0.5)
+		rue.text = L[1] if L[1] != L[0] else ""; var fo := World.water_y(p.x, p.z) - p.y; if at.under > 0.5 and fo > 2.5: rue.text = "%d m sous la surface" % int(fo + 0.5)
 # --- zoom et taille de la mini-carte
 var t_mol := 0.0
 func agrandir(o: bool) -> void:
