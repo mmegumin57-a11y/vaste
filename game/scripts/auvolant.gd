@@ -205,7 +205,7 @@ func _gestes(o: Array, ferm: Array, s: float, cx: float, hp: float, S: Vector3, 
 		return
 	if sonne > 0.2 and sonne < 1.9 and s < 6.0: geste = "tete"; o[1] = T + Vector3(0.09 + 0.02 * sin(t * 9.0), 0.15, 0.0); ferm[1] = 0.1; return # il se frotte le crâne
 	if geste in ["bras", "colere", "tete"]: geste = ""; t_rien = 4.0
-	if arret < 1.2 or (Input.is_action_pressed("avancer") and jeu.libre) or jeu.courses.etat == "feux": geste = ""; t_rien = maxf(t_rien, 2.5); return
+	if arret < 1.2 or ((Input.is_action_pressed("avancer") or Input.is_action_pressed("vol_plus")) and jeu.libre) or jeu.courses.etat == "feux": geste = ""; t_rien = maxf(t_rien, 2.5); return
 	t_rien -= dt
 	if geste == "" and t_rien <= 0.0: # à l'arrêt, il s'occupe
 		var L := ["gratte", "etire", "montre", "nez"]; if froid > 0.3: L = ["souffle", "souffle", "nez"]

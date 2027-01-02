@@ -1,0 +1,35 @@
+[
+{
+"tod": 15.0
+},
+{
+"code": "main.sol.force(Vector3(900,39,1261))\njeu.mettre_au_volant('martinet', Vector3(900,160,1261), -1.19)\njeu.veh.linear_velocity = -jeu.veh.global_basis.z * 60\njeu.veh.spool = 0.62"
+},
+{
+"w": 5
+},
+{
+"shot": "avion_gaz"
+},
+{
+"code": "jeu.menu.ouvrir('pause')"
+},
+{
+"w": 0.5
+},
+{
+"code": "jeu.menu.aller('reglages')"
+},
+{
+"w": 0.6
+},
+{
+"code": "var L = jeu.menu.find_children('*','ScrollContainer',true,false)\nfor s in L: s.scroll_vertical = 100000"
+},
+{
+"w": 0.5
+},
+{
+"shot": "aide_touches"
+}
+]
