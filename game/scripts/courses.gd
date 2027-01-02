@@ -46,6 +46,7 @@ static var D := {}
 signal terminee(place: int)
 var jeu: Node; var T := {}; var id := ""; var niv := 1; var etat := ""; var pilotes: Array = []; var moi: Pil; var t := 0.0; var tours := 0; var pret := false; var veh_id := ""
 var decor: Node3D; var anneaux: Array = []; var fleches: MultiMesh; var prof_j: Pilote; var hud: CourseHud; var auto := false; var saute := false; var avant := {}; var envers := 0.0; var aspi := 0.0; var bouees: MultiMesh; var bq: Array = []; var resultat := {}; var tr := 0.0; var gz := 0.0; var veh_banc := ""; var seul := false; var suivi := ""; var libre_apres := false; var marques: Array = []; var public_n := 0
+var hors_k := -1; var hors_t := 0.0; var hors_s := 0.0; var roule := 0.0; var der := Vector3.INF; var bloque := 0.0; var remise := false; var fantome := 0.0; var coupes := 0 # sortie de piste du joueur : point de sortie, durée, chemin fait ; arrêt forcé ; remise en piste en cours ; secondes sans choc avec les adversaires
 const PIEGES := {"brumes": [[565, 583, 0.88]], "couronne": [[920, 942, 0.92], [1040, 1068, 0.88]], "erables": [[620, 654, 0.88]], "schuss": [[278, 308, 0.90]], "duel": [[185, 206, 0.92]], "cratere": [[624, 642, 0.92]]} # virages où les pilotes automatiques sortaient souvent : [point, point, part de la vitesse] (à refaire si le tracé change)
 static func donnees() -> Dictionary:
 	if D.is_empty(): D = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/courses.json"))
@@ -96,7 +97,7 @@ func _grille() -> void:
 		if id == "kart": lat *= 0.7
 		var vid: String = veh_id if P.joueur else ids[r]; var o := centre(k); var de: float = T.W[posmod(k, int(T.n))]; lat = clampf(lat, -de + 0.2, de - 0.2); var p := o + cote(k) * lat + Vector3.UP * (0.55 if g == "route" else 0.3); if g == "route": jeu.main.sol.force(p)
 		var y := lacet(k)
-		if P.joueur: P.v = jeu.mettre_au_volant(vid, p, y); P.nom = "Rato"; moi = P
+		if P.joueur: P.v = jeu.mettre_au_volant(vid, p, y); P.v.collision_mask &= ~Piquets.LAMPADAIRE; hors_k = -1; hors_t = 0.0; bloque = 0.0; der = Vector3.INF; remise = false; fantome = 0.0; P.nom = "Rato"; moi = P
 		else:
 			P.v = jeu.creer(vid, p, y); P.nom = noms.pop_at(rng.randi() % noms.size()); P.c = _couleur(r); P.v.m.teinte(P.c, Color(String(P.v.c.c2)), 0.45); P.v.facteur = NIV[niv][2]; P.v.aide = 1.0; P.v.m.alleger(); jeu.asseoir_pilote(P.v, r); r += 1
 			P.p = Pilote.course(P.v, T, NIV[niv][1] * rng.randf_range(0.975, 1.015), P.nom); P.p.sol = jeu.main.sol; var el: float = T.E[posmod(k, int(T.n))]; P.p.ecart = clampf(lat * 0.35, -1.2, 1.2) if id != "duel" else lat; P.p.couloir = lat if id == "duel" else 0.0; P.p.ecart_c = lat - el; P.p.i = posmod(k, int(T.n)) if T.b else k; P.p.tour = -1 if T.b else 0; P.p.actif = false
@@ -191,7 +192,8 @@ func maj(dt: float) -> void:
 		var cp: Vector3 = jeu.main.cam.global_position; for i in bq.size(): var b: Vector3 = bq[i]; if b.distance_squared_to(cp) < 160000.0: bouees.set_instance_transform(i, Transform3D(Basis(Vector3(0.08 * sin(jeu.main.atmos.time * 1.3 + i), 1, 0.08 * cos(jeu.main.atmos.time * 1.1 + i * 2.0)).normalized(), i), Vector3(b.x, World.vague(b.x, b.z) - 0.15, b.z)))
 func _avance(P: Pil, dt: float) -> void:
 	var n: int = T.n; var k0 := P.k
-	if P.p and P.p.rail or P.joueur and prof_j.rail: var q := P.p if P.p else prof_j; P.k = q.i; P.tour = q.tour; P.s = P.tour * n + q.u
+	if P.joueur and T.g == "route" and not prof_j.rail and P.fin < 0.0: _suis(P, dt)
+	elif P.p and P.p.rail or P.joueur and prof_j.rail: var q := P.p if P.p else prof_j; P.k = q.i; P.tour = q.tour; P.s = P.tour * n + q.u
 	else:
 		var p := P.v.global_position; var b := P.k; var bd := 1e9
 		for z in range(-3, 26): var q := pt(P.k + z); var d := (q.x - p.x) * (q.x - p.x) + (q.z - p.z) * (q.z - p.z) + (q.y - p.y) * (q.y - p.y) * 0.3; if d < bd: bd = d; b = P.k + z
@@ -207,6 +209,38 @@ func _avance(P: Pil, dt: float) -> void:
 		if P.joueur and P.tour > 0 and P.tour < tours: hud.tour(P.tour + 1, P.dt_tour, P.dt_tour <= P.best)
 		P.dt_tour = 0.0
 	if (T.b and P.tour >= tours) or (not T.b and P.k >= int(T.f)): P.fin = t; _arrive(P)
+const COUPE := 16.0 # mètres gagnés hors piste à partir desquels on est remis au point de sortie, si l'on y gagne aussi du temps : une sortie ratée n'est pas punie deux fois
+func _duree(a: int, b: int) -> float: ## secondes qu'il faut à un bon pilote, avec ce véhicule, pour aller de a à b par la piste
+	var z := 0.0; var pas := float(T.L) / int(T.n); for k in range(a, b): z += pas / maxf(prof_j.prof[posmod(k, int(T.n))], 4.0)
+	return z
+func _suis(P: Pil, dt: float) -> void: ## où en est le joueur. Hors piste, sa progression attend ; s'il revient plus loin sans avoir fait le chemin, il repart d'où il est sorti
+	var p := P.v.global_position; var n: int = T.n; var pas := float(T.L) / n; var dd := 0.0 if der == Vector3.INF else Vector2(p.x - der.x, p.z - der.z).length(); der = p
+	if remise: return
+	var b := P.k; var bd := 1e9
+	for z in range(-3, 26): var q := pt(P.k + z); var d := (q.x - p.x) * (q.x - p.x) + (q.z - p.z) * (q.z - p.z) + (q.y - p.y) * (q.y - p.y) * 0.3; if d < bd: bd = d; b = P.k + z
+	var lim: float = float(T.W[posmod(b, n)]) + 4.0
+	if hors_k < 0:
+		if bd < lim * lim:
+			if (b - P.k) * pas - dd > COUPE + 8.0 and _duree(P.k, b) > 1.0: _coupe(P); return
+			_pose_k(P, b)
+		else: hors_k = P.k; hors_t = 0.0; hors_s = 0.0; roule = 0.0
+	else:
+		hors_t += dt; hors_s += dt; roule += dd; if Engine.get_process_frames() % 3 == 0:
+			b = -1; bd = 1e9
+			for z in range(-30, n / 2 if T.b else n - hors_k): # partout devant : on peut revenir loin
+				var q := pt(hors_k + z); if absf(q.y - p.y) > 4.0: continue
+				var d := (q.x - p.x) * (q.x - p.x) + (q.z - p.z) * (q.z - p.z); var w: float = float(T.W[posmod(hors_k + z, n)]) + 1.8; if d < w * w and d < bd: bd = d; b = hors_k + z
+			if bd < 1e9:
+				if (b - hors_k) * pas - roule > COUPE and _duree(hors_k, b) - hors_s > 0.5: _coupe(P); return
+				_pose_k(P, b); hors_k = -1
+	P.s = P.tour * n + P.k
+func _pose_k(P: Pil, b: int) -> void:
+	var n: int = T.n; if T.b and b >= n: b -= n; P.tour += 1
+	if T.b and b < 0: b += n; P.tour -= 1
+	P.k = clampi(b, 0, n - 1)
+func _coupe(P: Pil) -> void:
+	if auto: print("COUPE k%d hors%d roule %.0f t %.1f" % [P.k, hors_k, roule, t])
+	coupes += 1; hud.eclat("Raccourci : retour à l’endroit de la sortie", UI.OR, 2.6); replacer(hors_k if hors_k >= 0 else P.k)
 func _classe() -> void:
 	var L := pilotes.duplicate(); L.sort_custom(func(a: Pil, b: Pil) -> bool: return a.fin < b.fin if a.fin >= 0.0 and b.fin >= 0.0 else (a.fin >= 0.0 if a.fin >= 0.0 or b.fin >= 0.0 else a.s > b.s))
 	var av := moi.place; for i in L.size(): L[i].place = i + 1
@@ -221,12 +255,46 @@ func _allure() -> void: ## garde les adversaires dans la course, sans tricher en
 		if not P.p.toujours_rail and P.p.actif: if not P.p.rail and d > 320.0: P.p.en_rail(true)
 		if P.p.rail and not P.p.toujours_rail and d < 240.0: P.v.global_position.y += 0.25; jeu.main.sol.force(P.v.global_position); P.p.en_rail(false)
 func _surveille(dt: float) -> void:
-	var v := moi.v; var d := pt(moi.k + 3) - pt(moi.k); d.y = 0.0; var h := v.linear_velocity; h.y = 0.0
+	var v := moi.v; if remise: return
+	if fantome > 0.0: # juste après une remise en piste, on ne heurte pas les adversaires ; cela dure tant que l'un d'eux est à l'endroit du joueur
+		fantome -= dt; if fantome <= 0.0:
+			for P: Pil in pilotes: if not P.joueur and is_instance_valid(P.v) and P.v.global_position.distance_to(v.global_position) < 5.5: fantome = 0.2
+			if fantome <= 0.0: v.collision_layer = 2; v.collision_mask |= 2
+	if T.g == "route":
+		var coince: bool = v.global_basis.y.y < 0.3 or absf(v.vit) < 1.2 and v.linear_velocity.length() < 1.5 and maxf(v.gaz, v.frein) > 0.4; bloque = bloque + dt if coince else 0.0
+		var c := pt(moi.k); var bas: bool = hors_k >= 0 and v.global_position.y < c.y - 14.0 and v.linear_velocity.length() < 12.0 and v.au_sol > 0
+		if t > 3.0 and bloque > 2.2 or bas: replacer(); return
+		if hors_k >= 0 and hors_t > 3.0: hors_t = -3.0; hud.eclat("Hors piste : %s pour y revenir" % ("le bouton flèche" if Cmd.tactile else "touche R"), Color.WHITE, 2.2)
+		if hors_k >= 0: envers = 0.0; hud.envers(false); return
+	var d := pt(moi.k + 3) - pt(moi.k); d.y = 0.0; var h := v.linear_velocity; h.y = 0.0
 	envers = envers + dt if h.length() > 5.0 and h.normalized().dot(d.normalized()) < -0.35 else maxf(envers - dt * 3.0, 0.0); hud.envers(envers > 1.1)
 	if T.g == "air" and v.global_position.y < maxf(World.height(v.global_position.x, v.global_position.z), World.water_y(v.global_position.x, v.global_position.z)) + 0.8 and v.genre == "avion": replacer()
-func replacer() -> void: ## remet le joueur sur la piste
-	var k := moi.k; var y := lacet(k); await jeu.hud.fondu(1.0, 0.12); var p := pt(k) + Vector3.UP * (0.6 if T.g == "route" else 0.2); jeu.main.sol.force(p); moi.v.poser(p, y); if T.g == "air": moi.v.linear_velocity = -moi.v.global_basis.z * 60.0; moi.v.spool = 0.9; if moi.v.genre != "avion": moi.v.linear_velocity *= 0.4
+func replacer(k := -1) -> void: ## remet le joueur sur la piste, tout de suite, là où il en est sorti
+	if remise: return
+	if auto: print("REMISE k%d hors%d bloque %.1f haut %.2f v %.1f t %.1f" % [moi.k, hors_k, bloque, moi.v.global_basis.y.y, moi.v.vit, t])
+	remise = true; var j := jeton; if k < 0: k = hors_k if hors_k >= 0 else moi.k
+	await jeu.hud.fondu(1.0, 0.08); if j != jeton or etat != "course": remise = false; return
+	if T.g == "route":
+		_replace_sol(k); jeu.main.cam.coupe = true
+		var bon := 0; var q := moi.k
+		for i in 16: # le moteur physique garde parfois l'ancienne place un instant : on attend d'être vraiment posé
+			await get_tree().physics_frame; if j != jeton or etat != "course" or not is_instance_valid(moi.v): remise = false; return
+			if moi.v.global_position.distance_to(pt(q)) > 6.0: bon = 0; _replace_sol(q)
+			else: bon += 1
+			if bon > 3: break
+		der = Vector3.INF; hors_k = -1; jeu.main.cam.coupe = true
+		remise = false; jeu.hud.fondu(0.0, 0.16); return
+	remise = false; k = moi.k; var y := lacet(k); var p := pt(k) + Vector3.UP * 0.2; jeu.main.sol.force(p); moi.v.poser(p, y); if T.g == "air": moi.v.linear_velocity = -moi.v.global_basis.z * 60.0; moi.v.spool = 0.9; if moi.v.genre != "avion": moi.v.linear_velocity *= 0.4
 	jeu.main.cam.coupe = true; moi.pen += 1.0; jeu.hud.fondu(0.0, 0.2)
+func _replace_sol(k: int) -> void:
+	var v := moi.v; var n: int = T.n; var es := get_world_3d().direct_space_state; var f := PhysicsShapeQueryParameters3D.new(); var b := BoxShape3D.new(); b.size = Vector3(float(v.d.la) + 0.2, maxf(float(v.d.h) - 0.3, 0.5), float(v.d.l) + 0.3); f.shape = b; f.collision_mask = 1 | 2; f.exclude = [v.get_rid()]
+	jeu.main.sol.force(pt(k)); var q := k; var p := pt(k)
+	for e in 10: # la place est-elle libre ? sinon un peu avant
+		q = k - e * 2; if not T.b and q < 1: q = k; break
+		p = pt(q); var X := Transform3D(Basis(Vector3.UP, lacet(q)), p); f.transform = X.translated_local(Vector3(0, 0.55 + b.size.y * 0.5, 0)); if es.intersect_shape(f, 1).is_empty(): break
+		if e == 9: q = k; p = pt(k)
+	v.reparer(); v.linear_velocity = Vector3.ZERO; v.poser(p + Vector3.UP * 0.35, lacet(q)); v.linear_velocity = (pt(q + 1) - pt(q)).normalized() * 9.0; v.collision_layer = 0; v.collision_mask &= ~2; fantome = 1.6
+	_pose_k(moi, q); moi.s = moi.tour * n + moi.k; prof_j.i = moi.k; prof_j.tour = moi.tour; hors_k = -1; hors_t = 0.0; bloque = 0.0; envers = 0.0; der = Vector3.INF
 func _arrive(P: Pil) -> void:
 	if not P.joueur: return
 	_classe(); etat = "arrivee"; jeu.libre = false; jeu.main.cam.arriere = false; prof_j.i = moi.k; prof_j.tour = moi.tour; prof_j.mult = 0.5; prof_j.vmax = 22.0; prof_j.actif = true; var c := moi.v.global_position; for i in 3: jeu.effets.confettis(c + Vector3(randf_range(-6, 6), 5, randf_range(-6, 6)), 60)
@@ -253,6 +321,7 @@ func quitter() -> void: ## retour au monde libre, près du départ
 	jeu.main.sol.force(p); jeu.mettre_au_volant(v, p, X.basis.get_euler().y); jeu.main.cam.fixe = false; jeu.main.cam.coupe = true; jeu.main_au_joueur(true); jeu.hud.fondu(0.0, 0.35)
 func recommencer() -> void: hud.fin(); lancer(id, niv, veh_id, false)
 func _nettoie() -> void:
+	if moi and is_instance_valid(moi.v): moi.v.collision_layer = 2; moi.v.collision_mask |= 2 | Piquets.LAMPADAIRE
 	for P: Pil in pilotes: if is_instance_valid(P.v): if P.joueur: if is_instance_valid(prof_j): prof_j.queue_free()
 	for P: Pil in pilotes: if is_instance_valid(P.v) and not P.joueur: jeu.retirer(P.v)
 	pilotes = []; moi = null; prof_j = null; anneaux = []; fleches = null; bouees = null; bq = []
@@ -291,7 +360,7 @@ func _decor() -> void:
 		for i in 3:
 			var A := Decor.new(); A.anneau(17.0 if id == "ciel" else 10.5, 0.42, Color(1.0, 0.62, 0.18) if i == 0 else Color(0.30, 0.70, 1.0), 7.0 if i == 0 else 3.0); var n := A.noeud(false); n.layers = 1 | (1 << 9); decor.add_child(n); anneaux.append(n)
 func _arche(k: int, motif: String, led: Color) -> void:
-	var w: float = float(T.W[posmod(k, int(T.n))]) * 2.0 + 2.7 + 2.6; var A := Decor.new(); A.portique(w, 6.4, motif, led, "m%d" % (k % 12)); var n := A.noeud(); var X := Transform3D(Basis(Vector3.UP, lacet(k)), centre(k)); n.transform = X; n.layers = 1; decor.add_child(n); var S := StaticBody3D.new(); S.collision_layer = 1 | 16; for s: float in [-1.0, 1.0]: var h := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(0.9, 6.0, 1.2); h.shape = b; h.position = Vector3(w * 0.5 * s, 3.0, 0); S.add_child(h)
+	var w: float = float(T.W[posmod(k, int(T.n))]) * 2.0 + 2.7 + 2.6; var A := Decor.new(); A.portique(w, 6.4, motif, led, "m%d" % (k % 12)); var n := A.noeud(); var X := Transform3D(Basis(Vector3.UP, lacet(k)), centre(k)); n.transform = X; n.layers = 1; decor.add_child(n); var S := StaticBody3D.new(); S.collision_layer = Piquets.LAMPADAIRE | 16; for s: float in [-1.0, 1.0]: var h := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(0.9, 6.0, 1.2); h.shape = b; h.position = Vector3(w * 0.5 * s, 3.0, 0); S.add_child(h)
 	S.transform = X; decor.add_child(S)
 	if jeu.main.atmos.nightf > 0.2 or C[id].h > 18.5: var l := OmniLight3D.new(); l.light_color = led.lightened(0.35 if World.hq else 0.15); l.light_energy = 1.9 if World.hq else 3.6; l.omni_range = 16.0 if World.hq else 21.0; l.position = X.origin + Vector3.UP * 5.4; l.distance_fade_enabled = true; l.distance_fade_begin = 140.0 if World.hq else 70.0; l.distance_fade_length = 30.0; decor.add_child(l)
 func _pose(q: Array) -> Vector3: return _au_sol(Vector3(q[0], q[1], q[2]) * 0.01)

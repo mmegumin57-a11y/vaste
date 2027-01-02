@@ -24,7 +24,12 @@ varying vec3 wp; varying vec3 wn; varying flat vec4 st; varying vec4 vc; varying
 vec3 lin(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); }
 float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+global uniform vec4 piquet0; global uniform vec4 piquet1; global uniform vec4 piquet2; global uniform vec4 piquet_cap;
+vec3 plie(vec3 w, vec4 p, float c) { // piquet touché par un véhicule : couché de l'angle p.w vers le cap c, autour de son pied
+	vec3 q = w - p.xyz; if (p.w == 0.0 || dot(q.xz, q.xz) > 0.07 || q.y < 0.0 || q.y > 5.0) return vec3(0.0);
+	vec3 d = vec3(sin(c), 0.0, cos(c)); float l = dot(q, d), s = sin(p.w), k = cos(p.w); return d * (l * k + q.y * s - l) + vec3(0.0, q.y * k - l * s - q.y, 0.0); }
 void vertex() {
+	if (abs(piquet0.w) + abs(piquet1.w) + abs(piquet2.w) > 0.0) { vec3 w0 = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; VERTEX += plie(w0, piquet0, piquet_cap.x) + plie(w0, piquet1, piquet_cap.y) + plie(w0, piquet2, piquet_cap.z); }
 	if (CUSTOM1.x * 255.0 > 34.5 && CUSTOM1.x * 255.0 < 35.5) { // tissu : UV.x = 0 au bord attaché, 1 au bord libre ; graine paire = endroit, impaire = envers
 		float gr = floor(CUSTOM1.y * 255.0 + 0.5), sg = mod(gr, 2.0) < 0.5 ? 1.0 : -1.0, ph = floor(gr * 0.5) * 0.61, am = CUSTOM1.w * 255.0 * 0.02, u = UV.x; VERTEX += NORMAL * sg * am * u * (0.30 + 0.62 * sin(wtime * 2.7 + ph - u * 5.2 + UV.y * 0.8) + 0.26 * sin(wtime * 5.9 + ph * 1.7 - u * 9.5)); }
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); st = floor(CUSTOM1 * 255.0 + 0.5); vc = vec4(CUSTOM0.rgb * COLOR.rgb, CUSTOM0.a); csh = cloud_shadow(wp) * OMBRE_MONT(wp); vs = vec2(99.0, 0.0); if (st.x > 3.5 && PROJECTION_MATRIX[3][3] < 0.5) vs = vec2(wp.y - wh(wp.xz), reg_roc(wp.xz).a); }

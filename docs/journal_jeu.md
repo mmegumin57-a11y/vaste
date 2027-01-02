@@ -2,6 +2,15 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 02/01/2027 : courses plus justes et moins dures (Livio, lot C)
+
+- **Remise en piste** (touche R ou bouton flèche) : immédiate, toujours sur la piste, là où l'on en est sorti, réparé, lancé à 30 km/h. Plus de seconde de pénalité sur route. Elle se fait seule si le véhicule est sur le toit, coincé contre un mur ou tombé sous la piste. Pendant 1,6 s, on ne heurte pas les adversaires.
+- **Raccourcis** : dans les 18 courses au sol, la progression attend dès que l'on quitte la piste (plus de 4 m du bord). Si l'on revient plus loin en ayant gagné du chemin (16 m) et du temps (une demi-seconde par rapport à un bon pilote), on est remis au point de sortie. Une sortie ratée n'est pas punie. Mer et air : les portes manquées coûtent toujours 2 s. Les plus gros raccourcis possibles étaient sur le Cratère (1 200 m), la Couronne, les Brumes, Séléné et Nacre.
+- **Piquets, jalons, balises** : ils se couchent au passage puis se redressent, sans ralentir ni abîmer, en course comme en balade (`piquets.gd`, fonction `plie` de `bati.gdshader`). Les lampadaires et les pieds des portiques restent durs en balade, mais ne bloquent plus le joueur en course. À pied, Rato bute toujours contre eux.
+- **Passants et skieurs** : en course, on les traverse sans choc. Les skieurs n'avaient déjà aucun choc.
+- **Zone Monde, deux petites touches dans `foule.gd`** : en course, les passants ne s'écartent plus du joueur ; ils évitent aussi les piquets, qui ont changé de couche.
+- **Vérifié** : les 21 courses se terminent, Nacre, Brumes et Cratère rejouées trois fois, `chocs`, `route`, `moto`, captures PC et rendu téléphone. Essais : `course_piquet.json`, `course_remise.json`.
+
 ## 02/01/2027 : nouvelles commandes de vol au clavier (Livio, lot B)
 
 - **Pour le joueur, en vol** : S monte, Z descend, Q et D tournent comme avant. Maj met plus de gaz, Ctrl en enlève. Espace : nitro, si l'appareil en a une.

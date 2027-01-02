@@ -217,5 +217,5 @@ func remettre(r := "loin") -> void: rattrapages += 1; journal.append([_k(i), int
 func _fantome(dt: float) -> void:
 	fant -= dt; if fant > 0.0: return
 	for o: Vehicule in autres: if o != v and is_instance_valid(o) and o.global_position.distance_to(v.global_position) < 6.0: fant = 0.2; return
-	v.collision_layer = 2; v.collision_mask = 1 | 2 | 4
+	v.collision_layer = 2; v.collision_mask = 1 | 2 | 4 | Piquets.LAMPADAIRE
 func _remet() -> void: fant = 2.0; v.collision_layer = 0; v.collision_mask = 1; var a := P[_k(i)]; var d := P[_k(i + 2)] - a; v.poser(a + Vector3(0, 0.7, 0), atan2(-d.x, -d.z)); recule = 0.0; bloque = 0.0

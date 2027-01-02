@@ -37,7 +37,7 @@ func feux(n: int) -> void:
 func dire(a: String, b := "", d := 1.6, c := Color.WHITE) -> void:
 	gros.text = a; petit.text = b; UI.couleur(gros, c); gros.reset_size(); gros.pivot_offset = gros.size * 0.5; if tw: tw.kill()
 	tw = create_tween(); gros.modulate.a = 1.0; petit.modulate.a = 1.0; gros.scale = Vector2.ONE * 1.25; tw.tween_property(gros, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT); tw.tween_interval(d); tw.tween_property(gros, "modulate:a", 0.0, 0.3); tw.parallel().tween_property(petit, "modulate:a", 0.0, 0.3)
-func eclat(s: String, c := Color.WHITE) -> void: petit.text = s; UI.couleur(petit, c); petit.modulate.a = 1.0; var w := create_tween(); w.tween_interval(1.0); w.tween_property(petit, "modulate:a", 0.0, 0.35); w.tween_callback(func() -> void: petit.add_theme_color_override("font_color", Color.WHITE))
+func eclat(s: String, c := Color.WHITE, d := 1.0) -> void: petit.text = s; UI.couleur(petit, c); petit.modulate.a = 1.0; var w := create_tween(); w.tween_interval(d); w.tween_property(petit, "modulate:a", 0.0, 0.35); w.tween_callback(func() -> void: petit.add_theme_color_override("font_color", Color.WHITE))
 func tour(n: int, t: float, rec: bool) -> void: dire("Dernier tour" if n == courses.tours else "Tour %d" % n, UI.chrono(t) + ("  meilleur tour" if rec else ""), 1.5)
 func doublee(_p: int) -> void: place.pivot_offset = place.size * 0.5; var w := place.create_tween(); place.scale = Vector2.ONE * 1.3; w.tween_property(place, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 func envers(o: bool) -> void: env_.visible = o

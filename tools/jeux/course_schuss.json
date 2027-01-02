@@ -1,0 +1,59 @@
+[
+{
+"tod": 11.0
+},
+{
+"code": "jeu.courses.lancer('schuss', 1, 'criquet', false)"
+},
+{
+"w": 7
+},
+{
+"shot": "depart"
+},
+{
+"code": "var c = jeu.courses\nvar p = c.pt(60) + Vector3.UP * 0.6\nmain.sol.force(p)\njeu.veh.poser(p, c.lacet(60))\nc.moi.k = 60\njeu.main.cam.coupe = true"
+},
+{
+"w": 0.9
+},
+{
+"shot": "k60"
+},
+{
+"code": "var c = jeu.courses\nvar p = c.pt(130) + Vector3.UP * 0.6\nmain.sol.force(p)\njeu.veh.poser(p, c.lacet(130))\nc.moi.k = 130\njeu.main.cam.coupe = true"
+},
+{
+"w": 0.9
+},
+{
+"shot": "k130"
+},
+{
+"code": "var c = jeu.courses\nvar p = c.pt(200) + Vector3.UP * 0.6\nmain.sol.force(p)\njeu.veh.poser(p, c.lacet(200))\nc.moi.k = 200\njeu.main.cam.coupe = true"
+},
+{
+"w": 0.9
+},
+{
+"shot": "k200"
+},
+{
+"code": "var c = jeu.courses\nvar p = c.pt(284) + Vector3.UP * 0.6\nmain.sol.force(p)\njeu.veh.poser(p, c.lacet(284))\nc.moi.k = 284\njeu.main.cam.coupe = true"
+},
+{
+"w": 0.9
+},
+{
+"shot": "k284"
+},
+{
+"code": "var c = jeu.courses\nvar p = c.pt(350) + Vector3.UP * 0.6\nmain.sol.force(p)\njeu.veh.poser(p, c.lacet(350))\nc.moi.k = 350\njeu.main.cam.coupe = true"
+},
+{
+"w": 0.9
+},
+{
+"shot": "k350"
+}
+]

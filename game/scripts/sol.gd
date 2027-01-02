@@ -39,7 +39,7 @@ func _m_physics_process(dt: float) -> void:
 		if garde.has(k): continue
 		var loin := true
 		for f in foyers: if is_instance_valid(f) and Vector2(f.global_position.x - (k.x + 0.5) * T + 6144.0, f.global_position.z - (k.y + 0.5) * T + 6144.0).length() < 230.0: loin = false
-		if loin: tuiles[k].queue_free(); tuiles.erase(k); blocs = blocs.filter(func(b: Array) -> bool: return b[0] != k)
+		if loin: Piquets.retire(k); tuiles[k].queue_free(); tuiles.erase(k); blocs = blocs.filter(func(b: Array) -> bool: return b[0] != k)
 func _tuile(k: Vector2i) -> void:
 	var b := StaticBody3D.new(); b.collision_layer = 1; b.collision_mask = 0; b.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var x0 := k.x * T - 6144.0; var z0 := k.y * T - 6144.0
 	var n := int(T / World.cell); var h := PackedFloat32Array(); h.resize((n + 1) * (n + 1)); var o := 0
@@ -66,7 +66,10 @@ func _bloc() -> void:
 	var t0 := Time.get_ticks_usec()
 	while not blocs.is_empty() and Time.get_ticks_usec() - t0 < 1200:
 		var q: Array = blocs.pop_front(); if not is_instance_valid(q[2]): continue
-		if q[1] is Vector2i: q[1] = _boites(q[1].x, q[1].y, q[2].global_position)
+		if q[1] is Vector2i:
+			var t3 := _boites(q[1].x, q[1].y, q[2].global_position, q[0])
+			for i in 3: if not (t3[i] as PackedVector3Array).is_empty(): var s3 := ConcavePolygonShape3D.new(); s3.backface_collision = true; s3.set_faces(t3[i]); var c3 := CollisionShape3D.new(); c3.shape = s3; (q[2] if i == 0 else q[2].get_child(i - 1)).add_child(c3)
+			continue
 		var s := ConcavePolygonShape3D.new(); s.backface_collision = true; s.set_faces(q[1]); var c := CollisionShape3D.new(); c.shape = s; q[2].add_child(c)
 var mob := PackedByteArray() # bancs, tables, poubelles, poteaux… (tools/world/mobilier.py)
 func _mobilier(k: Vector2i, b: StaticBody3D) -> void:
@@ -74,14 +77,19 @@ func _mobilier(k: Vector2i, b: StaticBody3D) -> void:
 	var c := (k.y * 96 + k.x) * 4; if mob.size() < 36868: return
 	var i0 := mob.decode_u32(c); var i1 := mob.decode_u32(c + 4); if i0 == i1: return
 	var d := StaticBody3D.new(); d.collision_layer = 1; d.collision_mask = 0; d.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; b.add_child(d)
+	for m: int in [Piquets.SOUPLE, Piquets.LAMPADAIRE]: var e := StaticBody3D.new(); e.collision_layer = m; e.collision_mask = 0; e.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; d.add_child(e)
 	while i0 < i1: blocs.append([k, Vector2i(i0, mini(i0 + 60, i1)), d]); i0 += 60
-func _boites(i0: int, i1: int, o: Vector3) -> PackedVector3Array:
-	var F := PackedVector3Array(); var V := mob.slice(36868 + i0 * 28, 36868 + i1 * 28).to_float32_array()
+func _boites(i0: int, i1: int, o: Vector3, k: Vector2i) -> Array: ## [murs et meubles, piquets souples, lampadaires]
+	var F := PackedVector3Array(); var F1 := PackedVector3Array(); var F2 := PackedVector3Array(); var V := mob.slice(36868 + i0 * 28, 36868 + i1 * 28).to_float32_array()
 	for i in i1 - i0:
 		var q := i * 7; var c := Vector3(V[q], V[q + 1], V[q + 2]) - o; var x := Vector3(cos(V[q + 3]), 0, sin(V[q + 3])); var z := Vector3(-x.z, 0, x.x) * V[q + 6]; x *= V[q + 4]; var h := Vector3(0, V[q + 5], 0)
 		var A := c - x - z; var B := c + x - z; var C := c + x + z; var D := c - x + z
-		F.append_array([A, B, B + h, A, B + h, A + h, B, C, C + h, B, C + h, B + h, C, D, D + h, C, D + h, C + h, D, A, A + h, D, A + h, D + h, A + h, B + h, C + h, A + h, C + h, D + h])
-	return F
+		var w := maxf(V[q + 4], V[q + 6]); var g := 1 if w <= Piquets.FIN and V[q + 5] >= 0.7 and V[q + 5] <= Piquets.HAUT else (2 if w <= 0.21 and V[q + 5] > Piquets.HAUT else 0); if g == 1: Piquets.ajoute(c + o, V[q + 5], k)
+		var t12 := PackedVector3Array([A, B, B + h, A, B + h, A + h, B, C, C + h, B, C + h, B + h, C, D, D + h, C, D + h, C + h, D, A, A + h, D, A + h, D + h, A + h, B + h, C + h, A + h, C + h, D + h])
+		if g == 0: F.append_array(t12)
+		elif g == 1: F1.append_array(t12)
+		else: F2.append_array(t12)
+	return [F, F1, F2]
 func _arbres(k: Vector2i, b: StaticBody3D) -> void:
 	var i0 := veg.off[veg._key(k.x, k.y)]; var i1 := veg.off[veg._key(k.x, k.y) + 1]; var r := veg.rec
 	for i in range(i0, i1):

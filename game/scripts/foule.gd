@@ -240,7 +240,7 @@ func maj(dt: float) -> void:
 		if nm < n_max * _taux(): for k in 6: _naitre(p, false)
 		_figurants(p); _promeneurs(p, tp)
 	if not tp: rue.maj(dt, p, false)
-	var D: Array = []; if jeu.veh: var v: Vehicule = jeu.veh; D.append([v.global_position, v.linear_velocity, v.global_basis, v.d.l * 0.5, v.d.la * 0.5, false])
+	var D: Array = []; if jeu.veh and jeu.courses.etat == "": var v: Vehicule = jeu.veh; D.append([v.global_position, v.linear_velocity, v.global_basis, v.d.l * 0.5, v.d.la * 0.5, false])
 	if jeu.trafic: for a: Trafic.Auto in jeu.trafic.pres_: if a.veh and (a.phys or a.v > 3.0): D.append([a.pos, a.veh.linear_velocity if a.phys else a.dir * a.v, a.X.basis, a.L * 0.5, a.veh.d.la * 0.5, not a.phys])
 	ta -= dt; jeu.traversent.clear(); var cp: Vector3 = jeu.cam.global_position; var nb: Array = []; for k in MOD.size(): nb.append([0, 0, 0])
 	tg -= dt; if tg < 0.0 or tp:
@@ -318,7 +318,7 @@ func _suit_duo(g: Gens, dt: float) -> bool: ## marche à côté de l'autre
 	var v := minf(w.length() / 0.35, 3.0 if h.an == "course" else 1.9); var cm := atan2(-w.x, -w.z); if _passe(g.p, cm, 0.3) < 0.9: g.dev = 1.0; g.tm = 0.6; cm = voie_(g.p, cm); w = Vector3(-sin(cm), 0, -cos(cm)) * w.length()
 	g.cap = lerp_angle(g.cap, lerp_angle(h.cap, atan2(-w.x, -w.z), clampf(w.length() * 0.6, 0.0, 0.7)), 1.0 - exp(-dt * 6.0)); g.p += w.normalized() * minf(v * dt, w.length()); g.p.y = h.p.y; g.an = h.an; g.ph = fposmod(g.ph + v * dt / (1.45 if g.an == "marche" else 2.7), 1.0); return true
 func occupe_mur(q: Vector3) -> bool: ## quelqu'un debout ici toucherait-il un mur ou un meuble ?
-	forme.shape = corps; forme.transform.origin = q + Vector3.UP * 0.98; forme.collision_mask = 1; return not get_world_3d().direct_space_state.intersect_shape(forme, 1).is_empty()
+	forme.shape = corps; forme.transform.origin = q + Vector3.UP * 0.98; forme.collision_mask = 1 | Piquets.SOUPLE | Piquets.LAMPADAIRE; return not get_world_3d().direct_space_state.intersect_shape(forme, 1).is_empty()
 func perche(q: Vector3) -> bool: ## debout sur une table, un banc, une caisse ? le sol tombe tout autour
 	var n := 0; for i in 6: var s := _sol(q + Vector3(cos(i * PI / 3.0), 0, sin(i * PI / 3.0)) * (0.7 if i % 2 else 1.3)); if s != Vector3.INF and s.y < q.y - 0.25: n += 1
 	return n >= 3
@@ -336,7 +336,7 @@ func _verifie(g: Gens) -> void: ## placé avant que le décor soit là : on le s
 	g.p.y = -900.0
 const REAGIT_ := Humains.REAGIT
 func _passe(p: Vector3, c: float, l: float) -> float: ## part du chemin libre dans cette direction
-	forme.shape = boule; forme.transform.origin = p + Vector3.UP * 0.92; forme.motion = Vector3(-sin(c), 0, -cos(c)) * l; forme.collision_mask = 1; var r := get_world_3d().direct_space_state.cast_motion(forme); forme.motion = Vector3.ZERO; return r[0] if r.size() else 1.0
+	forme.shape = boule; forme.transform.origin = p + Vector3.UP * 0.92; forme.motion = Vector3(-sin(c), 0, -cos(c)) * l; forme.collision_mask = 1 | Piquets.SOUPLE | Piquets.LAMPADAIRE; var r := get_world_3d().direct_space_state.cast_motion(forme); forme.motion = Vector3.ZERO; return r[0] if r.size() else 1.0
 func voie_(p: Vector3, c: float) -> float: ## direction libre la plus proche de c
 	for a: float in [0.5, -0.5, 1.0, -1.0, 1.5, -1.5]: if _passe(p, c + a, 0.4) > 0.9: return c + a
 	return c + PI
