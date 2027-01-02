@@ -2,6 +2,14 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 02/01/2027 : affichage (Livio, lot D)
+
+- **Cadeau du jour** : un vrai écran de sept jours, ouvert depuis l'accueil du garage ou la boutique. Jours reçus cochés, jour en cours en jaune, montants lisibles, bouton « Recevoir ». Même cadeau qu'avant (3 000 crédits, 160 éclats) ; **nouveau : le septième jour compte triple**. Sauter un jour ne fait rien perdre. Après coup, le bouton devient « Cadeau reçu ». Sauvegarde : une clé de plus, `serie`, à 0 pour les anciennes parties.
+- **Course** : plaques sombres derrière la place, le tour et les grandes annonces (« Dernier tour », « Raccourci », « Porte manquée ») ; tableau des places et résultats plus contrastés.
+- **Téléphone** : Réglages et résultats de course ne débordent plus ; les annonces ne couvrent plus le nom du lieu ; la barre de course ne mord plus sur la place ; fiche de course sans étiquette coupée.
+- **Cohérence** : crédits verts et éclats bleus partout (`UI.TEINTE`) ; un lieu n'est plus écrit deux fois.
+- **Vérifié** : `affichage.json` et `affiche_jeu.json`, sur PC et en rendu téléphone.
+
 ## 02/01/2027 : courses plus justes et moins dures (Livio, lot C)
 
 - **Remise en piste** (touche R ou bouton flèche) : immédiate, toujours sur la piste, là où l'on en est sorti, réparé, lancé à 30 km/h. Plus de seconde de pénalité sur route. Elle se fait seule si le véhicule est sur le toit, coincé contre un mur ou tombé sous la piste. Pendant 1,6 s, on ne heurte pas les adversaires.

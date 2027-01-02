@@ -1,0 +1,140 @@
+[
+{
+"tod": 11.0
+},
+{
+"code": "Sauve.d.credits = 90000\nSauve.d.poss = {'mistral':{},'vulcan':{},'kairos':{},'faucon':{},'riviera':{}}\nSauve.d.actif = 'vulcan'\njeu.menu.sel = 'vulcan'\nSauve.d.stats = {'km': 182.4, 'vmax': 288.0, 'courses': 14, 'victoires': 5, 'saut': 41.0, 'derapage': 320.0}"
+},
+{
+"code": "jeu.menu.entrer_garage('accueil')"
+},
+{
+"w": 2.8
+},
+{
+"shot": "accueil"
+},
+{
+"code": "jeu.menu.aller('vehicules')"
+},
+{
+"w": 1.4
+},
+{
+"shot": "vehicules"
+},
+{
+"code": "jeu.menu.aller('atelier')"
+},
+{
+"w": 1.4
+},
+{
+"shot": "atelier"
+},
+{
+"code": "jeu.menu.aller('rato')"
+},
+{
+"w": 1.4
+},
+{
+"shot": "rato"
+},
+{
+"code": "jeu.menu.aller('invoquer')"
+},
+{
+"w": 1.4
+},
+{
+"shot": "invoquer"
+},
+{
+"code": "jeu.menu.aller('boutique')"
+},
+{
+"w": 1.4
+},
+{
+"shot": "boutique"
+},
+{
+"code": "jeu.menu.aller('courses')"
+},
+{
+"w": 1.4
+},
+{
+"shot": "courses"
+},
+{
+"code": "jeu.menu.aller('carte')"
+},
+{
+"w": 1.4
+},
+{
+"shot": "carte"
+},
+{
+"code": "jeu.menu.aller('stats')"
+},
+{
+"w": 1.4
+},
+{
+"shot": "stats"
+},
+{
+"code": "jeu.menu.aller('reglages')"
+},
+{
+"w": 1.4
+},
+{
+"shot": "reglages"
+},
+{
+"code": "jeu.menu.aller('accueil')"
+},
+{
+"w": 0.9
+},
+{
+"code": "Sauve.d.serie = 2\njeu.menu._cadeau()"
+},
+{
+"w": 0.7
+},
+{
+"shot": "cadeau"
+},
+{
+"code": "jeu.menu._recevoir()"
+},
+{
+"w": 0.9
+},
+{
+"shot": "cadeau_recu"
+},
+{
+"code": "Sauve.d.serie = 6\nSauve.d.cadeau = ''\njeu.menu._cadeau()"
+},
+{
+"w": 0.7
+},
+{
+"shot": "cadeau_j7"
+},
+{
+"code": "jeu.menu.dialogue.queue_free()\njeu.menu._recevoir()\njeu.menu.dialogue.queue_free()\nprint('CADEAU ', Sauve.d.credits, ' ', Sauve.d.eclats, ' serie ', Sauve.d.serie)"
+},
+{
+"w": 0.6
+},
+{
+"shot": "accueil_recu"
+}
+]
