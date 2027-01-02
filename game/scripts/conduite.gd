@@ -16,6 +16,7 @@ const TOUSSE := 0.40 # le moteur d'un avion ou d'un hélicoptère se coupe par m
 const PANNE := 0.72 # il s'arrête
 const VOIE_EAU := 0.35 # la coque d'un bateau prend l'eau
 # motos
+const MOTO_VIRE := 1.36 # virage des motos du joueur : 1 = l'inclinaison seule, plus haut = elles tournent plus court sans se coucher davantage
 const CABRE_EQ := 0.95 # point d'équilibre en roue arrière (radians)
 const CABRE_MAX := 1.22 # au-delà, la moto se retourne
 const CHUTE_ADHERENCE := [9.0, 1.14, 1.03] # part de l'adhérence demandée qui fait glisser : simple, normale, réaliste
@@ -103,7 +104,7 @@ const AUTRES := {
 }
 
 # ─── 3. Traduction des notes en physique (à ne toucher que si toute une colonne est trop forte ou trop faible) ───
-var det := 1.0; var amorti := 0.42; var barre := 0.55; var bras_r := 0.72; var bras_t := 0.72; var volant := 13.0; var lacet := 7.0; var arriere := 1.06; var motrice := 1.0; var tenue := 0.0; var angle := 0.0; var couche := 7.5; var incl := 1.04; var detente := 1.35
+var det := 1.0; var amorti := 0.42; var barre := 0.55; var bras_r := 0.72; var bras_t := 0.72; var volant := 13.0; var lacet := 7.0; var arriere := 1.06; var motrice := 1.0; var tenue := 0.0; var angle := 0.0; var couche := 7.5; var incl := 1.04; var vire := 1.0; var detente := 1.35
 var agile := 1.0; var gite := 1.0; var inertie := 1.0; var joueur := false
 static var pilotage := 1 # réglage du joueur : 0 simple, 1 normale, 2 réaliste
 static var NEUTRE := Conduite.new()
@@ -117,7 +118,7 @@ static func pour(v: Vehicule) -> Conduite:
 	var s: float = n[0] * 0.1; var p: float = n[1] * 0.1; var f: float = n[2] * 0.1; var g: float = n[3] * 0.1; var off: float = v.c.off
 	r.det = lerpf(0.85, lerpf(2.1, 1.25, off), s); r.amorti = lerpf(0.60, 0.27, s); r.barre = lerpf(0.80, 0.14, p); r.bras_r = lerpf(0.52, -0.12, p); r.bras_t = lerpf(0.36, -0.36, p); r.detente = lerpf(1.35, 0.95, s)
 	r.volant = 2.2 + 14.8 * f * f; r.lacet = lerpf(2.6, 9.0, f); r.arriere = lerpf(1.09, 0.99, g); r.motrice = lerpf(1.05, 0.80, g) if v.genre != "moto" else 1.0; r.tenue = smoothstep(0.0, 0.75, g); r.angle = lerpf(0.26, 0.74, g)
-	r.couche = lerpf(4.2, 9.5, f); r.incl = lerpf(0.86, 1.08, p); return r
+	r.couche = lerpf(6.0, 11.5, f); r.vire = MOTO_VIRE if v.genre == "moto" else 1.0; r.incl = lerpf(0.86, 1.08, p); return r
 
 # ─── 4. Vibrations ────────────────────────────────────────────────────────────────────────────
 static var actives := true

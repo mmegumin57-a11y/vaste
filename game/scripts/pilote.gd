@@ -197,7 +197,7 @@ var rentre := 0.05
 func _moto() -> void: ## suit la trajectoire en commandant l'accélération latérale (l'inclinaison)
 	var s := maxf(v.vit, 6.0); var a := ptm(i); var b := ptm(i + 1); var t := b - a; t.y = 0.0; t = t.normalized(); var r := t.cross(Vector3.UP); var ey := (v.global_position - a).dot(r); var lv := v.linear_velocity; var tv := atan2(lv.dot(r), maxf(lv.dot(t), 2.0))
 	var av := clampi(int(s * 0.38 / 4.0) + 1, 1, 9); var c0 := ptm(i + av - 2); var c1 := ptm(i + av); var c2 := ptm(i + av + 2); var u1 := Vector2(c1.x - c0.x, c1.z - c0.z); var u2 := Vector2(c2.x - c1.x, c2.z - c1.z); var k := u1.angle_to(u2) / maxf(u1.length(), 1.0)
-	ie = clampf(ie + ey * get_physics_process_delta_time() * 1.6 / s, -0.15, 0.15) if absf(ey) < 2.5 and v.vit > 6.0 else 0.0; var dv := s * k + 2.1 * (-atan(clampf(ey, -6.0, 6.0) * 0.95 / s) - tv) - ie; v.dir = clampf(dv * s / maxf(v.amax, 0.5), -1.0, 1.0)
+	ie = clampf(ie + ey * get_physics_process_delta_time() * 1.6 / s, -0.15, 0.15) if absf(ey) < 2.5 and v.vit > 6.0 else 0.0; var dv := s * k + 2.1 * (-atan(clampf(ey, -6.0, 6.0) * 0.95 / s) - tv) - ie; v.dir = clampf(dv * s / maxf(v.amax * v.R.vire, 0.5), -1.0, 1.0)
 func en_rail(o: bool) -> void:
 	if o == rail or (toujours_rail and not o): return
 	rail = o

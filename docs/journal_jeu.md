@@ -2,6 +2,15 @@
 
 Le plus récent en haut. Pour chaque tâche finie : la date, ce qui change pour le joueur, ce qui a été vérifié (PC, téléphone, images par seconde), et ce qu'il faut savoir pour la suite. Les tâches sont dans [EQUIPE.md](EQUIPE.md).
 
+## 02/01/2027 : pluie, motos et essence (Livio, lot A)
+
+- **Pour le joueur** : la pluie enlève deux fois moins d'adhérence sur la route, les motos tournent nettement plus court, et un plein dure environ 200 km.
+- **Pluie** (`PLUIE_ROUTE` dans `sols.gd`, 0,24 → 0,12), Mistral : freinage de 100 à 0 en 35 m au lieu de 42 (29 m au sec), virage 1,00 g au lieu de 0,88 (1,21 au sec). Les adversaires lisent le même réglage. La neige n'a pas changé.
+- **Motos** (`MOTO_VIRE` dans `conduite.gd`) : rayon de virage réduit d'environ un quart à toutes les allures, sans les coucher davantage, et mise sur l'angle plus vive. Faucon : 23,7 → 17,5 m à 70 km/h, 58,8 → 43,6 m à 110, 124,6 → 93,1 m à 160. Seulement pour la moto du joueur ; les voitures ne changent pas.
+- **Essence** (`AUTONOMIE` dans `entretien.gd`) : 197 à 200 km entre 50 et 130 km/h, 160 km à fond à 200 km/h. L'ancien réglage donnait environ 35 à 45 km.
+- **Vérifié** : 21 courses finies ; conduite simple, normale et réaliste sous la pluie ; `route`, `route2`, `route3`, `air`, `eau`, `bosse`, `chocs`, `moto` ; plein, lavage et panne ; virage à moto en photo sur PC et en rendu téléphone.
+- **Nouvel essai** : `bash tools/essai.sh virage:faucon,mistral` mesure le rayon de virage à cinq allures. `tools/jeux/moto_virage.json` le montre.
+
 ## 31/12/2026 : garde-robe de Rato (Livio, D6 première partie)
 
 - **Pour le joueur** : 29 nouveaux vêtements, dans quatre styles (pilote, rue, froid, motard et mécano). Hauts, bas, chaussures et gants se choisissent à l'armoire du garage ou dans la boutique « Vêtements » en ville : on essaie, on achète avec les crédits du jeu, on change les couleurs. Sept looks complets. La combinaison, les bottines et les gants de pilote se gagnent sur les podiums, la combinaison de champion avec 10 victoires.

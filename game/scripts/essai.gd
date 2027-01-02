@@ -29,7 +29,7 @@ func _run() -> void:
 	await get_tree().physics_frame; var J: Dictionary = main.vivant.J; var a := Vector3(J.piste.a[0], J.piste.a[1], J.piste.a[2]); var b := Vector3(J.piste.b[0], J.piste.b[1], J.piste.b[2]); var dv := (b - a).normalized(); var yaw := atan2(-dv.x, -dv.z); var t0 := Time.get_ticks_msec()
 	Reseau.init(); Sols.init(); if OS.has_environment("PILOTAGE"): Conduite.pilotage = int(OS.get_environment("PILOTAGE")) # 0 simple, 1 normale, 2 réaliste
 	if quoi.begins_with("chocs"): await EssaiChocs.new().lancer(self, quoi); print("durée %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0)); get_tree().quit(); return
-	if quoi.begins_with("niveaux") or quoi.begins_with("fins") or quoi.begins_with("modes") or quoi.begins_with("sols") or quoi.begins_with("pente") or quoi.begins_with("saut") or quoi.begins_with("nature"): await EssaiSols.new().lancer(self, quoi); print("durée %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0)); get_tree().quit(); return
+	if quoi.begins_with("niveaux") or quoi.begins_with("fins") or quoi.begins_with("modes") or quoi.begins_with("virage") or quoi.begins_with("sols") or quoi.begins_with("pente") or quoi.begins_with("saut") or quoi.begins_with("nature"): await EssaiSols.new().lancer(self, quoi); print("durée %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0)); get_tree().quit(); return
 	if "route" in quoi:
 		for id: String in (["mistral", "aurion", "selene", "monoplace"] if quoi == "route" else (["kairos", "titan", "faucon", "lumen"] if quoi == "route2" else ["kryos", "puce", "brutus", "tempest"])):
 			var v := _v(id, a + dv * 60.0 + Vector3(0, 1.0, 0), yaw); await _att(1.2); var y0 := v.global_position.y; var r := {}; var t := 0.0; v.gaz = 1.0; var pos := v.global_position; var ecart := 0.0

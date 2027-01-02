@@ -11,6 +11,7 @@ func lancer(e: Essai, q: String) -> void:
 	elif q.begins_with("fins"): for id in ids: await _fins(id, q.begins_with("fins4"))
 	elif q.begins_with("pentevraie"): await _vraie(ids[0])
 	elif q.begins_with("saut"): for id in ids: await _saut(id)
+	elif q.begins_with("virage"): for id in ids: await _virage(id)
 	else: _nature()
 func _sol(k: float) -> StaticBody3D: ## plateau en l'air, incliné de k radians
 	var b := StaticBody3D.new(); b.collision_layer = 17; var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(900, 4, 3000); c.shape = x; b.add_child(c); E.main.add_child(b); b.global_transform = Transform3D(Basis(Vector3.RIGHT, k), Vector3(0, 2500, 0)); return b
@@ -102,6 +103,16 @@ func _vraie(id: String) -> void: ## côte naturelle où le Nomade restait bloqu�
 		var L := v.get_colliding_bodies().map(func(o: Node) -> String: return str(o.get_class())); var pa := 0.0; for x in v.pat: pa = maxf(pa, x)
 		print("%.2f s %5.1f m v %5.1f km/h tangage %3.0f° roulis %3.0f° sol %d comp %s regime %.2f rapport %d patine %.1f sonne %.1f mu %.2f touche %s sonné %.2f degats %.2f" % [i * 0.25, p.distance_to(v.global_position), v.vit * 3.6, rad_to_deg(asin(-v.global_basis.z.y)), rad_to_deg(asin(v.global_basis.x.y)), v.au_sol, str(v.comp.map(func(x: float) -> float: return snappedf(x, 0.01))), v.regime, v.rapport, pa, v.sonne, v.smu[0], L, v.sonne, v.degats])
 	E._fin(v)
+func _virage(id: String) -> void: ## virage:faucon,mistral : rayon du virage (volant à fond, vitesse tenue) et temps pour tourner d'un quart de tour, à cinq allures
+	var b := _sol(0.0); var o := ""
+	for k: float in [20.0, 40.0, 70.0, 110.0, 160.0]:
+		var v := _v(id, 0); var v0 := k / 3.6; _pose(v, b, v0); var t := 0.0; while t < 0.5: await E.get_tree().physics_frame; t += 1.0 / 120.0; v.gaz = clampf((v0 - v.linear_velocity.length()) * 0.5 + 0.1, 0.0, 1.0)
+		v.dir = 1.0; var l0 := v.linear_velocity; var a := 0.0; var q := 0.0; var d := 0.0; var da := 0.0; var vm := 0.0; var n := 0; t = 0.0
+		while t < 5.0:
+			await E.get_tree().physics_frame; t += 1.0 / 120.0; var l := v.linear_velocity; var s := l.length(); v.gaz = clampf((v0 - s) * 0.5 + 0.1, 0.0, 1.0); var e := absf(l0.signed_angle_to(l, Vector3.UP)); a += e; l0 = l; if q == 0.0 and a > PI * 0.5: q = t
+			if t > 1.5: d += s / 120.0; da += e; vm += s; n += 1
+		o += " | %3.0f km/h (%3.0f) R %5.1f m, quart %.2f s, %.2f g%s" % [k, vm / n * 3.6, d / maxf(da, 0.001), q, pow(vm / n, 2.0) / maxf(d / maxf(da, 0.001), 0.1) / 9.81, " PAR TERRE" if v.dr and v.dr.couche != 0.0 else ""]; v.queue_free(); await E._att(0.05)
+	print("%-9s%s" % [id, o]); b.queue_free()
 func _modes(id: String) -> void: ## conduite simple, normale, réaliste : freiner en tournant, accélérer à fond en virage, slalom
 	var b := _sol(0.0); var av := Conduite.pilotage
 	for m in 3:
